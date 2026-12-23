@@ -1,0 +1,72 @@
+@layer components {
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-appear,
+    .bisel-floating,
+    .bisel-floating:not(:popover-open),
+    .bisel-modal,
+    .bisel-modal[data-sheet],
+    .bisel-modal[data-panel],
+    .bisel-toast,
+    .bisel-toast[data-leaving] {
+      transform: none;
+      translate: none;
+      scale: none;
+    }
+    .bisel-modal:is([data-sheet], [data-panel]) {
+      opacity: 0;
+      transition: opacity var(--bisel-duration-enter), display var(--bisel-duration-enter) allow-discrete, overlay var(--bisel-duration-enter) allow-discrete;
+    }
+    .bisel-modal:is([data-sheet], [data-panel])[open] {
+      opacity: 1;
+      transition: opacity var(--bisel-duration-enter), display var(--bisel-duration-enter) allow-discrete, overlay var(--bisel-duration-enter) allow-discrete;
+    }
+    @starting-style {
+      .bisel-appear,
+      .bisel-floating:popover-open,
+      .bisel-modal[open],
+      .bisel-modal:is([data-sheet], [data-panel])[open],
+      .bisel-toast:not([data-instant]) {
+        opacity: 0;
+        transform: none;
+        translate: none;
+        scale: none;
+      }
+      .bisel-swapped > [data-enter] {
+        translate: none;
+        filter: none;
+      }
+    }
+    .bisel-check::before,
+    .bisel-swap > [data-hidden] {
+      scale: none;
+      filter: none;
+    }
+    .bisel-switch::before,
+    .bisel-thumb[data-ready],
+    .bisel-chevron {
+      transition: none;
+    }
+    .bisel-digit,
+    .bisel-digit-strip,
+    .bisel-ticker-text,
+    .bisel-reveal,
+    .bisel-reveal[data-open],
+    .bisel-swapped > * {
+      transition-property: opacity;
+    }
+    .bisel-swapped > [data-leave] {
+      translate: none;
+      filter: none;
+    }
+    .bisel-details::details-content {
+      translate: none;
+    }
+    .bisel-skeleton,
+    .bisel-progress-unknown {
+      animation: bisel-breathe 2s ease-in-out infinite;
+    }
+    .bisel-progress-unknown {
+      width: 100%;
+    }
+  }
+}

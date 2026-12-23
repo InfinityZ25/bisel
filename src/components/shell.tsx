@@ -23,12 +23,14 @@ export type AppShellProps = {
   collapsed?: boolean;
   defaultCollapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** Off when something before the shell already has a link past itself, to #bisel-main. */
+  skipLink?: boolean;
   children: ReactNode;
   className?: string;
 };
 
 /** The frame of an app: where you can go, where you are, and the place itself, which is the only part that scrolls. */
-export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollapsed = false, onCollapsedChange, children, className }: AppShellProps) {
+export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollapsed = false, onCollapsedChange, skipLink = true, children, className }: AppShellProps) {
   const { t } = useBisel();
   const [own, setOwn] = useState(defaultCollapsed);
   const folded = collapsed ?? own;
@@ -56,7 +58,7 @@ export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollaps
   return (
     <Shell value={{ collapsed: folded, toggle }}>
       <div ref={root} data-sidebar={folded ? "collapsed" : "open"} className={cn("bisel-shell h-dvh bg-canvas text-ink", className)}>
-        <a href="#bisel-main" className="absolute z-50 m-2 -translate-y-20 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent focus:translate-y-0">{t.skipToContent}</a>
+        {skipLink && <a href="#bisel-main" className="pointer-events-none absolute z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">{t.skipToContent}</a>}
         <div className="bisel-shell-grid grid h-full grid-cols-[minmax(0,1fr)] lg:grid-cols-[var(--bisel-sidebar)_minmax(0,1fr)]">
           <div className="hidden min-h-0 min-w-0 border-e border-line lg:block">{sidebar}</div>
           <div className="flex min-h-0 min-w-0 flex-col">

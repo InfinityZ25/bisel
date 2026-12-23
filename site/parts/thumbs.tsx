@@ -1,5 +1,5 @@
 /* A small still of each component for the index. Live components wherever they can stand still; the floating ones are drawn open. */
-import { Activity, Avatar, AvatarGroup, Badge, BarChart, BoardCard, Breadcrumbs, Button, Card, Checkbox, Combobox, Count, DateInput, Delta, EmptyState, Facts, FileList, FileRow, FilterSelect, Input, Kbd, Notice, Progress, RadioGroup, Segmented, Select, SidebarLink, Skeleton, Slider, Spinner, Stat, Steps, Switch, Tag, TagPicker, Tabs, ToggleButton, Tree, cn } from "bisel";
+import { Activity, Avatar, AvatarGroup, Badge, BarChart, BoardCard, Breadcrumbs, Button, Card, Checkbox, Combobox, Count, DateInput, Delta, EmptyState, Facts, FileList, FileRow, FilterSelect, Input, Kbd, Notice, Progress, RadioGroup, Segmented, Select, SidebarLink, Skeleton, Slider, Spinner, Stat, Steps, Switch, Tag, TagPicker, Tabs, Ticker, ToggleButton, Tree, cn } from "bisel";
 import { CalendarDays, Copy, FileText, Hammer, Pencil, Search, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -22,6 +22,9 @@ export const thumbs: Record<string, ReactNode> = {
   "radio-group": <RadioGroup label="Finish" name="thumb-finish" defaultValue="oil" options={[{ value: "oil", label: "Oil" }, { value: "wax", label: "Wax" }]} />,
   switch: <Row><Switch aria-label="On" defaultChecked /><Switch aria-label="Off" /></Row>,
   slider: <div className="w-52"><Slider aria-label="Width" defaultValue={62} /></div>,
+  ticker: <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] text-ink"><Ticker>$12,480</Ticker></span>,
+  reveal: <div className="w-52 rounded-card p-3 lifted"><Switch end defaultChecked label="Gift wrap" /><div className="mt-2.5 rounded-item bg-surface-3 px-3 py-2 text-small text-ink-2">A note goes in the box</div></div>,
+  rearrange: <div className="grid w-52 gap-1.5">{["Glue up", "Sand", "Oil"].map((step, index) => <div key={step} className="rounded-item px-3 py-1.5 text-small lifted" style={{ translate: `${[0, 10, 0][index]}px 0`, rotate: `${[0, -2, 0][index]}deg` }}>{step}</div>)}</div>,
   segmented: <Segmented label="View" value="board" onValueChange={none} options={[{ value: "board", label: "Board" }, { value: "list", label: "List" }, { value: "month", label: "Month" }]} />,
   "date-input": <div className="w-48"><DateInput aria-label="Due" defaultValue="2027-02-19" /></div>,
   "file-upload": <div className="w-60"><FileList label="Files"><FileRow name="Revision 04.pdf" size={1_840_000} /><FileRow name="Cut list.xlsx" size={24_600} /></FileList></div>,

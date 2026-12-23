@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";
 
 import type { ButtonSize } from "./button.js";
-import { rove, Thumb } from "./thumb.js";
+import { Glide, rove } from "./thumb.js";
 
 export type SegmentedOption<T extends string = string> = {
   value: T;
@@ -56,7 +56,7 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
       }}
       className={cn("relative inline-flex max-w-full shrink-0 items-stretch rounded-control bg-surface-3 p-0.5 shadow-[inset_0_1px_2px_rgb(0_0_0/0.05)] forced-colors:border", heights[size], full && "flex w-full", className)}
     >
-      <Thumb watch={chosen} className="raised rounded-[max(0px,calc(var(--bisel-radius-control)-2px))]" />
+      <Glide watch={chosen} className="raised rounded-[max(0px,calc(var(--bisel-radius-control)-2px))]" />
       {options.map((option) => {
         const on = option.value === chosen;
         return (

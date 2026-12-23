@@ -39,7 +39,7 @@ export type WellProps = ComponentProps<"div">;
 
 /** A recess that holds cards. Its corner is theirs plus the padding between them, so the curves run parallel. */
 export function Well({ className, ...props }: WellProps) {
-  return <div className={cn("well p-2.5", className)} {...props} />;
+  return <div className={cn("well p-[calc(0.625rem-1px)]", className)} {...props} />;
 }
 
 export type FactsProps = ComponentProps<"dl"> & {

@@ -22,6 +22,8 @@ export type Messages = {
   dropHere: string;
   expandSidebar: string;
   fieldErrors: (count: number) => string;
+  from: string;
+  letGoHere: string;
   fileTooLarge: (name: string, limit: string) => string;
   fileWrongType: (name: string) => string;
   increase: string;
@@ -62,6 +64,7 @@ export type Messages = {
   sort: (column: string) => string;
   stepDone: string;
   system: string;
+  to: string;
   today: string;
   tryAnother: string;
   typeToSearch: string;
@@ -91,6 +94,8 @@ export const en: Messages = {
   dropHere: "Drop to add",
   expandSidebar: "Show menu",
   fieldErrors: (count) => (count === 1 ? "Check the marked field" : `Check the ${count} marked fields`),
+  from: "from",
+  letGoHere: "Drop here",
   fileTooLarge: (name, limit) => `${name} is over ${limit}`,
   fileWrongType: (name) => `${name} isn’t a type we accept`,
   increase: "Increase",
@@ -131,6 +136,7 @@ export const en: Messages = {
   sort: (column) => `Sort by ${column}`,
   stepDone: "Done",
   system: "System",
+  to: "to",
   today: "Today",
   tryAnother: "Try another word.",
   typeToSearch: "Type to search",
@@ -160,6 +166,8 @@ export const es: Messages = {
   dropHere: "Suelta para añadir",
   expandSidebar: "Mostrar menú",
   fieldErrors: (count) => (count === 1 ? "Revisa el campo marcado" : `Revisa los ${count} campos marcados`),
+  from: "desde",
+  letGoHere: "Suelta aquí",
   fileTooLarge: (name, limit) => `${name} supera ${limit}`,
   fileWrongType: (name) => `${name} no es un tipo aceptado`,
   increase: "Aumentar",
@@ -200,6 +208,7 @@ export const es: Messages = {
   sort: (column) => `Ordenar por ${column}`,
   stepDone: "Hecho",
   system: "Sistema",
+  to: "hasta",
   today: "Hoy",
   tryAnother: "Prueba con otra palabra.",
   typeToSearch: "Escribe para buscar",

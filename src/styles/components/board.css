@@ -1,0 +1,86 @@
+@layer components {
+  .bisel-board {
+    scrollbar-width: none;
+  }
+  .bisel-board::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The card stays behind, faint, where it was; a copy goes with the pointer. */
+  .bisel-lane-card > article {
+    transition: box-shadow var(--bisel-duration-press) ease;
+  }
+  .bisel-lane-card:is([data-dragging], [data-flying]) {
+    opacity: 0.4;
+    scale: 0.98;
+  }
+  .bisel-lane-card[data-dragging] {
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), scale var(--bisel-duration-press) var(--bisel-ease-out);
+  }
+  @media (hover: hover) {
+    .bisel-lane-card:hover > article {
+      box-shadow: var(--bisel-shadow-card), 0 0 0 1px var(--bisel-line-strong);
+    }
+  }
+
+  .bisel-card-ghost {
+    margin: 0;
+    pointer-events: none;
+    will-change: transform;
+    & > article {
+      box-shadow: var(--bisel-shadow-float);
+      transition: scale var(--bisel-duration-base) var(--bisel-ease-out), box-shadow var(--bisel-duration-base) var(--bisel-ease-out);
+      @starting-style {
+        box-shadow: var(--bisel-shadow-card);
+      }
+    }
+    &[data-landing] > article {
+      box-shadow: var(--bisel-shadow-card);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-card-ghost:not([data-landing]) > article {
+      scale: 1.02;
+      @starting-style {
+        scale: 1;
+      }
+    }
+  }
+
+  /* More columns that way: a card held here takes the board there. */
+  .bisel-board-edge {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    border-radius: var(--bisel-radius-card);
+    background-color: color-mix(in oklab, var(--bisel-accent-soft) 88%, transparent);
+    color: var(--bisel-accent-ink);
+    pointer-events: none;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* How far along */
+  .bisel-stage-pie {
+    transition: stroke-dasharray var(--bisel-duration-spring) var(--bisel-ease-spring);
+  }
+  .bisel-stage-full,
+  .bisel-stage-check {
+    opacity: 0;
+    transition: opacity var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-stage-check {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: opacity var(--bisel-duration-base) var(--bisel-ease-out), stroke-dashoffset var(--bisel-duration-spring-fast) var(--bisel-ease-spring) 60ms;
+  }
+  .bisel-stage[data-done] :is(.bisel-stage-full, .bisel-stage-check) {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}

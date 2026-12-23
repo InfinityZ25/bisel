@@ -1,7 +1,14 @@
-/* The README's pictures and the one links show, taken from the built site. Run `npm run build:site` first, and again after, so the site carries the new og.png. */
+/*
+ * The README's pictures, the one links show and those of the samples, taken from
+ * the built site. Run `npm run build:site` first, and again after, so the site
+ * carries the new ones. With names after it, only those samples: npm run screenshots -- studio shop
+ */
 import { spawn } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
+import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+
+import { samples } from "../site/samples.ts";
 
 const port = 4176;
 const server = spawn("npx", ["vite", "preview", "--config", "site/vite.config.ts", "--port", String(port), "--strictPort"], { stdio: "ignore", detached: true });
@@ -19,13 +26,31 @@ try {
     await page.evaluate(() => document.fonts.ready);
     return page;
   };
-  await Promise.all(["light", "dark"].flatMap((scheme) => [
+  const only = process.argv.slice(2);
+  // Without the bar over it, as a small WebP: Chromium can write one.
+  const picture = async ({ slug, picture = "" }, scheme) => {
+    const page = await open(`/samples/${slug}/${picture}`, { width: 1280, height: 844 }, scheme, 1.25);
+    await page.waitForTimeout(500);
+    const png = await page.screenshot({ clip: { x: 0, y: 44, width: 1280, height: 800 } });
+    const webp = await page.evaluate(async (data) => {
+      const image = await createImageBitmap(await (await fetch(data)).blob());
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      return canvas.toDataURL("image/webp", 0.86).split(",")[1];
+    }, `data:image/png;base64,${png.toString("base64")}`);
+    writeFileSync(`site/samples/${slug}/picture-${scheme}.webp`, Buffer.from(webp, "base64"));
+    await page.close();
+  };
+  await Promise.all(samples.filter(({ slug }) => !only.length || only.includes(slug)).flatMap((sample) => ["light", "dark"].map((scheme) => picture(sample, scheme))));
+  if (!only.length) await Promise.all(["light", "dark"].flatMap((scheme) => [
     open("/", { width: 1280, height: 760 }, scheme).then((page) => page.screenshot({ path: `docs/home-${scheme}.png` })),
-    open("/example/#jobs", { width: 1280, height: 800 }, scheme).then((page) => page.screenshot({ path: `docs/app-${scheme}.png` })),
+    open("/samples/workshop/#jobs", { width: 1280, height: 800 }, scheme).then((page) => page.screenshot({ path: `docs/app-${scheme}.png` })),
   ]));
-  const card = await open("/", { width: 1200, height: 630 }, "light", 1);
-  await card.addStyleTag({ content: "header { display: none !important } main > div > section { height: 630px; padding-block: 0 !important } main > div { padding-inline: 64px !important }" });
-  await card.screenshot({ path: "site/public/og.png" });
+  if (!only.length) {
+    const card = await open("/", { width: 1200, height: 630 }, "light", 1);
+    await card.addStyleTag({ content: "header { display: none !important } main > div > section { height: 630px; padding-block: 0 !important } main > div { padding-inline: 64px !important }" });
+    await card.screenshot({ path: "site/public/og.png" });
+  }
   await browser.close();
 } finally {
   process.kill(-server.pid);

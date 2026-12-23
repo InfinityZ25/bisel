@@ -6,7 +6,7 @@ import { cn } from "../lib/cn.js";
 
 import { Count } from "./badge.js";
 import { useBisel } from "./provider.js";
-import { rove, Thumb } from "./thumb.js";
+import { Glide, rove } from "./thumb.js";
 
 const listClass = "relative flex min-w-0 gap-5 overflow-x-auto border-b border-line [scrollbar-width:none]";
 const tabClass = (on: boolean) =>
@@ -14,7 +14,7 @@ const tabClass = (on: boolean) =>
     "focus-ring-inset relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-t-item text-body font-medium whitespace-nowrap transition-colors duration-(--bisel-duration-press) select-none [&>svg]:size-4 touch:h-11",
     on ? "text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent in-data-thumb:after:hidden" : "text-ink-3 hover:text-ink",
   );
-const underline = <T,>(watch: T) => <Thumb watch={watch} className="flex items-end after:h-0.5 after:w-full after:rounded-full after:bg-accent" />;
+const underline = <T,>(watch: T) => <Glide watch={watch} className="flex items-end after:h-0.5 after:w-full after:rounded-full after:bg-accent" />;
 
 export type TabItem<T extends string = string> = {
   value: T;

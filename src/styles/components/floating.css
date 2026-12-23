@@ -1,0 +1,57 @@
+@layer components {
+  .bisel-floating {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: var(--bisel-ink);
+    text-align: start;
+    white-space: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    font-weight: 400;
+    cursor: auto;
+    transition:
+      opacity var(--bisel-duration-leave) var(--bisel-ease-out),
+      transform var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      display var(--bisel-duration-spring-fast) allow-discrete,
+      overlay var(--bisel-duration-spring-fast) allow-discrete;
+    --shift: 0 -4px;
+    transform-origin: var(--origin-x, 0) top;
+  }
+  .bisel-floating[data-side="top"] {
+    --shift: 0 4px;
+    transform-origin: var(--origin-x, 0) bottom;
+  }
+  .bisel-floating[data-side="right"] {
+    --shift: -4px 0;
+    transform-origin: left center;
+  }
+  .bisel-floating:not(:popover-open) {
+    opacity: 0;
+    transform: scale(0.97);
+    translate: var(--shift);
+    pointer-events: none;
+    transition:
+      opacity var(--bisel-duration-leave) var(--bisel-ease-out),
+      transform var(--bisel-duration-leave) var(--bisel-ease-out),
+      translate var(--bisel-duration-leave) var(--bisel-ease-out),
+      display var(--bisel-duration-leave) allow-discrete,
+      overlay var(--bisel-duration-leave) allow-discrete;
+  }
+  @starting-style {
+    .bisel-floating:popover-open {
+      opacity: 0;
+      transform: scale(0.97);
+      translate: var(--shift);
+    }
+  }
+  .bisel-floating[data-instant],
+  .bisel-floating[data-instant]:not(:popover-open) {
+    transition: none;
+  }
+}

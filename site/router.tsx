@@ -1,16 +1,28 @@
 /* Just enough of a router: real links, a page loaded before it's shown, and the scroll where it should be. */
 import { createContext, startTransition, useContext, useEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 
+import { morph } from "bisel";
 import { loadInfo } from "virtual:docs-index";
 
 import { entries, guides } from "./catalog.js";
+import { samples } from "./samples.js";
 
-export type Route = { path: string; title: string; about: string; load: () => Promise<ComponentType>; bare?: boolean };
+export type Route = { path: string; title: string; about: string; load: () => Promise<ComponentType>; /** Without the site's own header and footer. */ bare?: boolean; /** The address to be known by, when it isn't this one. */ canonical?: string };
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 /** Pages end in a slash, as GitHub Pages serves them: without it every link would be a redirect. */
 export const url = (path: string) => (path.startsWith("/") ? base + path.replace(/^([^?#]*[^/?#])(?=[?#]|$)/, "$1/") : path);
 
 const demoModules = import.meta.glob<Record<string, ComponentType>>("./demos/*.tsx");
+/** Each sample is a folder whose index.tsx has a default export. */
+const sampleModules = import.meta.glob<{ default: ComponentType }>("./samples/*/index.tsx");
+const sampleRoute = ({ slug, name, kind, about }: (typeof samples)[number], path = `/samples/${slug}`): Route => ({
+  path,
+  title: `${name}, a ${kind.toLowerCase()} · Bisel`,
+  about,
+  bare: true,
+  canonical: `/samples/${slug}`,
+  load: () => (sampleModules[`./samples/${slug}/index.tsx`]?.() ?? import("./pages/missing.js").then((page) => ({ default: page.Missing }))).then((page) => page.default),
+});
 
 export const routes: Route[] = [
   { path: "/", title: "Bisel: React components with a machined edge", about: "Tactile React components on the browser’s own dialogs and popovers. Light and dark, English and Spanish, MIT.", load: () => import("./pages/home.js").then((page) => page.Home) },
@@ -18,7 +30,10 @@ export const routes: Route[] = [
   { path: guides[1].path, title: "The style · Bisel", about: "Depth, corners, type, colour and motion: the rules every component follows.", load: () => import("./pages/style.js").then((page) => page.Style) },
   { path: guides[2].path, title: "Theming · Bisel", about: "Two numbers for the accent, one for the shape.", load: () => import("./pages/theming.js").then((page) => page.Theming) },
   { path: "/components", title: "Components · Bisel", about: "Every component, live.", load: () => import("./pages/components.js").then((page) => page.Components) },
-  { path: "/example", title: "Workshop · Bisel", about: "A small app made only of Bisel.", bare: true, load: () => import("./pages/example.js").then((page) => page.Example) },
+  { path: "/samples", title: "Samples · Bisel", about: "Small finished sites made only of Bisel.", load: () => import("./pages/samples.js").then((page) => page.Samples) },
+  ...samples.map((sample) => sampleRoute(sample)),
+  // Where the workshop used to be.
+  sampleRoute(samples[0], "/example"),
   ...entries.map((entry) => ({
     path: `/components/${entry.slug}`,
     title: `${entry.name} · Bisel`,
@@ -51,9 +66,11 @@ export const useGo = () => useContext(Location).go;
 
 export function Router({ initial, page, frame: Frame }: { initial: Route; page: ComponentType; frame: ComponentType<{ children: ReactNode }> }) {
   const [now, setNow] = useState({ route: initial, Page: page });
-  const show = async (route: Route, after: () => void) => {
+  const show = async (route: Route, after: () => void, going = false) => {
     const Page = await prepare(route);
-    startTransition(() => setNow({ route, Page }));
+    // One page turns into the next. Going back is the browser's own gesture, and often has a motion already.
+    if (going) morph(() => setNow({ route, Page }));
+    else startTransition(() => setNow({ route, Page }));
     document.title = route.title;
     requestAnimationFrame(() => requestAnimationFrame(after));
   };
@@ -68,7 +85,7 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
       if (goal) goal.scrollIntoView();
       else scrollTo(0, 0);
       document.getElementById("main")?.focus({ preventScroll: true });
-    });
+    }, true);
   };
   useEffect(() => {
     history.scrollRestoration = "manual";

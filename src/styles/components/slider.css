@@ -1,0 +1,244 @@
+@layer components {
+  /*
+   * The value drawn is --at, from 0 to 1, written once a frame by whatever is
+   * moving it: a hand, a spring, or nothing. Container units turn it into a
+   * place, so only the thumb's transform changes and the page isn't laid out.
+   */
+  .bisel-slider {
+    --cap: 1.25rem;
+    --room: calc(100cqi - var(--cap));
+    position: relative;
+    display: grid;
+    align-items: center;
+    width: 100%;
+    height: 1.5rem;
+    container-type: inline-size;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    &[data-marked] {
+      height: 2.75rem;
+      align-items: start;
+      padding-top: 0;
+    }
+    &[data-disabled] {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+  /* The real control: it has the focus, the keys, the form's value and what's read aloud. */
+  .bisel-slider-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bisel-slider-track {
+    position: absolute;
+    inset-inline: 0;
+    top: 0.5625rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    overflow: clip;
+    background: var(--slider-track, light-dark(#dedad2, #34363b));
+    /* Pulled past its end it gives a little, and thins as it stretches. */
+    transform-origin: var(--from, 0%) 50%;
+    scale: calc(1 + var(--pull, 0) * 0.04) calc(1 - var(--pull, 0) * 0.16);
+    transition: height var(--bisel-duration-press) var(--bisel-ease-out), top var(--bisel-duration-press) var(--bisel-ease-out);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1.5px light-dark(rgb(27 26 24 / 0.16), rgb(0 0 0 / 0.4)), inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.04));
+    }
+  }
+  .bisel-slider-fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0)) var(--bisel-accent);
+    clip-path: inset(0 calc(100cqi - var(--cap) / 2 - max(var(--low), var(--high)) * var(--room)) 0 calc(min(var(--low), var(--high)) * var(--room) + var(--cap) / 2 * var(--open, 0)));
+  }
+  [dir="rtl"] .bisel-slider:not([data-vertical]) .bisel-slider-fill {
+    scale: -1 1;
+  }
+  .bisel-slider-thumb {
+    position: absolute;
+    top: 0.125rem;
+    inset-inline-start: 0;
+    display: grid;
+    width: var(--cap);
+    height: 1.25rem;
+    translate: calc((var(--at) * var(--room) + var(--over, 0) * 1px) * var(--bisel-dir, 1)) 0;
+    pointer-events: none;
+    &::before {
+      content: "";
+      border-radius: 999px;
+      background: linear-gradient(#ffffff, light-dark(#f3f1ed, #d9d7d3));
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.2), 0 1px 3px rgb(0 0 0 / 0.26);
+      transition: scale var(--bisel-duration-press) var(--bisel-ease-out), box-shadow var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+    &[data-focus]::before {
+      outline: 2px solid var(--bisel-accent);
+      outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      &::before {
+        background: ButtonText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+  .bisel-slider-thumb[data-held]::before {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.2), 0 0 0 5px color-mix(in oklab, var(--bisel-accent) 18%, transparent), 0 2px 6px rgb(0 0 0 / 0.24);
+  }
+  @media (hover: hover) {
+    .bisel-slider:hover:not([data-disabled], [data-held]) .bisel-slider-thumb::before {
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.32), 0 1px 4px rgb(0 0 0 / 0.3);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-slider-thumb[data-held]::before {
+      scale: 1.1;
+    }
+    .bisel-slider[data-held]:not([data-vertical]) .bisel-slider-track {
+      top: 0.5rem;
+      height: 0.5rem;
+    }
+  }
+
+  /* The value over the thumb, while it's held */
+  .bisel-slider-bubble {
+    position: absolute;
+    bottom: calc(100% + 0.4375rem);
+    left: 50%;
+    display: block;
+    border-radius: var(--bisel-radius-item);
+    background: var(--bisel-inverse);
+    color: var(--bisel-inverse-ink);
+    padding: 0.1875rem 0.5rem;
+    font-size: var(--bisel-text-caption);
+    line-height: 1.125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform-origin: 50% calc(100% + 0.5rem);
+    translate: -50% 0;
+    rotate: calc(var(--lean, 0) * 1deg);
+    opacity: 0;
+    scale: 0.9;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), scale var(--bisel-duration-leave) var(--bisel-ease-out);
+  }
+  .bisel-slider-thumb:is([data-held], [data-focus]) .bisel-slider-bubble {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--bisel-duration-press);
+  }
+  .bisel-slider-thumb[data-focus]:not([data-held]) .bisel-slider-bubble {
+    transition: none;
+  }
+
+  /* Places worth stopping at */
+  .bisel-slider-marks {
+    position: absolute;
+    inset: 1.125rem calc(var(--cap) / 2) 0;
+  }
+  .bisel-slider-mark {
+    position: absolute;
+    inset-inline-start: calc(var(--mark) * 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    row-gap: 0.1875rem;
+    width: 0;
+    font-size: var(--bisel-text-micro);
+    line-height: 0.875rem;
+    color: var(--bisel-ink-3);
+    white-space: nowrap;
+    transition: color var(--bisel-duration-press) ease;
+    &::before {
+      content: "";
+      width: 1px;
+      height: 0.3125rem;
+      margin-top: 0.125rem;
+      background: var(--bisel-line-strong);
+    }
+    &[data-on] {
+      color: var(--bisel-ink);
+    }
+  }
+
+  /* Standing up */
+  .bisel-slider[data-vertical] {
+    --room: calc(100cqb - var(--cap));
+    display: block;
+    width: 1.5rem;
+    height: 100%;
+    min-height: 7rem;
+    container-type: size;
+    touch-action: pan-x;
+    & .bisel-slider-track {
+      inset: 0 auto 0 0.5625rem;
+      width: 0.375rem;
+      height: auto;
+      transform-origin: 50% var(--from, 100%);
+      scale: calc(1 - var(--pull, 0) * 0.16) calc(1 + var(--pull, 0) * 0.04);
+      transition: none;
+      &::after {
+        box-shadow: inset 1px 0 1.5px light-dark(rgb(27 26 24 / 0.16), rgb(0 0 0 / 0.4)), inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.04));
+      }
+    }
+    & .bisel-slider-fill {
+      clip-path: inset(calc(100cqb - var(--cap) / 2 - max(var(--low), var(--high)) * var(--room)) 0 calc(min(var(--low), var(--high)) * var(--room) + var(--cap) / 2 * var(--open, 0)) 0);
+    }
+    & .bisel-slider-thumb {
+      inset: auto auto 0 0.125rem;
+      width: 1.25rem;
+      height: var(--cap);
+      translate: 0 calc((var(--at) * var(--room) + var(--over, 0) * 1px) * -1);
+    }
+    & .bisel-slider-bubble {
+      bottom: auto;
+      top: 50%;
+      left: calc(100% + 0.5rem);
+      translate: 0 -50%;
+      rotate: none;
+      transform-origin: -0.5rem 50%;
+    }
+  }
+
+  /* A mixing desk's fader: a slot, a scale beside it, and a cap with a line across to read it by */
+  .bisel-slider[data-fader] {
+    --cap: 2.25rem;
+    width: 2.75rem;
+    & .bisel-slider-track {
+      left: calc(50% - 0.1875rem);
+      background: light-dark(#d5d0c7, #0c0d0e);
+    }
+    & .bisel-slider-scale {
+      position: absolute;
+      inset: calc(var(--cap) / 2) 0;
+      background: repeating-linear-gradient(to bottom, var(--bisel-line-strong) 0 1px, transparent 1px calc((100% - 1px) / 10));
+      mask-image: linear-gradient(to right, #000 0.4375rem, transparent 0.4375rem calc(100% - 0.4375rem), #000 calc(100% - 0.4375rem));
+    }
+    & .bisel-slider-thumb {
+      left: 0.5rem;
+      width: 1.75rem;
+      &::before {
+        border-radius: 6px;
+        background:
+          linear-gradient(var(--bisel-accent) 0 0) center / 100% 2px no-repeat,
+          linear-gradient(light-dark(#ffffff, #4a4c52), light-dark(#e9e6e0, #2c2e32) 46%, light-dark(#dad6cd, #212326) 54%, light-dark(#f7f5f1, #383a3f));
+        box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.16)), 0 0 0 1px light-dark(rgb(27 26 24 / 0.24), rgb(0 0 0 / 0.7)), 0 2px 5px light-dark(rgb(27 26 24 / 0.22), rgb(0 0 0 / 0.6)), 0 6px 10px -4px light-dark(rgb(27 26 24 / 0.24), rgb(0 0 0 / 0.6));
+      }
+    }
+    & .bisel-slider-thumb[data-held]::before {
+      scale: 1.04;
+    }
+  }
+}

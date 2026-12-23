@@ -52,6 +52,7 @@
     --bisel-duration-drawer: 260ms;
     --bisel-duration-spring-fast: 300ms;
     --bisel-duration-spring: 440ms;
+    --bisel-duration-roll: 520ms;
   }
 
   /* A finger needs 44px, and iOS zooms into any field set below 16px. */
@@ -121,7 +122,9 @@
 
     /* ---- Depth ---- */
     --bisel-shadow-card: inset 0 1px 0 var(--bisel-bevel-inner), 0 0 0 1px light-dark(rgb(27 26 24 / 0.06), rgb(255 255 255 / 0.055)), 0 1px 2px light-dark(rgb(27 26 24 / 0.05), rgb(0 0 0 / 0.3)), 0 3px 6px -3px light-dark(rgb(27 26 24 / 0.1), rgb(0 0 0 / 0.4));
-    --bisel-shadow-well: inset 0 1px 2px light-dark(rgb(27 26 24 / 0.045), rgb(0 0 0 / 0.3)), inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.055), rgb(255 255 255 / 0.05));
+    /* The edge of a well is a border, not an inner shadow: whatever the well holds would cover a shadow. */
+    --bisel-well-edge: light-dark(rgb(27 26 24 / 0.085), rgb(255 255 255 / 0.065));
+    --bisel-shadow-well: inset 0 1px 2px light-dark(rgb(27 26 24 / 0.05), rgb(0 0 0 / 0.3));
     --bisel-shadow-float: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07)), 0 0 0 1px light-dark(rgb(27 26 24 / 0.1), rgb(255 255 255 / 0.08)), 0 12px 32px -8px light-dark(rgb(27 26 24 / 0.2), rgb(0 0 0 / 0.65)), 0 2px 6px light-dark(rgb(27 26 24 / 0.06), rgb(0 0 0 / 0.3));
     --bisel-scrim: light-dark(rgb(17 18 19 / 0.28), rgb(0 0 0 / 0.55));
 
@@ -149,6 +152,14 @@
     --bisel-tag-pink-ink: light-dark(#4c2337, #f2d5e3);
     --bisel-tag-red: light-dark(#ffe2dd, #6e3630);
     --bisel-tag-red-ink: light-dark(#5d1715, #fbd6d0);
+  }
+
+  /* Which way is forward, for the few motions that must be worked out: 1, or -1 where text runs from the right. */
+  [dir="ltr"] {
+    --bisel-dir: 1;
+  }
+  [dir="rtl"] {
+    --bisel-dir: -1;
   }
 
   [data-appearance="light"] {

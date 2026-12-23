@@ -12,6 +12,6 @@ export default defineConfig({
   webServer: { command: "npx vite preview --config site/vite.config.ts --port 4174 --strictPort", url: "http://localhost:4174/bisel/", reuseExistingServer: !process.env.CI },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: "behaviour.spec.ts" },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: "pages.spec.ts" },
   ],
 });

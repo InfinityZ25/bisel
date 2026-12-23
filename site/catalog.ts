@@ -28,7 +28,7 @@ export const catalog: { group: string; entries: Entry[] }[] = [
       { slug: "checkbox", name: "Checkbox", about: "Yes or no, applied with the rest of the form.", exports: ["Checkbox"] },
       { slug: "radio-group", name: "Radio group", about: "One of a few, all of them in view.", exports: ["RadioGroup"] },
       { slug: "switch", name: "Switch", about: "On or off, at once.", exports: ["Switch"] },
-      { slug: "slider", name: "Slider", about: "A number where the feel matters more than the figure.", exports: ["Slider"] },
+      { slug: "slider", name: "Slider", about: "A number where the feel matters more than the figure.", exports: ["Slider", "RangeSlider", "Fader"], keys: [["Arrows", "One step"], ["Page Up, Page Down", "Ten"], ["Home, End", "Lowest and highest"]] },
       { slug: "segmented", name: "Segmented", about: "One of a few, side by side. The selection slides.", exports: ["Segmented"], keys: [["← →", "Moves the choice"], ["Home, End", "First and last"]] },
       { slug: "date-input", name: "Date", about: "Typed in the reader’s own order, or picked from a month.", exports: ["DateInput", "Calendar"], keys: [["↓", "Opens the month from the field"], ["Arrows", "By day and by week"], ["Page Up, Page Down", "By month"], ["Home, End", "The week’s first and last day"]] },
       { slug: "file-upload", name: "File upload", about: "Dropped, pasted or chosen, with a reason for each one refused.", exports: ["FileUpload", "FileList", "FileRow", "FileName", "FileIcon"] },
@@ -39,12 +39,12 @@ export const catalog: { group: string; entries: Entry[] }[] = [
     group: "Content",
     entries: [
       { slug: "card", name: "Card", about: "One subject on its own surface, alone or in a well.", exports: ["Card", "Well", "Facts"] },
-      { slug: "badge", name: "Badge and tag", about: "A state, a kind, a count, and the words people file things under.", exports: ["Badge", "Count", "Tag"] },
+      { slug: "badge", name: "Badge and tag", about: "A state, a kind, a count, and the words people file things under.", exports: ["Badge", "Count", "Tag", "Stage"] },
       { slug: "avatar", name: "Avatar", about: "People: a face, a few faces, or a name with the rest a hover away.", exports: ["Avatar", "AvatarGroup", "Person"] },
       { slug: "stat", name: "Stat", about: "One figure, its name, and which way it’s going.", exports: ["Stat", "StatGrid", "Delta"] },
       { slug: "table", name: "Table", about: "Records to compare. It answers to its own width, not the window’s.", exports: ["Table", "Pagination"] },
       { slug: "chart", name: "Chart", about: "Bars to compare and a line the size of a word. No chart library.", exports: ["BarChart", "ChartHeader", "Sparkline"], keys: [["← →", "Reads the values one position at a time"]] },
-      { slug: "board", name: "Board", about: "Work moving through stages. Throw a card and it lands at your speed.", exports: ["Board", "BoardCard"], keys: [["Arrows", "From card to card"], ["Alt ← →", "Moves the card to the next column"], ["Alt ↑ ↓", "Moves it within its column"], ["Esc", "Lets go of a card being dragged"]] },
+      { slug: "board", name: "Board", about: "Work moving through stages. Pick up a card and the board shows where it can go.", exports: ["Board", "BoardCard"], keys: [["Arrows", "From card to card"], ["Alt ← →", "Moves the card to the next column"], ["Alt ↑ ↓", "Moves it within its column, when the order is yours"], ["Esc", "Lets go of a card being dragged"]] },
       { slug: "event-calendar", name: "Event calendar", about: "A month with what happens in it. A list where it’s narrow.", exports: ["EventCalendar"] },
       { slug: "activity", name: "Activity", about: "What happened and what was said, in one line of time.", exports: ["Activity", "CommentBox", "RelativeTime"] },
       { slug: "steps", name: "Steps", about: "Where someone is in something with an order.", exports: ["Steps"] },
@@ -60,6 +60,14 @@ export const catalog: { group: string; entries: Entry[] }[] = [
       { slug: "toast", name: "Toast", about: "Something that just happened, from anywhere in the code.", exports: ["Toaster"] },
       { slug: "progress", name: "Progress", about: "Bars, spinners and the shapes of what’s coming.", exports: ["Progress", "Spinner", "Skeleton"] },
       { slug: "empty-state", name: "Empty state", about: "Nothing here, and what to do about it.", exports: ["EmptyState"] },
+    ],
+  },
+  {
+    group: "Motion",
+    entries: [
+      { slug: "ticker", name: "Ticker", about: "A figure whose digits roll to their new value.", exports: ["Ticker"] },
+      { slug: "reveal", name: "Reveal", about: "Things that open, change size or take another’s place, without a jump.", exports: ["Reveal", "Swap", "AutoSize"] },
+      { slug: "rearrange", name: "Rearrange", about: "Lists that glide into a new order, and selections that slide.", exports: ["Rearrange", "Glide"] },
     ],
   },
   {

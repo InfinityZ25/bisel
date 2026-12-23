@@ -144,38 +144,3 @@ export function RadioGroup<T extends string>({ label, options, value, defaultVal
     </fieldset>
   );
 }
-
-export type SliderProps = Omit<ComponentProps<"input">, "type" | "value" | "defaultValue" | "onChange"> & {
-  value?: number;
-  defaultValue?: number;
-  min?: number;
-  max?: number;
-  step?: number;
-  onValueChange?: (value: number) => void;
-  /** Reads the value aloud with its unit: 40 → "40 %". */
-  format?: (value: number) => string;
-};
-
-/** A number where the feel matters more than the figure. Pair it with the figure all the same. */
-export function Slider({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, format, className, style, ...props }: SliderProps) {
-  const [own, setOwn] = useState(defaultValue ?? min);
-  const now = value ?? own;
-  return (
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={now}
-      aria-valuetext={format?.(now)}
-      onChange={(event) => {
-        const next = Number(event.target.value);
-        setOwn(next);
-        onValueChange?.(next);
-      }}
-      className={cn("bisel-slider", className)}
-      style={{ "--fill": `calc(0.625rem + (100% - 1.25rem) * ${(now - min) / (max - min || 1)})`, ...style } as React.CSSProperties}
-      {...useField(props)}
-    />
-  );
-}

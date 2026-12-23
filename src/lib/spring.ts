@@ -96,3 +96,73 @@ export function velocityTracker() {
 export function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+export type LiveSpring = {
+  /** Heads for a new place from wherever it is, at the speed it already has. */
+  to: (target: number, options?: Spring) => void;
+  /** Is there, with no motion. */
+  jump: (value: number) => void;
+  stop: () => void;
+  readonly value: number;
+  readonly target: number;
+  readonly velocity: number;
+};
+
+/**
+ * A spring that lives as long as its element. A new target never restarts it,
+ * so a hand that changes its mind is followed without a seam. The unit is the
+ * caller's: pass the smallest difference worth drawing as the precision.
+ */
+export function createSpring(initial: number, onFrame: (value: number, velocity: number) => void, precision = 0.5): LiveSpring {
+  let value = initial;
+  let target = initial;
+  let speed = 0;
+  let stiffness = 0;
+  let friction = 0;
+  let frame = 0;
+  let last: number | null = null;
+  const tick = (now: number) => {
+    let elapsed = last === null ? 1 / 60 : Math.min((now - last) / 1000, 0.064);
+    last = now;
+    while (elapsed > 0) {
+      const step = Math.min(elapsed, STEP);
+      speed += (-stiffness * (value - target) - friction * speed) * step;
+      value += speed * step;
+      elapsed -= step;
+    }
+    if (Math.abs(value - target) < precision && Math.abs(speed) < precision * 20) return rest(target);
+    frame = requestAnimationFrame(tick);
+    onFrame(value, speed);
+  };
+  const rest = (at: number) => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    last = null;
+    speed = 0;
+    value = target = at;
+    onFrame(at, 0);
+  };
+  return {
+    to(next, { damping = 1, response = 0.32, velocity } = {}) {
+      target = next;
+      if (velocity !== undefined) speed = velocity;
+      if (prefersReducedMotion()) return rest(next);
+      stiffness = ((2 * Math.PI) / response) ** 2;
+      friction = (4 * Math.PI * damping) / response;
+      if (!frame) frame = requestAnimationFrame(tick);
+    },
+    jump: rest,
+    stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = null;
+    },
+    get value() { return value; },
+    get target() { return target; },
+    get velocity() { return speed; },
+  };
+}
+
+/** The same critically damped spring as --bisel-ease-spring, for the Web Animations API. */
+export const springEasing =
+  "linear(0, 0.004 1%, 0.019 2.3%, 0.042 3.5%, 0.079 5%, 0.114 6.3%, 0.161 7.8%, 0.362 13.8%, 0.465 17%, 0.558 20.3%, 0.596 21.8%, 0.638 23.5%, 0.706 26.8%, 0.739 28.5%, 0.768 30.3%, 0.818 33.8%, 0.86 37.5%, 0.899 42%, 0.929 46.8%, 0.953 52.3%, 0.971 58.5%, 0.983 65.5%, 0.991 73.8%, 0.996 83.3%, 1)";

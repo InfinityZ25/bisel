@@ -23,12 +23,17 @@ const get = () => {
   return current;
 };
 
+/** Dresses the whole page, toasts and all: in a sample's look, or back in the visitor's own. */
+export function wear(look: Pick<Theme, "hue" | "chroma" | "radius"> = get()) {
+  const style = document.documentElement.style;
+  style.setProperty("--bisel-hue", String(look.hue));
+  style.setProperty("--bisel-chroma", String(look.chroma));
+  style.setProperty("--bisel-radius-control", look.radius);
+}
+
 export function setTheme(change: Partial<Theme>) {
   current = { ...get(), ...change };
-  const style = document.documentElement.style;
-  style.setProperty("--bisel-hue", String(current.hue));
-  style.setProperty("--bisel-chroma", String(current.chroma));
-  style.setProperty("--bisel-radius-control", current.radius);
+  wear();
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {

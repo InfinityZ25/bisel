@@ -68,12 +68,15 @@ export type MenuProps = {
   /** Your own button. Left out, it is a secondary Button with the label. */
   trigger?: ReactNode;
   align?: Align;
+  /** Something whose right click, or long press, opens this same menu where the pointer is. */
+  area?: () => HTMLElement | null;
   children: ReactNode;
 };
 
 /** A short list of actions or places. Arrows and typing move through it. */
-export function Menu({ label, trigger, align = "end", children }: MenuProps) {
+export function Menu({ label, trigger, align = "end", area, children }: MenuProps) {
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<Anchor>(null);
   const wrapper = useRef<HTMLSpanElement>(null);
   const id = useId();
   const button = () => (wrapper.current?.firstElementChild as HTMLElement | null) ?? null;
@@ -81,7 +84,22 @@ export function Menu({ label, trigger, align = "end", children }: MenuProps) {
     setOpen(false);
     button()?.focus({ preventScroll: true });
   };
-  const panel = useFloating({ open, anchor: button, align, onDismiss: (reason) => (reason === "escape" ? close() : setOpen(false)) });
+  const panel = useFloating({ open, anchor: () => at ?? button(), align: at ? "start" : align, gap: at ? 2 : undefined, onDismiss: (reason) => (reason === "escape" ? close() : setOpen(false)) });
+  const areaRef = useRef(area);
+  useEffect(() => {
+    const element = areaRef.current?.();
+    if (!element) return;
+    const onContextMenu = (event: globalThis.MouseEvent) => {
+      if ((event.target as Element).closest("input, textarea, [contenteditable=true]")) return;
+      event.preventDefault();
+      if (panel.current?.contains(event.target as Node)) return;
+      // From the keyboard's menu key it has no place of its own, so it opens at its button.
+      setAt(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : null);
+      setOpen(true);
+    };
+    element.addEventListener("contextmenu", onContextMenu);
+    return () => element.removeEventListener("contextmenu", onContextMenu);
+  }, [panel]);
 
   useEffect(() => {
     const element = wrapper.current?.firstElementChild;
@@ -93,17 +111,21 @@ export function Menu({ label, trigger, align = "end", children }: MenuProps) {
   }, [open, id]);
   useEffect(() => {
     if (open) focusMenu(panel.current);
-  }, [open, panel]);
+  }, [open, at, panel]);
+  const fromButton = (next: boolean) => {
+    setAt(null);
+    setOpen(next);
+  };
 
   return (
     <span
       ref={wrapper}
       className="contents"
-      onClick={(event) => button()?.contains(event.target as Node) && setOpen(!open)}
+      onClick={(event) => button()?.contains(event.target as Node) && fromButton(!open)}
       onKeyDown={(event) => {
         if (open || !button()?.contains(event.target as Node) || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
         event.preventDefault();
-        setOpen(true);
+        fromButton(true);
       }}
     >
       {trigger ?? (

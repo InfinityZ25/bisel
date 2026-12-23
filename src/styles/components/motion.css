@@ -1,0 +1,184 @@
+@layer components {
+  /* Entrances */
+  .bisel-appear {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), translate var(--bisel-duration-enter) var(--bisel-ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: 0 -2px;
+    }
+  }
+
+  /* The selection, sliding */
+  .bisel-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  .bisel-thumb[data-ready] {
+    transition:
+      translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      width var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      height var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+  .bisel-thumb[data-instant] {
+    transition: none;
+  }
+
+  /* One icon becoming another */
+  .bisel-swap {
+    display: inline-grid;
+  }
+  .bisel-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 300ms cubic-bezier(0.2, 0, 0, 1),
+      scale 300ms cubic-bezier(0.2, 0, 0, 1),
+      filter 300ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .bisel-swap > [data-hidden] {
+    opacity: 0;
+    scale: 0.25;
+    filter: blur(4px);
+  }
+
+  /*
+   * Digits on strips. Each cell shows one line of its strip, and the strip
+   * moves to show another: only a transform, so it stays smooth while the page
+   * is busy, and a new value picks it up from wherever it is.
+   */
+  .bisel-ticker {
+    /* Holds the text for screen readers, which would otherwise be placed by the page and widen it. */
+    position: relative;
+    display: inline-flex;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+  }
+  .bisel-ticker-face {
+    display: inline-flex;
+  }
+  .bisel-digit,
+  .bisel-ticker-text {
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-base) var(--bisel-ease-out);
+    &[data-leave] {
+      grid-template-columns: 0fr;
+      opacity: 0;
+    }
+  }
+  @starting-style {
+    .bisel-digit[data-enter],
+    .bisel-ticker-text[data-enter] {
+      grid-template-columns: 0fr;
+      opacity: 0;
+    }
+  }
+  .bisel-ticker-text > span {
+    min-width: 0;
+  }
+  /* A hidden zero gives the cell its width and its baseline. */
+  .bisel-digit > span {
+    position: relative;
+    min-width: 0;
+    overflow: clip;
+    visibility: hidden;
+    mask-image: linear-gradient(transparent 4%, #000 26%, #000 74%, transparent 96%);
+    margin-block: -0.14em;
+    padding-block: 0.14em;
+  }
+  .bisel-digit-strip {
+    position: absolute;
+    inset: 0.14em 0 auto;
+    visibility: visible;
+    translate: 0 calc(var(--roll) * -1lh);
+    transition: translate var(--bisel-duration-roll) var(--bisel-ease-spring);
+    & > span {
+      position: absolute;
+      inset: calc(var(--at) * 1lh) 0 auto;
+      text-align: center;
+    }
+  }
+  .bisel-ticker-face[data-instant] :is(.bisel-digit, .bisel-ticker-text, .bisel-digit-strip) {
+    transition: none;
+  }
+
+  /* Opening in the middle of a page */
+  .bisel-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows var(--bisel-duration-base) var(--bisel-ease-out), opacity var(--bisel-duration-leave) var(--bisel-ease-out);
+    & > * {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    &[data-open] {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+      /* Clipped only on the way, so a focus ring inside is never cut. */
+      & > * {
+        overflow: visible;
+        transition: overflow 0s var(--bisel-duration-spring-fast) allow-discrete;
+      }
+    }
+  }
+  @starting-style {
+    .bisel-reveal[data-open][data-enter] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      & > * {
+        overflow: hidden;
+      }
+    }
+  }
+
+  /* One thing taking another's place */
+  .bisel-swapped {
+    position: relative;
+    display: grid;
+    & > * {
+      grid-area: 1 / 1;
+      min-width: 0;
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), filter var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+    & > [data-leave] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      filter: blur(3px);
+      translate: calc(var(--way) * var(--bisel-dir, 1) * -0.75rem) 0;
+      transition-duration: var(--bisel-duration-press);
+      pointer-events: none;
+    }
+  }
+  @starting-style {
+    .bisel-swapped > [data-enter] {
+      opacity: 0;
+      filter: blur(3px);
+      translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem) 0;
+    }
+  }
+
+  /* While something is held, one cursor everywhere */
+  [data-bisel-holding],
+  [data-bisel-holding] * {
+    cursor: var(--bisel-cursor) !important;
+    user-select: none !important;
+  }
+}
+
+/* morph(): one picture of the page turning into the next, which can be pressed at once */
+::view-transition {
+  pointer-events: none;
+}
+[data-bisel-morph]::view-transition-group(*) {
+  animation-duration: var(--bisel-duration-spring);
+  animation-timing-function: var(--bisel-ease-spring);
+}
+[data-bisel-morph]::view-transition-old(root),
+[data-bisel-morph]::view-transition-new(root) {
+  animation-duration: var(--bisel-duration-enter);
+}

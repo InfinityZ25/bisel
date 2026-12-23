@@ -4,11 +4,12 @@ import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-re
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { glideMoved, holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { animateSpring, prefersReducedMotion, velocityTracker } from "../lib/spring.js";
 
-import { Count, type Tone } from "./badge.js";
+import { Count, Stage, type Tone } from "./badge.js";
 import { ButtonGroup, GroupButton, IconButton } from "./button.js";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "./menu.js";
 import { useBisel } from "./provider.js";
@@ -16,8 +17,10 @@ import { useBisel } from "./provider.js";
 export type BoardColumn = {
   id: string;
   title: string;
-  /** Colours the dot beside the title. */
+  /** Colours the mark beside the title. */
   tone?: Tone;
+  /** How far along work in this column is, from 0 to 1. The mark becomes a small dial, so columns don't differ by colour alone. */
+  progress?: number;
   /** What the column means. Shown while it's empty. */
   hint?: ReactNode;
   /** Under the title: a total, a limit. */
@@ -40,12 +43,19 @@ export type BoardProps<Card extends { id: string; column: string }> = {
   cardName: (card: Card) => string;
   /**
    * Update your cards here, at once, and the card lands where it now belongs.
-   * Leave them as they are and it springs back, which is what a move that first
-   * needs a dialog wants. Without it the board is read-only.
+   * Leave them as they are and it goes back; when they change later, once a
+   * dialog has asked what it needs to, it flies there then. Without this the
+   * board is read-only.
    */
   onMove?: (card: Card, to: BoardMove) => void;
-  /** Columns a card can't go to fade while it is dragged, and stay out of its menu. */
+  /** The columns a card can go to. They show it as soon as it's picked up; the rest stay out of it, and of its menu. */
   canMove?: (card: Card, column: string) => boolean;
+  /**
+   * The order within a column is yours to choose too. Cards make way for the
+   * one being dragged. Without it a column is one place, and its order comes
+   * from the work itself: a date, an amount.
+   */
+  ordered?: boolean;
   /** More entries for a card's menu, after the ones that move it. */
   menu?: (card: Card) => ReactNode;
   /** Folds columns with nothing in them into a strip, which still takes a card. */
@@ -54,20 +64,43 @@ export type BoardProps<Card extends { id: string; column: string }> = {
   className?: string;
 };
 
+const EDGE = 48;
 const dots: Record<Tone, string> = { neutral: "bg-ink-3", accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 const cardSelector = (id: string) => `[data-card="${CSS.escape(id)}"]`;
 
+/** The cards as they'd be if this one were let go there. */
+function placed<Card extends { id: string; column: string }>(cards: Card[], card: Card, to: BoardMove): Card[] {
+  const rest = cards.filter((each) => each.id !== card.id);
+  const at = to.before ? rest.findIndex((each) => each.id === to.before) : -1;
+  return rest.toSpliced(at < 0 ? rest.length : at, 0, { ...card, column: to.column });
+}
+
+/** Whether something is wholly in view, inside whatever scrolls it and the window. */
+function inView(element: HTMLElement) {
+  const box = element.getBoundingClientRect();
+  let { left, top, right, bottom } = new DOMRect(0, 0, innerWidth, innerHeight);
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflow === "visible") continue;
+    const clip = parent.getBoundingClientRect();
+    [left, top, right, bottom] = [Math.max(left, clip.left), Math.max(top, clip.top), Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+  }
+  return box.left >= left - 1 && box.right <= right + 1 && box.top >= top - 1 && box.bottom <= bottom + 1;
+}
+
 /**
- * Work moving through stages. Drag a card with the pointer, move it from its
- * menu, or hold Alt and press an arrow; plain arrows walk from card to card.
- * On a phone the columns snap into place one at a time.
+ * Work moving through stages. Pick a card up and every column it can go to
+ * says so; or move it from its menu, on its button or a right click, or hold
+ * Alt and press an arrow. Plain arrows walk from card to card. On a phone the
+ * columns snap into place one at a time.
  */
-export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = () => true, menu, collapseEmpty = false, className }: BoardProps<Card>) {
+export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = () => true, ordered = false, menu, collapseEmpty = false, className }: BoardProps<Card>) {
   const { t } = useBisel();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  /** The card in hand, or on its way back down. */
   const [dragged, setDragged] = useState<Card | null>(null);
+  const [holding, setHolding] = useState(false);
   const [over, setOver] = useState<BoardMove | null>(null);
   const [said, setSaid] = useState("");
   const [ends, setEnds] = useState({ start: false, end: false });
@@ -100,65 +133,103 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
 
   /** A copy of the card in the top layer, so nothing clips it on its way. */
   const lift = (element: HTMLElement) => {
+    const { offsetWidth: width, offsetHeight: height } = element;
     const box = element.getBoundingClientRect();
     const ghost = element.cloneNode(true) as HTMLElement;
-    ghost.removeAttribute("data-card");
+    for (const name of ["data-card", "data-dragging", "data-flying"]) ghost.removeAttribute(name);
     ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
     ghost.setAttribute("aria-hidden", "true");
     ghost.setAttribute("popover", "manual");
     ghost.inert = true;
-    ghost.classList.add("bisel-card-ghost");
-    Object.assign(ghost.style, { inset: "0 auto auto 0", width: `${box.width}px`, height: `${box.height}px`, listStyle: "none", padding: "0", border: "0", overflow: "visible", background: "transparent" });
+    ghost.classList.replace("bisel-lane-card", "bisel-card-ghost");
+    // Said here, where no class can say otherwise: anything but fixed would be placed by the page, which scrolls.
+    Object.assign(ghost.style, { position: "fixed", inset: "0 auto auto 0", width: `${width}px`, height: `${height}px`, listStyle: "none", padding: "0", border: "0", overflow: "visible", background: "transparent" });
+    const put = (x: number, y: number) => (ghost.style.transform = `translate(${x}px, ${y}px)`);
+    put(box.left, box.top);
     root.current?.append(ghost);
     ghost.showPopover();
-    const put = (x: number, y: number, tilt = 0, scale = 1) => (ghost.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg) scale(${scale})`);
-    put(box.left, box.top);
     return { ghost, box, put };
   };
 
-  /** Springs the copy to wherever the card now is, then swaps the real one back in. */
-  const land = (cardId: string, { ghost, put }: ReturnType<typeof lift>, from: { x: number; y: number }, velocity = { x: 0, y: 0 }) => {
+  /** Springs a copy to wherever its card now is. The card may still be moving there itself, or the board scrolling. */
+  const land = (cardId: string, { ghost, put }: ReturnType<typeof lift>, from: { x: number; y: number }, velocity: { x: number; y: number }, done: () => void) => {
+    const element = cardElement(cardId);
     const finish = () => {
       ghost.remove();
-      setDragged(null);
+      done();
     };
-    // The caller's new state has rendered by the second frame.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const element = cardElement(cardId);
-        if (!element || prefersReducedMotion()) return finish();
-        element.scrollIntoView({ block: "nearest", inline: "nearest" });
-        const to = element.getBoundingClientRect();
-        let { x, y } = from;
-        const springs = [
-          animateSpring(from.x, to.left, (value) => put((x = value), y), { response: 0.32, velocity: velocity.x }),
-          animateSpring(from.y, to.top, (value) => put(x, (y = value)), { response: 0.32, velocity: velocity.y }),
-        ];
-        gesture.current = { stop: () => { springs.forEach((spring) => spring.stop()); finish(); } };
-        Promise.all(springs.map((spring) => spring.finished)).then(() => {
-          gesture.current = null;
-          finish();
-        });
-      }),
-    );
+    if (!element || prefersReducedMotion()) {
+      finish();
+      return { stop: () => {} };
+    }
+    element.scrollIntoView({ block: "nearest", inline: "nearest" });
+    ghost.dataset.landing = "";
+    // Laid out, not drawn: the list may be gliding to make room for it.
+    const list = element.closest<HTMLElement>("[data-cards]")!;
+    const area = list.getBoundingClientRect();
+    const to = { x: area.left + list.clientLeft + element.offsetLeft, y: area.top + list.clientTop + element.offsetTop - list.scrollTop };
+    let { x, y } = from;
+    const springs = [
+      animateSpring(from.x, to.x, (value) => put((x = value), y), { response: 0.32, velocity: velocity.x }),
+      animateSpring(from.y, to.y, (value) => put(x, (y = value)), { response: 0.32, velocity: velocity.y }),
+    ];
+    Promise.all(springs.map((spring) => spring.finished)).then(finish);
+    return { stop: () => springs.forEach((spring) => spring.stop()) };
   };
+
+  /*
+   * After every change: cards still in their column glide to their new place in
+   * it, and a card now in another column flies there from where it was, whoever
+   * moved it. A card in the hand is the hand's.
+   */
+  const known = useRef(new Map<string, { column: string; x: number; y: number }>());
+  const seeing = useRef<string | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const board = root.current;
+    if (!board) return;
+    const quiet = still();
+    const before = known.current;
+    const now = new Map<string, { column: string; x: number; y: number }>();
+    const elements = [...board.querySelectorAll<HTMLElement>("[data-card]")];
+    glideMoved(elements, { instant: quiet });
+    const moved: { element: HTMLElement; x: number; y: number }[] = [];
+    for (const element of elements) {
+      const column = element.closest<HTMLElement>("[data-column]")!.dataset.column!;
+      const cardId = element.dataset.card!;
+      const was = before.get(cardId);
+      now.set(cardId, { column, x: element.offsetLeft, y: element.offsetTop });
+      if (!was || was.column === column || quiet || cardId === seeing.current) continue;
+      const list = board.querySelector<HTMLElement>(`[data-column="${CSS.escape(was.column)}"] [data-cards]`);
+      if (!list) continue;
+      const area = list.getBoundingClientRect();
+      moved.push({ element, x: area.left + was.x, y: area.top + was.y - list.scrollTop });
+    }
+    known.current = now;
+    // A handful can be followed by eye. A whole board changing is a different board.
+    if (moved.length > 6) return;
+    for (const { element, x, y } of moved) {
+      if (!inView(element)) continue;
+      const flying = lift(element);
+      element.setAttribute("data-flying", "");
+      flying.put(x, y);
+      land(element.dataset.card!, flying, { x, y }, { x: 0, y: 0 }, () => element.removeAttribute("data-flying"));
+    }
+  });
 
   const announce = (card: Card, column: string) => setSaid(t.moved(cardName(card), columns.find((each) => each.id === column)?.title ?? column));
 
-  /** A move from the menu or the keyboard: with the pointer it flies there, from the keyboard it is just there. */
+  /** From the menu or the keyboard. */
   const send = (card: Card, column: string) => {
-    const element = cardElement(card.id);
-    if (!onMove || !element) return;
-    const flying = keyboardInitiated() || prefersReducedMotion() ? null : lift(element);
-    if (flying) setDragged(card);
-    onMove(card, { column, before: null });
+    const focused = cardElement(card.id)?.contains(document.activeElement);
+    onMove?.(card, { column, before: null });
     announce(card, column);
-    if (flying) land(card.id, flying, { x: flying.box.left, y: flying.box.top });
+    // The caller's new state has rendered by the second frame.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const moved = cardElement(card.id);
-        moved?.scrollIntoView({ block: "nearest", inline: "nearest" });
-        moved?.querySelector<HTMLElement>("a[href], button")?.focus({ preventScroll: true });
+        if (!moved || moved.closest<HTMLElement>("[data-column]")?.dataset.column !== column) return;
+        moved.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (focused) moved.querySelector<HTMLElement>("a[href], button")?.focus({ preventScroll: true });
       }),
     );
   };
@@ -174,38 +245,63 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     let flight: ReturnType<typeof lift> | null = null;
     let at: BoardMove | null = null;
     let frame = 0;
+    let last = 0;
+    let letGoCursor = () => {};
 
+    const place = () => ({ x: flight!.box.left + pointer.x - start.x, y: flight!.box.top + pointer.y - start.y });
+    /** Which edge of the board the pointer is over, if there's more past it. */
+    const edge = () => {
+      const board = scroller.current;
+      const box = board?.getBoundingClientRect();
+      if (!board || !box || pointer.y < box.top || pointer.y > box.bottom) return 0;
+      if (pointer.x < box.left + EDGE && pointer.x > box.left - EDGE && board.scrollLeft > 1) return -1;
+      if (pointer.x > box.right - EDGE && pointer.x < box.right + EDGE && board.scrollLeft < board.scrollWidth - board.clientWidth - 1) return 1;
+      return 0;
+    };
+    /** Where in a column: the place whose top is nearest the card's, as if the card weren't in the list. */
+    const slot = (list: HTMLElement): string | null => {
+      const top = place().y - list.getBoundingClientRect().top + list.scrollTop;
+      const others = [...list.querySelectorAll<HTMLElement>("[data-card]")];
+      const own = others.find((each) => each.dataset.card === card.id);
+      const gap = own ? own.offsetHeight + 8 : 0;
+      let best = { off: Number.POSITIVE_INFINITY, before: null as string | null };
+      let bottom = 0;
+      for (const each of others) {
+        if (each === own) continue;
+        const shift = own && each.offsetTop > own.offsetTop ? gap : 0;
+        const off = Math.abs(each.offsetTop - shift - top);
+        if (off < best.off) best = { off, before: each.dataset.card! };
+        bottom = each.offsetTop - shift + each.offsetHeight + 8;
+      }
+      return Math.abs(bottom - top) < best.off ? null : best.before;
+    };
     const target = (): BoardMove | null => {
       const board = scroller.current?.getBoundingClientRect();
-      if (!board || pointer.y < board.top - 48 || pointer.y > board.bottom + 48) return null;
+      if (!board || pointer.y < board.top || pointer.y > board.bottom || pointer.x < board.left || pointer.x > board.right || edge()) return null;
       for (const column of root.current?.querySelectorAll<HTMLElement>("[data-column]") ?? []) {
         const box = column.getBoundingClientRect();
         if (pointer.x < box.left - 6 || pointer.x > box.right + 6) continue;
         const name = column.dataset.column!;
-        if (name !== card.column && !latest.current.canMove(card, name)) return null;
-        for (const other of column.querySelectorAll<HTMLElement>("[data-card]")) {
-          if (other.dataset.card === card.id) continue;
-          const row = other.getBoundingClientRect();
-          if (pointer.y < row.top + row.height / 2) return { column: name, before: other.dataset.card! };
-        }
-        return { column: name, before: null };
+        if (name === card.column ? !ordered : !latest.current.canMove(card, name)) return null;
+        const list = ordered && column.querySelector<HTMLElement>("[data-cards]");
+        return { column: name, before: list ? slot(list) : null };
       }
       return null;
     };
-    const paint = () => {
+    const paint = (now: number) => {
       frame = requestAnimationFrame(paint);
-      if (!flight) return;
-      const board = scroller.current!;
-      const box = board.getBoundingClientRect();
-      const pull = (value: number, low: number, high: number) => (value < low + 56 ? -Math.min(1, (low + 56 - value) / 56) : value > high - 56 ? Math.min(1, (value - high + 56) / 56) : 0);
-      board.scrollLeft += pull(pointer.x, box.left, box.right) * 14;
-      const list = at && root.current?.querySelector<HTMLElement>(`[data-column="${CSS.escape(at.column)}"] [data-cards]`);
+      const elapsed = last ? Math.min(now - last, 64) : 16;
+      last = now;
+      // Held at an edge, the board goes by at about two columns a second.
+      scroller.current!.scrollLeft += edge() * 0.7 * elapsed;
+      const list = document.elementsFromPoint(pointer.x, pointer.y).find((each) => each.matches("[data-cards]") && root.current?.contains(each));
       if (list) {
         const area = list.getBoundingClientRect();
-        list.scrollTop += pull(pointer.y, area.top, area.bottom) * 10;
+        const pull = pointer.y < area.top + EDGE ? pointer.y - area.top - EDGE : pointer.y > area.bottom - EDGE ? pointer.y - area.bottom + EDGE : 0;
+        list.scrollTop += (pull / EDGE) * 0.6 * elapsed;
       }
-      const lean = prefersReducedMotion() ? 0 : Math.max(-3, Math.min(3, speeds.x.velocity() / 400));
-      flight.put(flight.box.left + pointer.x - start.x, flight.box.top + pointer.y - start.y, lean, 1.02);
+      const { x, y } = place();
+      flight?.put(x, y);
       const next = target();
       if (next?.column !== at?.column || next?.before !== at?.before) setOver((at = next));
     };
@@ -215,14 +311,32 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", cancel);
       document.removeEventListener("keydown", onKey, true);
-      document.documentElement.style.removeProperty("cursor");
+      letGoCursor();
       gesture.current = null;
+      setHolding(false);
       setOver(null);
     };
-    const position = () => ({ x: flight!.box.left + pointer.x - start.x, y: flight!.box.top + pointer.y - start.y });
+    const down = (velocity = { x: 0, y: 0 }) => {
+      if (!flight) return;
+      const carried = flight;
+      const from = place();
+      let landing = { stop: () => {} };
+      let gone = false;
+      const done = () => {
+        gone = true;
+        gesture.current = null;
+        seeing.current = null;
+        setDragged(null);
+      };
+      // The caller's new state has rendered by the second frame.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!gone) landing = land(card.id, carried, from, velocity, done);
+      }));
+      gesture.current = { stop: () => { landing.stop(); if (!gone) { carried.ghost.remove(); done(); } } };
+    };
     const cancel = () => {
       stop();
-      if (flight) land(card.id, flight, position());
+      down();
     };
     const onKey = (key: globalThis.KeyboardEvent) => {
       if (key.key !== "Escape") return;
@@ -235,11 +349,12 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       pointer.y = moved.clientY;
       speeds.x.add(moved.timeStamp, moved.clientX);
       speeds.y.add(moved.timeStamp, moved.clientY);
-      if (flight || Math.hypot(pointer.x - start.x, pointer.y - start.y) < 5) return;
+      if (flight || Math.hypot(pointer.x - start.x, pointer.y - start.y) < 4) return;
       flight = lift(element);
-      getSelection()?.removeAllRanges();
-      document.documentElement.style.cursor = "grabbing";
+      letGoCursor = holdCursor("grabbing");
+      seeing.current = card.id;
       setDragged(card);
+      setHolding(true);
       frame = requestAnimationFrame(paint);
     };
     const onUp = () => {
@@ -259,13 +374,13 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
         latest.current.onMove?.(card, to);
         if (to.column !== card.column) announce(card, to.column);
       }
-      land(card.id, flight, position(), { x: speeds.x.velocity(), y: speeds.y.velocity() });
+      down({ x: speeds.x.velocity(), y: speeds.y.velocity() });
     };
     document.addEventListener("pointermove", onMovePointer);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", cancel);
     document.addEventListener("keydown", onKey, true);
-    gesture.current = { stop: () => { stop(); flight?.ghost.remove(); setDragged(null); } };
+    gesture.current = { stop: () => { stop(); flight?.ghost.remove(); seeing.current = null; setDragged(null); } };
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -275,11 +390,12 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     const card = cards.find((each) => each.id === element.dataset.card);
     const at = columns.findIndex((column) => column.id === card?.column);
     if (!card || at < 0) return;
-    const sideways = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    const forward = getComputedStyle(element).direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const sideways = event.key === "ArrowUp" || event.key === "ArrowDown" ? 0 : event.key === forward ? 1 : -1;
     const siblings = cards.filter((each) => each.column === card.column);
     const own = siblings.indexOf(card);
     if (event.altKey) {
-      if (!onMove) return;
+      if (!onMove || (!sideways && !ordered)) return;
       event.preventDefault();
       if (sideways) {
         for (let next = at + sideways; columns[next]; next += sideways) if (canMove(card, columns[next].id)) return send(card, columns[next].id);
@@ -307,6 +423,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     scroller.current?.scrollBy({ left: direction * ((column?.offsetWidth ?? 300) + 12), behavior: prefersReducedMotion() || keyboardInitiated() ? "auto" : "smooth" });
   };
   const scrolls = ends.start || ends.end;
+  const shown = ordered && dragged && over ? placed(cards, dragged, over) : cards;
 
   return (
     <div ref={root} role="group" aria-label={label} className={cn("relative flex min-h-80 min-w-0 flex-col gap-3", className)}>
@@ -316,81 +433,106 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
           <GroupButton size="sm" aria-label={t.moveForward} disabled={!ends.end} onClick={() => page(1)}><ChevronRight aria-hidden /></GroupButton>
         </ButtonGroup>
       )}
-      <div ref={scroller} onKeyDown={onKeyDown} className={cn("bisel-board -m-1 flex min-h-0 flex-1 gap-3 overflow-x-auto overscroll-x-contain p-1", !dragged && "max-sm:snap-x max-sm:snap-mandatory")}>
-        {columns.map((column) => {
-          const own = cards.filter((card) => card.column === column.id);
-          const takes = dragged && (column.id === dragged.column || canMove(dragged, column.id));
-          const folded = collapseEmpty && own.length === 0 && over?.column !== column.id;
-          return (
-            <div
-              key={column.id}
-              role="group"
-              data-column={column.id}
-              data-over={(over?.column === column.id && dragged?.column !== column.id) || undefined}
-              data-refuses={(dragged && !takes) || undefined}
-              aria-labelledby={`${id}-${column.id}`}
-              className={cn("bisel-lane well flex min-h-0 shrink-0 flex-col overflow-hidden max-sm:snap-center", folded ? "w-11 items-center gap-2 py-3" : "w-[min(20rem,86vw)] sm:min-w-64 sm:flex-1 sm:basis-64")}
-            >
-              {folded ? (
-                <>
-                  <Count>0</Count>
-                  <h3 id={`${id}-${column.id}`} className="text-small font-semibold text-ink-2 [writing-mode:vertical-rl]">{column.title}</h3>
-                </>
-              ) : (
-                <>
-                  <header className="shrink-0 border-b border-line bg-surface-2 px-4 py-3">
-                    <div className="flex min-h-6 items-center gap-2">
-                      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dots[column.tone ?? "neutral"])} />
-                      <h3 id={`${id}-${column.id}`} className="min-w-0 truncate text-body font-semibold text-ink">{column.title}</h3>
-                      <Count className="bg-surface text-ink-2 shadow-[0_0_0_1px_var(--bisel-line)]" aria-label={t.itemCount(own.length)}>{own.length}</Count>
-                      {column.action && <span className="-me-1.5 ms-auto flex items-center">{column.action}</span>}
-                    </div>
-                    {column.summary && <div className="mt-1 text-small text-ink-3">{column.summary}</div>}
-                  </header>
-                  <ul data-cards className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2.5 [scrollbar-width:thin]">
-                    {own.map((card, index) => {
-                      const moves = onMove ? columns.filter((each) => each.id !== card.column && canMove(card, each.id)) : [];
-                      const extra = menu?.(card);
-                      const isOver = over?.column === column.id && dragged?.id !== card.id;
-                      const last = index === own.length - 1 || (index === own.length - 2 && own[own.length - 1].id === dragged?.id);
-                      return (
-                        <li
+      <div className="relative -m-1 flex min-h-0 flex-1">
+        <div ref={scroller} onKeyDown={onKeyDown} className={cn("bisel-board fade-x relative flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto overscroll-x-contain p-1", !dragged && "max-sm:snap-x max-sm:snap-mandatory")}>
+          {columns.map((column) => {
+            const own = shown.filter((card) => card.column === column.id);
+            const takes = holding && dragged && column.id !== dragged.column && canMove(dragged, column.id);
+            const folded = collapseEmpty && own.length === 0 && !cards.some((card) => card.column === column.id);
+            return (
+              <div
+                key={column.id}
+                role="group"
+                data-column={column.id}
+                data-takes={takes || undefined}
+                data-over={(over?.column === column.id && dragged?.column !== column.id) || undefined}
+                aria-labelledby={`${id}-${column.id}`}
+                className={cn("well flex min-h-0 shrink-0 flex-col overflow-hidden transition-[background-color,border-color] duration-150 max-sm:snap-center data-takes:border-dashed data-takes:border-accent/60 data-over:border-solid data-over:border-accent data-over:bg-accent-soft", folded ? "w-11 items-center gap-2 py-3" : "w-[min(20rem,86vw)] sm:min-w-64 sm:flex-1 sm:basis-64")}
+              >
+                {folded ? (
+                  <>
+                    <Count>0</Count>
+                    <h3 id={`${id}-${column.id}`} className="text-small font-semibold text-ink-2 [writing-mode:vertical-rl]">{column.title}</h3>
+                  </>
+                ) : (
+                  <>
+                    <header className="shrink-0 px-4 pt-3 pb-2">
+                      <div className="flex min-h-6 items-center gap-2">
+                        {column.progress === undefined ? <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dots[column.tone ?? "neutral"])} /> : <Stage progress={column.progress} tone={column.tone ?? "neutral"} />}
+                        <h3 id={`${id}-${column.id}`} className="min-w-0 truncate text-body font-semibold text-ink">{column.title}</h3>
+                        <Count className="bg-surface text-ink-2 shadow-[0_0_0_1px_var(--bisel-line)]" aria-label={t.itemCount(own.length)}>{own.length}</Count>
+                        {column.action && <span className="-me-1.5 ms-auto flex items-center">{column.action}</span>}
+                      </div>
+                      {column.summary && <div className="mt-0.5 text-small text-ink-3">{column.summary}</div>}
+                    </header>
+                    <ul data-cards className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-[9px] pt-1 pb-[9px] fade-y [scrollbar-width:thin]">
+                      {own.map((card) => (
+                        <LaneCard
                           key={card.id}
-                          data-card={card.id}
+                          card={card}
+                          name={cardName(card)}
+                          dragging={dragged?.id === card.id}
+                          moves={onMove ? columns.filter((each) => each.id !== card.column && canMove(card, each.id)) : []}
+                          extra={menu?.(card)}
+                          movable={Boolean(onMove)}
+                          onSend={(to) => send(card, to)}
                           onPointerDown={(event) => onPointerDown(event, card)}
-                          onDragStart={(event) => event.preventDefault()}
-                          className={cn(
-                            "group/card relative shrink-0 rounded-card",
-                            onMove && "cursor-grab",
-                            dragged?.id === card.id && "opacity-0",
-                            isOver && over?.before === card.id && "before:absolute before:inset-x-1 before:-top-[5px] before:h-0.5 before:rounded-full before:bg-accent",
-                            isOver && over?.before === null && last && "after:absolute after:inset-x-1 after:-bottom-[5px] after:h-0.5 after:rounded-full after:bg-accent",
-                          )}
                         >
-                          <article className="rounded-card p-3.5 lifted select-none">{renderCard(card)}</article>
-                          {(moves.length > 0 || extra) && (
-                            <span className="absolute end-2 top-2">
-                              <Menu label={`${t.actions}: ${cardName(card)}`} trigger={<IconButton size="sm" tip={false} label={`${t.actions}: ${cardName(card)}`} className="size-8 cursor-pointer touch:size-9"><MoreHorizontal aria-hidden /></IconButton>}>
-                                {moves.length > 0 && <MenuLabel>{t.moveTo}</MenuLabel>}
-                                {moves.map((each) => <MenuItem key={each.id} icon={<ArrowRight aria-hidden />} onSelect={() => send(card, each.id)}>{each.title}</MenuItem>)}
-                                {moves.length > 0 && extra && <MenuSeparator />}
-                                {extra}
-                              </Menu>
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                    {own.length === 0 && <li className="grid flex-1 place-items-center px-4 py-8 text-center text-small text-balance text-ink-3">{column.hint ?? t.noResults}</li>}
-                  </ul>
-                </>
-              )}
-            </div>
-          );
-        })}
+                          {renderCard(card)}
+                        </LaneCard>
+                      ))}
+                      {own.length === 0 && <li className="grid flex-1 place-items-center px-4 py-8 text-center text-small text-balance text-ink-3">{takes ? <span className="text-accent-ink">{t.letGoHere}</span> : (column.hint ?? t.noResults)}</li>}
+                    </ul>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {holding && ends.start && <span aria-hidden className="bisel-board-edge start-0"><ChevronLeft className="size-5 rtl:-scale-x-100" /></span>}
+        {holding && ends.end && <span aria-hidden className="bisel-board-edge end-0"><ChevronRight className="size-5 rtl:-scale-x-100" /></span>}
       </div>
       <p role="status" className="sr-only">{said}</p>
     </div>
+  );
+}
+
+type LaneCardProps = {
+  card: { id: string };
+  name: string;
+  dragging: boolean;
+  movable: boolean;
+  moves: BoardColumn[];
+  extra: ReactNode;
+  onSend: (column: string) => void;
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
+  children: ReactNode;
+};
+
+function LaneCard({ card, name, dragging, movable, moves, extra, onSend, onPointerDown, children }: LaneCardProps) {
+  const { t } = useBisel();
+  const item = useRef<HTMLLIElement>(null);
+  return (
+    <li
+      ref={item}
+      data-card={card.id}
+      data-dragging={dragging || undefined}
+      onPointerDown={onPointerDown}
+      onDragStart={(event) => event.preventDefault()}
+      className={cn("bisel-lane-card group/card relative shrink-0 rounded-card", movable && "cursor-grab")}
+    >
+      <article className="rounded-card p-3.5 lifted select-none">{children}</article>
+      {(moves.length > 0 || extra) && (
+        <span className="absolute end-2 top-2">
+          <Menu label={`${t.actions}: ${name}`} area={() => item.current} trigger={<IconButton size="sm" tip={false} label={`${t.actions}: ${name}`} className="size-8 cursor-pointer touch:size-9"><MoreHorizontal aria-hidden /></IconButton>}>
+            {moves.length > 0 && <MenuLabel>{t.moveTo}</MenuLabel>}
+            {moves.map((each) => <MenuItem key={each.id} icon={<ArrowRight aria-hidden className="rtl:-scale-x-100" />} onSelect={() => onSend(each.id)}>{each.title}</MenuItem>)}
+            {moves.length > 0 && extra && <MenuSeparator />}
+            {extra}
+          </Menu>
+        </span>
+      )}
+    </li>
   );
 }
 
@@ -411,7 +553,7 @@ export type BoardCardProps = {
 /** The usual parts of a card on a Board, in their usual places. */
 export function BoardCard({ title, href, onOpen, subtitle, meta, value, action }: BoardCardProps) {
   const { Link } = useBisel();
-  const stretched = "cursor-pointer rounded-mark text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent";
+  const stretched = "cursor-[inherit] rounded-mark text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent";
   return (
     <>
       <h4 className="pe-8 text-body font-medium text-ink">

@@ -1,0 +1,16 @@
+@layer components {
+  .bisel-shell {
+    --bisel-sidebar: 15rem;
+  }
+  .bisel-shell[data-sidebar="collapsed"] {
+    --bisel-sidebar: 3.75rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-shell-grid {
+      transition: grid-template-columns var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+    .bisel-shell[data-instant] .bisel-shell-grid {
+      transition: none;
+    }
+  }
+}

@@ -1,0 +1,18 @@
+@layer components {
+  .bisel-bar {
+    transform-origin: bottom;
+    transition: opacity var(--bisel-duration-leave) ease;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-bars[data-grow] .bisel-bar {
+      animation: bisel-grow 500ms var(--bisel-ease-out) both;
+      animation-delay: calc(var(--i, 0) * 24ms);
+    }
+  }
+  @keyframes bisel-grow {
+    from {
+      scale: 1 0.6;
+      opacity: 0;
+    }
+  }
+}

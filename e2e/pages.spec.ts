@@ -2,8 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { entries, guides } from "../site/catalog.js";
+import { samples } from "../site/samples.js";
 
-const paths = ["/", "/components", "/example", ...guides.map((guide) => guide.path), ...entries.map((entry) => `/components/${entry.slug}`)];
+const paths = ["/", "/components", "/samples", ...samples.map((sample) => `/samples/${sample.slug}`), ...guides.map((guide) => guide.path), ...entries.map((entry) => `/components/${entry.slug}`)];
 
 for (const path of paths) {
   test(`${path} is quiet, fits and passes axe`, async ({ page }) => {

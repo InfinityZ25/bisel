@@ -53,9 +53,9 @@ export function App() {
 
 ## A whole app
 
-[The example](https://infinityz25.github.io/bisel/example/) is a small joinery workshop made only of these components.
+[The samples](https://infinityz25.github.io/bisel/samples/) are small finished sites made only of these components.
 
-<a href="https://infinityz25.github.io/bisel/example/">
+<a href="https://infinityz25.github.io/bisel/samples/workshop/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.png">
     <img alt="The example app: a sidebar and a board of jobs in five columns" src="docs/app-light.png">

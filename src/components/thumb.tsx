@@ -6,14 +6,34 @@ import { cn } from "../lib/cn.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 
-const SELECTED = ":scope > :is([aria-selected=true], [aria-checked=true], [aria-current=page])";
+const SELECTED = ":is([aria-selected=true], [aria-checked=true], [aria-current=page], [data-selected])";
+
+/** Where an element is inside its group, however deep, leaving out any motion of its own. */
+function placeWithin(element: HTMLElement, group: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  for (let at: HTMLElement | null = element; at && at !== group; at = at.offsetParent as HTMLElement | null) {
+    x += at.offsetLeft;
+    y += at.offsetTop;
+  }
+  return { x, y };
+}
+
+export type GlideProps = {
+  /** What is selected. A new value sends it there. */
+  watch: unknown;
+  /** Its face: a fill, a radius, a shadow. */
+  className?: string;
+};
 
 /**
- * The selection of a group, sliding to the chosen child instead of jumping.
- * Until it has measured (and on the server), the chosen child draws its own
- * face; once this is in place the group carries data-thumb.
+ * The selection of a group, sliding to whichever element inside is selected
+ * instead of jumping there. Put it first in a positioned, isolated group; it
+ * finds the element with aria-selected, aria-checked, aria-current="page" or
+ * data-selected. Until it has measured, the group has no data-thumb, and the
+ * chosen element should draw its own face.
  */
-export function Thumb({ className, watch }: { className?: string; watch: unknown }) {
+export function Glide({ className, watch }: GlideProps) {
   const thumb = useRef<HTMLSpanElement>(null);
   const place = useRef<() => void>(() => {});
 
@@ -21,22 +41,30 @@ export function Thumb({ className, watch }: { className?: string; watch: unknown
     const element = thumb.current;
     const group = element?.parentElement;
     if (!element || !group) return;
+    const observer = new ResizeObserver(() => place.current());
+    let seen: HTMLElement | null = null;
     place.current = () => {
       const selected = group.querySelector<HTMLElement>(SELECTED);
       const appearing = element.hidden;
+      if (selected !== seen) {
+        if (seen) observer.unobserve(seen);
+        if (selected) observer.observe(selected);
+        seen = selected;
+      }
       element.hidden = !selected;
       group.toggleAttribute("data-thumb", Boolean(selected));
       if (!selected) return delete element.dataset.ready;
+      const { x, y } = placeWithin(selected, group);
       element.toggleAttribute("data-instant", keyboardInitiated());
       element.style.width = `${selected.offsetWidth}px`;
       element.style.height = `${selected.offsetHeight}px`;
-      element.style.translate = `${selected.offsetLeft}px ${selected.offsetTop}px`;
+      element.style.translate = `${x}px ${y}px`;
       // Appearing is in place; only moves slide.
       if (appearing) requestAnimationFrame(() => (element.dataset.ready = ""));
     };
     place.current();
-    const observer = new ResizeObserver(() => place.current());
-    for (const child of [group, ...group.children]) if (child !== element) observer.observe(child);
+    observer.observe(group);
+    for (const child of group.children) if (child !== element) observer.observe(child);
     return () => observer.disconnect();
   }, []);
   useIsomorphicLayoutEffect(() => place.current(), [watch]);

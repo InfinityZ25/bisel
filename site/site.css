@@ -84,3 +84,22 @@
     scale: 0.97;
   }
 }
+
+/* A picture taken in each mode; the page shows the one it's in. */
+.only-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) .only-light {
+    display: none;
+  }
+  :root:not([data-appearance="light"]) .only-dark {
+    display: block;
+  }
+}
+[data-appearance="dark"] .only-light {
+  display: none;
+}
+[data-appearance="dark"] .only-dark {
+  display: block;
+}

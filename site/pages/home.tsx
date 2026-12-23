@@ -45,7 +45,7 @@ export function Home() {
       <section aria-labelledby="bench" className="mx-auto max-w-7xl px-4 sm:px-6">
         <Heading id="bench" title="All of it works">Everything below is the library itself, running a small joinery workshop. Drag a job, sort the table, send the form empty.</Heading>
         <div data-demo="board" className="mt-6"><Jobs /></div>
-        <div data-demo="bench" className="well mt-5 grid grid-cols-[minmax(0,1fr)] gap-2.5 p-2.5 lg:grid-cols-12">
+        <div data-demo="bench" className="well mt-5 grid grid-cols-[minmax(0,1fr)] gap-2.5 p-[calc(0.625rem-1px)] lg:grid-cols-12">
           <div className="lg:col-span-12"><Grid /></div>
           <div className="flex lg:col-span-8"><Compared /></div>
           <Cell className="p-5 lg:col-span-4"><h3 className="mb-4 text-title font-semibold text-ink">Make it yours</h3><ThemePanel /></Cell>

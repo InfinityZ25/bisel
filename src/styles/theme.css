@@ -129,11 +129,12 @@
 
 /* A recess in the page that holds cards. */
 @utility well {
+  border: 1px solid var(--bisel-well-edge);
   border-radius: var(--bisel-radius-well);
   background-color: var(--bisel-well);
   box-shadow: var(--bisel-shadow-well);
   @media (forced-colors: active) {
-    border: 1px solid CanvasText;
+    border-color: CanvasText;
   }
 }
 
@@ -251,6 +252,48 @@
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     background-color: var(--bisel-canvas);
     backdrop-filter: none;
+  }
+}
+
+/*
+ * What scrolls fades out at the edge it goes under, and only while there's more
+ * that way. No line, no shadow: the content says it by itself. Where a browser
+ * can't tie an animation to the scroll, it's cut clean as before.
+ */
+@property --bisel-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bisel-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes bisel-fade-start {
+  to {
+    --bisel-fade-start: 1.5rem;
+  }
+}
+@keyframes bisel-fade-end {
+  from {
+    --bisel-fade-end: 1.5rem;
+  }
+}
+@utility fade-y {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(transparent, #000 var(--bisel-fade-start), #000 calc(100% - var(--bisel-fade-end)), transparent);
+    animation: bisel-fade-start linear both, bisel-fade-end linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 2.5rem, calc(100% - 2.5rem) 100%;
+  }
+}
+@utility fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--bisel-fade-start), #000 calc(100% - var(--bisel-fade-end)), transparent);
+    animation: bisel-fade-start linear both, bisel-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 2.5rem, calc(100% - 2.5rem) 100%;
   }
 }
 

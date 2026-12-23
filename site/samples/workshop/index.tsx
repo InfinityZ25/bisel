@@ -2,11 +2,12 @@ import { Activity, AmountInput, AppearanceToggle, AppShell, Avatar, Badge, BarCh
 import { ArrowLeft, CalendarClock, CalendarDays, Check, Clock, Columns3, Hammer, LayoutDashboard, List, MoreHorizontal, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { ThemePanel } from "../app.js";
-import { Mark } from "../parts/mark.js";
-import { events, jobs as start, stage, stages, tags, timbers, type Job, type Stage } from "../parts/workshop.js";
-import { Link } from "../router.js";
-import { useTheme } from "../theme.js";
+import { ThemePanel } from "../../app.js";
+import { Mark } from "../../parts/mark.js";
+import { SampleFrame } from "../../parts/sample.js";
+import { events, jobs as start, stage, stages, tags, timbers, type Job, type Stage } from "./data.js";
+import { Link } from "../../router.js";
+import { useTheme } from "../../theme.js";
 
 const places = [
   { id: "today", label: "Today", icon: <LayoutDashboard aria-hidden /> },
@@ -32,7 +33,7 @@ const place = (jobs: Job[], job: Job, to: BoardMove): Job[] => {
   return rest.toSpliced(at, 0, { ...job, stage: to.column as Stage, late: to.column === "delivered" ? false : job.late });
 };
 
-export function Example() {
+export default function Workshop() {
   const at = usePlace();
   const [jobs, setJobs] = useState(start);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -43,8 +44,10 @@ export function Example() {
   const move = (job: Job, to: BoardMove) => setJobs((now) => place(now, job, to));
   const props = { jobs, onOpen: setOpenId, onMove: move, onAdd: () => setAdding(true) };
   return (
-    <>
+    <SampleFrame slug="workshop" app>
       <AppShell
+        className="h-full"
+        skipLink={false}
         sidebar={
           <Sidebar
             header={<Link href="/" aria-label="Holt & Kane, back to Bisel" className="focus-ring flex items-center gap-3 rounded-item"><Mark /><span className="text-title font-semibold text-ink rail:hidden">Holt &amp; Kane</span></Link>}
@@ -90,7 +93,7 @@ export function Example() {
           ...jobs.map((job) => ({ id: job.id, label: job.piece, detail: job.client, keywords: `${job.id} ${job.timber}`, group: "Jobs", onSelect: () => setOpenId(job.id) })),
         ]}
       />
-    </>
+    </SampleFrame>
   );
 }
 

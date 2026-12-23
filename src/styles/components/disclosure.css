@@ -1,0 +1,23 @@
+@layer components {
+  .bisel-details::details-content {
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity var(--bisel-duration-base) var(--bisel-ease-out), translate var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-details[open]::details-content {
+    opacity: 1;
+    translate: none;
+  }
+  .bisel-details > summary {
+    list-style: none;
+  }
+  .bisel-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .bisel-details[open] > summary .bisel-chevron {
+    rotate: 90deg;
+  }
+  .bisel-chevron {
+    transition: rotate var(--bisel-duration-press) var(--bisel-ease-out);
+  }
+}

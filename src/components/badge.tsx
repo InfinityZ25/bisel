@@ -49,6 +49,30 @@ export function Count({ tone = "neutral", className, ...props }: CountProps) {
   return <span className={cn("inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-full px-1.5 text-micro font-medium tabular-nums", tones[tone], className)} {...props} />;
 }
 
+const inks: Record<Tone, string> = { neutral: "text-ink-3", accent: "text-accent", good: "text-good", warn: "text-warn", bad: "text-bad" };
+
+export type StageProps = {
+  /** How far along, from 0 to 1. At 1 it is a check. */
+  progress: number;
+  tone?: Tone;
+  /** Says it to a screen reader. Leave it out beside a word that already does. */
+  label?: string;
+  className?: string;
+};
+
+/** How far along a piece of work is, as a small dial. Unlike a coloured dot, it says so without the colour. */
+export function Stage({ progress, tone = "accent", label, className }: StageProps) {
+  const done = progress >= 1;
+  return (
+    <svg viewBox="0 0 14 14" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} data-done={done || undefined} className={cn("bisel-stage size-3.5 shrink-0", inks[tone], className)}>
+      <circle cx="7" cy="7" r="6.125" fill="none" stroke="currentColor" strokeWidth={1.5} strokeDasharray={progress <= 0 ? "2.4 1.45" : undefined} />
+      <circle cx="7" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth={4} pathLength={100} strokeDasharray={`${done ? 100 : Math.max(0, progress) * 100} 100`} transform="rotate(-90 7 7)" className="bisel-stage-pie" />
+      <circle cx="7" cy="7" r="6.5" fill="currentColor" className="bisel-stage-full" />
+      <path d="M4.2 7.2 6.2 9.2 9.9 5.2" fill="none" stroke="var(--bisel-surface)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" pathLength={100} className="bisel-stage-check" />
+    </svg>
+  );
+}
+
 const tagTones: Record<TagColor, string> = {
   gray: "bg-(--bisel-tag-gray) text-(--bisel-tag-gray-ink)",
   brown: "bg-(--bisel-tag-brown) text-(--bisel-tag-brown-ink)",

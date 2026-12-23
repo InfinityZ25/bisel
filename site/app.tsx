@@ -8,7 +8,7 @@ import { Link, Router, useGo, useRoute, url, type Route } from "./router.js";
 import { defaults, setTheme, useTheme } from "./theme.js";
 
 export const REPO = "https://github.com/InfinityZ25/bisel";
-const nav = [{ path: "/docs/start", name: "Docs", under: "/docs" }, { path: "/components", name: "Components", under: "/components" }, { path: "/example", name: "Example", under: "/example" }];
+const nav = [{ path: "/docs/start", name: "Docs", under: "/docs" }, { path: "/components", name: "Components", under: "/components" }, { path: "/samples", name: "Samples", under: "/samples" }];
 
 export function App({ route, page }: { route: Route; page: ComponentType }) {
   const { locale } = useTheme();
@@ -26,7 +26,7 @@ export function ThemePanel() {
     <div className="grid gap-4">
       <div>
         <div className="flex justify-between text-small"><label htmlFor="hue" className="font-medium text-ink-2">Accent</label><output className="text-ink-3 tabular-nums">hue {theme.hue}</output></div>
-        <Slider id="hue" max={359} value={theme.hue} onValueChange={(hue) => setTheme({ hue })} style={{ "--slider-track": "linear-gradient(to right, oklch(.6 .13 0), oklch(.6 .13 60), oklch(.6 .13 120), oklch(.6 .13 180), oklch(.6 .13 240), oklch(.6 .13 300), oklch(.6 .13 359))" } as React.CSSProperties} />
+        <Slider id="hue" max={359} value={theme.hue} onValueChange={(hue) => setTheme({ hue })} track="linear-gradient(to right, oklch(.6 .13 0), oklch(.6 .13 60), oklch(.6 .13 120), oklch(.6 .13 180), oklch(.6 .13 240), oklch(.6 .13 300), oklch(.6 .13 359))" />
         <div className="mt-1 flex justify-between text-small"><label htmlFor="chroma" className="font-medium text-ink-2">Strength</label><output className="text-ink-3 tabular-nums">chroma {theme.chroma.toFixed(2)}</output></div>
         <Slider id="chroma" max={0.14} step={0.01} value={theme.chroma} onValueChange={(chroma) => setTheme({ chroma })} />
       </div>
@@ -43,7 +43,7 @@ function Frame({ children }: { children: ReactNode }) {
   const go = useGo();
   const [searching, setSearching] = useState(false);
   const [open, setOpen] = useState(false);
-  const docs = route.path !== "/" && route.path !== "/components";
+  const docs = !["/", "/components", "/samples"].includes(route.path);
   const pages = [
     ...guides.map((guide) => ({ id: guide.path, label: guide.name, group: "Guides", onSelect: () => go(url(guide.path)) })),
     ...catalog.flatMap(({ group, entries }) => entries.map((entry) => ({ id: entry.slug, label: entry.name, group, keywords: entry.exports.join(" "), detail: entry.exports.slice(0, 3).join(", "), onSelect: () => go(url(`/components/${entry.slug}`)) }))),
@@ -101,7 +101,7 @@ function DocsNav({ top = false }: { top?: boolean }) {
   );
   return (
     <nav aria-label="Documentation" className="space-y-5">
-      <div><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">Guides</p><ul className="space-y-0.5">{guides.map((guide) => item(guide.path, guide.name))}{top && item("/components", "All components")}{top && item("/example", "Example app")}</ul></div>
+      <div><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">Guides</p><ul className="space-y-0.5">{guides.map((guide) => item(guide.path, guide.name))}{top && item("/components", "All components")}{top && item("/samples", "Samples")}</ul></div>
       {catalog.map(({ group, entries }) => <div key={group}><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">{group}</p><ul className="space-y-0.5">{entries.map((entry) => item(`/components/${entry.slug}`, entry.name))}</ul></div>)}
     </nav>
   );

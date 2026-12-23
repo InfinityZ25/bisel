@@ -1,0 +1,38 @@
+@layer components {
+  .bisel-spinner {
+    animation: bisel-spin 700ms linear infinite;
+  }
+  .bisel-skeleton {
+    background: linear-gradient(100deg, transparent 30%, var(--bisel-skeleton-light, light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.05))) 50%, transparent 70%) 0 0 / 250% 100% var(--bisel-surface-3);
+    animation: bisel-shimmer 1.8s linear infinite;
+  }
+  .bisel-progress-unknown {
+    animation: bisel-slide 1.4s var(--bisel-ease-move) infinite;
+  }
+  @keyframes bisel-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+  @keyframes bisel-shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes bisel-slide {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 250% 0;
+    }
+  }
+  @keyframes bisel-breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}

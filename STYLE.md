@@ -18,6 +18,8 @@ Five depths, each with one meaning.
 - In a list of places, only the current one is raised.
 - Red text on a raised button starts something destructive. A solid red button only confirms it, inside a dialog.
 - Don't draw a border around something that already has depth. Borders are for dividers and fields.
+- **An edge goes all the way round.** A well's outline is a real border, because an inner shadow is covered by whatever the well holds. A heading inside a well has no background and no line under it: it's part of the same recess, and what scrolls beneath it fades out with `fade-y`.
+- Where something could be told apart only by the colour of its dot, use a `Stage`: it says how far along it is by its shape.
 
 ## Corners
 
@@ -72,12 +74,21 @@ Motion answers someone or shows where something came from. Anything else is left
 | Dialogs arrive | 440 ms, readable by 200 | From .97 and 8 pixels below, on a spring |
 | Side panels slide in | 260 ms | From the edge |
 | Sheets on a phone rise | 440 ms | From the bottom edge, on a spring |
-| A selection slides | 300 ms | On a spring |
+| A selection slides | 300 ms | On a spring. `Glide` |
+| Something opens in the page | 300 ms | The rest makes room. `Reveal`, or `AutoSize` when it only changes height |
+| One thing replaces another | 200 ms | Forwards from the end, back from the start. `Swap` |
+| A list changes order | 440 ms | Each thing goes to its new place. `Rearrange` |
+| A figure changes | 520 ms | Digits roll the way the number went. `Ticker` |
+| A page becomes another | 440 ms | What is the same travels, the rest cross-fades. `morph()` |
 | Small things leave | 120 ms | Back the way they came |
 | Dialogs and panels leave | 180 ms | Back the way they came |
 
 The spring never overshoots: it arrives fast and settles.
 
+- **What follows a hand has no duration.** It is where the hand is, from the first pixel, keeping the distance it was taken at. Let go, it carries on at the speed it had, on a spring from `createSpring`, and can be caught again on the way.
+- **An end gives a little.** Past it things follow less and less (`rubberband`), then come back. They never stop dead.
+- **Changed by something else, it glides; changed by the hand on it, it doesn't.** A slider moved by a button slides there. The figure beside a slider being dragged keeps up instead of rolling.
+- Anything can be interrupted. A new target starts from what's on screen, never from where the last one was going to end.
 - **From the keyboard nothing moves.** Someone who presses ⌘K a hundred times a day shouldn't wait a hundred times.
 - What a hand throws keeps its speed: a card on a board, a sheet sent back down.
 - Name the properties that change. Never `transition: all`.

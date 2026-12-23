@@ -1,0 +1,32 @@
+@layer components {
+  .bisel-table-box {
+    container: bisel-table / inline-size;
+  }
+  .bisel-table-box [data-hide-below],
+  .bisel-table-box [data-narrow] {
+    display: none;
+  }
+  @container bisel-table (width >= 36rem) {
+    .bisel-table-box [data-hide-below="sm"] {
+      display: table-cell;
+    }
+  }
+  @container bisel-table (width >= 48rem) {
+    .bisel-table-box [data-hide-below="md"] {
+      display: table-cell;
+    }
+  }
+  @container bisel-table (width >= 64rem) {
+    .bisel-table-box [data-hide-below="lg"] {
+      display: table-cell;
+    }
+  }
+  @container bisel-table (width < 36rem) {
+    .bisel-table-box:has([data-narrow]) [data-wide] {
+      display: none;
+    }
+    .bisel-table-box [data-narrow] {
+      display: block;
+    }
+  }
+}
