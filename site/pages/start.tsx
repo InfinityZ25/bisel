@@ -14,7 +14,7 @@ export function Start() {
     <article className="max-w-3xl">
       <Title name="Getting started">Bisel needs React 19 and one stylesheet. There is no provider to set up before the first button works.</Title>
       <Section id="install" title="Install it" figure={<CodeCard title="Terminal" snippet={install} />}>
-        <p>Each release carries the package, so any of npm, pnpm, yarn and bun can install it from its address.</p>
+        <p>The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn’t need it.</p>
       </Section>
       <Section id="styles" title="Add the styles" figure={<div className="grid gap-4"><CodeCard title="With Tailwind CSS 4, in your stylesheet" snippet={tailwind} /><CodeCard title="Without it, where your app starts" snippet={plain} /></div>}>
         <p>With Tailwind, Bisel’s tokens become utilities too: <code>bg-surface</code>, <code>text-ink-2</code>, <code>raised</code>, <code>rounded-card</code>. Without it, one compiled file has everything the components need.</p>

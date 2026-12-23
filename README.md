@@ -20,10 +20,13 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 ## Install
 
 ```sh
+echo "allow-remote=root" >> .npmrc
 npm install https://github.com/InfinityZ25/bisel/releases/download/v0.1.0/bisel-0.1.0.tgz
 ```
 
-It needs React 19. With Tailwind CSS 4, add this to your stylesheet:
+The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn't need it.
+
+Bisel needs React 19. With Tailwind CSS 4, add this to your stylesheet:
 
 ```css
 @import "tailwindcss";
