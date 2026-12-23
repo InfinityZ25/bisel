@@ -4,11 +4,11 @@ import type { ActivityItem, CalendarEvent, TagColor, Tone } from "bisel";
 export type Stage = "enquiry" | "quoted" | "shop" | "delivered";
 export type Job = { id: string; stage: Stage; piece: string; client: string; timber: string; price: number; hours: number; due: string; owner: string; tags: string[]; late?: boolean; notes: ActivityItem[] };
 
-export const stages: { id: Stage; title: string; tone: Tone; hint: string }[] = [
-  { id: "enquiry", title: "Enquiry", tone: "neutral", hint: "Nobody is waiting for a price." },
-  { id: "quoted", title: "Quoted", tone: "accent", hint: "Send a quote and it waits here." },
-  { id: "shop", title: "In the shop", tone: "warn", hint: "The benches are free." },
-  { id: "delivered", title: "Delivered", tone: "good", hint: "Nothing delivered this month." },
+export const stages: { id: Stage; title: string; tone: Tone; progress: number; hint: string }[] = [
+  { id: "enquiry", title: "Enquiry", tone: "neutral", progress: 0, hint: "Nobody is waiting for a price." },
+  { id: "quoted", title: "Quoted", tone: "accent", progress: 0.35, hint: "Send a quote and it waits here." },
+  { id: "shop", title: "In the shop", tone: "warn", progress: 0.7, hint: "The benches are free." },
+  { id: "delivered", title: "Delivered", tone: "good", progress: 1, hint: "Nothing delivered this month." },
 ];
 export const stage = (id: Stage) => stages.find((each) => each.id === id)!;
 

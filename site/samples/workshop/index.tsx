@@ -1,4 +1,4 @@
-import { Activity, AmountInput, AppearanceToggle, AppShell, Avatar, Badge, BarChart, Board, BoardCard, Button, Card, ChartHeader, CommandPalette, CommentBox, ConfirmDialog, DateInput, Delta, EmptyState, EventCalendar, Facts, Field, FieldRow, FilterBar, FilterSelect, Form, FormActions, FormSection, IconButton, Input, Kbd, Menu, MenuItem, MenuSeparator, MobileNav, PageHeader, Panel, PanelSection, Person, Progress, SearchInput, Segmented, Select, Sidebar, SidebarGroup, SidebarLink, Sparkline, Stat, StatGrid, SubmitButton, Switch, Table, Tag, TagPicker, ToggleButton, TopBar, toast, type BoardMove, type TableColumn } from "bisel";
+import { Activity, AmountInput, AppearanceToggle, AppShell, Avatar, Badge, BarChart, Board, BoardCard, Button, Card, ChartHeader, CommandPalette, CommentBox, ConfirmDialog, DateInput, Delta, EmptyState, EventCalendar, Facts, Field, FieldRow, FilterBar, FilterSelect, Form, FormActions, FormSection, IconButton, Input, Kbd, Menu, MenuItem, MenuSeparator, MobileNav, PageHeader, Panel, PanelSection, Person, Progress, SearchInput, Segmented, Select, Sidebar, SidebarGroup, SidebarLink, Sparkline, Stat, StatGrid, SubmitButton, Switch, Table, Tag, TagPicker, Ticker, ToggleButton, TopBar, morph, toast, type BoardMove, type TableColumn } from "bisel";
 import { ArrowLeft, CalendarClock, CalendarDays, Check, Clock, Columns3, Hammer, LayoutDashboard, List, MoreHorizontal, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -23,6 +23,8 @@ const usePlace = (): Place => {
 };
 
 const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
+/** The same piece as a card and as a row, so one turns into the other. */
+const Piece = ({ job }: { job: Job }) => <span className="inline-block max-w-full" style={{ viewTransitionName: `piece-${job.id}` }}>{job.piece}</span>;
 const useDay = () => {
   const { locale } = useTheme();
   return (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
@@ -143,7 +145,7 @@ function Jobs({ jobs, onOpen, onMove, onAdd }: PageProps) {
   const shown = jobs.filter((job) => (!wanted || `${job.piece} ${job.client} ${job.id}`.toLowerCase().includes(wanted)) && (!timber || job.timber === timber) && (!late || job.late));
   const clear = () => { setText(""); setTimber(""); setLate(false); };
   const columns: TableColumn<Job>[] = [
-    { id: "piece", header: "Piece", cell: (job) => job.piece, sortBy: (job) => job.piece },
+    { id: "piece", header: "Piece", cell: (job) => <Piece job={job} />, sortBy: (job) => job.piece },
     { id: "client", header: "Client", cell: (job) => job.client, sortBy: (job) => job.client, hideBelow: "md" },
     { id: "stage", header: "Stage", cell: (job) => <Badge dot tone={job.late ? "bad" : stage(job.stage).tone}>{job.late ? "Late" : stage(job.stage).title}</Badge>, sortBy: (job) => stages.findIndex((each) => each.id === job.stage) },
     { id: "owner", header: "Whose", cell: (job) => <Person name={job.owner} />, hideBelow: "lg" },
@@ -152,8 +154,8 @@ function Jobs({ jobs, onOpen, onMove, onAdd }: PageProps) {
   ];
   return (
     <div className="flex min-h-full flex-col gap-5">
-      <PageHeader title="Jobs" actions={<><Segmented label="View" value={view} onValueChange={setView} options={[{ value: "board", label: "Board", icon: <Columns3 aria-hidden /> }, { value: "list", label: "List", icon: <List aria-hidden /> }]} /><AddButton onAdd={onAdd} /></>} />
-      <FilterBar active={Boolean(text || timber || late)} onClear={clear} aside={`${shown.length} of ${jobs.length}`}>
+      <PageHeader title="Jobs" actions={<><Segmented label="View" value={view} onValueChange={(to) => morph(() => setView(to))} options={[{ value: "board", label: "Board", icon: <Columns3 aria-hidden /> }, { value: "list", label: "List", icon: <List aria-hidden /> }]} /><AddButton onAdd={onAdd} /></>} />
+      <FilterBar active={Boolean(text || timber || late)} onClear={clear} aside={<Ticker>{`${shown.length} of ${jobs.length}`}</Ticker>}>
         <SearchInput value={text} onValueChange={setText} placeholder="Piece, client or number" className="w-full sm:w-64" />
         <FilterSelect label="Timber" all="All" value={timber} onValueChange={setTimber} options={timbers.map((value) => ({ value, label: value }))} />
         <ToggleButton pressed={late} onPressedChange={setLate} icon={<Clock aria-hidden />} count={jobs.filter((job) => job.late).length} className="text-small">Late</ToggleButton>
@@ -162,14 +164,14 @@ function Jobs({ jobs, onOpen, onMove, onAdd }: PageProps) {
         <Board
           className="h-[34rem]"
           label="Jobs"
-          columns={stages.map((each) => ({ ...each, summary: <span className="flex justify-between">Worth <span className="font-medium text-ink-2 tabular-nums">{money(shown.filter((job) => job.stage === each.id).reduce((sum, job) => sum + job.price, 0))}</span></span> }))}
+          columns={stages.map((each) => ({ ...each, summary: <span className="flex justify-between">Worth <Ticker className="font-medium text-ink-2">{money(shown.filter((job) => job.stage === each.id).reduce((sum, job) => sum + job.price, 0))}</Ticker></span> }))}
           cards={shown.map((job) => ({ ...job, column: job.stage }))}
           cardName={(job) => job.piece}
           onMove={onMove}
           menu={(job) => <MenuItem onSelect={() => onOpen(job.id)}>Open</MenuItem>}
           renderCard={(job) => (
             <BoardCard
-              title={job.piece}
+              title={<Piece job={job} />}
               onOpen={() => onOpen(job.id)}
               subtitle={job.client}
               meta={<>{job.late && <Badge tone="bad">Late</Badge>}<span className="inline-flex items-center gap-1"><CalendarClock aria-hidden className="size-3.5" />{day(job.due)}</span>{job.tags.map((name) => <Tag key={name} color={tags.find((tag) => tag.name === name)?.color}>{name}</Tag>)}</>}

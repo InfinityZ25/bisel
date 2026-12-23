@@ -10,6 +10,7 @@
 @import "./components/motion.css";
 @import "./components/floating.css";
 @import "./components/dialog.css";
+@import "./components/button.css";
 @import "./components/choice.css";
 @import "./components/slider.css";
 @import "./components/controls.css";
