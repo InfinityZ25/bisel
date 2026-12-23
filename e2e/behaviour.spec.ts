@@ -42,12 +42,28 @@ test("a card can be dragged by its title, and the next click counts", async ({ p
   await page.mouse.down();
   await page.mouse.move(from.x + 60, from.y + 20, { steps: 4 });
   await page.mouse.move(to.x + to.width / 2, to.y + 200, { steps: 10 });
-  await page.waitForTimeout(100);
+  // Let go at once, before the screen has caught up with the pointer.
   await page.mouse.up();
   await expect(page.locator('[data-column="shop"]').getByText("Alder dining table")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Garden gate", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Garden gate" })).toBeVisible();
+});
+
+test("a card lands where it was let go on a computer that can't keep up", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (paint) => window.setTimeout(() => paint(performance.now()), 250);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await open(page, "/example#jobs");
+  const from = (await page.getByRole("button", { name: "Alder dining table", exact: true }).boundingBox())!;
+  const to = (await page.locator('[data-column="shop"]').boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + 200, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('[data-column="shop"]').getByText("Alder dining table")).toBeVisible();
 });
 
 test("a card moves with Alt and an arrow", async ({ page }) => {

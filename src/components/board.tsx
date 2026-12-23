@@ -243,7 +243,8 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       frame = requestAnimationFrame(paint);
     };
     const onUp = () => {
-      const to = at;
+      // Where the pointer is now, which the last frame may not have seen.
+      const to = flight && target();
       stop();
       if (!flight) return;
       // The click that follows a drag isn't one.
