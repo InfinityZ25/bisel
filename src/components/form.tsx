@@ -1,0 +1,128 @@
+"use client";
+
+import { useContext, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+
+import { cn } from "../lib/cn.js";
+
+import { Button, type ButtonProps } from "./button.js";
+import { FormState, type FormErrors } from "./field.js";
+import { Notice } from "./notice.js";
+import { useBisel } from "./provider.js";
+
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+const controls = (form: HTMLFormElement) => [...form.elements].filter((element): element is Control => "validity" in element && !(element instanceof HTMLButtonElement) && !(element instanceof HTMLFieldSetElement));
+/** A field that keeps its value in a hidden input names itself with data-field. */
+const nameOf = (control: Control) => control.name || control.dataset.field || "";
+
+export type FormProps = Omit<ComponentProps<"form">, "onSubmit" | "action"> & {
+  /**
+   * Gets the values once they are valid. While its promise runs the form waits.
+   * Answer with errors by field name to show them where they belong.
+   */
+  onSubmit: (data: FormData, form: HTMLFormElement) => void | FormErrors | undefined | Promise<void | FormErrors | undefined>;
+  /** Shown above the buttons when onSubmit throws. Left out, the error's own message. */
+  failure?: ReactNode;
+};
+
+/**
+ * Checks its fields on submit, using the rules they already carry (required,
+ * type, min, pattern), and says what's wrong under each one instead of in the
+ * browser's bubble. The first to fix takes the focus; fixing it clears it.
+ */
+export function Form({ onSubmit, failure, className, children, ...props }: FormProps) {
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState<ReactNode>(null);
+  const { t } = useBisel();
+  // The browser speaks its own language, which may not be the page's. The common ones are said in ours.
+  const wrong = ({ validity, type, validationMessage }: Control) =>
+    validity.valueMissing ? t.required : validity.typeMismatch && type === "email" ? t.invalidEmail : validationMessage;
+  const id = useId();
+  const form = useRef<HTMLFormElement>(null);
+
+  const reveal = (found: FormErrors) => {
+    setErrors(found);
+    const first = form.current && controls(form.current).find((control) => control.type !== "hidden" && nameOf(control) in found);
+    first?.focus();
+  };
+
+  return (
+    <form
+      ref={form}
+      noValidate
+      aria-describedby={failed ? id : undefined}
+      onInput={(event) => {
+        const control = event.target as Control;
+        const name = nameOf(control);
+        if (errors[name] && control.validity?.valid !== false) setErrors(({ [name]: _, ...rest }) => rest);
+      }}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        // React bubbles a nested dialog's submit through its parents; only this form's own counts.
+        if (pending || event.target !== event.currentTarget) return;
+        const element = event.currentTarget;
+        const found: FormErrors = {};
+        for (const control of controls(element)) if (!control.validity.valid && nameOf(control)) found[nameOf(control)] ??= wrong(control);
+        setFailed(null);
+        if (Object.keys(found).length) return reveal(found);
+        setErrors({});
+        setPending(true);
+        try {
+          const answer = await onSubmit(new FormData(element), element);
+          if (answer && Object.keys(answer).length) reveal(answer);
+        } catch (error) {
+          setFailed(failure ?? (error instanceof Error ? error.message : t.loadFailed));
+        } finally {
+          setPending(false);
+        }
+      }}
+      className={cn("flex flex-col gap-4", className)}
+      {...props}
+    >
+      <FormState value={{ errors, pending }}>
+        {children}
+        {failed && <Notice id={id} tone="bad">{failed}</Notice>}
+        <p role="status" className="sr-only">{Object.keys(errors).length ? t.fieldErrors(Object.keys(errors).length) : ""}</p>
+      </FormState>
+    </form>
+  );
+}
+
+/** Whether the form around is sending. */
+export const useFormPending = () => useContext(FormState).pending;
+
+export type SubmitButtonProps = Omit<ButtonProps, "type" | "loading">;
+
+/** The form's one primary button. It waits while the form sends. */
+export function SubmitButton({ children, ...props }: SubmitButtonProps) {
+  const { t } = useBisel();
+  const { pending } = useContext(FormState);
+  return <Button type="submit" variant="primary" loading={pending} {...props}>{children ?? t.save}</Button>;
+}
+
+export type FormSectionProps = { title: ReactNode; description?: ReactNode; children: ReactNode; className?: string };
+
+/** A named group of fields: the words at the side when there's room, above when there isn't. */
+export function FormSection({ title, description, children, className }: FormSectionProps) {
+  return (
+    <section className={cn("@container border-t border-line pt-6 first:border-0 first:pt-0", className)}>
+      <div className="grid gap-x-8 gap-y-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div>
+          <h3 className="text-body font-semibold text-ink">{title}</h3>
+          {description && <p className="mt-1 text-small text-ink-3">{description}</p>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+/** Fields side by side while each keeps a usable width. */
+export function FieldRow({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-start gap-4", className)}>{children}</div>;
+}
+
+/** The buttons that end a form, at its trailing edge. */
+export function FormActions({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("flex flex-wrap items-center justify-end gap-2 pt-1", className)}>{children}</div>;
+}

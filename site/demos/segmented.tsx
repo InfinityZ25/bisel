@@ -1,0 +1,33 @@
+import { Segmented } from "bisel";
+import { CalendarDays, Columns3, List } from "lucide-react";
+
+/** One of a few, side by side. The selection slides to the choice; from the keyboard it's just there. */
+export function Basic() {
+  return <Segmented label="Period" defaultValue="month" options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "year", label: "Year" }]} />;
+}
+
+/** Icons alone need a name each. */
+export function Icons() {
+  return (
+    <Segmented
+      label="View"
+      options={[
+        { value: "board", label: <Columns3 aria-hidden />, name: "Board" },
+        { value: "list", label: <List aria-hidden />, name: "List" },
+        { value: "calendar", label: <CalendarDays aria-hidden />, name: "Calendar" },
+      ]}
+    />
+  );
+}
+
+/** As wide as its row, at three sizes. */
+export function Full() {
+  const options = [{ value: "quote", label: "Quote" }, { value: "invoice", label: "Invoice" }];
+  return (
+    <div className="grid w-full max-w-sm gap-3">
+      <Segmented full size="sm" label="Document, small" options={options} />
+      <Segmented full label="Document" options={options} />
+      <Segmented full size="lg" label="Document, large" options={options} />
+    </div>
+  );
+}

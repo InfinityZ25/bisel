@@ -1,0 +1,49 @@
+/*
+ * The few element rules the components rely on. In the base layer, so any
+ * utility or rule of your own wins.
+ */
+@layer base {
+  html {
+    background: var(--bisel-canvas);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bisel-canvas);
+    font-family: var(--bisel-font);
+    font-size: var(--bisel-text-body);
+    line-height: 1.375rem;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body,
+  [data-appearance] {
+    color: var(--bisel-ink);
+  }
+  ::selection {
+    background: var(--bisel-accent-muted);
+    color: var(--bisel-ink);
+  }
+  /* A tap never waits to see whether a second one follows. */
+  :is(a, button, label, summary, select, input, textarea, [role="button"]) {
+    touch-action: manipulation;
+  }
+  :is(h1, h2, h3) {
+    text-wrap-style: balance;
+  }
+  p {
+    text-wrap-style: pretty;
+  }
+  /* One stroke for every icon. */
+  .lucide {
+    stroke-width: 1.75;
+  }
+  /* Themes swap in one frame: no colour smears its way across. */
+  html[data-appearance-switching],
+  html[data-appearance-switching] *,
+  html[data-appearance-switching] *::before,
+  html[data-appearance-switching] *::after {
+    transition: none !important;
+  }
+}

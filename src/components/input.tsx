@@ -1,0 +1,215 @@
+"use client";
+
+import { ChevronDown, Search, X } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+
+import { cn } from "../lib/cn.js";
+import { formatAmount, parseAmount } from "../lib/numbers.js";
+import { mergeRefs, setNativeValue } from "../lib/refs.js";
+
+import type { ButtonSize } from "./button.js";
+import { useField } from "./field.js";
+import { Kbd } from "./kbd.js";
+import { useBisel } from "./provider.js";
+
+const heights: Record<ButtonSize, string> = { sm: "h-control-sm", md: "h-control-md", lg: "h-control-lg" };
+
+export type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> & {
+  size?: ButtonSize;
+  /** Inside the field, before the text: an icon, a currency. */
+  prefix?: ReactNode;
+  /** Inside the field, after the text: a unit, a small button. */
+  suffix?: ReactNode;
+};
+
+/** One line of text. */
+export function Input({ size = "md", prefix, suffix, className, ref, ...props }: InputProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const control = useField(props);
+  if (!prefix && !suffix) return <input ref={ref} className={cn("bisel-input field-control w-full min-w-0 rounded-control px-3.5", heights[size], className)} {...control} />;
+  return (
+    <div
+      onPointerDown={(event) => {
+        // The whole field is the target, not only the text's own box.
+        if ((event.target as Element).closest("button, a, input")) return;
+        event.preventDefault();
+        input.current?.focus();
+      }}
+      className={cn("field-control flex w-full min-w-0 cursor-text items-center gap-2 rounded-control px-3.5", heights[size], className)}
+    >
+      {prefix && <span className="flex shrink-0 items-center text-ink-3 [&_svg]:size-4">{prefix}</span>}
+      <input ref={mergeRefs(input, ref)} className="bisel-input h-full w-full min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-ink-3 disabled:cursor-not-allowed" {...control} />
+      {suffix && <span className="-me-1 flex shrink-0 items-center gap-1 text-small text-ink-3 [&_svg]:size-4">{suffix}</span>}
+    </div>
+  );
+}
+
+export type TextareaProps = ComponentProps<"textarea">;
+
+/** Several lines. It grows with what is written, from `rows` up. */
+export function Textarea({ rows = 3, className, style, ...props }: TextareaProps) {
+  return (
+    <textarea
+      rows={rows}
+      className={cn("field-control block max-h-96 w-full min-w-0 resize-none overflow-y-auto overscroll-contain rounded-area px-3.5 py-2", className)}
+      style={{ fieldSizing: "content", minHeight: `calc(${rows} * 1.25rem + 1rem + 2px)`, ...style } as React.CSSProperties}
+      {...useField(props)}
+    />
+  );
+}
+
+export type SelectProps = Omit<ComponentProps<"select">, "size"> & {
+  size?: ButtonSize;
+  /** An empty first option, shown while nothing is chosen. */
+  placeholder?: string;
+};
+
+/** The platform's own list, in Bisel's frame. Best for up to a dozen options; longer lists want a Combobox. */
+export function Select({ size = "md", placeholder, className, children, ...props }: SelectProps) {
+  const control = useField(props);
+  const uncontrolled = props.value === undefined && props.defaultValue === undefined;
+  return (
+    <span className={cn("relative block w-full min-w-0", className)}>
+      <select className={cn("bisel-input field-control w-full min-w-0 cursor-pointer appearance-none truncate rounded-control ps-3.5 pe-9", heights[size])} {...(placeholder && uncontrolled ? { defaultValue: "" } : {})} {...control}>
+        {placeholder && <option value="" disabled={props.required}>{placeholder}</option>}
+        {children}
+      </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-ink-3" />
+    </span>
+  );
+}
+
+export type SearchInputProps = Omit<InputProps, "prefix" | "suffix" | "type"> & {
+  /** Every keystroke, and "" when it's cleared. */
+  onValueChange?: (value: string) => void;
+  /** A key that brings the focus here from anywhere on the page, like "/". */
+  shortcut?: string;
+};
+
+/** Text that narrows what's on screen. Escape or the cross empties it. */
+export function SearchInput({ onValueChange, onChange, shortcut, placeholder, className, ref, defaultValue, value, ...props }: SearchInputProps) {
+  const { t } = useBisel();
+  const input = useRef<HTMLInputElement>(null);
+  const [own, setOwn] = useState(String(defaultValue ?? ""));
+  const text = value === undefined ? own : String(value);
+
+  useEffect(() => {
+    if (!shortcut) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key !== shortcut || event.metaKey || event.ctrlKey || event.altKey || target.isContentEditable || target.closest("input, textarea, select, dialog, [popover]")) return;
+      event.preventDefault();
+      input.current?.focus();
+      input.current?.select();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [shortcut]);
+
+  const clear = () => {
+    if (!input.current) return;
+    setNativeValue(input.current, "");
+    input.current.focus();
+  };
+
+  return (
+    <Input
+      ref={mergeRefs(input, ref)}
+      type="search"
+      role="searchbox"
+      autoComplete="off"
+      spellCheck={false}
+      placeholder={placeholder ?? t.search}
+      aria-label={props["aria-labelledby"] || props.id ? undefined : (placeholder ?? t.search)}
+      value={text}
+      onChange={(event) => {
+        setOwn(event.target.value);
+        onChange?.(event);
+        onValueChange?.(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !text) return;
+        event.preventDefault();
+        clear();
+      }}
+      prefix={<Search aria-hidden />}
+      suffix={
+        text ? (
+          <button type="button" aria-label={t.clear} onClick={clear} className="press focus-ring relative -me-1 grid size-6 cursor-pointer place-items-center rounded-full text-ink-3 before:absolute before:-inset-2 hover:bg-surface-3 hover:text-ink">
+            <X aria-hidden className="size-3.5!" />
+          </button>
+        ) : shortcut ? (
+          <Kbd className="touch:hidden">{shortcut}</Kbd>
+        ) : undefined
+      }
+      className={className}
+      {...props}
+    />
+  );
+}
+
+export type AmountInputProps = Omit<InputProps, "value" | "defaultValue" | "type" | "prefix" | "onChange"> & {
+  value?: number | null;
+  defaultValue?: number | null;
+  onValueChange?: (value: number | null) => void;
+  /** Shown before the number: "$", "€". */
+  currency?: string;
+  decimals?: number;
+};
+
+/**
+ * Money, typed the way people type it: "1.250,5", "1,250.50" and "1250.5" all
+ * mean the same. The form gets a plain number.
+ */
+export function AmountInput({ value, defaultValue = null, onValueChange, currency, decimals = 2, name, onBlur, className, ref, ...props }: AmountInputProps) {
+  const { locale, t } = useBisel();
+  const show = (amount: number | null) => (amount === null ? "" : formatAmount(amount, locale, decimals));
+  const field = useField({ ...props, name });
+  const [own, setOwn] = useState<number | null>(defaultValue);
+  const amount = value === undefined ? own : value;
+  const [text, setText] = useState(show(amount));
+  const [shown, setShown] = useState(amount);
+  const input = useRef<HTMLInputElement>(null);
+  if (shown !== amount) {
+    setShown(amount);
+    if (parseAmount(text, locale) !== amount) setText(show(amount));
+  }
+  // In another language the same amount is written another way.
+  const [written, setWritten] = useState(locale);
+  if (written !== locale) {
+    setWritten(locale);
+    if (amount !== null && parseAmount(text, written) === amount) setText(show(amount));
+  }
+  const wrong = text.trim() !== "" && parseAmount(text, locale) === null;
+  useEffect(() => {
+    input.current?.setCustomValidity(wrong ? t.invalidAmount : "");
+  }, [wrong, t]);
+  return (
+    <>
+      <Input
+        {...field}
+        ref={mergeRefs(input, ref)}
+        name=""
+        data-field={field.name}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        prefix={currency}
+        value={text}
+        onChange={(event) => {
+          const next = parseAmount(event.target.value, locale);
+          setText(event.target.value);
+          setOwn(next);
+          setShown(next);
+          onValueChange?.(next);
+        }}
+        onBlur={(event) => {
+          if (!wrong) setText(show(amount));
+          onBlur?.(event);
+        }}
+        className={cn("tabular-nums", className)}
+      />
+      {field.name && <input type="hidden" name={field.name} value={amount ?? ""} />}
+    </>
+  );
+}

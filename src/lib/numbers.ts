@@ -1,0 +1,53 @@
+/** How a locale writes decimals and thousands: "," and "." in Spanish, the reverse in English. */
+export function separators(locale: string): { decimal: string; group: string } {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1234567.8);
+  return {
+    decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
+    group: parts.find((part) => part.type === "group")?.value ?? ",",
+  };
+}
+
+/**
+ * Reads an amount the way someone types it: currency signs and spaces are
+ * dropped, and both separators are understood. With two kinds, the last is the
+ * decimal one. With one, the locale decides, except that a separator followed by
+ * anything but three digits can only be a decimal. Returns null for anything
+ * that isn't a number.
+ */
+export function parseAmount(text: string, locale = "en"): number | null {
+  const typed = text.replace(/[\s\u00a0\u202f'’$€£]/g, "").replace(/^\((.*)\)$/, "-$1").replace(/^[−–]/, "-");
+  if (!/^[-+]?[\d.,]*\d[\d.,]*$/.test(typed)) return null;
+  const { decimal } = separators(locale);
+  const lastComma = typed.lastIndexOf(",");
+  const lastDot = typed.lastIndexOf(".");
+  let point = "";
+  if (lastComma >= 0 && lastDot >= 0) point = lastComma > lastDot ? "," : ".";
+  else if (lastComma >= 0 || lastDot >= 0) {
+    const used = lastComma >= 0 ? "," : ".";
+    const pieces = typed.split(used);
+    if (pieces.length === 2 && (used === decimal || pieces[1].length !== 3)) point = used;
+    else if (pieces.slice(1).some((piece) => piece.length !== 3)) return null;
+  }
+  const at = point ? typed.lastIndexOf(point) : -1;
+  if (point && typed.indexOf(point) !== at) return null;
+  const whole = (at >= 0 ? typed.slice(0, at) : typed).replace(/[.,]/g, "");
+  const value = Number(at >= 0 ? `${whole}.${typed.slice(at + 1)}` : whole);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** An amount with its locale's separators and a fixed number of decimals. */
+export function formatAmount(value: number, locale = "en", decimals = 2): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+}
+
+/** 1,240 → "1.2K": for a chart's axis, where the exact figure is a hover away. */
+export function formatCompact(value: number, locale = "en"): string {
+  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+}
+
+const UNITS = ["B", "KB", "MB", "GB", "TB"];
+export function formatBytes(bytes: number, locale = "en"): string {
+  const step = bytes < 1 ? 0 : Math.min(UNITS.length - 1, Math.floor(Math.log10(bytes) / 3));
+  const value = bytes / 1000 ** step;
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: step < 2 ? 0 : 1 }).format(value)} ${UNITS[step]}`;
+}

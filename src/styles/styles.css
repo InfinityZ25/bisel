@@ -1,0 +1,3 @@
+/* Compiled to dist/styles.css: everything, for apps without Tailwind. */
+@import "tailwindcss" source(none);
+@import "./tailwind.css";

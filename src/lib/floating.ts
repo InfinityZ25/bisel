@@ -1,0 +1,164 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+
+import { keyboardInitiated } from "./modality.js";
+
+const MARGIN = 8;
+const WARM_MS = 300;
+
+/*
+ * Tips warm up: while one is open, or for a moment after it closes, the next
+ * opens at once, as the pointer runs along a row of them.
+ */
+let openTips = 0;
+let tipClosedAt = Number.NEGATIVE_INFINITY;
+export const tipIsWarm = () => openTips > 0 || performance.now() - tipClosedAt < WARM_MS;
+
+/* Only the panel opened last answers Escape. */
+const stack: HTMLElement[] = [];
+
+export type Side = "bottom" | "top" | "right";
+export type Align = "start" | "center" | "end";
+/** What a panel is placed against: an element, or a point such as where the pointer was. */
+export type Anchor = Element | { x: number; y: number } | null;
+
+export type FloatingOptions = {
+  open: boolean;
+  anchor: () => Anchor;
+  /** Escape returns focus to the trigger; a click outside leaves it where it landed. */
+  onDismiss: (reason: "escape" | "outside") => void;
+  side?: Side;
+  align?: Align;
+  /** Lists take their field's width; a calendar keeps its own. */
+  matchWidth?: boolean;
+  gap?: number;
+  tip?: boolean;
+};
+
+export const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * Shows a manual popover (class "bisel-floating") next to its anchor. It opens
+ * in the top layer, so no dialog or scrolling card clips it, while staying where
+ * it is in the document for focus and events. It flips to the side with more
+ * room, follows its anchor while the page scrolls, and closes on Escape or a
+ * press outside.
+ */
+export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options: FloatingOptions): RefObject<Panel | null> {
+  const panel = useRef<Panel>(null);
+  const latest = useRef(options);
+  useIsomorphicLayoutEffect(() => {
+    latest.current = options;
+  });
+  const { open, side = "bottom", align = "start", matchWidth = false, gap = 6, tip = false } = options;
+
+  useIsomorphicLayoutEffect(() => {
+    const element = panel.current;
+    if (!element) return;
+    if (!open) {
+      if (element.matches(":popover-open")) {
+        // Closed from the keyboard it goes at once, and so does a tip whose place another has taken.
+        element.toggleAttribute("data-instant", keyboardInitiated() || (tip && openTips > 0));
+        element.hidePopover();
+      }
+      return;
+    }
+    if (!element.matches(":popover-open")) {
+      element.toggleAttribute("data-instant", keyboardInitiated() || (tip && tipIsWarm()));
+      element.showPopover();
+    }
+    if (tip) openTips += 1;
+    // A tooltip only says something. It goes on Escape too, but doesn't use the key up.
+    const quiet = element.role === "tooltip";
+    if (!quiet) stack.push(element);
+
+    const place = () => {
+      const anchor = latest.current.anchor();
+      if (anchor) position(anchor, element, { side, align, matchWidth, gap });
+    };
+    place();
+    const onScroll = (event: Event) => {
+      if (!element.contains(event.target as Node)) place();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      const anchor = latest.current.anchor();
+      if (!element.contains(target) && !(anchor instanceof Element && anchor.contains(target))) latest.current.onDismiss("outside");
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (quiet) return latest.current.onDismiss("escape");
+      if (stack[stack.length - 1] !== element) return;
+      // Escape closes the panel, not the dialog it's in.
+      event.preventDefault();
+      event.stopPropagation();
+      latest.current.onDismiss("escape");
+    };
+    const viewport = window.visualViewport;
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", place);
+    viewport?.addEventListener("resize", place);
+    viewport?.addEventListener("scroll", place);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    const observer = new ResizeObserver(place);
+    observer.observe(element);
+    return () => {
+      if (tip) {
+        openTips = Math.max(0, openTips - 1);
+        tipClosedAt = performance.now();
+      }
+      if (!quiet) stack.splice(stack.indexOf(element), 1);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", place);
+      viewport?.removeEventListener("resize", place);
+      viewport?.removeEventListener("scroll", place);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+      observer.disconnect();
+    };
+  }, [open, side, align, matchWidth, gap, tip]);
+
+  return panel;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+
+function position(anchor: NonNullable<Anchor>, element: HTMLElement, { side, align, matchWidth, gap }: { side: Side; align: Align; matchWidth: boolean; gap: number }) {
+  const rect = anchor instanceof Element ? anchor.getBoundingClientRect() : new DOMRect(anchor.x, anchor.y, 0, 0);
+  if (matchWidth) element.style.width = `${rect.width}px`;
+  const width = element.offsetWidth;
+  const height = element.scrollHeight;
+  // iOS keeps the layout viewport tall when the keyboard covers its bottom.
+  const viewport = window.visualViewport;
+  const view = {
+    top: viewport?.offsetTop ?? 0,
+    left: viewport?.offsetLeft ?? 0,
+    height: viewport?.height ?? window.innerHeight,
+    width: viewport?.width ?? window.innerWidth,
+  };
+
+  if (side === "right" && rect.right + gap + width + MARGIN <= view.left + view.width) {
+    element.style.maxHeight = `${view.height - MARGIN * 2}px`;
+    element.style.left = `${rect.right + gap}px`;
+    element.style.top = `${clamp(rect.top + rect.height / 2 - height / 2, view.top + MARGIN, view.top + view.height - height - MARGIN)}px`;
+    element.dataset.side = "right";
+    return;
+  }
+
+  const below = view.top + view.height - rect.bottom - gap - MARGIN;
+  const above = rect.top - view.top - gap - MARGIN;
+  const top = side === "top" ? height <= above || above > below : height > below && above > below;
+  const room = Math.min(Math.max(top ? above : below, 120), Math.max(0, view.height - MARGIN * 2));
+  const shown = Math.min(height, room);
+  element.style.maxHeight = `${room}px`;
+  // In a short viewport the smallest usable height may cover the field: the whole panel stays on screen.
+  element.style.top = `${clamp(top ? rect.top - gap - shown : rect.bottom + gap, view.top + MARGIN, view.top + view.height - shown - MARGIN)}px`;
+  const wanted = align === "end" ? rect.right - width : align === "center" ? rect.left + rect.width / 2 - width / 2 : rect.left;
+  const left = clamp(wanted, view.left + MARGIN, view.left + view.width - width - MARGIN);
+  element.style.left = `${left}px`;
+  // It grows out of its anchor's centre, wherever it had to sit.
+  element.style.setProperty("--origin-x", `${clamp(rect.left + rect.width / 2 - left, 0, width)}px`);
+  element.dataset.side = top ? "top" : "bottom";
+}

@@ -1,0 +1,6 @@
+/* Both selectors, so islands of light or dark get it too. */
+:root,
+[data-appearance] {
+  --bisel-canvas: light-dark(#f4f6f4, #101311);
+  --bisel-good: light-dark(#0f766e, #5eead4);
+}

@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "../src/styles/tailwind.css";
+
+:root {
+  --code-foreground: var(--bisel-ink);
+  --code-background: transparent;
+  --code-token-comment: var(--bisel-ink-3);
+  --code-token-keyword: var(--bisel-ink-2);
+  --code-token-string: var(--bisel-good);
+  --code-token-string-expression: var(--bisel-good);
+  --code-token-constant: var(--bisel-warn);
+  --code-token-function: var(--bisel-accent-ink);
+  --code-token-parameter: var(--bisel-ink);
+  --code-token-punctuation: var(--bisel-ink-3);
+  --code-token-link: var(--bisel-accent-ink);
+}
+
+@layer components {
+  .code pre {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    font-family: var(--bisel-font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.35rem;
+    tab-size: 2;
+    outline-offset: -2px;
+  }
+  .prose > * + * {
+    margin-top: 1rem;
+  }
+  .prose {
+    max-width: 42rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--bisel-ink-2);
+  }
+  .prose :not(pre) > code {
+    font-family: var(--bisel-font-mono);
+    font-size: 0.875em;
+    color: var(--bisel-ink);
+  }
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+/* The button on the front page, five times its size. Each layer can be taken away. */
+.specimen {
+  --k: 5;
+  position: relative;
+  height: calc(36px * var(--k));
+  padding-inline: calc(20px * var(--k));
+  border-radius: min(calc(var(--bisel-radius-control) * var(--k)), calc(18px * var(--k)));
+  font-size: calc(14px * var(--k));
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--bisel-ink);
+  background-color: var(--face, transparent);
+  background-image: linear-gradient(transparent, var(--shade, transparent));
+  box-shadow:
+    inset 0 calc(1px * var(--k)) 0 var(--light, transparent),
+    inset 0 calc(-1px * var(--k)) 0 var(--shade, transparent),
+    inset 0 0 0 calc(1px * var(--k)) var(--rim, transparent),
+    0 0 0 calc(0.6px * var(--k)) var(--cut, transparent),
+    0 calc(1px * var(--k)) calc(2px * var(--k)) var(--drop, transparent),
+    0 calc(2px * var(--k)) calc(3px * var(--k)) calc(-1px * var(--k)) var(--drop, transparent);
+  transition:
+    scale 180ms var(--bisel-ease-out),
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+@media (width < 48rem) {
+  .specimen {
+    --k: 3.2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .specimen:active {
+    scale: 0.97;
+  }
+}

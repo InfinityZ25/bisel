@@ -1,0 +1,64 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useId, type ReactNode } from "react";
+
+import { cn } from "../lib/cn.js";
+
+import { useBisel } from "./provider.js";
+
+export type FilterBarProps = {
+  /** A SearchInput, a FilterSelect or two, a few ToggleButtons. */
+  children: ReactNode;
+  /** Shows a way back to everything while something is narrowed. */
+  active?: boolean;
+  onClear?: () => void;
+  /** At the end of the row: how many are left, an export. */
+  aside?: ReactNode;
+  className?: string;
+};
+
+/** What narrows the list below it, in one row that wraps. */
+export function FilterBar({ children, active = false, onClear, aside, className }: FilterBarProps) {
+  const { t } = useBisel();
+  return (
+    <div role="search" className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}>
+      {children}
+      {active && onClear && (
+        <button type="button" onClick={onClear} className="press focus-ring bisel-appear inline-flex h-control-md cursor-pointer items-center gap-1 rounded-control px-2.5 text-small font-medium text-ink-3 hover:bg-surface-3 hover:text-ink">
+          <X aria-hidden className="size-3.5" />
+          {t.clearFilters}
+        </button>
+      )}
+      {aside && <div className="ms-auto flex items-center gap-2 text-small text-ink-3">{aside}</div>}
+    </div>
+  );
+}
+
+export type FilterSelectProps<T extends string = string> = {
+  /** What it narrows by. It stays in view beside the choice. */
+  label: string;
+  value: T | "";
+  onValueChange: (value: T | "") => void;
+  options: { value: T; label: string }[];
+  /** The choice that narrows nothing. */
+  all: string;
+};
+
+/** A filter that names itself: "Status: Quoted". The platform's own list opens from it. */
+export function FilterSelect<T extends string>({ label, value, onValueChange, options, all }: FilterSelectProps<T>) {
+  const id = useId();
+  const chosen = options.find((option) => option.value === value)?.label ?? all;
+  const on = value !== "";
+  return (
+    <span className={cn("press relative inline-flex h-control-md max-w-full items-center gap-1.5 rounded-control ps-3.5 pe-8 text-small font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent", on ? "bg-accent-soft text-accent-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_var(--bisel-accent)]" : "raised text-ink hover:bg-control-hover")}>
+      <label htmlFor={id} className={cn("shrink-0", on ? "opacity-80" : "text-ink-3")}>{label}</label>
+      <span aria-hidden className="truncate">{chosen}</span>
+      <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="lucide pointer-events-none absolute end-3 size-3.5 opacity-60"><path d="m6 9 6 6 6-6" /></svg>
+      <select id={id} value={value} onChange={(event) => onValueChange(event.target.value as T | "")} className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control text-control text-ink opacity-0 [&>option]:bg-surface">
+        <option value="">{all}</option>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </span>
+  );
+}

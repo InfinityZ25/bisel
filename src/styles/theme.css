@@ -1,0 +1,260 @@
+/*
+ * Tokens as Tailwind utilities, plus the handful of utilities that carry the
+ * style: raised, well, lifted, floating, field, press and the one focus ring.
+ */
+@theme inline {
+  --color-canvas: var(--bisel-canvas);
+  --color-well: var(--bisel-well);
+  --color-surface: var(--bisel-surface);
+  --color-surface-2: var(--bisel-surface-2);
+  --color-surface-3: var(--bisel-surface-3);
+  --color-line: var(--bisel-line);
+  --color-line-strong: var(--bisel-line-strong);
+  --color-line-field: var(--bisel-line-field);
+  --color-ink: var(--bisel-ink);
+  --color-ink-2: var(--bisel-ink-2);
+  --color-ink-3: var(--bisel-ink-3);
+  --color-accent: var(--bisel-accent);
+  --color-accent-hover: var(--bisel-accent-hover);
+  --color-accent-ink: var(--bisel-accent-ink);
+  --color-accent-soft: var(--bisel-accent-soft);
+  --color-accent-muted: var(--bisel-accent-muted);
+  --color-on-accent: var(--bisel-on-accent);
+  --color-good: var(--bisel-good);
+  --color-good-soft: var(--bisel-good-soft);
+  --color-warn: var(--bisel-warn);
+  --color-warn-soft: var(--bisel-warn-soft);
+  --color-bad: var(--bisel-bad);
+  --color-bad-soft: var(--bisel-bad-soft);
+  --color-bad-fill: var(--bisel-bad-fill);
+  --color-inverse: var(--bisel-inverse);
+  --color-inverse-ink: var(--bisel-inverse-ink);
+  --color-inverse-ink-2: var(--bisel-inverse-ink-2);
+  --color-inverse-line: var(--bisel-inverse-line);
+  --color-inverse-good: var(--bisel-inverse-good);
+  --color-inverse-warn: var(--bisel-inverse-warn);
+  --color-inverse-bad: var(--bisel-inverse-bad);
+  --color-control: var(--bisel-control);
+  --color-control-hover: var(--bisel-control-hover);
+  --color-scrim: var(--bisel-scrim);
+  --color-chart-1: var(--bisel-chart-1);
+  --color-chart-2: var(--bisel-chart-2);
+  --color-chart-3: var(--bisel-chart-3);
+
+  --font-sans: var(--bisel-font);
+  --font-mono: var(--bisel-font-mono);
+
+  --text-micro: var(--bisel-text-micro);
+  --text-micro--line-height: 1rem;
+  --text-caption: var(--bisel-text-caption);
+  --text-caption--line-height: 1.125rem;
+  --text-small: var(--bisel-text-small);
+  --text-small--line-height: 1.25rem;
+  --text-body: var(--bisel-text-body);
+  --text-body--line-height: 1.375rem;
+  --text-title: var(--bisel-text-title);
+  --text-title--line-height: 1.5rem;
+  --text-title--letter-spacing: -0.006em;
+  --text-heading: var(--bisel-text-heading);
+  --text-heading--line-height: 1.75rem;
+  --text-heading--letter-spacing: -0.014em;
+  --text-display: var(--bisel-text-display);
+  --text-display--line-height: 2.125rem;
+  --text-display--letter-spacing: -0.022em;
+  --text-control: var(--bisel-text-control);
+  --text-control--line-height: 1.25rem;
+
+  --spacing-control-sm: var(--bisel-control-sm);
+  --spacing-control-md: var(--bisel-control-md);
+  --spacing-control-lg: var(--bisel-control-lg);
+
+  --radius-control: var(--bisel-radius-control);
+  --radius-area: min(var(--bisel-radius-control), 1rem);
+  --radius-mark: var(--bisel-radius-mark);
+  --radius-item: var(--bisel-radius-item);
+  --radius-float: var(--bisel-radius-float);
+  --radius-card: var(--bisel-radius-card);
+  --radius-dialog: var(--bisel-radius-dialog);
+  --radius-well: var(--bisel-radius-well);
+
+  --shadow-card: var(--bisel-shadow-card);
+  --shadow-well: var(--bisel-shadow-well);
+  --shadow-float: var(--bisel-shadow-float);
+
+  --ease-settle: var(--bisel-ease-out);
+  --ease-move: var(--bisel-ease-move);
+  --ease-drawer: var(--bisel-ease-drawer);
+  --ease-spring: var(--bisel-ease-spring);
+}
+
+/* The sidebar collapsed to a rail of icons. */
+@custom-variant rail (&:where([data-sidebar="collapsed"] *));
+/* Where a finger, not a mouse, does the pressing. */
+@custom-variant touch (@media (pointer: coarse));
+
+/*
+ * A raised control: a hairline cut from the page, light along the top edge, an
+ * inner rim and a soft drop. Shadows vanish in forced colours, so a border takes
+ * over there; heights are fixed, so nothing moves.
+ */
+@utility raised {
+  background-color: var(--bisel-control);
+  background-image: linear-gradient(transparent, var(--bisel-bevel-shade));
+  box-shadow:
+    inset 0 1px 0 var(--bisel-bevel-light),
+    inset 0 -1px 0 var(--bisel-bevel-shade),
+    inset 0 0 0 1px var(--bisel-bevel-inner),
+    0 0 0 1px var(--bisel-bevel-ring),
+    var(--bisel-bevel-drop);
+  @media (forced-colors: active) {
+    border: 1px solid ButtonBorder;
+  }
+}
+
+/* The same cut in a coloured material: accent by default, --raised-fill for others. */
+@utility raised-fill {
+  background-color: var(--raised-fill, var(--bisel-accent));
+  background-image: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 0 -4px 8px rgb(0 0 0 / 0.08),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 0 1px var(--raised-edge, var(--bisel-accent-edge)),
+    0 1px 2px rgb(0 0 0 / 0.14),
+    0 2px 6px -2px color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) 45%, transparent);
+  @media (forced-colors: active) {
+    border: 1px solid ButtonBorder;
+  }
+}
+
+/* A recess in the page that holds cards. */
+@utility well {
+  border-radius: var(--bisel-radius-well);
+  background-color: var(--bisel-well);
+  box-shadow: var(--bisel-shadow-well);
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* A card lying on the page or in a well. */
+@utility lifted {
+  background-color: var(--bisel-surface);
+  box-shadow: var(--bisel-shadow-card);
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Anything in the top layer: menus, popovers, dialogs. */
+@utility floating-surface {
+  background-color: var(--bisel-surface);
+  color: var(--bisel-ink);
+  box-shadow: var(--bisel-shadow-float);
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* A text field: flat and outlined where a button is raised, so typing and pressing never look alike. */
+@utility field-control {
+  border: 1px solid var(--bisel-line-field);
+  background-color: var(--bisel-surface);
+  color: var(--bisel-ink);
+  font-size: var(--bisel-text-control);
+  line-height: 1.25rem;
+  outline: none;
+  transition: border-color var(--bisel-duration-press) ease;
+  &::placeholder {
+    color: var(--bisel-ink-3);
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    &:hover:not(:disabled, :focus-visible, :focus-within) {
+      border-color: var(--bisel-ink-3);
+    }
+  }
+  &:is(:focus-visible, :focus-within:not(button)) {
+    border-color: var(--bisel-accent);
+    outline: 3px solid color-mix(in oklab, var(--bisel-accent) 24%, transparent);
+    outline-offset: 0;
+    transition: none;
+  }
+  &:is([aria-invalid="true"], :has([aria-invalid="true"])) {
+    border-color: var(--bisel-bad);
+    &:is(:focus-visible, :focus-within) {
+      outline-color: color-mix(in oklab, var(--bisel-bad) 24%, transparent);
+    }
+  }
+  &:is(:disabled, :has(:disabled)) {
+    cursor: not-allowed;
+    border-color: var(--bisel-line-strong);
+    background-color: var(--bisel-surface-3);
+    color: var(--bisel-ink-3);
+  }
+  &:is([readonly], :has([readonly])) {
+    border-color: var(--bisel-line);
+    background-color: var(--bisel-surface-2);
+  }
+}
+
+/* The one focus ring. Inset where a neighbour would cover it: rows, cells, tabs. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: 2px;
+  }
+}
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: -2px;
+  }
+}
+
+/*
+ * A press sinks to 0.96 over 150ms. Colour answers at once and only fades on
+ * release, so the control never trails the finger.
+ */
+@utility press {
+  transition-property: scale, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: var(--bisel-duration-press);
+  transition-timing-function: var(--bisel-ease-out);
+  &:active {
+    transition-duration: var(--bisel-duration-press), 0ms, 0ms, 0ms, 0ms, 0ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      scale: 0.96;
+    }
+  }
+}
+/* The same for something as wide as its column, where 0.96 would lurch. */
+@utility press-wide {
+  transition-property: scale, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: var(--bisel-duration-press);
+  transition-timing-function: var(--bisel-ease-out);
+  &:active {
+    transition-duration: var(--bisel-duration-press), 0ms, 0ms, 0ms, 0ms, 0ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"], :has(:is(a, button, input, label):active)) {
+      scale: 0.985;
+    }
+  }
+}
+
+/* Frosted bars that content scrolls under. Solid when less transparency is asked for. */
+@utility frosted {
+  background-color: color-mix(in srgb, var(--bisel-canvas) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(1.6);
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--bisel-canvas);
+    backdrop-filter: none;
+  }
+}
+
+/* Small marks (checks, sort arrows, chevrons) need more stroke than a full-size icon. */
+@utility icon-strong {
+  stroke-width: 2.25;
+}

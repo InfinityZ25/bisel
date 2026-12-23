@@ -1,0 +1,110 @@
+/* Just enough of a router: real links, a page loaded before it's shown, and the scroll where it should be. */
+import { createContext, startTransition, useContext, useEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+
+import { loadInfo } from "virtual:docs-index";
+
+import { entries, guides } from "./catalog.js";
+
+export type Route = { path: string; title: string; about: string; load: () => Promise<ComponentType>; bare?: boolean };
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+/** Pages end in a slash, as GitHub Pages serves them: without it every link would be a redirect. */
+export const url = (path: string) => (path.startsWith("/") ? base + path.replace(/^([^?#]*[^/?#])(?=[?#]|$)/, "$1/") : path);
+
+const demoModules = import.meta.glob<Record<string, ComponentType>>("./demos/*.tsx");
+
+export const routes: Route[] = [
+  { path: "/", title: "Bisel: React components with a machined edge", about: "Tactile React components on the browser’s own dialogs and popovers. Light and dark, English and Spanish, MIT.", load: () => import("./pages/home.js").then((page) => page.Home) },
+  { path: guides[0].path, title: "Getting started · Bisel", about: "Install Bisel with or without Tailwind CSS.", load: () => import("./pages/start.js").then((page) => page.Start) },
+  { path: guides[1].path, title: "The style · Bisel", about: "Depth, corners, type, colour and motion: the rules every component follows.", load: () => import("./pages/style.js").then((page) => page.Style) },
+  { path: guides[2].path, title: "Theming · Bisel", about: "Two numbers for the accent, one for the shape.", load: () => import("./pages/theming.js").then((page) => page.Theming) },
+  { path: "/components", title: "Components · Bisel", about: "Every component, live.", load: () => import("./pages/components.js").then((page) => page.Components) },
+  { path: "/example", title: "Workshop · Bisel", about: "A small app made only of Bisel.", bare: true, load: () => import("./pages/example.js").then((page) => page.Example) },
+  ...entries.map((entry) => ({
+    path: `/components/${entry.slug}`,
+    title: `${entry.name} · Bisel`,
+    about: entry.about,
+    load: async () => {
+      const [{ componentPage }, demos, info] = await Promise.all([import("./pages/component.js"), demoModules[`./demos/${entry.slug}.tsx`](), loadInfo[entry.slug]()]);
+      return componentPage(entry, demos, info);
+    },
+  })),
+];
+
+/** Written as 404.html, which GitHub Pages serves for any address it doesn't know. */
+export const missing: Route = { path: "/404", title: "Not found · Bisel", about: "There’s no page here.", load: () => import("./pages/missing.js").then((page) => page.Missing) };
+
+export const find = (pathname: string): Route | undefined => {
+  const path = pathname.replace(base, "").replace(/\/(index\.html)?$/, "") || "/";
+  return routes.find((route) => route.path === path);
+};
+
+const loaded = new Map<Route, ComponentType>();
+export async function prepare(route: Route): Promise<ComponentType> {
+  const page = loaded.get(route) ?? (await route.load());
+  loaded.set(route, page);
+  return page;
+}
+
+const Location = createContext<{ route: Route; go: (href: string) => void }>({ route: routes[0], go: () => {} });
+export const useRoute = () => useContext(Location).route;
+export const useGo = () => useContext(Location).go;
+
+export function Router({ initial, page, frame: Frame }: { initial: Route; page: ComponentType; frame: ComponentType<{ children: ReactNode }> }) {
+  const [now, setNow] = useState({ route: initial, Page: page });
+  const show = async (route: Route, after: () => void) => {
+    const Page = await prepare(route);
+    startTransition(() => setNow({ route, Page }));
+    document.title = route.title;
+    requestAnimationFrame(() => requestAnimationFrame(after));
+  };
+  const go = (href: string) => {
+    const target = new URL(href, location.href);
+    const route = find(target.pathname);
+    if (!route) return location.assign(href);
+    history.replaceState({ y: scrollY }, "");
+    history.pushState(null, "", target);
+    void show(route, () => {
+      const goal = target.hash && document.getElementById(decodeURIComponent(target.hash.slice(1)));
+      if (goal) goal.scrollIntoView();
+      else scrollTo(0, 0);
+      document.getElementById("main")?.focus({ preventScroll: true });
+    });
+  };
+  useEffect(() => {
+    history.scrollRestoration = "manual";
+    const onPop = (event: PopStateEvent) => {
+      const route = find(location.pathname);
+      if (route) void show(route, () => scrollTo(0, event.state?.y ?? 0));
+    };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+  const { route, Page } = now;
+  const content = <Page key={route.path} />;
+  return <Location value={{ route, go }}>{route.bare ? content : <Frame>{content}</Frame>}</Location>;
+}
+
+/** Bisel's link prop: site paths go through the router, the rest are the browser's. */
+export function Link({ href = "", onClick, ...props }: ComponentProps<"a">) {
+  const { go } = useContext(Location);
+  const inside = href.startsWith("/");
+  const target = url(href);
+  return (
+    <a
+      href={target}
+      onPointerEnter={() => {
+        const route = inside && find(target);
+        if (route) void prepare(route);
+      }}
+      onClick={(event) => {
+        onClick?.(event);
+        // The demos' own links lead nowhere, and shouldn't move the page.
+        if (href.startsWith("#") && (event.target as Element).closest("[data-demo]")) return event.preventDefault();
+        if (!inside || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        go(target);
+      }}
+      {...props}
+    />
+  );
+}

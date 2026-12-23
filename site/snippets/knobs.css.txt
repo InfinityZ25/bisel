@@ -1,0 +1,6 @@
+:root {
+  --bisel-hue: 155;
+  --bisel-chroma: 0.1;
+  --bisel-radius-control: 10px;
+  --bisel-font: "Inter", sans-serif;
+}

@@ -1,0 +1,17 @@
+import { Switch } from "bisel";
+
+/** On or off, at once. There is no Save to press after it. The thumb leans toward where it's going while you hold it. */
+export function Basic() {
+  return <Switch label="Email me when a quote is accepted" defaultChecked />;
+}
+
+/** A list of settings puts the switches at the end, where they line up. */
+export function Settings() {
+  return (
+    <div className="grid w-full max-w-md gap-4">
+      <Switch end defaultChecked label="Photos for the client" description="One at the end of each day." />
+      <Switch end label="Show prices with tax" />
+      <Switch end disabled label="Two-step sign in" description="Your administrator decides this one." />
+    </div>
+  );
+}
