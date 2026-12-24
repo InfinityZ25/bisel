@@ -8,9 +8,9 @@ export type Knobs = Record<string, number | string>;
 /** What tokens.css says, worked out without a browser: every custom property, with var(), calc(), light-dark() and color-mix() followed to the end. */
 export function readTokens(css = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8")) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  // Media queries say something else for some people; the plain values are the ones before them.
-  const plain = bare.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
-  const declared = new Map([...plain.matchAll(/--bisel-([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()] as const));
+  // Media and feature queries say something else for some people. The plain values are in the first two blocks: the knobs, and what's worked out from them.
+  const plain = bare.match(/:root(?:,\s*\[data-appearance\],\s*\.bisel-theme)?\s*\{[^{}]*\}/g)!.slice(0, 2).join("");
+  const declared = new Map([...plain.matchAll(/--bisel-([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()] as const)).set("night", "0");
 
   /** The value with every var() replaced. */
   const resolve = (value: string, knobs: Knobs): string =>
@@ -23,8 +23,17 @@ export function readTokens(css = readFileSync(new URL("../src/styles/tokens.css"
   return {
     names: [...declared.keys()],
     value: (name: string, knobs: Knobs = {}) => resolve(`var(--bisel-${name})`, knobs),
-    paint: (name: string, mode: Mode, knobs: Knobs = {}) => paint(resolve(`var(--bisel-${name})`, knobs), mode),
+    /** The same for a value that isn't a token yet: what a theme writes. */
+    follow: (value: string, knobs: Knobs = {}) => resolve(value, knobs),
+    paint: (name: string, mode: Mode, knobs: Knobs = {}) => paint(resolve(`var(--bisel-${name})`, { ...knobs, night: Number(mode === "dark") }), mode),
     number: (name: string, knobs: Knobs = {}) => number(resolve(`var(--bisel-${name})`, knobs)),
+    /** What a filter of contrast and brightness makes of a grey, from 0 to 1. A colour ends up between what it makes of black and of white. */
+    tone: (grey: 0 | 1, mode: Mode, knobs: Knobs = {}): Paint => {
+      const filter = resolve("var(--bisel-tone)", { ...knobs, night: Number(mode === "dark") });
+      const [contrast, brightness] = ["contrast", "brightness"].map((name) => number(split(filter, " ").find((each) => each.startsWith(name))!.slice(name.length)));
+      const value = Math.min(1, Math.max(0, Math.min(1, Math.max(0, (grey - 0.5) * contrast + 0.5)) * brightness));
+      return { rgb: [value, value, value].map(linear) as Paint["rgb"], alpha: 1 };
+    },
   };
 }
 
@@ -72,6 +81,7 @@ export const oklab = (color: Paint) => toOklab(color.rgb);
 
 function paint(text: string, mode: Mode): Paint {
   if (text === "transparent") return { rgb: [0, 0, 0], alpha: 0 };
+  if (text === "white" || text === "black") return { rgb: text === "white" ? [1, 1, 1] : [0, 0, 0], alpha: 1 };
   if (text.startsWith("#")) {
     const digits = text.slice(1).length === 3 ? [...text.slice(1)].map((digit) => digit + digit).join("") : text.slice(1);
     return { rgb: [0, 2, 4].map((at) => linear(Number.parseInt(digits.slice(at, at + 2), 16) / 255)) as Paint["rgb"], alpha: 1 };
@@ -89,7 +99,7 @@ function paint(text: string, mode: Mode): Paint {
   if (name === "color-mix") {
     // color-mix(in oklab, <colour> <share>, <colour>), the only form the tokens use.
     const [, first, second] = split(inside, ",");
-    const [color, share] = split(first, " ");
+    const [color, share = "50%"] = split(first, " ");
     const much = Math.min(1, Math.max(0, number(share) / 100));
     const [a, b] = [paint(color, mode), paint(second, mode)];
     const alpha = a.alpha * much + b.alpha * (1 - much);

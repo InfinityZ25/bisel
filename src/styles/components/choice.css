@@ -27,9 +27,10 @@
     height: 1.125rem;
     margin: 0;
     border: 1px solid var(--bisel-line-field);
-    border-radius: var(--bisel-radius-mark);
+    /* However round the theme, never so round that it could be taken for a radio. */
+    border-radius: min(var(--bisel-radius-mark), 6px);
     background: var(--bisel-surface);
-    box-shadow: inset 0 1px 2px light-dark(rgb(27 26 24 / calc(0.07 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-shadow))));
+    box-shadow: inset calc(1px * var(--bisel-lean)) 1px 2px light-dark(rgb(27 26 24 / calc(0.07 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-shadow))));
     cursor: pointer;
     transition: background-color var(--bisel-duration-leave) ease, border-color var(--bisel-duration-leave) ease;
   }
@@ -54,7 +55,7 @@
   .bisel-check:is(:checked, :indeterminate):not([type="radio"]:indeterminate) {
     border-color: var(--bisel-accent-edge);
     background: linear-gradient(rgb(255 255 255 / calc(0.12 * var(--bisel-edge-light))), transparent) var(--bisel-accent);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(0.22 * var(--bisel-edge-light))), 0 1px 1px rgb(0 0 0 / calc(0.1 * var(--bisel-edge-shadow)));
+    box-shadow: inset calc(1px * var(--bisel-lean)) 1px 0 rgb(255 255 255 / calc(0.22 * var(--bisel-edge-light))), calc(1px * var(--bisel-lean)) 1px 1px rgb(0 0 0 / calc(0.1 * var(--bisel-edge-shadow))), var(--bisel-shed);
     &:active:not(:disabled) {
       background-color: var(--bisel-accent-hover);
     }
@@ -176,11 +177,11 @@
   }
 
   /* From the keyboard, or set by something that was. */
-  .bisel-check:is([data-instant], :focus-visible),
-  .bisel-check:is([data-instant], :focus-visible)::before,
-  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick,
-  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick g,
-  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick path {
+  .bisel-check:is([data-at-once], :focus-visible),
+  .bisel-check:is([data-at-once], :focus-visible)::before,
+  .bisel-check:is([data-at-once], :focus-visible) + .bisel-tick,
+  .bisel-check:is([data-at-once], :focus-visible) + .bisel-tick g,
+  .bisel-check:is([data-at-once], :focus-visible) + .bisel-tick path {
     transition: none !important;
   }
   @media (forced-colors: active) {
@@ -209,7 +210,7 @@
     border-radius: 999px;
     background: color-mix(in oklab, var(--bisel-accent) var(--bisel-on), var(--bisel-groove));
     box-shadow:
-      inset 0 1px 2px var(--bisel-groove-shade),
+      inset calc(1px * var(--bisel-lean)) 1px 2px var(--bisel-groove-shade),
       inset 0 0 0 1px color-mix(in oklab, var(--bisel-accent-edge) var(--bisel-on), var(--bisel-line-field));
     cursor: pointer;
     /* Along is the switch's, up and down is still the page's. */
@@ -236,21 +237,31 @@
     height: calc(1.375rem - 4px);
     border-radius: 999px;
     background: var(--bisel-grip);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.26);
+    box-shadow: var(--bisel-grip-light), 0 0 0 0.5px rgb(0 0 0 / 0.16), calc(1px * var(--bisel-lean)) 1px 3px rgb(0 0 0 / 0.26);
     translate: calc(var(--bisel-at) * (0.875rem - var(--bisel-stretch)) * var(--bisel-dir, 1)) 0;
+  }
+  /* On, it's lit: its light comes up as the thumb crosses. */
+  .bisel-switch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--bisel-shed);
+    opacity: var(--bisel-at);
+    pointer-events: none;
   }
   @media (pointer: coarse) {
     .bisel-switch::after {
-      content: "";
-      position: absolute;
       inset: -0.6875rem -0.25rem;
+      box-shadow: none;
+      pointer-events: auto;
     }
   }
   .bisel-switch:focus-visible {
     outline: 2px solid var(--bisel-focus);
     outline-offset: 2px;
   }
-  .bisel-switch:is([data-instant], :focus-visible):not([data-held]) {
+  .bisel-switch:is([data-at-once], :focus-visible):not([data-held]) {
     transition: none;
   }
   .bisel-switch:disabled {
@@ -277,13 +288,13 @@
   .bisel-segmented {
     background-color: light-dark(var(--bisel-surface-3), color-mix(in oklab, var(--bisel-canvas), black 25%));
     box-shadow:
-      inset 0 1px 2px light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-shadow)))),
+      inset calc(1px * var(--bisel-lean)) 1px 2px light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-shadow)))),
       inset 0 0 0 1px var(--bisel-well-edge);
     & .bisel-thumb[data-ready] {
       transition:
-        translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
-        width var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
-        height var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+        translate var(--bisel-duration-spring-fast) var(--bisel-ease-glide),
+        width var(--bisel-duration-spring-fast) var(--bisel-ease-glide),
+        height var(--bisel-duration-spring-fast) var(--bisel-ease-glide),
         scale var(--bisel-duration-press) var(--bisel-ease-out);
     }
     /* In a hand, or loose from one, it's drawn frame by frame. */
@@ -300,13 +311,13 @@
   @starting-style {
     .bisel-tab-panel[data-enter] {
       opacity: 0;
-      translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem) 0;
+      translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem * var(--bisel-reach)) 0;
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .bisel-segmented :is([data-held="press"], [data-held="drag"]) > .bisel-thumb {
-      scale: 0.96;
+      scale: var(--bisel-press);
     }
   }
   @media (prefers-reduced-motion: reduce) {

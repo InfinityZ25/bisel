@@ -1,0 +1,159 @@
+/* The rounds while they run. Read from the floor, so what's large is as large as it can be. */
+
+/* What's under it stays as it was, and isn't there for anyone. */
+.forge-main:has(> .forge-lap) > .forge-today {
+  opacity: 0;
+}
+.forge-main:has(> .forge-lap) {
+  position: relative;
+}
+.forge-lap {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 0.25rem 1rem calc(var(--nav) + env(safe-area-inset-bottom, 0px) * 0.6);
+  transition: opacity 220ms var(--bisel-ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+  /* The air round it, for as long as there's work. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -3rem 0 0;
+    z-index: -1;
+    background: radial-gradient(var(--reach, 75%) 48% at 50% 44%, light-dark(rgb(255 112 30 / 0.2), rgb(214 58 8 / 0.34)), light-dark(rgb(255 120 40 / 0.07), rgb(150 32 2 / 0.13)) 52%, transparent);
+    opacity: 0;
+    transition: opacity 900ms var(--bisel-ease-out);
+  }
+  &[data-is="work"]:not([data-held])::before {
+    opacity: 1;
+  }
+}
+.forge-lap-word {
+  font-size: var(--bisel-text-display);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.forge-lap-room {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+/* A figure is so much of its size wide, and there are so many of them. */
+.forge-lap-number {
+  font-size: min(96cqw / (var(--long) * 0.61), 104cqh);
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--bisel-ink);
+  .forge-lap[data-is="work"] & {
+    color: light-dark(oklch(calc(0.46 + 0.14 * var(--warm)) calc(0.15 + 0.07 * var(--warm)) 33), oklch(calc(0.66 + 0.29 * var(--warm)) calc(0.21 - 0.12 * var(--warm)) calc(36 + 50 * var(--warm))));
+    text-shadow: 0 0 0.24em light-dark(rgb(255 110 30 / 0.24), rgb(255 84 16 / 0.5));
+  }
+  .forge-lap[data-is="rest"] & {
+    color: var(--bisel-ink-2);
+  }
+  .forge-lap[data-held] & {
+    color: var(--bisel-ink-3);
+    text-shadow: none;
+  }
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    color: CanvasText !important;
+    text-shadow: none !important;
+  }
+}
+.forge-lap-foot {
+  display: grid;
+  gap: 0.75rem;
+}
+/* Flat bars, off the same rack. */
+.forge-lap-bars {
+  display: flex;
+  gap: clamp(2px, 1.2%, 0.5rem);
+  height: 3.5rem;
+  & > li {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: clip;
+    border-radius: min(0.375rem, 30%);
+    background: linear-gradient(light-dark(#d8d5cf, #46423e), light-dark(#bdb9b2, #2b2826) 18%, light-dark(#a9a59e, #1d1b19) 86%, light-dark(#918d86, #0f0e0d));
+    box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.05));
+  }
+  /* White where the heat has got to, and redder behind it. */
+  & i {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to left, #fff3cf, #ffc25a 7%, #ff8a24 26%, #ec4a0c 62%, #c8300a), linear-gradient(#0000, #0000);
+  }
+  /* The light is still from above. */
+  & > li::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 18%, transparent 60%, rgb(40 0 0 / 0.3));
+  }
+  & > li[data-is="done"] > i {
+    background: linear-gradient(to right, #b52a08, #d93f0a 70%, #ee5a12);
+    opacity: calc(1 - 0.19 * var(--ago));
+    transition: opacity 1200ms var(--bisel-ease-out);
+  }
+  @media (forced-colors: active) {
+    & > li {
+      border: 1px solid CanvasText;
+    }
+    & i {
+      forced-color-adjust: none;
+      background: Highlight !important;
+    }
+  }
+}
+@media (max-height: 36rem) {
+  .forge-lap-bars {
+    height: 2.25rem;
+  }
+}
+/* A phone lying down: the number has one side of it, and what's pressed the other. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .forge-lap {
+    --reach: 50%;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 18.5rem;
+    gap: 0 1.5rem;
+    padding: 0 1rem 1rem;
+  }
+  .forge-lap-room {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+  .forge-lap-head {
+    padding-top: 0.5rem;
+  }
+  .forge-lap-foot {
+    grid-area: 2 / 2;
+    align-content: end;
+  }
+}
+@media (min-width: 64rem) {
+  .forge-lap {
+    --reach: 50%;
+    width: min(100% - 3rem, 60rem);
+    margin-inline: auto;
+    padding: 0.5rem 0 1.5rem;
+  }
+  .forge-lap-head,
+  .forge-lap-foot {
+    text-align: start;
+  }
+  .forge-lap-bars {
+    height: 4.5rem;
+  }
+}

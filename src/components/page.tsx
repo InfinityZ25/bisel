@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { ArrowLeft, ChevronRight, MoreHorizontal } from "../lib/icons.js";
 
 import { QuietIconButton } from "./button.js";
@@ -12,7 +12,7 @@ import { useSettings, useWords } from "./provider.js";
 
 export type BreadcrumbsProps = { items: { label: ReactNode; href?: string }[]; className?: string };
 
-const breadcrumbsWords = { breadcrumbs: en.breadcrumbs, more: en.more };
+const breadcrumbsWords = { breadcrumbs: say.breadcrumbs, more: say.more };
 
 /**
  * The way back up. The last one is where you are. When they don't all fit, long
@@ -81,7 +81,7 @@ export function PageHeader({ title, description, badge, actions, above, classNam
   );
 }
 
-const backLinkWords = { back: en.back };
+const backLinkWords = { back: say.back };
 
 /** Back to where this was opened from, by name. */
 export function BackLink({ href, children }: { href: string; children?: ReactNode }) {

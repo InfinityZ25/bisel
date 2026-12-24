@@ -11,7 +11,8 @@ const paths = ["/", "/themes", "/components", "/samples", ...samples.map((sample
 for (const path of paths) {
   test(`${path} is quiet, fits and passes axe`, async ({ page }) => {
     const noise: string[] = [];
-    page.on("console", (message) => ["error", "warning"].includes(message.type()) && noise.push(message.text()));
+    // A browser without a graphics card talks to itself about what it's drawing.
+    page.on("console", (message) => ["error", "warning"].includes(message.type()) && !message.text().includes("GL Driver Message") && noise.push(message.text()));
     page.on("pageerror", (error) => noise.push(error.message));
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     const response = await page.goto(`/bisel${path === "/" ? "" : path}/`);
@@ -37,14 +38,14 @@ for (const path of paths) {
 
 test("the front page brings little script, and the rest as it's read", async ({ page }) => {
   const noise: string[] = [];
-  page.on("console", (message) => ["error", "warning"].includes(message.type()) && noise.push(message.text()));
+  page.on("console", (message) => ["error", "warning"].includes(message.type()) && !message.text().includes("GL Driver Message") && noise.push(message.text()));
   page.on("pageerror", (error) => noise.push(error.message));
   const scripts: Promise<number>[] = [];
   page.on("response", (response) => response.request().resourceType() === "script" && scripts.push(response.body().then((body) => gzipSync(body).length)));
   const weight = async () => (await Promise.all(scripts)).reduce((sum, each) => sum + each, 0) / 1000;
   await page.goto("/bisel/", { waitUntil: "networkidle" });
-  // React is 69 of them, and the class checker the tests are built with some 8.
-  expect(await weight()).toBeLessThan(150);
+  // React is 69 of them, and the class checker the tests are built with some 18.
+  expect(await weight()).toBeLessThan(178);
 
   await page.getByRole("button", { name: "Job actions" }).scrollIntoViewIfNeeded();
   await page.waitForLoadState("networkidle");
@@ -56,7 +57,7 @@ test("the front page brings little script, and the rest as it's read", async ({ 
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await expect(page.getByRole("region", { name: "Notifications" }).getByText("Duplicated")).toBeVisible();
 
-  for (const name of ["Made to be handled", "Pick one colour, and the rest follows", "Seven small sites", "One style, written down"]) {
+  for (const name of ["Made to be handled", "A lot of data, and all of it there", "And it has a loud side", "Pick one colour, and the rest follows", "Whole things, made of it", "One style, written down"]) {
     await page.getByRole("heading", { name }).scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle");
   }

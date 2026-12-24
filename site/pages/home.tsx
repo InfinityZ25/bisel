@@ -1,12 +1,16 @@
-import { Button, ButtonLink, ToggleButton } from "bisel";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { ButtonLink } from "bisel";
+import type { ReactNode } from "react";
 import { places } from "virtual:docs-index";
 
+import { loudnessOf } from "../loudness.js";
 import { CodeCard } from "../parts/code.js";
-import { later } from "../parts/later.js";
+import { later, wanted } from "../parts/later.js";
+import { Loud } from "../parts/loud.js";
+import { CopyPrompt } from "../parts/prompt.js";
 import { Link } from "../router.js";
 import first from "../snippets/first.tsx?code";
 import install from "../snippets/install.sh?code";
+import { useTheme } from "../theme.js";
 
 // The bench is the library itself, running a small workshop.
 const Jobs = later(() => import("../demos/board.js").then((part) => part.Jobs));
@@ -14,34 +18,33 @@ const Figures = later(() => import("../parts/bench/figures.js").then((part) => p
 const Hours = later(() => import("../parts/bench/hours.js").then((part) => part.Hours));
 const JobsByDay = later(() => import("../parts/bench/jobs.js").then((part) => part.JobsByDay));
 const Papers = later(() => import("../parts/bench/papers.js").then((part) => part.Papers));
+const Heavens = wanted(() => import("../parts/sky.js").then((part) => part.Sky));
 const Hands = later(() => import("../parts/hands.js").then((part) => part.Hands));
+const Plenty = later(() => import("../parts/plenty.js").then((part) => part.Plenty));
+const EngineRoom = later(() => import("../parts/engine-room.js").then((part) => part.EngineRoom));
 const Turned = later(() => import("../parts/turned.js").then((part) => part.Turned));
 const SampleRow = later(() => import("../parts/sample-row.js").then((part) => part.SampleRow));
 const Rules = later(() => import("../parts/rules.js").then((part) => part.Rules));
 
-const layers = [
-  ["face", "Face", "var(--bisel-control)", "The material."],
-  ["shade", "Shade", "var(--bisel-bevel-shade)", "Slightly darker towards the bottom."],
-  ["light", "Light", "var(--bisel-bevel-light)", "One bright pixel along the top."],
-  ["rim", "Rim", "var(--bisel-bevel-inner)", "A fainter line just inside the edge."],
-  ["cut", "Cut", "var(--bisel-bevel-ring)", "The dark hairline around it."],
-  ["drop", "Shadow", "light-dark(rgb(27 26 24 / 0.13), rgb(0 0 0 / 0.4))", "What it casts on the page."],
-] as const;
+/** There's only a sky once there's glass to see it through. */
+const Sky = () => loudnessOf(useTheme()) >= 5 && <Heavens />;
 
 export function Home() {
   return (
     <>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-20">
+      <div className="relative isolate">
+        <Sky />
+        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-20">
           <div>
             <h1 className="max-w-md text-[2.75rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-[3.5rem]">React components with an edge</h1>
             <p className="mt-5 max-w-lg text-[1.0625rem] leading-relaxed text-pretty text-ink-2">Bisel is Spanish for bevel, the small cut along an edge that catches the light. Every control here has one, so what can be pressed looks like it.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <ButtonLink size="lg" variant="primary" href="/components">See the components</ButtonLink>
               <ButtonLink size="lg" href="/docs/start">Get started</ButtonLink>
+              <CopyPrompt size="lg" id="start" about="Set Bisel up in your project" />
             </div>
           </div>
-          <Specimen />
+          <Loud />
         </section>
       </div>
 
@@ -61,13 +64,23 @@ export function Home() {
         <Hands />
       </section>
 
+      <section aria-labelledby="plenty" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
+        <Heading id="plenty" title="A lot of data, and all of it there">Six years of prices to draw on, an island’s power followed to where it’s lost, and every jam in a day on one road, from 691,200 figures. Get closer, drag across it, ask it something. <Link href="/components/price-chart" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">All the charts</Link>.</Heading>
+        <Plenty />
+      </section>
+
+      <section aria-labelledby="loud" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
+        <Heading id="loud" title="And it has a loud side">Glass, lamps, instruments with weight, and a screen that shakes when it should. Give her full steam, wait for the needle, then lift the glass. All of it is off until you ask. <Link href="/docs/feel" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">When to use it</Link>.</Heading>
+        <EngineRoom />
+      </section>
+
       <section aria-labelledby="themes" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
         <Heading id="themes" title="Pick one colour, and the rest follows">Drag it round the wheel. The other two keep their angles, the paper keeps its shade, and every word stays readable. <Link href="/themes" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">Make a whole theme</Link>.</Heading>
         <Turned />
       </section>
 
       <section aria-labelledby="samples" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
-        <Heading id="samples" title="Seven small sites">Finished things made only of Bisel, each with its own colour and shape. <Link href="/samples" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">See them side by side</Link>.</Heading>
+        <Heading id="samples" title="Whole things, made of it">Launch a rocket, run an auction, finish a card game. Applications turned up, and small sites as quiet as it comes. <Link href="/samples" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">See them side by side</Link>.</Heading>
         <SampleRow />
       </section>
 
@@ -97,40 +110,6 @@ export function Home() {
         </div>
       </section>
     </>
-  );
-}
-
-function Specimen() {
-  const [off, setOff] = useState<string[]>([]);
-  const [last, setLast] = useState<string>();
-  const [presses, setPresses] = useState(0);
-  const style = Object.fromEntries(layers.filter(([key]) => !off.includes(key)).map(([key, , value]) => [`--${key}`, value])) as CSSProperties;
-  const shown = layers.find(([key]) => key === last);
-  return (
-    <div className="well relative grid min-w-0 justify-items-center gap-8 px-4 pt-12 pb-5 sm:pt-20">
-      <button type="button" style={style} onClick={() => setPresses(presses + 1)} className="specimen focus-ring max-w-full cursor-pointer select-none">Press me</button>
-      <div className="grid justify-items-center gap-3">
-        <p aria-live="polite" className="min-h-5 text-center text-small text-ink-3">
-          {shown ? <><span className="font-medium text-ink-2">{off.includes(shown[0]) ? `Without the ${shown[1].toLowerCase()}` : shown[1]}</span>. {shown[3]}</> : presses > 2 ? "Satisfying, isn’t it?" : "A button at five times its size. Take a layer away to see what it does."}
-        </p>
-        <div role="group" aria-label="Layers of the button" className="flex flex-wrap justify-center gap-1.5">
-          {layers.map(([key, name]) => (
-            <ToggleButton
-              key={key}
-              size="sm"
-              pressed={!off.includes(key)}
-              onPressedChange={(on) => {
-                setOff(on ? off.filter((each) => each !== key) : [...off, key]);
-                setLast(key);
-              }}
-            >
-              {name}
-            </ToggleButton>
-          ))}
-          {off.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setOff([]); setLast(undefined); }}>Put it back</Button>}
-        </div>
-      </div>
-    </div>
   );
 }
 

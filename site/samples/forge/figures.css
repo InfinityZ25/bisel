@@ -1,0 +1,389 @@
+/* What the pages draw: the load of four weeks, the body, and the end of a bar. Goes after pages.css, and how they stand on a wide screen goes last. */
+
+/* ---- Four weeks of one lift ---- */
+
+.forge-plan-told {
+  display: grid;
+  gap: 1.25rem;
+}
+.forge-load {
+  display: grid;
+  gap: 0.75rem;
+}
+.forge-load-told {
+  min-height: 2.25rem;
+  text-wrap: pretty;
+}
+.forge-load-room {
+  position: relative;
+  height: 10.5rem;
+}
+.forge-load-week {
+  position: absolute;
+  inset-block: 0;
+  width: 25%;
+  padding-inline-start: 0.375rem;
+  border-inline-start: 1px solid var(--bisel-line);
+  color: var(--bisel-ink-3);
+  display: flex;
+  align-items: flex-end;
+}
+.forge-load-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  & path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+}
+.forge-load-asked {
+  stroke: var(--bisel-line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.forge-load-done {
+  stroke: var(--bisel-ink-3);
+  stroke-width: 2;
+}
+.forge-load-day {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--bisel-radius-item);
+  cursor: pointer;
+  /* The day that's being read, from top to bottom. */
+  &[data-lit]::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 1.25rem var(--at);
+    width: 1px;
+    background: var(--bisel-line-strong);
+  }
+}
+.forge-load-ring,
+.forge-load-dot {
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  .forge-load-day & {
+    position: absolute;
+    left: var(--at);
+    translate: -50% 50%;
+    transition: scale var(--bisel-duration-release) var(--bisel-ease-release);
+  }
+  .forge-load-day[data-lit] & {
+    scale: 1.3;
+  }
+}
+.forge-load-ring {
+  background: var(--bisel-card);
+  box-shadow: inset 0 0 0 1.5px var(--bisel-ink-3);
+}
+.forge-load-dot {
+  background: radial-gradient(circle at 42% 36%, color-mix(in oklab, var(--hot), white 30%), var(--hot) 62%, color-mix(in oklab, var(--hot), black 30%));
+  box-shadow: 0 0 0 2px var(--bisel-card), 0 0 10px 1px color-mix(in oklab, var(--hot), transparent 45%);
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+}
+.forge-load-name {
+  position: absolute;
+  left: var(--at);
+  translate: -50% -0.75rem;
+  padding-inline: 0.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bisel-ink);
+}
+
+/* ---- The body ---- */
+
+.forge-body-side {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.forge-figure {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 0.5rem;
+  & > svg {
+    position: relative;
+    display: block;
+    width: calc(50% - 0.25rem);
+    max-width: 13rem;
+    height: auto;
+    overflow: visible;
+  }
+}
+.forge-iron-high {
+  stop-color: light-dark(#dedad3, #57524c);
+}
+.forge-iron-middle {
+  stop-color: light-dark(#bcb8b0, #35312d);
+}
+.forge-iron-low {
+  stop-color: light-dark(#9d9991, #211e1b);
+}
+/* In iron, once it's cast. Then what lies over it is only there to be pressed. */
+.forge-statue {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 260ms var(--bisel-ease-out);
+  pointer-events: none;
+  .forge-figure[data-cast] & {
+    opacity: 1;
+  }
+}
+.forge-figure-under {
+  fill: light-dark(#7e7a73, #0b0a09);
+  stroke: light-dark(#7e7a73, #0b0a09);
+  stroke-width: 4.6;
+  stroke-linejoin: round;
+}
+.forge-figure-rest {
+  fill: light-dark(#a9a59d, #1c1a18);
+}
+.forge-muscle {
+  cursor: pointer;
+}
+.forge-muscle-iron {
+  fill: var(--iron);
+}
+.forge-muscle-glow {
+  filter: blur(7px);
+  pointer-events: none;
+}
+.forge-figure-flat,
+.forge-muscle-glow,
+.forge-muscle-iron,
+.forge-muscle-heat {
+  transition: opacity 260ms var(--bisel-ease-out);
+  .forge-figure[data-cast] & {
+    opacity: 0 !important;
+  }
+}
+.forge-muscle-edge {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 1.4;
+  .forge-muscle:hover & {
+    stroke: light-dark(rgb(30 22 16 / 0.5), rgb(255 255 255 / 0.45));
+  }
+  .forge-muscle[data-chosen] & {
+    stroke: light-dark(#1b1714, white);
+    stroke-width: 2;
+  }
+}
+.forge-about {
+  min-height: 4.25rem;
+}
+.forge-muscles {
+  display: grid;
+}
+.forge-muscle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: calc(100% + 1rem);
+  min-height: 2.75rem;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--bisel-radius-item);
+  text-align: start;
+  cursor: pointer;
+  &[aria-pressed="true"] {
+    background: light-dark(rgb(60 45 30 / 0.07), rgb(255 255 255 / 0.06));
+    /* There it's chosen in the colours for that, and so is all of its text. */
+    @media (forced-colors: active) {
+      background: Highlight;
+      color: HighlightText;
+      & > * {
+        color: inherit;
+      }
+    }
+  }
+}
+.forge-muscle-bar {
+  flex: 1;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: light-dark(rgb(60 45 30 / 0.12), rgb(255 255 255 / 0.09));
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+  & > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    transform-origin: 0 50%;
+    transition: scale 180ms var(--bisel-ease-out);
+  }
+}
+
+/* ---- The end of a bar, from the side ---- */
+
+/* Its light goes on round it, and lies over whatever's there. */
+.forge-sleeve {
+  --air: 14px;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.12;
+  & > * {
+    position: absolute;
+    pointer-events: none;
+  }
+  & > canvas {
+    inset: calc(var(--air) * -1);
+    width: calc(100% + 2 * var(--air));
+    height: calc(100% + 2 * var(--air));
+    opacity: 0;
+    transition: opacity 200ms var(--bisel-ease-out);
+  }
+  &[data-cast] > canvas {
+    opacity: 1;
+  }
+  & > svg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+.forge-sleeve-large {
+  --air: 20px;
+  width: min(100%, 15rem);
+  margin: 0 auto;
+}
+.forge-sleeve-bar {
+  fill: light-dark(#b5b1aa, #77736d);
+}
+.forge-sleeve-collar {
+  fill: light-dark(#8f8b84, #96918a);
+}
+.forge-sleeve-plate {
+  fill: light-dark(#6d6963, #45413c);
+  stroke: light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.6));
+  stroke-width: 2;
+}
+/* The light comes from above, and iron is round at the rim. */
+.forge-sleeve-shade {
+  fill: url(#forge-steel);
+}
+.forge-rounds {
+  display: flex;
+  gap: 3px;
+  height: 2.75rem;
+  & > span {
+    display: flex;
+    flex-basis: 0;
+    align-items: flex-end;
+    gap: 3px;
+    height: 100%;
+  }
+  & i,
+  & b {
+    display: block;
+    flex-basis: 0;
+    border-radius: 3px;
+  }
+  & i {
+    height: 100%;
+    background: linear-gradient(var(--hot), color-mix(in oklab, var(--hot), black 35%));
+  }
+  & b {
+    height: 25%;
+    background: var(--bisel-line-strong);
+  }
+}
+
+/* Where it's wide, the body stands beside what's said about it. */
+@media (min-width: 64rem), (max-height: 30rem) and (min-width: 36rem) {
+  .forge-body {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(18rem, 42%, 25rem);
+    gap: 2rem;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  .forge-body-side {
+    grid-auto-rows: max-content;
+    height: 100%;
+    padding: 0 0.75rem 2rem 0.5rem;
+    overflow-y: auto;
+  }
+  .forge-figure {
+    align-items: center;
+    height: 100%;
+    min-height: 0;
+    gap: 4%;
+    padding-bottom: 1rem;
+    & > svg {
+      width: 46%;
+      max-width: 24rem;
+      height: 100%;
+      max-height: 50rem;
+    }
+  }
+}
+
+/* A phone lying down has no bar at the bottom to keep clear of. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .forge-page {
+    padding-bottom: 1rem;
+    &.forge-body {
+      padding-bottom: 0;
+    }
+  }
+  /* And hardly any height, so what they're about begins beside it. */
+  .forge-page-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    align-items: end;
+  }
+}
+
+@media (min-width: 64rem) {
+  .forge-plan-told {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+  }
+  .forge-page {
+    gap: 2rem;
+    padding: 0.5rem 1.5rem 2rem;
+  }
+  .forge-page-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: end;
+  }
+  .forge-log {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    & > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .forge-weeks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .forge-week-head {
+    min-height: 4.75rem;
+    align-content: start;
+  }
+  .forge-week-fold {
+    display: none;
+  }
+}

@@ -12,6 +12,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 export const toISO = (year: number, month: number, day: number): DateString => `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`;
 const utc = (iso: DateString) => new Date(`${iso}T00:00:00Z`);
 
+/** A day in its three parts. The month counts from 1. */
 export function splitISO(iso: DateString): { year: number; month: number; day: number } {
   const [year, month, day] = iso.split("-").map(Number);
   return { year, month, day };
@@ -29,6 +30,7 @@ export function today(): DateString {
   return toISO(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
+/** So many days later, or earlier with a minus: addDays("2027-02-26", 5) is "2027-03-03". */
 export function addDays(iso: DateString, days: number): DateString {
   const date = utc(iso);
   date.setUTCDate(date.getUTCDate() + days);
@@ -88,6 +90,7 @@ export function monthWeeks(index: number, startsOn: number): DateString[][] {
 
 const format = (locale: string, options: Intl.DateTimeFormatOptions) => dateFormat(locale, { ...options, timeZone: "UTC" });
 
+/** A day as a language writes it: "19 Feb 2027". The third is what Intl takes, and nothing depends on the time zone. */
 export function formatDate(iso: DateString, locale: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }): string {
   return format(locale, options).format(utc(iso));
 }

@@ -7,9 +7,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const names = `ArrowDownRight ArrowLeft ArrowRight ArrowUp ArrowUpRight CalendarDays Check ChevronDown ChevronLeft ChevronRight ChevronsLeftRight ChevronsUpDown
   CircleAlert CircleCheck Copy File FileArchive FileImage FileSpreadsheet FileText FileVideo Folder FolderOpen GripVertical Info Menu Minus Monitor Moon
-  MoreHorizontal PanelLeftClose PanelLeftOpen Pipette Plus Search Sparkles Star Sun TriangleAlert Upload X`.split(/\s+/);
+  MoreHorizontal PanelLeftClose PanelLeftOpen Pin Pipette Plus Ruler Search Sparkles Star Sun TriangleAlert Upload X
+  ChartSpline Eye EyeOff Hand Lasso Lock LockOpen Magnet Maximize2 Minimize2 Pause Pencil Play Redo2 Rewind SquareDashed StepBack StepForward Trash2 Undo2`.split(/\s+/);
 
-const file = (name) => ({ MoreHorizontal: "ellipsis" })[name] ?? name.replace(/(?<=[a-z])[A-Z]/g, "-$&").toLowerCase();
+const file = (name) => ({ MoreHorizontal: "ellipsis" })[name] ?? name.replace(/(?<=[a-z])(?:[A-Z]|\d)/g, "-$&").toLowerCase();
 /** A path's first move is from the corner, whichever way it's written. After another path it wouldn't be. */
 const fromCorner = (d) => d.replace(/^m\s*(-?[\d.]+(?:\s*,?\s*)-?[\d.]+)\s*(?=(-?[\d.])?)/, (_, point, more) => `M${point}${more ? "l" : ""}`);
 const round = (value) => String(Math.round(value * 1000) / 1000);

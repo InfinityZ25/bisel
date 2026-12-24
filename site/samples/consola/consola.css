@@ -1,0 +1,190 @@
+/*
+ * The console. --u is a pixel of the drawing: everything the machine is made of
+ * is measured in it, so a television gets a larger machine and not more of it.
+ * The words and the controls are the library's, in its own sizes.
+ */
+.consola {
+  --u: 1px;
+  /* The light: the chosen one's colour. */
+  --lamp: var(--bisel-lamp-accent);
+  /* What the machine and its cartridges are cast in. */
+  --plastic: light-dark(oklch(0.985 0.003 var(--bisel-paper-hue)), oklch(0.275 0.007 var(--bisel-dusk-hue)));
+  --plastic-high: light-dark(#ffffff, oklch(0.33 0.008 var(--bisel-dusk-hue)));
+  --plastic-low: light-dark(oklch(0.925 0.005 var(--bisel-paper-hue)), oklch(0.215 0.006 var(--bisel-dusk-hue)));
+  --rim: light-dark(rgb(27 26 24 / 0.2), rgb(0 0 0 / 0.75));
+  --edge-high: light-dark(#ffffff, rgb(255 255 255 / 0.3));
+  --edge-low: light-dark(rgb(27 26 24 / 0.13), rgb(0 0 0 / 0.42));
+  --dusk: light-dark(rgb(60 54 46 / 0.2), rgb(0 0 0 / 0.62));
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  overflow: clip;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: var(--bisel-canvas);
+}
+
+/* ---- The machine ---- */
+.con-machine {
+  --shell: var(--plastic);
+  --shell-high: var(--plastic-high);
+  --shell-low: var(--plastic-low);
+  position: absolute;
+  inset-inline: var(--in);
+  bottom: 0;
+  height: var(--face);
+}
+/* Its top, a surface as deep as it looks. Everything on it is drawn as seen from above. */
+.con-over {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  perspective: var(--far);
+  perspective-origin: 50% var(--eye);
+}
+.con-top {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--deep);
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+  border-radius: var(--corner);
+  overflow: clip;
+  background: linear-gradient(to top, light-dark(oklch(0.958 0.004 var(--bisel-paper-hue)), oklch(0.27 0.007 var(--bisel-dusk-hue))), light-dark(oklch(0.905 0.006 var(--bisel-paper-hue)), oklch(0.19 0.005 var(--bisel-dusk-hue))));
+}
+/* The largest cut edge there is: what faces the light, between the top and the face, all the way round the corners. */
+.con-rim { top: calc(8 * var(--u)); }
+.con-rim > .con-top {
+  background: linear-gradient(to right, light-dark(oklch(0.9 0.006 var(--bisel-paper-hue)), oklch(0.34 0.008 var(--bisel-dusk-hue))), light-dark(#ffffff, oklch(0.5 0.01 var(--bisel-dusk-hue))) 12% 88%, light-dark(oklch(0.9 0.006 var(--bisel-paper-hue)), oklch(0.34 0.008 var(--bisel-dusk-hue))));
+}
+.con-gleam {
+  position: absolute;
+  left: calc(-1 * var(--in) - 230 * var(--u));
+  bottom: calc(-260 * var(--u));
+  width: calc(460 * var(--u));
+  height: calc(620 * var(--u));
+  /* The middle of it is white, as a light is. */
+  & > i {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(closest-side, light-dark(var(--own-lamp), white), var(--own-lamp) 16%, color-mix(in oklab, var(--own-lamp) 45%, transparent) 48%, transparent);
+  }
+}
+/* A light that comes up over the one before it. */
+.consola i[data-over] { animation: con-up 0.45s var(--bisel-ease-out); }
+@keyframes con-up { from { opacity: 0; } }
+.con-slot {
+  position: absolute;
+  left: 50%;
+  bottom: var(--slot);
+  width: var(--slot-width);
+  height: var(--slot-deep);
+  margin-left: calc(var(--slot-width) / -2);
+  border-radius: calc(14 * var(--u));
+  background: light-dark(oklch(0.36 0.01 var(--bisel-paper-hue)), oklch(0.1 0.004 var(--bisel-dusk-hue)));
+  box-shadow: 0 0 0 calc(5 * var(--u)) light-dark(oklch(0.87 0.006 var(--bisel-paper-hue)), oklch(0.22 0.006 var(--bisel-dusk-hue))), 0 calc(7 * var(--u)) 0 calc(4 * var(--u)) light-dark(#ffffff, rgb(255 255 255 / 0.16));
+}
+/* What the slot lets out while something is on its way into it, or in it. */
+.con-slot > i {
+  position: absolute;
+  inset: 12% 3%;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, var(--bisel-lamp-accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s var(--bisel-ease-out);
+}
+.con-slot[data-lit] > i { opacity: 0.8; }
+/* What's under the top. It reaches up behind it, to where its corners begin to turn away, and its ends are darker for turning away too. */
+.con-body {
+  position: absolute;
+  inset: calc(8 * var(--u) - var(--turn)) var(--side) calc(-60 * var(--u));
+  background:
+    linear-gradient(to right, var(--edge-low), transparent calc(var(--corner) * 0.8), transparent calc(100% - var(--corner) * 0.8), var(--edge-low)),
+    linear-gradient(var(--shell-high), var(--shell) 40%, var(--shell-low) calc(100% - 60 * var(--u)));
+}
+.con-face { position: absolute; inset: 0; }
+/* Seen from the front its top is only an edge, and what stands on it has the room. */
+.con-over { transform-origin: 50% 0; transition: transform 0.42s var(--bisel-ease-out), opacity 0.24s var(--bisel-ease-out); }
+.con-body { transition: opacity 0.24s var(--bisel-ease-out); }
+.con-flat {
+  position: absolute;
+  inset: calc(-8 * var(--u)) calc(var(--side) * 0.6) calc(-60 * var(--u));
+  border-radius: calc(38 * var(--u)) calc(38 * var(--u)) 0 0;
+  overflow: clip;
+  background:
+    linear-gradient(to right, var(--edge-low), transparent calc(44 * var(--u)), transparent calc(100% - 44 * var(--u)), var(--edge-low)),
+    linear-gradient(var(--shell-high), var(--shell) 40%, var(--shell-low) calc(100% - 60 * var(--u)));
+  box-shadow: inset 0 calc(7 * var(--u)) 0 light-dark(#ffffff, color-mix(in oklab, var(--shell-high), white 22%)), inset 0 calc(8.5 * var(--u)) 0 light-dark(rgb(27 26 24 / 0.07), rgb(0 0 0 / 0.3)), 0 calc(-1 * var(--u)) 0 light-dark(rgb(27 26 24 / 0.12), rgb(0 0 0 / 0.6)), 0 calc(-14 * var(--u)) calc(30 * var(--u)) light-dark(rgb(48 44 38 / 0.1), rgb(0 0 0 / 0.4));
+  opacity: 0;
+  transition: opacity 0.24s var(--bisel-ease-out);
+}
+.con-flat > span { position: absolute; inset: 0 0 auto; height: calc(7 * var(--u)); overflow: clip; }
+.con-flat .con-gleam { left: calc(50% - 230 * var(--u)); }
+.con-machine[data-low] .con-over { transform: scaleY(0.14); }
+.con-machine[data-low] :is(.con-over, .con-body) { opacity: 0; }
+.con-machine[data-low] > .con-flat { opacity: 1; }
+
+/*
+ * A notch for each of them, cut through the edge into the face. The bite is
+ * dark, and what's under it catches the light: worn bright where somebody has
+ * been, and in its own colour where the light is.
+ */
+.con-edge {
+  position: absolute;
+  top: calc(-20 * var(--u));
+  height: max(44px, calc(46 * var(--u)));
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  outline: none;
+  border-radius: calc(20 * var(--u));
+  transition: opacity 0.2s var(--bisel-ease-out);
+  & > i {
+    position: absolute;
+    top: calc(17 * var(--u));
+    width: calc(11 * var(--u));
+    height: calc(17 * var(--u));
+    margin-left: calc(-5.5 * var(--u));
+    border-radius: calc(2 * var(--u)) calc(2 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u));
+    background: linear-gradient(light-dark(oklch(0.62 0.01 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))), light-dark(oklch(0.78 0.008 var(--bisel-paper-hue)), oklch(0.17 0.006 var(--bisel-dusk-hue))));
+    box-shadow: 0 calc(1.5 * var(--u)) 0 light-dark(#ffffff, rgb(255 255 255 / 0.24)), inset 0 calc(3 * var(--u)) calc(3 * var(--u)) light-dark(rgb(48 44 38 / 0.34), rgb(0 0 0 / 0.8));
+  }
+  & > [data-played] { background: linear-gradient(light-dark(oklch(0.72 0.012 85), oklch(0.36 0.012 85)), light-dark(oklch(0.985 0.006 90), oklch(0.74 0.018 85))); }
+  /* The light in it, and what it throws round it. */
+  & > i::before, & > i::after { content: ""; position: absolute; opacity: 0; transition: opacity 0.26s var(--bisel-ease-out); }
+  & > i::before { inset: 0; border-radius: inherit; background: linear-gradient(white, var(--own-lamp) 46%); }
+  & > i::after { inset: calc(-15 * var(--u)) calc(-17 * var(--u)); background: radial-gradient(closest-side, color-mix(in oklab, var(--own-lamp) 58%, transparent), transparent); }
+  & > [data-on]::before, & > [data-on]::after { opacity: 1; }
+}
+.consola[data-kind="low"] .con-edge { top: calc(-26 * var(--u)); height: calc(33 * var(--u)); & > i { top: calc(24 * var(--u)); width: calc(9 * var(--u)); height: calc(10 * var(--u)); margin-left: calc(-4.5 * var(--u)); } }
+.con-machine[data-low] > .con-edge { opacity: 0; visibility: hidden; }
+@media (forced-colors: active) { .con-edge > i { border: 1px solid CanvasText; &::before, &::after { display: none; } &[data-played] { background: GrayText; } &[data-on] { forced-color-adjust: none; background: Highlight; } } }
+
+/* What it's cast in, for whoever has been to the shop. */
+.con-machine[data-shell="steel"] {
+  --shell-high: light-dark(oklch(0.93 0.004 250), oklch(0.5 0.008 250));
+  --shell: light-dark(oklch(0.83 0.006 250), oklch(0.38 0.008 250));
+  --shell-low: light-dark(oklch(0.72 0.008 250), oklch(0.27 0.008 250));
+}
+.con-machine[data-shell="brass"] {
+  --shell-high: light-dark(oklch(0.9 0.08 92), oklch(0.62 0.09 85));
+  --shell: light-dark(oklch(0.8 0.1 85), oklch(0.48 0.085 78));
+  --shell-low: light-dark(oklch(0.7 0.1 76), oklch(0.34 0.065 70));
+}
+.con-machine[data-shell="smoke"] {
+  --shell-high: light-dark(oklch(0.42 0.008 270), oklch(0.24 0.006 270));
+  --shell: light-dark(oklch(0.34 0.008 270), oklch(0.19 0.005 270));
+  --shell-low: light-dark(oklch(0.27 0.008 270), oklch(0.14 0.004 270));
+}
+.con-machine:not([data-shell="plain"]) .con-over:not(.con-rim) > .con-top { background: linear-gradient(to top, var(--shell), var(--shell-low)); }
+.con-machine:not([data-shell="plain"]) .con-rim > .con-top { background: linear-gradient(to right, var(--shell), color-mix(in oklab, var(--shell-high), white 45%) 12% 88%, var(--shell)); }
+/* Brushed along: fine lines that only the light shows. */
+.con-machine:is([data-shell="steel"], [data-shell="brass"]) .con-body {
+  background:
+    linear-gradient(to right, var(--edge-low), transparent calc(var(--corner) * 0.8), transparent calc(100% - var(--corner) * 0.8), var(--edge-low)),
+    repeating-linear-gradient(rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px, rgb(0 0 0 / 0.045) 3px 4px, transparent 4px 7px),
+    linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.2) 34%, transparent 46%, transparent 62%, rgb(255 255 255 / 0.12) 74%, transparent 84%),
+    linear-gradient(var(--shell-high), var(--shell) 40%, var(--shell-low) calc(100% - 60 * var(--u)));
+}

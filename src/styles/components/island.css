@@ -1,0 +1,1191 @@
+/*
+ * The bars that change: the island, the bar at the top of a site, and the menu
+ * that opens round a finger.
+ */
+@layer components {
+  /* ---- Island. Its line is drawn on every frame (island.tsx), as a clip. So it can take any shape and nothing is laid out again ---- */
+  .bisel-island-stage {
+    --island-pill: var(--bisel-control-md);
+    position: absolute;
+    top: -8px;
+    width: 100%;
+    max-width: 34rem;
+    transition: translate var(--bisel-duration-spring) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    &[data-bottom] {
+      top: auto;
+      bottom: -8px;
+    }
+    /* Over the edge it came from. */
+    &[data-gone] {
+      opacity: 0;
+      translate: 0 -4.5rem;
+      transition-timing-function: var(--bisel-ease-out);
+      transition-delay: 60ms;
+    }
+    &[data-gone][data-bottom] {
+      translate: 0 4.5rem;
+    }
+    &[data-instant] {
+      transition: none;
+    }
+  }
+  .bisel-island-pane,
+  .bisel-island-rim,
+  .bisel-island-body,
+  .bisel-island-edge,
+  .bisel-island-ring,
+  .bisel-island-under,
+  .bisel-island-throw,
+  .bisel-island-cast {
+    position: absolute;
+    inset: 0;
+  }
+  .bisel-island-rim,
+  .bisel-island-body,
+  .bisel-island-more {
+    --island-ink: color-mix(in oklab, var(--bisel-canvas) 68%, black);
+  }
+  /* Under the body and a line wider all round, so what shows of it is the edge. */
+  .bisel-island-rim {
+    pointer-events: none;
+    /* In print it's a line of ink, and a pale one, or it would run into its own shadow. */
+    background: linear-gradient(calc(180deg + var(--bisel-sun) * 40deg), color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), color-mix(in oklab, var(--island-ink), white 42%)), color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), color-mix(in oklab, var(--island-ink), white 15%)) 2.25rem);
+    /* In glass it's the tint, and the edge is a line of its own over it. */
+    &[data-variant="glass"] {
+      background: color-mix(in oklab, var(--bisel-surface) 80%, transparent);
+      @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+        background: var(--bisel-surface);
+      }
+    }
+  }
+  /* Chrome cuts what's blurred behind an element to a round box and to no other line. So glass blurs in boxes, one for each part, and is tinted along the line. */
+  .bisel-island-pane {
+    pointer-events: none;
+    contain: strict;
+    backdrop-filter: blur(calc(22px * var(--bisel-blur))) saturate(1.7);
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      backdrop-filter: none;
+    }
+  }
+  .bisel-island-edge {
+    pointer-events: none;
+    background: linear-gradient(calc(180deg + var(--bisel-sun) * 40deg), light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.42)), light-dark(rgb(27 26 24 / 0.16), rgb(255 255 255 / 0.14)) 2.25rem);
+  }
+  .bisel-island-body {
+    background: linear-gradient(calc(180deg + var(--bisel-sun) * 40deg), rgb(255 255 255 / 0.055), transparent 8rem) var(--island-ink);
+    &[data-variant="glass"] {
+      --bisel-ink-3: var(--bisel-ink-2);
+      background: none;
+    }
+  }
+  .bisel-island-ring {
+    pointer-events: none;
+    background: var(--bisel-focus);
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /*
+   * Its shadow, by the page's light and not by its own dark. What there always
+   * is, is one soft patch for each part, stretched under it. What a theme adds
+   * is the shape itself again, further down: the near one and the wide one.
+   */
+  .bisel-island-under {
+    pointer-events: none;
+    @media (forced-colors: active) {
+      display: none;
+    }
+  }
+  .bisel-island-shade {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 120px;
+    height: 60px;
+    border-radius: 24px;
+    background: color-mix(in oklab, light-dark(rgb(27 26 24 / calc(0.36 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.85 * var(--bisel-float-shadow)))), var(--tone, var(--bisel-lamp-accent)) calc(var(--bisel-glow) * 45%));
+    filter: blur(calc(9px * var(--bisel-cast-soft)));
+    & + & {
+      width: 48px;
+      height: 48px;
+      filter: blur(calc(7px * var(--bisel-cast-soft)));
+    }
+  }
+  .bisel-island-throw {
+    /* Half as much for a filter is the same as for a shadow. */
+    filter: blur(calc(1.5px * var(--bisel-cast-blur)));
+    & + & {
+      filter: blur(calc(4.2px * var(--bisel-cast-blur)));
+    }
+  }
+  .bisel-island-cast {
+    /* As a button of that colour would throw it: the less shadow there is, the more of it is light. */
+    --own: oklch(from var(--tone) l c h / calc(1 - 1.4 * var(--bisel-cast-base)));
+    --cast: color-mix(in oklab, var(--own, var(--bisel-cast-colour)) calc(100% * var(--bisel-cast-own)), var(--bisel-cast-colour));
+    background: color-mix(in oklab, var(--cast) calc(100% * var(--bisel-cast-near)), transparent);
+    translate: calc(1px * var(--falls, 0) * var(--bisel-cast-far) * var(--bisel-lean)) calc(1px * var(--falls, 0) * var(--bisel-cast-far));
+    .bisel-island-throw + .bisel-island-throw > & {
+      background: color-mix(in oklab, var(--cast) calc(100% * var(--bisel-cast-wide)), transparent);
+    }
+  }
+  /* Somebody else is waiting behind the drop. */
+  .bisel-island-more {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    scale: 0.84;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--island-ink), white 26%);
+    [data-variant="glass"] > & {
+      background: color-mix(in oklab, var(--bisel-surface) 62%, transparent);
+    }
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  /*
+   * What's in it is as big as it is, whatever shape it's seen through. How much
+   * of a face is there while its activity has the shape is said with the line
+   * round it, frame by frame. What has just lost it goes by itself.
+   */
+  .bisel-island-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    opacity: 0;
+    scale: 0.92;
+    filter: blur(8px);
+    transition:
+      opacity 130ms var(--bisel-ease-out),
+      filter 160ms var(--bisel-ease-out),
+      scale 220ms var(--bisel-ease-out),
+      visibility 0s 220ms;
+    &[data-here] {
+      visibility: visible;
+      opacity: 1;
+      scale: none;
+      filter: none;
+      transition: none;
+    }
+    [data-instant] & {
+      transition: none;
+    }
+  }
+  .bisel-island-face:not(.bisel-island-card) {
+    width: max-content;
+    font-variant-numeric: tabular-nums;
+  }
+  /* How large it's drawn is worked out with the line round it. */
+  .bisel-island-card,
+  .bisel-island-card[data-here] {
+    scale: none;
+    transform-origin: center top;
+    touch-action: none;
+    [data-bottom] & {
+      transform-origin: center bottom;
+    }
+    /* What passes under the pointer while it's pulled isn't pointed at. */
+    [data-held] & {
+      pointer-events: none;
+    }
+  }
+  .bisel-island-press {
+    cursor: pointer;
+    touch-action: none;
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-island-stage[data-gone],
+    .bisel-island-stage[data-gone][data-bottom] {
+      translate: none;
+    }
+    .bisel-island-face,
+    .bisel-island-face[data-here] {
+      scale: none;
+      filter: none;
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), visibility var(--bisel-duration-enter);
+    }
+  }
+  /* Its edge is what shows of the rim round the body. */
+  @media (forced-colors: active) {
+    .bisel-island-rim,
+    .bisel-island-rim[data-variant="glass"],
+    .bisel-island-edge {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+    .bisel-island-body,
+    .bisel-island-body[data-variant="glass"] {
+      background: Canvas;
+    }
+    .bisel-island-ring {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+
+  /*
+   * ---- NavBar. Every part goes by how far the page has been scrolled ----
+   * An animation each, from --from to --to rems down. The browser ties them to
+   * the scroll where it can. Elsewhere they stand still, and nav-bar.tsx says
+   * how far along they stand.
+   */
+  .bisel-navbar,
+  .bisel-navsheet {
+    --navbar: 5rem;
+    /* Round what's round inside it, and square where the theme is square. */
+    --navbar-corner: min(var(--bisel-radius-control) * 9, var(--bisel-radius-control) + 0.5rem, 2rem);
+  }
+  .bisel-navbar {
+    --navbar-pill: calc(var(--bisel-control-md) + 1rem);
+    --navbar-rise: -6px;
+    --from: 0;
+    --to: 8;
+    height: var(--navbar);
+    &[data-variant="bar"] {
+      --navbar-rise: -12px;
+    }
+    &[data-variant="split"] {
+      --to: 12;
+    }
+  }
+  .bisel-navbar-slide {
+    height: 100%;
+    transition: translate var(--bisel-duration-drawer) var(--bisel-ease-drawer);
+    [data-away] > & {
+      translate: 0 calc(-100% - 1rem);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  .bisel-navbar .bisel-navbar-haze,
+  .bisel-navbar .bisel-navbar-tint,
+  .bisel-navbar .bisel-navbar-surface,
+  .bisel-navbar .bisel-navbar-surface::before,
+  .bisel-navbar .bisel-navbar-shade,
+  .bisel-navbar .bisel-navbar-fill,
+  .bisel-navbar .bisel-navbar-piece,
+  .bisel-navbar .bisel-navbar-neck {
+    animation: calc((var(--to) - var(--from)) * 1s) linear calc((var(--from) - var(--navbar-at, 0)) * 1s) both paused;
+    @supports (animation-timeline: scroll()) {
+      animation: auto linear both;
+      animation-timeline: scroll();
+      animation-range: calc(var(--from) * 1rem) calc(var(--to) * 1rem);
+    }
+  }
+  /* On a phone the links are in the sheet, and so they are wherever they don't fit: then nav-bar.tsx says it's tight. They're still there to be measured, in no room at all. */
+  .bisel-navbar-wide {
+    @media (width < 48rem) {
+      display: none !important;
+    }
+    .bisel-navbar[data-tight] & {
+      position: absolute;
+      width: max-content;
+      visibility: hidden;
+      scale: 0;
+    }
+  }
+  .bisel-navbar-narrow {
+    @media (width >= 48rem) {
+      .bisel-navbar:not([data-tight]) & {
+        display: none !important;
+      }
+    }
+  }
+  /* A name too long for the bar is cut short, whatever it's made of. */
+  .bisel-navbar-brand > * {
+    min-width: 0;
+    overflow-x: clip;
+    text-overflow: ellipsis;
+  }
+  .bisel-navbar-row {
+    /* What there's too little room for is the name. */
+    grid-template: 100% / minmax(0, max-content) max-content max-content;
+    padding-inline: 1.25rem;
+    [data-variant="floating"] &,
+    [data-variant="ink"] & {
+      width: calc(100% - 1rem);
+      padding-inline: 0.75rem;
+    }
+    [data-variant="split"] & {
+      width: calc(100% - 1rem);
+      padding-inline: 0;
+    }
+    & > [data-cell] {
+      grid-area: 1 / 1;
+      height: var(--navbar-pill);
+      --to-x: calc(var(--navbar-to-0, 0px) * var(--bisel-dir, 1));
+    }
+    & > [data-cell="1"] {
+      grid-column: 2;
+      --to-x: calc(var(--navbar-to-1, 0px) * var(--bisel-dir, 1));
+    }
+    & > [data-cell="2"] {
+      grid-column: 3;
+      --to-x: calc(var(--navbar-to-2, 0px) * var(--bisel-dir, 1));
+    }
+    /* Without actions the links are what's at the end. */
+    &[data-last] > [data-cell="1"] {
+      grid-column: 3;
+    }
+  }
+  .bisel-navbar [data-cell] {
+    animation-name: bisel-navbar-gather;
+    [data-variant="split"] & {
+      animation-name: bisel-navbar-meet;
+    }
+  }
+  @keyframes bisel-navbar-gather {
+    to {
+      transform: translate(var(--to-x), var(--navbar-rise));
+    }
+  }
+  @keyframes bisel-navbar-meet {
+    56%,
+    100% {
+      transform: translate(var(--to-x), var(--navbar-rise));
+    }
+  }
+  @keyframes bisel-navbar-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The bar has no edge. It blurs in three steps, each stronger and nearer the edge of the screen, so what goes under it dissolves on the way out. */
+  .bisel-navbar .bisel-navbar-haze,
+  .bisel-navbar .bisel-navbar-tint {
+    --to: 4;
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    pointer-events: none;
+    animation-name: bisel-navbar-appear;
+  }
+  .bisel-navbar-haze {
+    backdrop-filter: blur(calc(1.5px * var(--bisel-blur)));
+    mask-image: linear-gradient(black 62%, transparent);
+    & + & {
+      backdrop-filter: blur(calc(5px * var(--bisel-blur)));
+      mask-image: linear-gradient(black 40%, transparent 82%);
+    }
+    & + & + & {
+      backdrop-filter: blur(calc(16px * var(--bisel-blur)));
+      mask-image: linear-gradient(black 16%, transparent 62%);
+    }
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      display: none;
+    }
+  }
+  .bisel-navbar-tint {
+    background: linear-gradient(color-mix(in oklab, var(--bisel-canvas) 94%, transparent), color-mix(in oklab, var(--bisel-canvas) 78%, transparent) 46%, color-mix(in oklab, var(--bisel-canvas) 34%, transparent) 76%, transparent);
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+      inset-block-end: 0.75rem;
+      background: var(--bisel-canvas);
+      border-bottom: 1px solid var(--bisel-line-strong);
+    }
+  }
+
+  /* The pill lies on the page until the page goes under it. Then it closes up, and the further the page has gone the higher it stands. */
+  .bisel-navbar .bisel-navbar-surface {
+    position: absolute;
+    top: calc((var(--navbar) - var(--navbar-pill)) / 2 + var(--navbar-rise));
+    inset-inline: 0;
+    height: var(--navbar-pill);
+    animation-name: bisel-navbar-rise;
+    &::before {
+      --from: 8;
+      --to: 30;
+      content: "";
+      position: absolute;
+      inset: 0 var(--navbar-margin, 0px);
+      border-radius: var(--navbar-corner);
+      box-shadow: var(--bisel-shadow-float), calc(26px * var(--bisel-lean)) 26px 44px -18px light-dark(rgb(27 26 24 / 0.3), rgb(0 0 0 / 0.75));
+      animation-name: bisel-navbar-appear;
+    }
+  }
+  .bisel-navbar-shade,
+  .bisel-navbar-fill {
+    border-radius: var(--navbar-corner);
+    .bisel-navbar-surface > & {
+      --to-x: var(--navbar-margin, 0px);
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      width: calc(100% - 2 * var(--navbar-margin, 0px));
+      animation-name: bisel-navbar-close;
+    }
+    .bisel-navbar-surface > &[data-side="end"] {
+      --to-x: calc(-1 * var(--navbar-margin, 0px));
+      left: auto;
+      right: 0;
+    }
+  }
+  .bisel-navbar-shade {
+    box-shadow: var(--bisel-shadow-card);
+    /* Its shadow is in three, or it would be twice as dark where two lay over each other: each end up to the middle, and what's between them gets shorter. */
+    .bisel-navbar-surface > & {
+      clip-path: inset(-6rem 50% -6rem -6rem);
+    }
+    .bisel-navbar-surface > &[data-side="end"] {
+      clip-path: inset(-6rem -6rem -6rem 50%);
+    }
+    .bisel-navbar-surface > &[data-side="middle"] {
+      left: calc(50% - var(--navbar-margin, 0px) - 6rem);
+      width: calc(2 * var(--navbar-margin, 0px) + 12rem);
+      clip-path: inset(-6rem 6rem);
+      animation-name: bisel-navbar-shut;
+    }
+  }
+  .bisel-navbar-fill {
+    background: var(--bisel-pane);
+    backdrop-filter: blur(calc(20 * var(--bisel-haze))) var(--bisel-through);
+    [data-variant="split"] & {
+      backdrop-filter: none;
+    }
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+  @keyframes bisel-navbar-close {
+    to {
+      transform: translateX(var(--to-x));
+    }
+  }
+  @keyframes bisel-navbar-shut {
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes bisel-navbar-rise {
+    0%,
+    4% {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+    34% {
+      opacity: 1;
+    }
+  }
+
+  /* Three pieces that touch, run together through a neck, and are one: by then the whole of it has come up under them, and their own edges and shadows go. */
+  .bisel-navbar[data-variant="split"] {
+    & .bisel-navbar-piece {
+      padding-inline: 0.5rem;
+      &[data-cell="0"] {
+        padding-inline: 1.25rem;
+      }
+    }
+    & .bisel-navbar-surface {
+      animation-name: bisel-navbar-take-over;
+      &::before {
+        --from: 10;
+        --to: 32;
+      }
+    }
+    & .bisel-navbar-surface > .bisel-navbar-shade,
+    & .bisel-navbar-surface > .bisel-navbar-fill {
+      animation: none;
+      transform: translateX(var(--to-x));
+    }
+    & .bisel-navbar-surface > .bisel-navbar-shade[data-side="middle"] {
+      display: none;
+    }
+    & [data-closes] > .bisel-navbar-shade {
+      animation-name: bisel-navbar-meet, bisel-navbar-give-way;
+    }
+    & [data-closes] > .bisel-navbar-fill {
+      animation-name: bisel-navbar-meet, bisel-navbar-be-off;
+    }
+    & .bisel-navbar-row:not([data-closes]) > .bisel-navbar-surface,
+    & .bisel-navbar-row:not([data-closes]) > .bisel-navbar-neck {
+      display: none;
+    }
+  }
+  .bisel-navbar .bisel-navbar-row > .bisel-navbar-neck.bisel-navbar-neck {
+    --to-x: calc(var(--navbar-to-1, 0px) * var(--bisel-dir, 1) - var(--navbar-pill) / 2);
+    justify-self: left;
+    width: var(--navbar-pill);
+    background: var(--bisel-pane);
+    animation-name: bisel-navbar-neck, bisel-navbar-be-off;
+    &[data-side="end"] {
+      --to-x: calc(var(--navbar-to-1, 0px) * var(--bisel-dir, 1) + var(--navbar-pill) / 2);
+      justify-self: right;
+    }
+    /* The same again behind it, a pixel taller at each side: the edge of the neck. */
+    &[data-rim] {
+      scale: 1 1.036;
+      background: var(--bisel-well-edge);
+      animation-name: bisel-navbar-neck, bisel-navbar-give-way;
+    }
+  }
+  @keyframes bisel-navbar-neck {
+    0%,
+    55.9% {
+      clip-path: polygon(0% 0%, 8% 0.6%, 18% 3.4%, 28% 8.6%, 36% 15.3%, 43% 24.5%, 50% 50%, 57% 24.5%, 64% 15.3%, 72% 8.6%, 82% 3.4%, 92% 0.6%, 100% 0%, 100% 100%, 92% 99.4%, 82% 96.6%, 72% 91.4%, 64% 84.7%, 57% 75.5%, 50% 50%, 43% 75.5%, 36% 84.7%, 28% 91.4%, 18% 96.6%, 8% 99.4%, 0% 100%);
+      transform: translate(var(--to-x), var(--navbar-rise));
+      visibility: hidden;
+    }
+    56% {
+      clip-path: polygon(0% 0%, 8% 0.6%, 18% 3.4%, 28% 8.6%, 36% 15.3%, 43% 24.5%, 50% 50%, 57% 24.5%, 64% 15.3%, 72% 8.6%, 82% 3.4%, 92% 0.6%, 100% 0%, 100% 100%, 92% 99.4%, 82% 96.6%, 72% 91.4%, 64% 84.7%, 57% 75.5%, 50% 50%, 43% 75.5%, 36% 84.7%, 28% 91.4%, 18% 96.6%, 8% 99.4%, 0% 100%);
+      transform: translate(var(--to-x), var(--navbar-rise));
+      visibility: visible;
+    }
+    60% {
+      clip-path: polygon(0% 0%, 8% 0.6%, 18% 3.4%, 28% 8.6%, 36% 15.3%, 43% 24.5%, 50% 35.4%, 57% 24.5%, 64% 15.3%, 72% 8.6%, 82% 3.4%, 92% 0.6%, 100% 0%, 100% 100%, 92% 99.4%, 82% 96.6%, 72% 91.4%, 64% 84.7%, 57% 75.5%, 50% 64.6%, 43% 75.5%, 36% 84.7%, 28% 91.4%, 18% 96.6%, 8% 99.4%, 0% 100%);
+    }
+    66% {
+      clip-path: polygon(0% 0%, 8% 0.6%, 18% 3.4%, 28% 8.6%, 36% 15.3%, 43% 23.1%, 50% 25.3%, 57% 23.1%, 64% 15.3%, 72% 8.6%, 82% 3.4%, 92% 0.6%, 100% 0%, 100% 100%, 92% 99.4%, 82% 96.6%, 72% 91.4%, 64% 84.7%, 57% 76.9%, 50% 74.7%, 43% 76.9%, 36% 84.7%, 28% 91.4%, 18% 96.6%, 8% 99.4%, 0% 100%);
+    }
+    74% {
+      clip-path: polygon(0% 0%, 8% 0.6%, 18% 3.4%, 28% 8.6%, 36% 12.6%, 43% 14.5%, 50% 15.2%, 57% 14.5%, 64% 12.6%, 72% 8.6%, 82% 3.4%, 92% 0.6%, 100% 0%, 100% 100%, 92% 99.4%, 82% 96.6%, 72% 91.4%, 64% 87.4%, 57% 85.5%, 50% 84.8%, 43% 85.5%, 36% 87.4%, 28% 91.4%, 18% 96.6%, 8% 99.4%, 0% 100%);
+    }
+    83% {
+      clip-path: polygon(0% 0%, 8% 0.6%, 18% 3%, 28% 5%, 36% 6%, 43% 6.5%, 50% 6.7%, 57% 6.5%, 64% 6%, 72% 5%, 82% 3%, 92% 0.6%, 100% 0%, 100% 100%, 92% 99.4%, 82% 97%, 72% 95%, 64% 94%, 57% 93.5%, 50% 93.3%, 43% 93.5%, 36% 94%, 28% 95%, 18% 97%, 8% 99.4%, 0% 100%);
+    }
+    92%,
+    100% {
+      clip-path: polygon(0% 0%, 8% 0%, 18% 0%, 28% 0%, 36% 0%, 43% 0%, 50% 0%, 57% 0%, 64% 0%, 72% 0%, 82% 0%, 92% 0%, 100% 0%, 100% 100%, 92% 100%, 82% 100%, 72% 100%, 64% 100%, 57% 100%, 50% 100%, 43% 100%, 36% 100%, 28% 100%, 18% 100%, 8% 100%, 0% 100%);
+      transform: translate(var(--to-x), var(--navbar-rise));
+      visibility: visible;
+    }
+  }
+  @keyframes bisel-navbar-take-over {
+    0%,
+    88% {
+      opacity: 0;
+    }
+    97% {
+      opacity: 1;
+    }
+  }
+  @keyframes bisel-navbar-give-way {
+    0%,
+    88% {
+      opacity: 1;
+    }
+    97%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes bisel-navbar-be-off {
+    0%,
+    98% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Printed, and everything in it: its panel, its button and its sheet are cut
+   * and cast as it is, so the knobs are turned here for all of them. At the top
+   * it's a rule under the words. Once the page goes under, the box comes up from
+   * it in one go, and then steps off the page as far as the page has gone.
+   */
+  .bisel-navbar[data-variant="ink"] {
+    --bisel-edge-line: 1.8;
+    --bisel-edge-light: 0;
+    --bisel-edge-width: 2px;
+    --bisel-edge-hard: 1;
+    --bisel-radius-control: 0px;
+    --bisel-round: 0;
+    --bisel-cast-base: 0;
+    --bisel-cast-soft: 0;
+    --bisel-cast-far: 2;
+    --bisel-cast-blur: 0;
+    --bisel-cast-near: 1;
+    --bisel-cast-wide: 0;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-edge-tone);
+    & .bisel-navbar-surface {
+      animation-name: bisel-navbar-lift;
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 0;
+      }
+      &::before {
+        --from: 1.5;
+        --to: 10;
+        background: var(--bisel-edge-tone);
+        box-shadow: none;
+        animation-name: bisel-navbar-step;
+        clip-path: inset(100% 0 0);
+        transition: clip-path var(--bisel-duration-spring-fast) var(--bisel-ease-glide);
+      }
+      &::after {
+        border: 2px solid var(--bisel-edge-tone);
+        background: var(--bisel-surface);
+        clip-path: inset(calc(100% - 2px) 0 0);
+        transition: clip-path var(--bisel-duration-spring-fast) var(--bisel-ease-glide);
+      }
+    }
+    &[data-past] .bisel-navbar-surface::before,
+    &[data-past] .bisel-navbar-surface::after {
+      clip-path: inset(0);
+    }
+    /* Its panel hangs from the box's own line. */
+    & .bisel-nav-panel:not([data-side="top"]) > .bisel-nav-face {
+      margin-top: -6px;
+    }
+    & .bisel-nav-tip {
+      display: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      & .bisel-navbar-surface::before,
+      & .bisel-navbar-surface::after {
+        transition: none;
+      }
+    }
+  }
+  @keyframes bisel-navbar-lift {
+    from {
+      transform: translateY(6px);
+    }
+  }
+  @keyframes bisel-navbar-step {
+    to {
+      transform: translate(calc(5px * var(--bisel-lean)), 5px);
+    }
+  }
+
+  /* How much has been read: along the edge of the screen, or in the bottom of what the bar has become. */
+  .bisel-navbar-line {
+    position: absolute;
+    inset: 0 var(--navbar-margin, 0px);
+    overflow: clip;
+    border-radius: var(--navbar-corner);
+    pointer-events: none;
+    [data-variant="ink"] & {
+      border-radius: 0;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 2.5px;
+      background: var(--bisel-accent-ink);
+      box-shadow: var(--bisel-shed);
+      transform-origin: left;
+    }
+    /* On its own it's along the edge of the screen, and stays there when the bar goes: that's when one reads. */
+    .bisel-navbar > & {
+      inset: 0;
+      border-radius: 0;
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+    .bisel-navbar > &::before {
+      inset: 0 0 auto;
+    }
+    .bisel-navbar:not([data-variant="bar"], [data-away]) > & {
+      opacity: 0;
+    }
+    [data-variant="ink"] &::before {
+      height: 4px;
+      background: var(--bisel-edge-tone);
+    }
+    &:dir(rtl)::before {
+      transform-origin: right;
+    }
+  }
+  .bisel-navbar .bisel-navbar-line::before {
+    animation: bisel-navbar-read 1s linear calc(var(--navbar-read, 0) * -1s) both paused;
+    @supports (animation-timeline: scroll()) {
+      animation: bisel-navbar-read auto linear both;
+      animation-timeline: scroll();
+    }
+  }
+  @keyframes bisel-navbar-read {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* A light under the word the pointer is on, on the edge of the bar. It goes along with it. */
+  .bisel-navbar .bisel-highlight {
+    background: radial-gradient(75% 130% at 50% 125%, color-mix(in oklab, var(--bisel-lamp-accent) calc(30% + 20% * var(--bisel-glow)), transparent), transparent) !important;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: auto 26% -0.5rem;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--bisel-accent-ink);
+      box-shadow: var(--bisel-shed);
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+  }
+  .bisel-navbar :has(> .bisel-nav-panel:popover-open) .bisel-highlight::before {
+    opacity: 0;
+  }
+  /* In print it's a marker, drawn across the foot of the word. */
+  .bisel-navbar[data-variant="ink"] .bisel-highlight {
+    background: none !important;
+    &::before {
+      inset: 50% 0.5rem 20%;
+      height: auto;
+      border-radius: 1px;
+      background: var(--bisel-highlight-muted);
+      box-shadow: none;
+      opacity: 1;
+    }
+  }
+
+  /* Two lines, and crossed. */
+  .bisel-navbar-lines,
+  .bisel-navsheet-plus {
+    position: relative;
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    & > i {
+      position: absolute;
+      inset: calc(50% - 1px) 0 auto;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    }
+  }
+  .bisel-navbar-lines > i {
+    translate: 0 -3.5px;
+    & + i {
+      translate: 0 3.5px;
+    }
+  }
+  .bisel-navbar-cross > i {
+    translate: 0 calc(var(--apart, 0) * -3.5px);
+    rotate: calc((1 - var(--apart, 0)) * 45deg);
+    & + i {
+      translate: 0 calc(var(--apart, 0) * 3.5px);
+      rotate: calc((1 - var(--apart, 0)) * -45deg);
+    }
+  }
+
+  /* On a phone the bar itself grows over the whole page, from where it is, and the words rise into it one after another. */
+  .bisel-navsheet.bisel-modal {
+    --scrim: transparent;
+    --blur: none;
+    clip-path: inset(var(--navsheet-from) round var(--navbar-corner));
+    transform: none;
+    &[open] {
+      clip-path: inset(0 round 0);
+      /* The bar round it lets presses through. */
+      pointer-events: auto;
+    }
+    &:not([data-instant]) {
+      transition:
+        clip-path var(--bisel-duration-drawer) var(--bisel-ease-drawer),
+        opacity 70ms linear calc(var(--bisel-duration-drawer) - 70ms),
+        display var(--bisel-duration-drawer) allow-discrete,
+        overlay var(--bisel-duration-drawer) allow-discrete;
+      &[open] {
+        transition-duration: var(--bisel-duration-spring-fast), 50ms, var(--bisel-duration-spring-fast), var(--bisel-duration-spring-fast);
+        transition-delay: 0s;
+      }
+    }
+  }
+  /* The bar's name and its button go along, from where they are in it. */
+  .bisel-navsheet-end {
+    translate: var(--by);
+    .bisel-navsheet:not([data-instant]) & {
+      transition: translate var(--bisel-duration-drawer) var(--bisel-ease-drawer);
+    }
+    .bisel-navsheet[open] & {
+      translate: 0 0;
+      transition-duration: var(--bisel-duration-spring-fast);
+    }
+  }
+  .bisel-navsheet-entry {
+    padding-block: 0.125rem;
+    color: var(--bisel-ink);
+    &[aria-current="page"] {
+      color: var(--bisel-accent-ink);
+    }
+  }
+  .bisel-navsheet-word {
+    display: block;
+    min-width: 0;
+    overflow: clip;
+    /* As large as leaves the longest word whole, at a bit over half an em a letter. */
+    font-size: clamp(1.25rem, min(12.5vw, (100vw - var(--taken)) / (var(--longest) * 0.52)), 4rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .bisel-navsheet-letters {
+    display: block;
+  }
+  .bisel-navsheet-letters,
+  .bisel-navsheet-foot,
+  .bisel-navsheet-plus {
+    [open]:not([data-instant], [data-leaving]) & {
+      transition: translate var(--bisel-duration-spring) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+      transition-delay: calc(var(--index) * 38ms + 50ms);
+    }
+  }
+  /* All that's left to become the bar again is its name and its button. */
+  .bisel-navsheet-body,
+  .bisel-navsheet-foot {
+    [data-leaving]:not([data-instant]) & {
+      opacity: 0;
+      transition: opacity 70ms var(--bisel-ease-out), translate 70ms linear;
+    }
+  }
+  .bisel-navsheet-plus > i + i {
+    rotate: 90deg;
+    [aria-expanded="true"] > * > & {
+      rotate: 0deg;
+    }
+  }
+  /* In line with the cross. */
+  .bisel-navsheet-plus {
+    margin-inline-end: calc((var(--bisel-control-md) - 1.25rem) / 2);
+    color: var(--bisel-ink-3);
+  }
+  @starting-style {
+    .bisel-navsheet.bisel-modal[open] {
+      clip-path: inset(var(--navsheet-from) round var(--navbar-corner));
+      opacity: 0;
+      transform: none;
+    }
+    .bisel-navsheet[open] .bisel-navsheet-end {
+      translate: var(--by);
+    }
+    [open] .bisel-navsheet-letters {
+      translate: 0 105%;
+    }
+    [open] :is(.bisel-navsheet-foot, .bisel-navsheet-plus) {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+    .bisel-navbar-cross > i {
+      translate: 0 -3.5px;
+      rotate: 0deg;
+    }
+    .bisel-navbar-cross > i + i {
+      translate: 0 3.5px;
+      rotate: 0deg;
+    }
+  }
+  [data-leaving] .bisel-navbar-cross {
+    --apart: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-navsheet.bisel-modal,
+    .bisel-navsheet.bisel-modal[open] {
+      clip-path: none;
+    }
+    .bisel-navsheet :is(.bisel-navsheet-letters, .bisel-navsheet-foot, .bisel-navsheet-plus, .bisel-navsheet-end),
+    .bisel-navbar-lines > i,
+    .bisel-navsheet-plus > i {
+      transition: none !important;
+    }
+  }
+
+  /*
+   * ---- RadialMenu. A point in the window with everything set out round it ----
+   * Its middle is where the hand pressed, or as near as the window lets it be.
+   */
+  .bisel-radial-ground {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    &[data-still] {
+      touch-action: none;
+    }
+  }
+  .bisel-radial {
+    position: fixed;
+    inset: auto;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    outline: none;
+    background: none;
+    color: var(--bisel-ink);
+    translate: var(--aside);
+    transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    &::backdrop {
+      display: none;
+    }
+  }
+  .bisel-radial-turn {
+    position: absolute;
+    transform: scale(var(--scale));
+    /* It comes round into place as it opens out from under the finger. */
+    transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-lively), rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity 90ms linear;
+    [data-phase="leaving"] > & {
+      opacity: 0;
+      scale: 0.88;
+      transition: scale var(--bisel-duration-leave) var(--bisel-ease-out), opacity var(--bisel-duration-leave) var(--bisel-ease-out);
+    }
+  }
+  .bisel-radial-disc,
+  .bisel-radial-band,
+  .bisel-radial-wedge,
+  .bisel-radial-nub {
+    position: absolute;
+    top: 0;
+    left: 0;
+    translate: -50% -50%;
+    max-width: none;
+    border-radius: 50%;
+  }
+  .bisel-radial-disc {
+    touch-action: none;
+  }
+  .bisel-radial-band {
+    overflow: visible;
+    pointer-events: none;
+    fill: color-mix(in oklab, var(--bisel-surface) calc(100% - 14% * var(--bisel-clear)), transparent);
+    stroke: color-mix(in oklab, var(--bisel-cast-light) calc(100% * var(--bisel-cast-rim)), color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / calc(0.12 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.1 * var(--bisel-edge-faint))))));
+    stroke-width: var(--bisel-edge-width);
+    /* What floats throws this, round a shape that no box has. Half as much for a filter is the same as for a shadow. */
+    filter: drop-shadow(calc(1px * var(--bisel-lean)) 1px calc(2 * var(--bisel-cast-px)) light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.4 * var(--bisel-float-shadow))))) drop-shadow(calc(12px * var(--bisel-lean)) 12px calc(15 * var(--bisel-cast-px)) light-dark(rgb(27 26 24 / calc(0.2 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.6 * var(--bisel-float-shadow)))))
+      drop-shadow(calc(3px * var(--bisel-cast-far) * var(--bisel-lean)) calc(3px * var(--bisel-cast-far)) calc(1.5px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-near)), transparent)) drop-shadow(calc(7.8px * var(--bisel-cast-far) * var(--bisel-lean)) calc(7.8px * var(--bisel-cast-far)) calc(4.2px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-wide)), transparent));
+    transition: opacity 120ms linear;
+  }
+  /* There's more behind this one. */
+  .bisel-radial-more {
+    fill: none;
+    stroke: var(--bisel-line-strong);
+    stroke-width: 3px;
+    stroke-linecap: round;
+  }
+  .bisel-radial-wedge {
+    pointer-events: none;
+    opacity: 0;
+    fill: var(--bisel-accent);
+    stroke: color-mix(in oklab, var(--bisel-lamp-accent) 45%, transparent);
+    stroke-width: calc(7px * var(--bisel-glow));
+    paint-order: stroke;
+    transition: opacity 110ms linear, scale var(--bisel-duration-base) var(--bisel-ease-out), fill 110ms linear;
+    &[data-on] {
+      opacity: 1;
+    }
+    &:not([data-on]) {
+      scale: 0.94;
+    }
+    &[data-bad] {
+      fill: var(--bisel-bad-fill);
+      stroke: color-mix(in oklab, var(--bisel-lamp-bad) 45%, transparent);
+    }
+  }
+  .bisel-radial-passed {
+    fill: var(--bisel-accent-soft);
+    stroke-width: 0;
+  }
+  .bisel-radial-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    width: var(--wide);
+    color: var(--bisel-ink-2);
+    line-height: 1.15;
+    text-align: center;
+    outline: none;
+    cursor: pointer;
+    touch-action: none;
+    translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
+    transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-lively) calc(var(--late) * 16ms), opacity 120ms linear calc(var(--late) * 16ms), color 90ms linear;
+    &[data-bad] {
+      color: var(--bisel-bad);
+    }
+    &[aria-disabled] {
+      cursor: default;
+      opacity: 0.4;
+    }
+    &[data-on]:not([aria-disabled]) {
+      color: var(--bisel-on-accent);
+    }
+    .bisel-radial-passed ~ &[data-on] {
+      color: var(--bisel-accent-ink);
+    }
+  }
+  .bisel-radial-icon {
+    display: grid;
+    transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-lively);
+    & > svg {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+    [data-on]:not([aria-disabled]) > & {
+      scale: 1.16;
+    }
+  }
+  .bisel-radial-label {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--lines);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* What the hand has hold of. It leans the way the hand does. */
+  .bisel-radial-nub {
+    width: 2.25rem;
+    height: 2.25rem;
+    transform: translate(0, 0);
+    border: var(--bisel-edge-width) solid color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / 0.14), rgb(255 255 255 / 0.16)));
+    background: color-mix(in oklab, var(--bisel-surface) 72%, transparent);
+    margin: 0;
+    pointer-events: none;
+    transition: opacity 120ms linear;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 32%;
+      border-radius: 50%;
+      background: var(--bisel-ink-3);
+      translate: var(--nub, 0 0);
+    }
+  }
+  /* From the middle to where it was pressed, when the edge of the window has kept them apart. */
+  .bisel-radial-line {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(to right, transparent 1.125rem, var(--bisel-line-strong) 1.125rem);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms linear;
+    &[data-on] {
+      opacity: 1;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      right: -4px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--bisel-ink-3);
+    }
+  }
+  .bisel-radial-next {
+    transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity 100ms linear;
+  }
+  .bisel-radial-says {
+    position: absolute;
+    left: 0;
+    translate: -50% -50%;
+    opacity: 0;
+    scale: 0.92;
+    pointer-events: none;
+    transition: opacity 120ms linear, scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring), top var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    &[data-on] {
+      opacity: 1;
+      scale: 1;
+    }
+    [data-phase="leaving"] > & {
+      opacity: 0;
+    }
+  }
+  /* Chosen, the rest goes at once and it stays a moment longer, so that what was done has been seen. After a flick it's all there is to see. */
+  .bisel-radial[data-phase="chosen"] {
+    pointer-events: none;
+    & :is(.bisel-radial-band, .bisel-radial-nub, .bisel-radial-line, .bisel-radial-passed, .bisel-radial-passed ~ .bisel-radial-item, .bisel-radial-item:not([data-on])) {
+      opacity: 0;
+    }
+    & > .bisel-radial-turn {
+      scale: 1.05;
+      opacity: 0;
+      transition: scale 240ms var(--bisel-ease-out), opacity 160ms linear 220ms;
+    }
+    & > .bisel-radial-says {
+      opacity: 0;
+      transition: opacity 140ms linear 260ms;
+    }
+  }
+  .bisel-radial[data-quick] :is(.bisel-radial-band, .bisel-radial-nub, .bisel-radial-line, .bisel-radial-item:not([data-on])) {
+    visibility: hidden;
+  }
+  @starting-style {
+    .bisel-radial-turn {
+      opacity: 0;
+      scale: 0.5;
+      rotate: -16deg;
+    }
+    .bisel-radial-item {
+      opacity: 0;
+      translate: calc(var(--x) * 0.55 - 50%) calc(var(--y) * 0.55 - 50%);
+    }
+    .bisel-radial-next {
+      opacity: 0;
+      scale: 0.78;
+    }
+    .bisel-radial[data-quick] > .bisel-radial-turn {
+      opacity: 1;
+      scale: 0.8;
+      rotate: 0deg;
+    }
+  }
+  /* It's drawn, so nothing of it is recoloured by itself. */
+  @media (forced-colors: active) {
+    .bisel-radial-band {
+      fill: Canvas;
+      stroke: CanvasText;
+      filter: none;
+    }
+    .bisel-radial-more {
+      stroke: CanvasText;
+    }
+    .bisel-radial-wedge,
+    .bisel-radial-wedge[data-bad] {
+      fill: Highlight;
+      stroke: none;
+    }
+    .bisel-radial-wedge.bisel-radial-passed {
+      fill: Canvas;
+      stroke: Highlight;
+      stroke-width: 2px;
+    }
+    .bisel-radial-item[data-on]:not([aria-disabled]) {
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+    .bisel-radial-passed ~ .bisel-radial-item[data-on] {
+      color: ButtonText;
+    }
+    .bisel-radial-nub {
+      border-color: CanvasText;
+    }
+    .bisel-radial-nub::before,
+    .bisel-radial-line,
+    .bisel-radial-line::after {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+  .bisel-radial[data-instant],
+  .bisel-radial[data-instant] :is(.bisel-radial-turn, .bisel-radial-item, .bisel-radial-next, .bisel-radial-says, .bisel-radial-wedge, .bisel-radial-icon) {
+    transition: none;
+  }
+}

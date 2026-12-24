@@ -34,6 +34,8 @@
   }
 
   .bisel-card-ghost {
+    /* In the air it goes over others with words on them, so it's solid even where cards are clear. */
+    --bisel-card: var(--bisel-surface);
     margin: 0;
     pointer-events: none;
     will-change: transform;

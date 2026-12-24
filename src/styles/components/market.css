@@ -1,0 +1,441 @@
+/*
+ * Price charts. Up is lighter and an edge with a little inside it, down is
+ * darker and solid: whoever doesn't see green or red sees that. A page where
+ * red is up, as in much of Asia, turns two hues round.
+ */
+@layer theme {
+  :root,
+  [data-appearance],
+  .bisel-theme {
+    --bisel-up-hue: 165;
+    --bisel-down-hue: 22;
+    --bisel-up: light-dark(oklch(0.6 0.115 var(--bisel-up-hue)), oklch(0.765 0.125 var(--bisel-up-hue)));
+    --bisel-down: light-dark(oklch(0.5 0.165 var(--bisel-down-hue)), oklch(0.62 0.17 var(--bisel-down-hue)));
+    /* With white words on it, and as words. */
+    --bisel-up-fill: light-dark(oklch(0.5 0.1 var(--bisel-up-hue)), oklch(0.5 0.095 var(--bisel-up-hue)));
+    --bisel-down-fill: light-dark(oklch(0.5 0.165 var(--bisel-down-hue)), oklch(0.51 0.16 var(--bisel-down-hue)));
+    --bisel-up-ink: light-dark(oklch(0.47 0.1 var(--bisel-up-hue)), oklch(0.8 0.11 var(--bisel-up-hue)));
+    --bisel-down-ink: light-dark(oklch(0.48 0.165 var(--bisel-down-hue)), oklch(0.75 0.13 var(--bisel-down-hue)));
+  }
+  /* What follows from those two, wherever they're set. */
+  :root,
+  [data-appearance],
+  .bisel-theme,
+  .bisel-market[data-tones="accent"] {
+    /* What's inside a candle that went up, and both where they're as wide as their wicks. */
+    --bisel-up-body: color-mix(in oklab, var(--bisel-up) 22%, var(--bisel-surface));
+    --bisel-up-faint: color-mix(in oklab, var(--bisel-up) 42%, var(--bisel-surface));
+    --bisel-down-faint: color-mix(in oklab, var(--bisel-down) 42%, var(--bisel-surface));
+    /* What changed hands, behind them. */
+    --bisel-up-soft: color-mix(in oklab, var(--bisel-up) 26%, var(--bisel-surface));
+    --bisel-down-soft: color-mix(in oklab, var(--bisel-down) 38%, var(--bisel-surface));
+  }
+}
+
+@layer components {
+  /*
+   * An average is never taken for a price going up or down: the kinds of
+   * colour go round the wheel without its green and its red, whatever hue the
+   * theme has. The first is still the theme's own.
+   */
+  @media (forced-colors: none) {
+    .bisel-market {
+      --bisel-kind-2: light-dark(oklch(0.47 0.15 287), oklch(0.585 0.15 284));
+      --bisel-kind-3: light-dark(oklch(0.645 0.13 66), oklch(0.67 0.13 66));
+      --bisel-kind-4: light-dark(oklch(0.62 0.108 232), oklch(0.695 0.115 232));
+      --bisel-kind-5: light-dark(oklch(0.47 0.15 345), oklch(0.56 0.16 345));
+      --bisel-kind-6: light-dark(oklch(0.6 0.11 98), oklch(0.65 0.11 100));
+      --bisel-kind-7: light-dark(oklch(0.45 0.13 255), oklch(0.555 0.135 255));
+      --bisel-kind-8: light-dark(oklch(0.63 0.15 325), oklch(0.69 0.15 325));
+    }
+  }
+
+  .bisel-market {
+    /* For whoever would rather not have the good and the bad in it: what's up is what the page is about, and what's down is grey. */
+    &[data-tones="accent"] {
+      --bisel-up: light-dark(oklch(0.6 var(--bisel-chroma) var(--bisel-hue)), oklch(0.74 var(--bisel-chroma) var(--bisel-hue)));
+      --bisel-down: light-dark(oklch(0.42 0.012 var(--bisel-hue)), oklch(0.6 0.012 var(--bisel-hue)));
+      --bisel-up-fill: var(--bisel-accent);
+      --bisel-down-fill: oklch(0.45 0.012 var(--bisel-hue));
+      --bisel-up-ink: var(--bisel-accent-ink);
+      --bisel-down-ink: var(--bisel-ink-2);
+    }
+    .bisel-label[data-kind="loud"] {
+      color: var(--bisel-ink);
+      font-weight: 500;
+    }
+    /* What another one has come to, at the side: like a price that's marked, and with nothing to press. An average is only its figure and its colour. */
+    .bisel-label:is([data-kind~="beside"], [data-kind~="value"]) {
+      justify-content: space-between;
+      width: calc(var(--side) - 4px);
+      padding-inline: 5px 6px;
+      color: var(--bisel-ink-2);
+      &::before {
+        width: 3px;
+        height: 10px;
+        border-radius: 2px;
+      }
+    }
+    .bisel-label[data-kind~="beside"] {
+      border-radius: var(--bisel-radius-mark);
+      background: var(--bisel-surface-3);
+      color: var(--bisel-ink);
+      font-weight: 500;
+      &:is([data-kind~="up"], [data-kind~="down"])::before {
+        width: 7px;
+        height: 5px;
+        border-radius: 0;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      }
+      &[data-kind~="down"]::before {
+        rotate: 180deg;
+      }
+    }
+    /* What somebody has written on it. */
+    .bisel-label[data-kind="text"] {
+      color: var(--bisel-ink);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 24px;
+      text-shadow: var(--rim);
+    }
+    /* The highest and the lowest in view. */
+    .bisel-label[data-kind="far"] {
+      color: var(--bisel-ink-2);
+      text-shadow: var(--rim);
+    }
+  }
+
+  /* How wide a bar usually is (market.ts), for the words that are there before the chart is. */
+  .bisel-market-plot {
+    --bar: 7px;
+    /* Round words over the prices, so whatever goes under them takes nothing from a letter. */
+    --rim: 0 0 2px var(--bisel-surface), 0 0 2px var(--bisel-surface), 0 0 3px var(--bisel-surface), 0 0 5px var(--bisel-surface);
+    @container (max-width: 32.5rem) {
+      --bar: 4px;
+    }
+  }
+
+  /*
+   * Over the whole window. It's the same element where it was, shown over the
+   * page, so nothing in it is lost on the way (full.ts).
+   */
+  html:has(.bisel-market[data-full]) {
+    overflow: hidden;
+    /* The strip where the scrollbar was is the page's own. */
+    background: var(--bisel-surface);
+    &[data-bisel-scrollbar] {
+      scrollbar-gutter: stable;
+    }
+  }
+  .bisel-market[data-full] {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+    border: 0;
+    overflow: hidden auto;
+    background: var(--bisel-surface);
+    color: var(--bisel-ink);
+  }
+
+  /* The figures up the side and the words along the bottom are to be dragged. */
+  .bisel-market-side {
+    inset-block: 0;
+    right: 0;
+    width: var(--side);
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .bisel-market-foot {
+    right: var(--side);
+    bottom: 0;
+    left: 0;
+    height: 26px;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  [data-held] > .bisel-market-hands {
+    cursor: grabbing !important;
+  }
+
+  /* A price at the side, and a moment along the bottom. Their figures end where the scale's do. */
+  .bisel-market-tag {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    display: grid;
+    justify-items: end;
+    width: calc(var(--side) - 4px);
+    margin-top: -9px;
+    padding: 1px 6px;
+    border-radius: var(--bisel-radius-mark);
+    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    [data-ready] & {
+      opacity: 1;
+    }
+    /* What it's about is out of sight, and that's the way to it. */
+    &[data-out]::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 7px;
+      width: 7px;
+      height: 5px;
+      background: currentcolor;
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    &[data-out="down"]::after {
+      rotate: 180deg;
+    }
+  }
+  .bisel-market-last {
+    color: #fff;
+    font-weight: 500;
+    /* Before it says anything it isn't there. */
+    [data-ready] &:not([data-way]) {
+      opacity: 0;
+    }
+    &[data-way="up"] {
+      --raised-fill: var(--bisel-up-fill);
+      --raised-edge: color-mix(in oklab, var(--bisel-up-fill) 72%, black);
+    }
+    &[data-way="down"] {
+      --raised-fill: var(--bisel-down-fill);
+      --raised-edge: color-mix(in oklab, var(--bisel-down-fill) 72%, black);
+    }
+    /* One of several that are held against each other: its colour is its line's, and which way it went is in its sign. */
+    &[data-among] {
+      --raised-fill: var(--bisel-ink);
+      --raised-edge: var(--bisel-ink);
+      color: var(--bisel-surface);
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: 4px;
+        left: 5px;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--bisel-chart-1);
+      }
+    }
+    [data-digits] {
+      display: inline-block;
+      white-space: pre;
+    }
+    [data-left]:empty {
+      display: none;
+    }
+  }
+  .bisel-market-cross {
+    background: var(--bisel-ink);
+    color: var(--bisel-surface);
+    font-weight: 500;
+    [data-ready] &:not([data-on]) {
+      opacity: 0;
+    }
+  }
+  .bisel-market-moment {
+    right: auto;
+    left: 0;
+    width: max-content;
+    margin-top: 0;
+    padding-inline: 0.5rem;
+  }
+
+  /* A price that can be moved: it's pressed, so it has the edge. */
+  .bisel-market-line {
+    margin-top: -10px;
+    padding-block: 2px;
+    cursor: ns-resize;
+    pointer-events: auto;
+    touch-action: none;
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 5px;
+      left: 5px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--tone);
+    }
+    &[data-out]::before {
+      display: none;
+    }
+    &[data-out]::after {
+      top: 8px;
+      background: var(--tone);
+    }
+  }
+  /* A finger's worth of it, where it can be taken. */
+  @media (pointer: coarse) {
+    .bisel-market-line > span {
+      position: absolute;
+      inset: -12px 0;
+    }
+  }
+
+  /* What a part of the chart is, over it. The hand goes through it, but for what's pressed. */
+  .bisel-market-pane {
+    position: absolute;
+    top: 0;
+    right: var(--side);
+    left: 0;
+    pointer-events: none;
+  }
+  .bisel-market-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.625rem;
+    width: fit-content;
+    max-width: 100%;
+    padding-inline: 0.25rem;
+    line-height: 1.25rem;
+    text-shadow: var(--rim);
+    &:has(> .bisel-market-name:is(:hover, :focus-within)) {
+      z-index: 1;
+    }
+    [data-cell] {
+      color: var(--bisel-ink);
+      &[data-way="up"] {
+        color: var(--bisel-up-ink);
+      }
+      &[data-way="down"] {
+        color: var(--bisel-down-ink);
+      }
+    }
+    /* On a phone only the price and how much it has changed are said out loud, and nothing breaks in two. */
+    @container (max-width: 32.5rem) {
+      [data-quiet] [data-cell] {
+        color: var(--bisel-ink-3);
+      }
+      [data-cell] {
+        white-space: nowrap;
+      }
+    }
+  }
+  .bisel-market-first {
+    @container (max-width: 32.5rem) {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+  .bisel-market-other {
+    flex-wrap: nowrap;
+  }
+  /* What can be done to an indicator is there once it's pointed at, in place of its figures so there's never a hole for it. While it's being set they're back: they say what that does. */
+  .bisel-market-acts {
+    position: absolute;
+    inset-block: 0;
+    left: 100%;
+    display: flex;
+    padding-inline: 0.25rem;
+    border-radius: var(--bisel-radius-mark);
+    background: var(--bisel-surface);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    .bisel-market-name:is(:hover, :focus-within):not(:has(:popover-open)) > & {
+      opacity: 1;
+      visibility: visible;
+    }
+    @media (pointer: coarse) {
+      display: none;
+    }
+  }
+  @media not (pointer: coarse) {
+    .bisel-market-name:is(:hover, :focus-within):not(:has(:popover-open)) ~ span {
+      opacity: 0;
+    }
+  }
+  /* A text where it will stand, with the letters where they'll be. */
+  .bisel-market-writing {
+    padding-inline: 4px;
+    margin-inline-start: -4px;
+    box-shadow: 0 0 0 1.5px var(--tone);
+    pointer-events: auto;
+    @media (pointer: coarse) {
+      font-size: 16px;
+    }
+  }
+  .bisel-market-rail,
+  .bisel-market-tray {
+    scrollbar-width: none;
+  }
+
+  /* Between two parts of the chart. */
+  .bisel-market-split {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 9px;
+    margin-top: -4px;
+    cursor: row-resize;
+    touch-action: none;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 3px 0;
+      background: var(--bisel-accent);
+      opacity: 0;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+    &:is(:hover, :focus-visible, [data-held])::after {
+      opacity: 0.8;
+    }
+    @media (pointer: coarse) {
+      height: 24px;
+      margin-top: -12px;
+      &::after {
+        inset-block: 11px;
+      }
+    }
+  }
+  /* Back to the last bar, when that's out of sight. */
+  .bisel-market-latest {
+    position: absolute;
+    right: calc(var(--side) + 0.625rem);
+    bottom: 2.25rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), visibility 0s var(--bisel-duration-enter);
+    [data-away] > & {
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .bisel-market {
+      --bisel-up: CanvasText;
+      --bisel-down: CanvasText;
+      --bisel-up-body: Canvas;
+      --bisel-up-faint: GrayText;
+      --bisel-down-faint: GrayText;
+      --bisel-up-soft: GrayText;
+      --bisel-down-soft: GrayText;
+      --bisel-up-ink: CanvasText;
+      --bisel-down-ink: CanvasText;
+    }
+    :is(.bisel-market-rail, .bisel-market-tray) [aria-checked="true"] {
+      background: Highlight !important;
+      color: HighlightText !important;
+      forced-color-adjust: none;
+    }
+    .bisel-market-tag {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}

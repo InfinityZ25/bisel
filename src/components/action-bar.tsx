@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 
 import { useBottomBar } from "../lib/bottom.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -25,7 +25,7 @@ export type ActionBarProps = ComponentProps<"div"> & {
   children: ReactNode;
 };
 
-const actionBarWords = { clearSelection: en.clearSelection, selected: en.selected };
+const actionBarWords = { clearSelection: say.clearSelection, selected: say.selected };
 
 /**
  * What can be done with the rows that are selected. It rises from the bottom

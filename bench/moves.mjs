@@ -107,7 +107,65 @@ const scripts = {
   Toasts: async () => {
     for (let turn = 0; turn < 8; turn++) await press("button", 0);
   },
+  Dock: async () => {
+    const [x, y] = await centre("nav, [role=toolbar], .bisel-dock");
+    await glide([x - 420, y], [[x + 420, y], [x - 300, y], [x + 200, y]], 24);
+  },
+  Tilt: async () => glide([30, 200], [[1250, 260], [200, 380], [900, 120]], 24),
+  LitGroup: async () => glide([30, 60], [[1250, 400], [60, 700], [1100, 100]], 24),
+  Deck: async () => {
+    for (let turn = 0; turn < 6; turn++) {
+      await drag([640, 300], [[640 + (turn % 2 ? -260 : 260), 330]], 8);
+      for (let still = 0; still < 14; still++) await frame();
+    }
+  },
+  CoverFlow: async () => {
+    await page.mouse.move(640, 120);
+    for (let turn = 0; turn < 40; turn++) {
+      await page.mouse.wheel(turn < 25 ? 90 : -90, 0);
+      await frame();
+    }
+  },
+  Island: async () => {
+    // It comes in from over the page.
+    for (let still = 0; still < 40; still++) await frame();
+    for (let turn = 0; turn < 4; turn++) {
+      if (turn % 2) await page.keyboard.press("Escape");
+      else await page.locator("[data-bisel-island] button, .bisel-island button").first().click({ force: true });
+      for (let still = 0; still < 30; still++) await frame();
+    }
+  },
+  Lever: async () => {
+    const [x, y] = await centre(".bisel-lever-grip");
+    await drag([x, y], [[x, y - 90], [x, y + 90], [x, y - 40]]);
+  },
+  RadialMenu: async () => drag([640, 400], [[646, 340], [740, 400], [640, 500], [540, 400], [640, 300]], 14),
+  Scene: async () => glide([30, 300], [[1250, 200], [100, 500], [900, 100]], 24),
+  burst: async () => {
+    for (let turn = 0; turn < 6; turn++) {
+      await press("button", 0);
+      for (let still = 0; still < 20; still++) await frame();
+    }
+  },
+  TimeChart: async () => readAndPull(),
+  PriceChart: async () => readAndPull(),
+  Sankey: async () => glideOver(),
+  Treemap: async () => glideOver(),
 };
+/** Reads along the biggest canvas, then pulls it to and fro. */
+async function readAndPull() {
+  const [x, y] = await biggest();
+  await glide([x - 400, y], [[x + 400, y - 40], [x - 200, y + 40]]);
+  await drag([x, y], [[x + 300, y], [x - 300, y], [x, y]]);
+}
+async function glideOver() {
+  const [x, y] = await biggest();
+  await glide([x - 450, y - 150], [[x + 450, y + 150], [x - 400, y + 100], [x + 300, y - 150]], 20);
+}
+const biggest = () => page.evaluate(() => {
+  const [box] = [...document.querySelectorAll("canvas")].map((canvas) => canvas.getBoundingClientRect()).sort((one, other) => other.width * other.height - one.width * one.height);
+  return [box.x + box.width / 2, box.y + box.height / 2];
+});
 
 try {
   const names = Object.keys(scripts).filter((name) => !args.length || args.some((arg) => name.toLowerCase().startsWith(arg.toLowerCase())));

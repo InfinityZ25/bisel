@@ -1,0 +1,99 @@
+.con-start, .con-who { position: absolute; inset: 0; }
+/* ---- The first evening ---- */
+.con-start { background: var(--bisel-canvas); z-index: 8; }
+.con-start h1 {
+  position: absolute;
+  inset-inline: 0;
+  top: calc((var(--front) - 170 * var(--u)) / 2);
+  display: flex;
+  justify-content: center;
+  font-size: min(calc(190 * var(--u)), 22vw);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  animation: con-home 0.62s cubic-bezier(0.6, 0, 0.2, 1) 2.2s forwards;
+}
+.con-start h1 > [data-letter] {
+  position: relative;
+  color: light-dark(oklch(0.945 0.004 var(--bisel-paper-hue)), oklch(0.165 0.005 var(--bisel-dusk-hue)));
+  text-shadow: 0 -2px 1px light-dark(rgb(48 44 38 / 0.34), rgb(0 0 0 / 0.9)), 0 2px 0 light-dark(#ffffff, rgb(255 255 255 / 0.26));
+  opacity: 0;
+  animation: con-cut 0.7s var(--bisel-ease-out) calc(0.3s + var(--at) * 0.13s) forwards;
+}
+/* The light on its lower edge, as it goes by. */
+.con-start h1 > [data-letter]::after {
+  content: attr(data-letter);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: 0 3px 0 var(--bisel-lamp-accent), 0 4px 14px var(--bisel-lamp-accent);
+  opacity: 0;
+  clip-path: inset(-10% -20%);
+  animation: con-pass 0.9s ease-out calc(0.3s + var(--at) * 0.13s);
+}
+.con-beam { position: absolute; left: 50%; top: -45%; width: 2.2em; height: 1.9em; margin-left: -1.1em; background: radial-gradient(closest-side, color-mix(in oklab, var(--bisel-lamp-accent) 30%, transparent), transparent); animation: con-beam 1.5s linear 0.05s both; }
+@keyframes con-beam { from { transform: translateX(-3em); opacity: 0; } 25%, 70% { opacity: 1; } to { transform: translateX(3em); opacity: 0; } }
+@keyframes con-cut { to { opacity: 1; } }
+@keyframes con-pass { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes con-home { to { transform: translateY(calc((var(--front) + 60 * var(--u)) / 2)) scale(0.12); opacity: 0; } }
+.con-rising { animation: con-rise 0.55s cubic-bezier(0.3, 0, 0.2, 1) 1.42s backwards; }
+@keyframes con-rise { from { transform: translateY(calc(var(--machine) + 110 * var(--u))); } }
+.con-start .con-gleam { left: 0; }
+.con-running { animation: con-run 1.2s cubic-bezier(0.3, 0, 0.3, 1) 1.6s backwards; background: radial-gradient(closest-side, white, var(--bisel-lamp-accent) 20%, transparent) !important; }
+@keyframes con-run { from { transform: translateX(-30vw); } to { transform: translateX(100vw); } }
+.con-skip { position: absolute; inset-inline-end: 16px; top: 14px; min-height: 44px; padding: 0 18px; border-radius: 99px; font-size: var(--bisel-text-body); color: var(--bisel-ink-3); cursor: pointer; }
+
+/* ---- Who's playing ---- */
+.con-who { transition: opacity 0.3s 0.12s; }
+.con-who[data-gone] { opacity: 0; }
+.con-who h1 { position: absolute; inset-inline: 24px; top: calc((var(--front) - 400 * var(--u)) / 2); text-align: center; font-size: calc(48 * var(--u)); line-height: 1.1; font-weight: 600; letter-spacing: -0.045em; color: var(--bisel-ink); animation: con-in 0.5s var(--bisel-ease-out) backwards; }
+.con-who ul { position: absolute; inset-inline: 0; top: calc((var(--front) - 400 * var(--u)) / 2 + 92 * var(--u)); display: flex; justify-content: center; gap: calc(22 * var(--u)); margin: 0; padding: 0 24px; list-style: none; }
+.con-who li { animation: con-stand 0.55s cubic-bezier(0.2, 1.1, 0.4, 1) calc(0.08s + var(--at) * 0.06s) backwards; }
+@keyframes con-stand { from { opacity: 0; transform: translateY(calc(90 * var(--u))) scale(0.9); } }
+.con-person {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: calc(212 * var(--u));
+  height: calc(290 * var(--u));
+  padding: calc(18 * var(--u)) calc(14 * var(--u)) calc(20 * var(--u));
+  border-radius: calc(44 * var(--u));
+  cursor: pointer;
+  color: var(--bisel-ink);
+  transition: transform 0.36s cubic-bezier(0.2, 1.3, 0.4, 1);
+  & .con-someone { width: calc(150 * var(--u)); height: calc(150 * var(--u)); margin-bottom: calc(22 * var(--u)); transition: transform 0.4s cubic-bezier(0.2, 1.5, 0.4, 1); }
+  & b { font-size: max(20px, calc(24 * var(--u))); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+  & span { margin-top: 4px; font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: var(--bisel-ink-2); }
+  &[data-on] { transform: translateY(calc(-10 * var(--u))); }
+  &[data-on] .con-someone { transform: scale(1.08); }
+}
+/* Whoever isn't in the light is in the shade next to it. */
+.con-person-shade { position: absolute; inset: 0; border-radius: inherit; background: light-dark(rgb(60 54 46 / 0.13), rgb(0 0 0 / 0.42)); transition: opacity 0.3s var(--bisel-ease-out); }
+.con-person[data-on] > .con-person-shade { opacity: 0; }
+.con-who-light { position: absolute; left: 0; top: 0; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.con-who-pool { position: absolute; left: calc(var(--wide) * -1.25); top: calc(var(--wide) * -0.95); width: calc(var(--wide) * 2.5); height: calc(var(--wide) * 1.5); background: radial-gradient(closest-side, color-mix(in oklab, var(--own-lamp) 58%, transparent), color-mix(in oklab, var(--own-lamp) 17%, transparent) 55%, transparent); }
+.con-who .con-gleam { transform: translateX(var(--gleam)); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.con-who-foot { grid-column: 1 / -1; justify-self: center; }
+.consola[data-kind="tall"] .con-who {
+  & h1 { top: 40px; font-size: calc(36 * var(--u)); }
+  & ul { top: calc(40px + 70 * var(--u)); flex-wrap: wrap; gap: 12px; }
+  & li { width: calc(50% - 6px); }
+  & .con-person { width: 100%; height: calc(218 * var(--u)); padding: 14px 8px; border-radius: 34px; }
+  & .con-someone { width: calc(108 * var(--u)); height: calc(108 * var(--u)); margin-bottom: 12px; }
+  & .con-lower { transform: translateY(calc(var(--machine) - 40px)); }
+}
+.consola[data-kind="low"] .con-who {
+  & h1 { top: 12px; font-size: 24px; }
+  & ul { top: 52px; gap: 14px; padding-inline: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  & li { flex: 0 1 150px; min-width: 0; }
+  & .con-person { width: 100%; height: calc(var(--front) - 76px); border-radius: 28px; padding: 8px; }
+  & .con-someone { --side: clamp(56px, calc(var(--front) - 186px), 96px); width: var(--side); height: var(--side); margin-bottom: 8px; }
+}
+/* With hardly any height at all it's a face and a name. */
+@media (max-height: 340px) {
+  .consola[data-kind="low"] .con-who {
+    & .con-person > span:not(.con-person-shade) { display: none; }
+    & .con-someone { --side: clamp(48px, calc(var(--front) - 140px), 96px); }
+  }
+}

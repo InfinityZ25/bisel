@@ -6,6 +6,7 @@ export function initials(name: string): string {
   return letters.join("").toLocaleUpperCase();
 }
 
+/** The colours a Tag can have, by name. */
 export const tagColors = ["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"] as const;
 export type TagColor = (typeof tagColors)[number];
 

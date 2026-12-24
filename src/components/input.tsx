@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { ChevronDown, Search, X } from "../lib/icons.js";
@@ -90,7 +90,7 @@ export type SearchInputProps = Omit<InputProps, "prefix" | "suffix" | "type"> & 
   shortcut?: string;
 };
 
-const searchInputWords = { clear: en.clear, search: en.search };
+const searchInputWords = { clear: say.clear, search: say.search };
 
 /** Text that narrows what's on screen. Escape or the cross empties it. */
 export function SearchInput({ onValueChange, onChange, onKeyDown, shortcut, placeholder, className, ref, defaultValue, value, ...props }: SearchInputProps) {
@@ -165,7 +165,7 @@ export function SearchInput({ onValueChange, onChange, onKeyDown, shortcut, plac
 
 export type PasswordInputProps = Omit<InputProps, "type" | "suffix">;
 
-const passwordInputWords = { hidePassword: en.hidePassword, showPassword: en.showPassword };
+const passwordInputWords = { hidePassword: say.hidePassword, showPassword: say.showPassword };
 
 /** A password, hidden until it's asked for. The eye at its end is open while it can be read and closed while it can't. */
 export function PasswordInput({ ref, ...props }: PasswordInputProps) {
@@ -224,7 +224,7 @@ export type AmountInputProps = Omit<InputProps, "value" | "defaultValue" | "type
   decimals?: number;
 };
 
-const amountInputWords = { invalidAmount: en.invalidAmount };
+const amountInputWords = { invalidAmount: say.invalidAmount };
 
 /**
  * Money, typed the way people type it: "1.250,5", "1,250.50" and "1250.5" all

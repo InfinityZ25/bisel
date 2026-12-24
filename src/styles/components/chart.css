@@ -12,7 +12,7 @@
    * window being resized moves them, but isn't a change.
    */
   .bisel-plot {
-    --glide: var(--bisel-duration-spring) var(--bisel-ease-spring);
+    --glide: var(--bisel-duration-spring) var(--bisel-ease-glide);
   }
   .bisel-plot:not([data-quiet]) {
     transition: grid-template-columns var(--glide);
@@ -116,6 +116,13 @@
   .bisel-place {
     translate: calc(var(--x) * var(--bisel-dir, 1)) 0;
   }
+  /* Each figure is as wide as the chart, and moved to its bar. They end with it, or the page would be wider. */
+  .bisel-prints {
+    position: absolute;
+    inset: 0;
+    overflow-x: clip;
+    pointer-events: none;
+  }
   .bisel-print {
     translate: calc(var(--x) * var(--bisel-dir, 1)) var(--y);
   }
@@ -148,7 +155,8 @@
    * waits for them.
    */
   .bisel-lines {
-    clip-path: inset(0);
+    filter: var(--bisel-lamps);
+    clip-path: inset(calc(-2rem * var(--bisel-glow)));
     mask-image: linear-gradient(to right, rgb(0 0 0 / var(--bisel-aside)) var(--start), #000 var(--start), #000 var(--stop), rgb(0 0 0 / var(--bisel-aside)) var(--stop));
     --start: calc(0.375rem + (100% - 0.75rem) * var(--from, 0));
     --stop: calc(0.375rem + (100% - 0.75rem) * var(--to, 1));
@@ -156,11 +164,17 @@
     &[data-stretch] {
       --bisel-aside: 0.3;
     }
+    /* Their light goes on past the plot, and a mask would hold it in. */
+    @container style(--bisel-lamps) {
+      &:not([data-stretch]) {
+        mask-image: none;
+      }
+    }
     &[data-unseen] {
       clip-path: inset(0 100% 0 0);
     }
     &[data-arriving] {
-      transition: clip-path 900ms var(--bisel-ease-spring);
+      transition: clip-path 900ms var(--bisel-ease-glide);
     }
   }
   .bisel-line {

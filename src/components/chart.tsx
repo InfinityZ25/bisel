@@ -109,18 +109,21 @@ export function BarChart({ label, series, data, stacked = false, height = 200, f
           />
         ))}
       </div>
-      {printed.map((bar) => (
-        <span
-          key={bar.key}
-          aria-hidden
-          data-enter={bar.entering || undefined}
-          data-leave={bar.leaving || undefined}
-          className={cn("bisel-print pointer-events-none absolute inset-x-0 bottom-0 text-center text-micro font-medium text-ink-2 tabular-nums", at !== null && bar.at !== at && "opacity-50")}
-          style={{ "--x": `${((bar.at + 0.5) / data.length - 0.5) * 100}%`, "--y": `${bar.value < 0 ? -bar.tip + 18 : -bar.tip - 3}px` } as React.CSSProperties}
-        >
-          <Ticker>{say(bar.value)}</Ticker>
-        </span>
-      ))}
+      {printed.length > 0 && (
+        <div aria-hidden className="bisel-prints">
+          {printed.map((bar) => (
+            <span
+              key={bar.key}
+              data-enter={bar.entering || undefined}
+              data-leave={bar.leaving || undefined}
+              className={cn("bisel-print absolute inset-x-0 bottom-0 text-center text-micro font-medium text-ink-2 tabular-nums", at !== null && bar.at !== at && "opacity-50")}
+              style={{ "--x": `${((bar.at + 0.5) / data.length - 0.5) * 100}%`, "--y": `${bar.value < 0 ? -bar.tip + 18 : -bar.tip - 3}px` } as React.CSSProperties}
+            >
+              <Ticker>{say(bar.value)}</Ticker>
+            </span>
+          ))}
+        </div>
+      )}
     </Plot>
   );
 }

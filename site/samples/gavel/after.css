@@ -1,0 +1,75 @@
+/* ---- The morning after ---- */
+.gavel-after { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 30rem); justify-content: center; gap: clamp(1.5rem, 5cqw, 4.5rem); padding: clamp(1.25rem, 5cqh, 3rem) 1.5rem 3rem; }
+.gavel-receipt { align-self: start; padding: 1.75rem 1.75rem 2.75rem; color: light-dark(#33292b, #ece3d9); filter: drop-shadow(-10px 14px 12px light-dark(rgb(42 34 51 / 0.2), rgb(0 0 0 / 0.5))); position: relative; }
+/* Torn off the roll. */
+.gavel-receipt::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--gavel-paper); clip-path: polygon(0 0.5rem, 3% 0, 7% 0.4rem, 12% 0.1rem, 18% 0.5rem, 24% 0, 31% 0.4rem, 37% 0.1rem, 44% 0.5rem, 51% 0.1rem, 58% 0.5rem, 65% 0, 72% 0.4rem, 79% 0.1rem, 86% 0.5rem, 93% 0, 100% 0.4rem, 100% calc(100% - 0.2rem), 94% calc(100% - 0.6rem), 87% 100%, 80% calc(100% - 0.5rem), 73% calc(100% - 0.1rem), 66% calc(100% - 0.6rem), 59% 100%, 52% calc(100% - 0.4rem), 45% calc(100% - 0.1rem), 38% calc(100% - 0.6rem), 31% 100%, 24% calc(100% - 0.4rem), 17% calc(100% - 0.1rem), 10% calc(100% - 0.6rem), 4% 100%, 0 calc(100% - 0.4rem)); }
+/* Over the torn edge, where there's nothing to read. */
+.gavel-paid { position: absolute; inset: 1rem 1.25rem auto auto; width: 7rem; }
+.gavel-paid[data-fresh] { animation: gavel-paid 150ms 230ms cubic-bezier(0.6, 0, 0.9, 0.5) backwards; }
+@keyframes gavel-paid { from { opacity: 0; scale: 1.7; } 40% { opacity: 1; } }
+.gavel-receipt dl { display: grid; gap: 0.4375rem; font-size: var(--bisel-text-body); }
+.gavel-receipt dl > div { display: flex; justify-content: space-between; gap: 1.25rem; }
+.gavel-receipt dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gavel-receipt [data-kind="sum"] { margin-block: 0.25rem 0.5rem; padding-top: 0.5rem; border-top: 1.5px solid currentColor; font-size: var(--bisel-text-title); font-weight: 650; }
+.gavel-won { --thing: min(11rem, calc(100cqw / 4)); display: flex; align-items: end; justify-content: space-evenly; overflow: hidden; border-radius: var(--bisel-radius-well); border: var(--bisel-edge-width) solid var(--bisel-well-edge); box-shadow: var(--bisel-shadow-well); background: linear-gradient(var(--gavel-wall) 0 67%, var(--gavel-ledge) 67% calc(67% + 1px), var(--gavel-table) calc(67% + 1px)); background-origin: border-box; }
+.gavel-won .gavel-still { flex: 0 1 var(--thing); min-width: 0; margin-block: 1% -2%; }
+.gavel-points { display: grid; gap: 0.25rem; margin-block: 0.5rem 0.75rem; }
+.gavel-points li { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--bisel-text-body); opacity: 0; translate: 0 0.4rem; transition: opacity 200ms, translate 260ms var(--bisel-ease-out); }
+.gavel-points [data-shown] { opacity: 1; translate: none; }
+.gavel-promoted { opacity: 0; translate: 5rem 1rem; rotate: 8deg; transition: opacity 160ms, translate 460ms var(--bisel-ease-out), rotate 460ms var(--bisel-ease-out); }
+.gavel-promoted[data-shown] { opacity: 1; translate: none; rotate: 0deg; }
+
+/* ---- At home ---- */
+.gavel-home { display: grid; align-content: start; gap: clamp(1rem, 3cqh, 1.75rem); max-width: 72rem; margin-inline: auto; padding: clamp(1.25rem, 4cqh, 2.5rem) clamp(1rem, 3cqw, 2.5rem) 3rem; }
+.gavel-boards { --across: 4; display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); overflow: hidden; border: var(--bisel-edge-width) solid var(--bisel-well-edge); border-radius: var(--bisel-radius-well); box-shadow: var(--bisel-shadow-well); background: var(--gavel-wall); }
+.gavel-boards[data-few] { --across: 3; }
+/* Each stands on its own length of board, and the boards meet. */
+.gavel-boards li { position: relative; padding-bottom: 3.25rem; background: linear-gradient(transparent calc(100% - 3.25rem), light-dark(rgb(42 34 51 / 0.16), rgb(0 0 0 / 0.5)) calc(100% - 3.25rem), transparent calc(100% - 2.25rem)); }
+.gavel-boards li::before { content: ""; position: absolute; inset: auto 0 3.25rem; height: 1.25rem; background: linear-gradient(var(--g-oak-1) 0 0.45rem, var(--g-oak-0) 0.45rem calc(0.45rem + 1px), var(--g-oak-2) calc(0.45rem + 1px) 1.1rem, var(--g-oak-3) 1.1rem); }
+/* The boards go on to the end of the wall, with nothing on them. Where the row is full, there's no row for nothing. */
+.gavel-boards .gavel-vacant { background: none; }
+.gavel-boards .gavel-vacant::before { inset-inline-end: -100cqw; box-shadow: 0 0.75rem 0.75rem -0.25rem light-dark(rgb(42 34 51 / 0.16), rgb(0 0 0 / 0.5)); }
+.gavel-vacant p { position: absolute; inset: calc(100% - 2.625rem) 0.5rem auto; font-size: var(--bisel-text-body); line-height: 1.2; text-align: center; text-wrap: balance; color: var(--bisel-ink-2); }
+.gavel-owned { position: relative; display: block; width: 100%; padding-top: 0.25rem; cursor: pointer; border-radius: var(--bisel-radius-item); }
+/* Its shadow ends where the board does. */
+.gavel-owned .gavel-still { width: 100%; margin-bottom: -10.5%; clip-path: inset(-10% -60% 10.5%); }
+.gavel-owned [data-thing] { transition: translate 260ms var(--bisel-ease-out); }
+@media (hover: hover) { .gavel-owned:hover [data-thing] { translate: 4px -8px; } }
+.gavel-owned-name { position: absolute; inset: calc(100% + 0.625rem) 0.5rem auto; font-size: var(--bisel-text-body); font-weight: 500; line-height: 1.2; text-align: center; text-wrap: balance; }
+.gavel-owned-tag { position: absolute; inset: 0.75rem 0.75rem auto auto; }
+.gavel-bare { position: relative; display: grid; justify-items: center; align-content: end; gap: 0.25rem; min-height: 22rem; padding: 2rem 1.5rem 3.75rem; overflow: hidden; border: var(--bisel-edge-width) solid var(--bisel-well-edge); border-radius: var(--bisel-radius-well); box-shadow: var(--bisel-shadow-well); background: linear-gradient(transparent calc(100% - 1.75rem), var(--g-oak-1) calc(100% - 1.75rem) calc(100% - 1.3rem), var(--g-oak-0) calc(100% - 1.3rem) calc(100% - 1.25rem), var(--g-oak-2) calc(100% - 1.25rem) calc(100% - 0.5rem), var(--g-oak-3) calc(100% - 0.5rem)) , var(--gavel-wall); background-origin: border-box; }
+.gavel-spider { --legs: light-dark(var(--g-ink-3), #8c7b73); --body: light-dark(var(--g-ink-2), #6b5b58); --shine: light-dark(var(--g-ink-1), #b09c8e); position: absolute; inset: 0 0 auto auto; width: 13rem; }
+.gavel-spider-hangs { transform-origin: 54% 38.7%; animation: gavel-hang 5s ease-in-out 3 alternate; }
+@keyframes gavel-hang { from { rotate: -3deg; } to { rotate: 4deg; translate: 0 5px; } }
+.gavel-gone { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.25rem 1.25rem; }
+.gavel-gone li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.gavel-gone .gavel-still { flex: none; width: 3.25rem; height: 3.25rem; opacity: 0.75; }
+.gavel-offer { height: 11rem; overflow: hidden; border-radius: var(--bisel-radius-item); background: var(--gavel-table); }
+.gavel-offer .gavel-still { width: 100%; height: 100%; }
+/* Each figure stands in front of the shadow of the one beside it, whichever side the sun is on. */
+.gavel-books { isolation: isolate; }
+.gavel-books > div { z-index: calc(var(--at, 0) * -4 * var(--bisel-lean, 0)); }
+.gavel-books > div:nth-child(1) { --at: 3; }
+.gavel-books > div:nth-child(2) { --at: 2; }
+.gavel-books > div:nth-child(3) { --at: 1; }
+/* A small one says which sale in words. */
+[data-narrow] .gavel-ledger-sale { display: none; }
+.gavel-ledger-stamp { flex: none; width: 3.5rem; margin-block: -0.5rem; }
+
+@container gavel (width >= 44rem) {
+  .gavel-boards .gavel-vacant:nth-child(4n + 1), .gavel-boards[data-few] .gavel-vacant:nth-child(3n + 1) { display: none; }
+}
+@container gavel (width < 58rem) {
+  .gavel-purse-line { display: none; }
+}
+@container gavel (width < 44rem) {
+  .gavel-after { grid-template-columns: minmax(0, 1fr); padding-inline: 1rem; }
+  .gavel-receipt { padding: 1.5rem 1.25rem 2.25rem; }
+  .gavel-boards, .gavel-boards[data-few] { --across: 2; }
+  .gavel-boards .gavel-vacant:nth-child(2n + 1) { display: none; }
+  .gavel-bare { min-height: 25rem; }
+  .gavel-spider { width: 11rem; }
+  .gavel-books { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gavel-books > div:nth-child(odd) { --at: 1; }
+  .gavel-books > div:nth-child(even) { --at: 0; }
+}

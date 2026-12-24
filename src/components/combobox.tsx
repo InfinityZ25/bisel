@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both, isOff } from "../lib/events.js";
 import { useDrawn, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { Check, ChevronsUpDown, Plus, X } from "../lib/icons.js";
@@ -144,7 +144,7 @@ export type ComboboxProps = TextProps & {
   className?: string;
 };
 
-const comboboxWords = { choose: en.choose, clear: en.clear, loadFailed: en.loadFailed, loading: en.loading, moreItems: en.moreItems, noResults: en.noResults };
+const comboboxWords = { choose: say.choose, clear: say.clear, loadFailed: say.loadFailed, loading: say.loading, moreItems: say.moreItems, noResults: say.noResults };
 
 /** A select you can type into, for lists too long to scan. */
 export function Combobox({ options = [], search, value, defaultValue, selected, onValueChange, name, placeholder, size, required, disabled, autoFocus, clearable = false, className, ref, onFocus, onClick, onBlur, onKeyDown, ...props }: ComboboxProps) {
@@ -157,6 +157,8 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
   const merged = useMergedRefs(input, ref);
   const [found, setFound] = useState<{ text: string; options: ComboboxOption[]; failed?: boolean } | null>(null);
   const [open, setOpen] = useState(false);
+  /** Enter was pressed before the answer was here. */
+  const [early, setEarly] = useState(false);
   const asked = useKept(open, typed?.trim() ?? "");
   const list = useMemo(() => (search ? (found?.options ?? []) : asked ? options.filter(finder(asked, (option) => `${option.label} ${option.detail ?? ""}`)) : options), [search, found, asked, options]);
   const shown = list.slice(0, SHOWN);
@@ -197,6 +199,11 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
     onValueChange?.(option?.value ?? null, option);
     tellForm(input.current);
   };
+  useEffect(() => {
+    if (!early || waiting) return;
+    setEarly(false);
+    if (open && shown[0]) set(shown[0]);
+  }, [early, waiting]);
   useFormReset(input, () => {
     setTyped(null);
     // A choice the page keeps is the page's to put back.
@@ -234,6 +241,7 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
             setTyped(event.target.value);
             setActive(0);
             setOpen(true);
+            setEarly(false);
           }}
           onBlur={both(onBlur, () => {
             setOpen(false);
@@ -241,7 +249,12 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
             if (typed !== null && !typed.trim() && !required && current) set(null);
             setTyped(null);
           })}
-          onKeyDown={both(onKeyDown, (event) => onListKey(event, (index) => set(shown[index]), show))}
+          onKeyDown={both(onKeyDown, (event) => {
+            // Whoever types and presses Enter in one go means what they typed, not what's still listed from before.
+            if (event.key !== "Enter" || !waiting || typed === null || active) return onListKey(event, (index) => set(shown[index]), show);
+            event.preventDefault();
+            setEarly(true);
+          })}
           prefix={current?.icon && typed === null ? current.icon : undefined}
           suffix={
             <>
@@ -320,7 +333,7 @@ export type TagPickerProps = Omit<TextProps, "required"> & {
   className?: string;
 };
 
-const tagPickerWords = { choose: en.choose, create: en.create, noResults: en.noResults };
+const tagPickerWords = { choose: say.choose, create: say.create, noResults: say.noResults };
 
 /** Several words from a list, kept inside the field. Backspace takes back the last. */
 export function TagPicker({ options, value, defaultValue, onValueChange, onCreate, name, placeholder, disabled, className, ref, onClick, onBlur, onKeyDown, ...props }: TagPickerProps) {

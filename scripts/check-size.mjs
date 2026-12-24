@@ -9,17 +9,37 @@ import { gzipSync } from "node:zlib";
 import { rolldown } from "rolldown";
 
 const LIMITS = {
-  "styles.css": 32,
-  "*": 130,
+  "styles.css": 37,
+  // Only for a page that uses something from them.
+  "loud.css": 36,
+  "charts.css": 7,
+  "*": 390,
   Button: 2.8,
   Input: 0.8,
-  Table: 6.8,
+  Table: 7.9,
   Menu: 6.9,
-  Dialog: 6.4,
-  Combobox: 6.5,
-  DateInput: 12.8,
+  Dialog: 7.2,
+  Combobox: 6.6,
+  CommandPalette: 9.5,
+  DateInput: 12.9,
   LineChart: 9.5,
-  Board: 14.4,
+  Board: 14.8,
+  Dock: 9.6,
+  NavBar: 14.1,
+  Island: 10.9,
+  Backdrop: 6.9,
+  Gauge: 5.7,
+  Deck: 7.9,
+  // Drawn on a canvas, with their own way through a lot of data.
+  TimeChart: 33.5,
+  PriceChart: 41,
+  Sankey: 42,
+  Treemap: 23.5,
+  Flame: 37,
+  Heatmap: 40.5,
+  Scatter: 42.5,
+  Horizon: 41.5,
+  Distribution: 31.5,
 };
 
 const weigh = (code) => gzipSync(code, { level: 9 }).length / 1000;
@@ -39,5 +59,5 @@ async function weightOf(name) {
 }
 
 const weights = await Promise.all(Object.entries(LIMITS).map(async ([name, limit]) => ({ name, limit, weight: await weightOf(name) })));
-for (const { name, limit, weight } of weights) console.log(`${weight > limit ? "✗" : " "} ${(name === "*" ? "everything" : name).padEnd(12)} ${weight.toFixed(1).padStart(6)} of ${limit} kB`);
+for (const { name, limit, weight } of weights) console.log(`${weight > limit ? "✗" : " "} ${(name === "*" ? "everything" : name).padEnd(14)} ${weight.toFixed(1).padStart(6)} of ${limit} kB`);
 if (weights.some(({ limit, weight }) => weight > limit)) process.exit(1);

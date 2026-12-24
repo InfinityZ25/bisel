@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -46,7 +46,7 @@ const reach = (value: number) => {
   return `calc(${whole} * (var(--one) + var(--gap)) + ${Math.max(0, value - whole).toFixed(3)} * var(--one))`;
 };
 
-const ratingWords = { progress: en.progress };
+const ratingWords = { progress: say.progress };
 
 /**
  * How good something was. The light runs to the icon under the pointer; press
@@ -143,6 +143,8 @@ export function Rating({ label, value, defaultValue, onValueChange, count = 5, s
     </>
   );
   const called = group["aria-label"];
+  /** Tab stops once, also before anything's given: a browser would stop at each. */
+  const stop = Math.max(0, Math.round(now / step) - 1);
   if (readOnly) return <div {...props} ref={rootRef} role="img" aria-label={called ? `${called}: ${say(now)}` : say(now)} data-size={size} className={cn("bisel-rating", className)} style={measures}>{face}</div>;
   return (
     <div
@@ -177,7 +179,7 @@ export function Rating({ label, value, defaultValue, onValueChange, count = 5, s
       {Array.from({ length: Math.round(count / step) }, (_, index) => {
         const each = (index + 1) * step;
         // With no name of its own it still needs one to be a group, but not one to send.
-        return <input key={each} type="radio" name={sent ?? id} form={sent ? undefined : ""} value={each} checked={now === each} disabled={disabled} required={required} aria-label={say(each)} onChange={() => set(each)} className="bisel-rating-input" />;
+        return <input key={each} type="radio" name={sent ?? id} form={sent ? undefined : ""} value={each} checked={now === each} disabled={disabled} required={required} tabIndex={index === stop ? undefined : -1} aria-label={say(each)} onChange={() => set(each)} className="bisel-rating-input" />;
       })}
     </div>
   );

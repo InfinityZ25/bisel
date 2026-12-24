@@ -1,0 +1,341 @@
+/* ---- The room and the log ---- */
+.apogee-untold {
+  display: none;
+}
+.apogee-room {
+  display: flex;
+  flex-direction: column;
+}
+.apogee-station {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.3rem;
+  margin-inline: 0.375rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--bisel-radius-item);
+  transition: background-color 200ms ease-out;
+  &[data-turn] {
+    background: var(--bisel-accent-soft);
+    transition-duration: 0s;
+  }
+}
+/* One at a time, until there's room for both. */
+@media (width < 97.5rem) {
+  [data-page="room"] [data-of="log"],
+  [data-page="keys"] [data-of="log"],
+  [data-page="log"] [data-of="room"] {
+    display: none;
+  }
+}
+@media (76rem <= width < 97.5rem) {
+  [data-page="rocket"] [data-of="log"] {
+    display: none;
+  }
+}
+
+/*
+ * Narrower: two pages. The people beside the switches, or the rocket beside the
+ * log. On a phone there are four, the count is up in the island, and what
+ * there is to do sits over the thumb.
+ */
+@media (width >= 97.5rem) {
+  .apogee-turn {
+    display: none;
+  }
+  .apogee-untold:not([data-of="log"]) {
+    display: block;
+  }
+  .apogee-count {
+    grid-template-columns: minmax(36rem, 1fr) 12rem auto auto;
+  }
+  .apogee-aside {
+    display: flex;
+  }
+}
+@media (width < 76rem) {
+  .apogee-turn {
+    display: none;
+  }
+  .apogee-untold {
+    display: block;
+  }
+  .apogee-pages-two {
+    display: revert-layer;
+  }
+  .apogee-act {
+    width: 10rem;
+  }
+  .apogee-pace {
+    min-width: 2.75rem;
+    & > [role="radiogroup"] {
+      display: none;
+    }
+    & > button {
+      display: inline-flex;
+    }
+  }
+  .apogee-wide {
+    display: none;
+  }
+  .apogee-count {
+    grid-template-columns: minmax(0, 1fr) auto;
+    &:is([data-page="rocket"] *, [data-page="log"] *) {
+      grid-template-columns: 10.5rem auto minmax(0, 1fr);
+      & > [data-panel="wall"] {
+        order: 1;
+      }
+    }
+  }
+  .apogee-flight {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  :is([data-page="room"], [data-page="keys"]) > .apogee-count > :is([data-panel="tanks"], [data-panel="dials"]),
+  :is([data-page="rocket"], [data-page="log"]) > .apogee-count > [data-panel="keys"],
+  [data-page="keys"] > .apogee-flight > :is([data-panel="dials"], [data-panel="ride"]),
+  :is([data-page="rocket"], [data-page="room"]) > .apogee-flight > :is([data-panel="keys"], [data-panel="tape"]),
+  [data-page="log"] > .apogee-flight > [data-panel="keys"] {
+    display: none;
+  }
+}
+@media (43.75rem <= width < 76rem) {
+  [data-page="rocket"] [data-of="room"] {
+    display: none;
+  }
+  [data-page="rocket"] [data-of="log"] {
+    display: flex;
+  }
+}
+/* What stops it has a line of its own, under what's said. */
+@media (43.75rem <= width < 60rem) and (height >= 32.5rem) {
+  .apogee-bar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .apogee-said {
+    flex-basis: 20rem;
+  }
+  .apogee-orders {
+    order: 1;
+  }
+  .apogee-bar[data-ground] > .apogee-pace {
+    order: 2;
+  }
+}
+/* Lying down there's no height to give away: the window beside the console, not over it. */
+@media (width < 43.75rem), (height < 32.5rem) and (width < 76rem) {
+  /* In the middle of what's left between the buttons, of which there's one on one side and two on the other. */
+  .apogee-island {
+    position: absolute;
+    inset-block: 0 auto;
+    inset-inline: 0 3.125rem;
+    z-index: 3;
+    display: block;
+    height: 4rem;
+    pointer-events: none;
+  }
+  .apogee-name,
+  .apogee-clock,
+  .apogee-board,
+  .apogee-pages-two,
+  .apogee-plate:is([data-panel="tanks"], [data-panel="dials"]) > header {
+    display: none;
+  }
+  .apogee-pages-four {
+    display: revert-layer;
+  }
+  .apogee-desk {
+    padding-block-end: max(0.625rem, env(safe-area-inset-bottom));
+  }
+  /* What's said, with how fast it goes in its corner. Under it what stops it, and what there is to do. */
+  .apogee-bar {
+    display: grid;
+    grid-template: minmax(3.875rem, auto) auto / auto minmax(0, 1fr) auto;
+    gap: 0.375rem 0.5rem;
+    align-items: start;
+    min-height: 0;
+    padding-inline: 0;
+    &:not([data-ground]) {
+      grid-template-rows: minmax(3.875rem, auto);
+    }
+  }
+  .apogee-said {
+    grid-area: 1 / 1 / auto / 3;
+    padding-inline-start: 0.25rem;
+  }
+  .apogee-said[data-big] > .apogee-say {
+    font-size: 1.375rem;
+    line-height: 1.625rem;
+  }
+  .apogee-said[data-big] > .apogee-why {
+    -webkit-line-clamp: 2;
+  }
+  .apogee-time {
+    grid-area: 1 / 3;
+    align-self: end;
+    justify-self: end;
+    padding-inline-end: 0.25rem;
+  }
+  .apogee-left > i {
+    display: none;
+  }
+  .apogee-pace,
+  .apogee-back {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  .apogee-pace {
+    justify-content: flex-end;
+    &[data-back] {
+      display: none;
+    }
+  }
+  .apogee-orders {
+    grid-area: 2 / 1;
+  }
+  .apogee-hold {
+    min-width: 6rem;
+  }
+  .apogee-act {
+    grid-area: 2 / 2 / auto / 4;
+    width: 100%;
+  }
+  /* In the air there's nothing to stop it with. What there is to do comes and goes over the window, where there's nothing else to press. */
+  .apogee-bar:not([data-ground]) > .apogee-act {
+    position: absolute;
+    inset-block-end: calc(100% + 0.625rem);
+    inset-inline: 0.625rem;
+    width: auto;
+    &[data-empty] {
+      visibility: hidden;
+    }
+  }
+  [data-part="flight"]:not(:has(.apogee-act[data-empty])) > .apogee-caption {
+    inset-block-end: calc(100% + 4rem);
+  }
+  .apogee-count {
+    grid-template: 17rem / minmax(0, 1fr);
+    &:is([data-page="rocket"] *, [data-page="log"] *) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &:is([data-page="rocket"] *) {
+      grid-template-columns: 7.25rem minmax(0, 1fr);
+    }
+  }
+  .apogee-flight {
+    grid-template: minmax(0, 1fr) 2.75rem / minmax(0, 1fr);
+    height: 18.75rem;
+    & > :is([data-panel="tape"], [data-panel="keys"]) {
+      grid-row: 1 / -1;
+    }
+  }
+  [data-page="room"] > .apogee-count > [data-panel="keys"],
+  [data-page="keys"] > .apogee-count > [data-panel="wall"],
+  [data-page="rocket"] > .apogee-count > [data-panel="wall"],
+  [data-page="log"] > .apogee-count > :is([data-panel="tanks"], [data-panel="dials"]),
+  [data-page="keys"] > .apogee-flight > [data-panel="tape"],
+  [data-page="log"] > .apogee-flight > :is([data-panel="ride"], [data-panel="dials"]) {
+    display: none;
+  }
+  .apogee-station {
+    min-height: 2.0625rem;
+  }
+  .apogee-dials {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+  .apogee-tanks {
+    padding: 0.5rem;
+  }
+  .apogee-tanks > .apogee-reads {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    line-height: 0.9375rem;
+  }
+  .apogee-keys {
+    gap: 0.5rem;
+    padding: 0.5rem;
+    align-items: center;
+  }
+  .apogee-keys .bisel-guard-legend {
+    padding-inline: 0;
+    font-size: var(--bisel-text-caption);
+    white-space: nowrap;
+  }
+  .apogee-launch-place {
+    gap: 0.375rem;
+  }
+  .apogee-ride {
+    justify-content: space-evenly;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+  .apogee-round > svg {
+    width: 12rem;
+  }
+}
+/* A small phone: the room scrolls, so that there's still something out of the window. */
+@media (width < 43.75rem) and (height < 44rem) {
+  .apogee-count {
+    grid-template-rows: 13rem;
+  }
+  .apogee-flight {
+    height: 15.5rem;
+  }
+  .apogee-tanks > .apogee-reads > span {
+    display: none;
+  }
+}
+/* The narrowest there are: a name over its figure, and what's up in the island between the buttons beside it. */
+@media (width < 24rem), (height < 32.5rem) and (35rem <= width < 50rem) {
+  .apogee-lamps {
+    gap: 0.1875rem;
+    & > .apogee-lamp {
+      width: 0.3125rem;
+      height: 0.3125rem;
+    }
+  }
+}
+@media (width < 24rem) {
+  .apogee-figures-three {
+    padding-inline: 0.25rem;
+    & > div {
+      flex-direction: column;
+      gap: 0;
+      align-items: center;
+      padding-inline: 0;
+    }
+    & dt {
+      font-size: var(--bisel-text-micro);
+      line-height: 0.875rem;
+    }
+    & dd {
+      font-size: var(--bisel-text-body);
+      line-height: 1.125rem;
+    }
+  }
+}
+/* So little window that it would be on top of the buttons. The log has it. */
+@media (width < 43.75rem) and (height < 38rem) {
+  .apogee-caption {
+    display: none;
+  }
+}
+/* Where there isn't room for all of them it's the sound that goes, which is on the next one's list as well. The clock can't be under anything. */
+@media (width < 22rem), (height < 32.5rem) and (35rem <= width < 50rem) {
+  .apogee-sound {
+    display: none;
+  }
+}
+/* The narrowest there are. What's written on the button matters more than the room round it. */
+@media (width < 22rem) {
+  .apogee-act {
+    padding-inline: 0.375rem;
+  }
+  .apogee-island {
+    inset-inline-end: 0;
+  }
+}

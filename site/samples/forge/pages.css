@@ -1,0 +1,227 @@
+/* What's read and not lifted: the plan, the history, the body and what the sheets draw. Comes with the first of them. */
+
+/* ---- Pages that are read ---- */
+
+.forge-page {
+  /* What's only said is placed too, and would otherwise be placed in the room outside. */
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 0;
+  padding: 0.25rem 1rem calc(var(--nav) + 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.forge-page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.forge-card {
+  min-width: 0;
+  padding: 1rem;
+  border-radius: var(--bisel-radius-card);
+  background: var(--bisel-card);
+  box-shadow: var(--bisel-shadow-card);
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+.forge-lessons {
+  display: grid;
+  gap: 0.625rem;
+}
+.forge-weeks {
+  display: grid;
+  gap: 1.75rem;
+}
+.forge-week {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+.forge-week-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-items: start;
+  gap: 0.125rem 0.625rem;
+}
+.forge-week-days {
+  display: grid;
+  gap: 0.75rem;
+}
+.forge-week-fold {
+  margin-block: -0.25rem;
+  margin-inline-end: -1rem;
+  justify-self: end;
+}
+@media (max-width: 63.99rem) {
+  .forge-week[data-folded] :is(.forge-week-days, p) {
+    display: none;
+  }
+}
+/* The day that's pointed at in the drawing over them. */
+.forge-day[data-lit] {
+  outline: 1.5px solid var(--bisel-ink-3);
+  outline-offset: 2px;
+}
+.forge-day {
+  border-radius: var(--bisel-radius-card);
+  background: var(--bisel-card);
+  box-shadow: var(--bisel-shadow-card);
+  &[data-state="today"] {
+    box-shadow: var(--bisel-shadow-card), 0 0 0 1.5px var(--hot), 0 0 22px -8px var(--hot);
+  }
+  &[data-state="missed"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--bisel-line-strong);
+  }
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+.forge-day-face {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.forge-day-bar {
+  height: 3.25rem;
+}
+
+.forge-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  justify-items: start;
+  gap: 0.375rem;
+}
+/* In lines, and over them in iron, once it's been drawn. */
+.forge-links {
+  position: relative;
+  width: auto;
+  max-width: 100%;
+  height: 2.75rem;
+  & > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 200ms var(--bisel-ease-out);
+  }
+  & > canvas {
+    inset: -28px;
+    width: calc(100% + 56px);
+    height: calc(100% + 56px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  &[data-cast] > canvas {
+    opacity: 1;
+  }
+  &[data-cast] > svg {
+    opacity: 0;
+  }
+}
+.forge-link {
+  fill: none;
+  stroke: light-dark(#827d76, #8f8a83);
+  stroke-width: 4.5;
+  &[data-side] {
+    fill: light-dark(#5f5b55, #b0aba3);
+    stroke: var(--bisel-canvas);
+    stroke-width: 1.5;
+  }
+  /* This week isn't over: it's still in the fire. */
+  &[data-state="now"] {
+    stroke: var(--hot);
+    filter: drop-shadow(0 0 4px var(--hot));
+    &[data-side] {
+      fill: var(--hot);
+      stroke: none;
+    }
+  }
+  &[data-state="let-off"] {
+    stroke-dasharray: 3 3;
+    stroke-width: 2;
+    &[data-side] {
+      fill: none;
+      stroke: light-dark(#827d76, #8f8a83);
+    }
+  }
+  &[data-state="broken"] {
+    opacity: 0;
+  }
+}
+
+.forge-year {
+  position: relative;
+  max-width: 72rem;
+  border-radius: var(--bisel-radius-item);
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.forge-year-card {
+  display: grid;
+  gap: 0.75rem;
+  @media (min-width: 80rem) {
+    grid-template-columns: minmax(0, 72rem) minmax(11rem, 1fr);
+    gap: 1.5rem;
+  }
+}
+/* The day under the finger. Beside the year where that's as wide as it gets. */
+.forge-year-told {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3rem;
+  @media (min-width: 80rem) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    & > p {
+      flex: none;
+    }
+  }
+}
+.forge-year-day {
+  fill: light-dark(rgb(60 45 30 / 0.09), rgb(255 255 255 / 0.065));
+}
+.forge-year-month {
+  position: absolute;
+  line-height: 1;
+  color: var(--bisel-ink-3);
+  pointer-events: none;
+}
+.forge-year-here {
+  fill: none;
+  stroke: var(--bisel-ink);
+  stroke-width: 1.5;
+}
+.forge-log {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.forge-session {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4rem;
+  text-align: start;
+  cursor: pointer;
+}

@@ -1,0 +1,234 @@
+/* ---- The map ---- */
+.embers-land {
+  position: relative;
+  height: 100%;
+  overflow: clip;
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+.embers-stop {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  border-radius: 50%;
+}
+.embers-stop-coin {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--bisel-surface);
+  color: var(--bisel-ink-2);
+  box-shadow: 0 0 0 1px var(--bisel-line-strong);
+  & svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.embers-stop[data-missed] .embers-stop-coin {
+  opacity: 0.35;
+}
+.embers-stop[data-gone] .embers-stop-coin {
+  background: var(--bisel-accent-soft);
+  color: var(--bisel-accent-ink);
+}
+.embers-stop[data-here] .embers-stop-coin {
+  visibility: hidden;
+}
+.embers-land > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  & > path {
+    fill: light-dark(oklch(0.99 0.01 var(--bisel-paper-hue)), oklch(0.86 0.03 var(--bisel-hue)));
+    stroke: light-dark(oklch(0.24 0.012 var(--bisel-dusk-hue)), oklch(0.11 0.006 var(--bisel-dusk-hue)));
+    stroke-width: 3;
+    paint-order: stroke;
+  }
+  & > path[data-there] {
+    fill: var(--bisel-lamp-accent);
+  }
+}
+button.embers-stop {
+  cursor: pointer;
+  & > .embers-stop-coin {
+    transition: opacity 140ms linear;
+  }
+}
+/* What can't be reached from there any more goes back into the dark. */
+.embers-stop[data-off] > .embers-stop-coin {
+  opacity: 0.3;
+}
+.embers-stop[data-looked] {
+  z-index: 3;
+  & > .embers-stop-coin {
+    background: var(--bisel-control-hover);
+    color: var(--bisel-ink);
+    box-shadow: 0 0 0 2px var(--bisel-ink-2);
+  }
+}
+.embers-stop-open {
+  z-index: 2;
+  & > .embers-stop-coin,
+  &[data-looked] > .embers-stop-coin {
+    width: 2.75rem;
+    height: 2.75rem;
+    background-color: var(--bisel-control);
+    color: var(--bisel-ink);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--bisel-lamp-accent) 70%, transparent), 0 0 1.75rem color-mix(in oklab, var(--bisel-lamp-accent) 45%, transparent);
+    & svg {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+  }
+  &:is([data-looked], [data-going]) > .embers-stop-coin {
+    background-color: var(--bisel-control-hover);
+    scale: 1.08;
+  }
+}
+/* Over it, where there's nobody else: the ways run past its sides. */
+.embers-stop-name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.375rem);
+  display: grid;
+  width: max-content;
+  max-width: 12rem;
+  padding: 0.25rem 0.5625rem;
+  border-radius: var(--bisel-radius-item);
+  font-size: var(--bisel-text-small);
+  line-height: 1.125rem;
+  text-align: center;
+  pointer-events: none;
+  translate: var(--in, -50%) 0;
+  & b {
+    font-weight: 600;
+  }
+  & > span {
+    font-size: var(--bisel-text-caption);
+    line-height: 1rem;
+    color: var(--bisel-ink-2);
+    text-wrap: balance;
+  }
+  &:has(> span) {
+    padding-block: 0.375rem 0.4375rem;
+  }
+}
+.embers-stop[data-under] > .embers-stop-name {
+  bottom: auto;
+  top: calc(100% + 0.375rem);
+}
+.embers-stop[data-off] > .embers-stop-name {
+  opacity: 0.55;
+}
+.embers-way {
+  & > .embers-land {
+    position: absolute;
+    inset: 0;
+  }
+}
+.embers-way-title {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(var(--bar) + 0.75rem);
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--bisel-radius-control);
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  text-align: center;
+  pointer-events: none;
+  translate: -50% 0;
+  & > h2 {
+    font-size: var(--bisel-text-title);
+    line-height: 1.375rem;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  /* Two lines of it, whatever it says, or the question would jump. */
+  & > p {
+    display: grid;
+    align-content: center;
+    font-size: var(--bisel-text-caption);
+    line-height: 1rem;
+    color: var(--bisel-ink-2);
+    text-wrap: balance;
+  }
+}
+.embers-land[data-tall] > .embers-way-title {
+  width: calc(100% - 1rem);
+  max-width: 26rem;
+  & > p {
+    display: block;
+    min-height: 2rem;
+  }
+}
+/* Between one night and the next there's just room for a name. */
+.embers-land[data-tall] .embers-stop-name {
+  bottom: calc(100% + 0.125rem);
+  padding: 0 0.3125rem;
+  font-size: var(--bisel-text-caption);
+}
+@container embers (height < 700px) {
+  .embers-land[data-tall] .embers-stop-open > .embers-stop-coin {
+    width: 2.25rem;
+    height: 2.25rem;
+    & svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+  .embers-land[data-tall] .embers-stop-name {
+    bottom: calc(100% - 0.125rem);
+  }
+  .embers-land[data-tall] .embers-stop[data-under] > .embers-stop-name {
+    top: calc(100% - 0.125rem);
+    bottom: auto;
+  }
+}
+.embers-book-map > .embers-way-title {
+  top: 0.5rem;
+}
+/* On a phone lying down there's no height for any of it: the question goes in among the bar, and the names are small. */
+.embers-land[data-low] {
+  & > .embers-way-title {
+    top: 0.5rem;
+    display: grid;
+    align-content: center;
+    height: 2.25rem;
+    padding-block: 0;
+    & > h2 {
+      font-size: var(--bisel-text-body);
+      white-space: nowrap;
+    }
+  }
+  & .embers-stop-open > .embers-stop-coin {
+    width: 2.125rem;
+    height: 2.125rem;
+    & svg {
+      width: 1.1875rem;
+      height: 1.1875rem;
+    }
+  }
+  & .embers-stop-name {
+    bottom: calc(100% - 0.125rem);
+    padding: 0 0.3125rem;
+    font-size: var(--bisel-text-caption);
+  }
+  & .embers-stop-name:has(> span) {
+    padding: 0.1875rem 0.5rem 0.25rem;
+  }
+  & .embers-stop[data-under] > .embers-stop-name {
+    bottom: auto;
+    top: calc(100% - 0.125rem);
+  }
+}

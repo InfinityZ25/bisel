@@ -4,11 +4,10 @@ import { createContext, startTransition, useContext, useEffect, useMemo, useRef,
 import { morph } from "bisel";
 import { loadInfo, places } from "virtual:docs-index";
 
-import { guides } from "./guides.js";
 import { whole } from "./parts/later.js";
 import { samples } from "./samples.js";
 
-export type Route = { path: string; title: string; /** For its description. A component's is in the catalog. */ about?: string; load: () => Promise<ComponentType>; /** Without the site's own header and footer. */ bare?: boolean; /** The address to be known by, when it isn't this one. */ canonical?: string };
+export type Route = { path: string; title: string; load: () => Promise<ComponentType>; /** Without the site's own header and footer. */ bare?: boolean; /** The address to be known by, when it isn't this one. */ canonical?: string };
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 /** Pages end in a slash, as GitHub Pages serves them: without it every link would be a redirect. */
 export const url = (path: string) => (path.startsWith("/") ? base + path.replace(/^([^?#]*[^/?#])(?=[?#]|$)/, "$1/") : path);
@@ -16,24 +15,28 @@ export const url = (path: string) => (path.startsWith("/") ? base + path.replace
 const demoModules = import.meta.glob<Record<string, ComponentType>>("./demos/*.tsx");
 /** Each sample is a folder whose index.tsx has a default export. */
 const sampleModules = import.meta.glob<{ default: ComponentType }>("./samples/*/index.tsx");
-const sampleRoute = ({ slug, name, kind, about }: (typeof samples)[number], path = `/samples/${slug}`): Route => ({
+const sampleRoute = ({ slug, name, kind }: (typeof samples)[number], path = `/samples/${slug}`): Route => ({
   path,
   title: `${name}, a ${kind.toLowerCase()} · Bisel`,
-  about,
   bare: true,
   canonical: `/samples/${slug}`,
   load: () => (sampleModules[`./samples/${slug}/index.tsx`]?.() ?? import("./pages/missing.js").then((page) => ({ default: page.Missing }))).then((page) => page.default),
 });
 
 export const routes: Route[] = [
-  { path: "/", title: "Bisel: React components with a machined edge", about: "Tactile React components on the browser’s own dialogs and popovers. Light and dark, English and Spanish, MIT.", load: () => import("./pages/home.js").then((page) => page.Home) },
-  { path: guides[0].path, title: "Getting started · Bisel", about: "Install Bisel with or without Tailwind CSS.", load: () => import("./pages/start.js").then((page) => page.Start) },
-  { path: guides[1].path, title: "The style · Bisel", about: "Depth, corners, type, colour and motion: the rules every component follows.", load: () => import("./pages/style.js").then((page) => page.Style) },
-  { path: guides[2].path, title: "Theming · Bisel", about: "A theme from one colour, a brand colour, a share code, or a few CSS variables.", load: () => import("./pages/theming.js").then((page) => page.Theming) },
-  { path: guides[3].path, title: "Speed · Bisel", about: "What each component weighs and takes to draw, and the few things that keep an app quick.", load: () => import("./pages/speed.js").then((page) => page.Speed) },
-  { path: "/components", title: "Components · Bisel", about: "Every component, live.", load: () => import("./pages/components.js").then((page) => page.Components) },
-  { path: "/samples", title: "Samples · Bisel", about: "Small finished sites made only of Bisel.", load: () => import("./pages/samples.js").then((page) => page.Samples) },
-  { path: "/themes", title: "Themes · Bisel", about: "Pick a colour and the wheel finds the ones that go with it. Shuffle, tweak, and send the whole theme as a code.", load: () => import("./pages/themes.js").then((page) => page.Themes) },
+  { path: "/", title: "Bisel: React components with a machined edge", load: () => import("./pages/home.js").then((page) => page.Home) },
+  { path: "/docs/start", title: "Getting started · Bisel", load: () => import("./pages/start.js").then((page) => page.Start) },
+  { path: "/docs/agents", title: "With your agent · Bisel", load: () => import("./pages/agents.js").then((page) => page.Agents) },
+  { path: "/docs/style", title: "The style · Bisel", load: () => import("./pages/style.js").then((page) => page.Style) },
+  { path: "/docs/theming", title: "Theming · Bisel", load: () => import("./pages/theming.js").then((page) => page.Theming) },
+  { path: "/docs/speed", title: "Speed · Bisel", load: () => import("./pages/speed.js").then((page) => page.Speed) },
+  { path: "/docs/feel", title: "Feel · Bisel", load: () => import("./pages/feel.js").then((page) => page.Feel) },
+  { path: "/docs/light", title: "Light · Bisel", load: () => import("./pages/light.js").then((page) => page.Light) },
+  { path: "/docs/functions", title: "Functions · Bisel", load: () => import("./pages/functions.js").then((page) => page.Functions) },
+  { path: "/docs/names", title: "Names · Bisel", load: () => import("./pages/names.js").then((page) => page.Names) },
+  { path: "/components", title: "Components · Bisel", load: () => import("./pages/components.js").then((page) => page.Components) },
+  { path: "/samples", title: "Samples · Bisel", load: () => import("./pages/samples.js").then((page) => page.Samples) },
+  { path: "/themes", title: "Themes · Bisel", load: () => import("./pages/themes.js").then((page) => page.Themes) },
   ...samples.map((sample) => sampleRoute(sample)),
   // Where the workshop used to be.
   sampleRoute(samples[0], "/example"),
@@ -48,7 +51,7 @@ export const routes: Route[] = [
 ];
 
 /** Written as 404.html, which GitHub Pages serves for any address it doesn't know. */
-export const missing: Route = { path: "/404", title: "Not found · Bisel", about: "There’s no page here.", load: () => import("./pages/missing.js").then((page) => page.Missing) };
+export const missing: Route = { path: "/404", title: "Not found · Bisel", load: () => import("./pages/missing.js").then((page) => page.Missing) };
 
 export const find = (pathname: string): Route | undefined => {
   const path = pathname.replace(base, "").replace(/\/(index\.html)?$/, "") || "/";
@@ -77,6 +80,7 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
     if (going) morph(() => setNow({ route, Page }));
     else startTransition(() => setNow({ route, Page }));
     document.title = route.title;
+    document.querySelector('link[type="text/markdown"]')?.setAttribute("href", `${base}${(route.canonical ?? route.path).replace(/^\/$/, "/index")}.md`);
     requestAnimationFrame(() => requestAnimationFrame(after));
   };
   const go = (href: string) => {

@@ -1,4 +1,5 @@
 /* The page the benchmarks run in: built from a dist folder, served, and open in Chromium. */
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import react from "@vitejs/plugin-react";
@@ -7,12 +8,14 @@ import { build, preview } from "vite";
 export async function open({ dist = "dist", port = 4179 } = {}) {
   const root = import.meta.dirname;
   const from = resolve(root, "..", dist);
+  // Versions before 0.6 had one stylesheet.
+  const sheet = (name) => [resolve(from, `${name}.css`), resolve(from, "styles.css")].find((file) => existsSync(file));
   const config = {
     configFile: false,
     root,
     logLevel: "error",
     plugins: [react()],
-    resolve: { alias: { bisel: resolve(from, "index.js"), "#styles": resolve(from, "styles.css") }, dedupe: ["react", "react-dom"] },
+    resolve: { alias: { bisel: resolve(from, "index.js"), "#styles": resolve(from, "styles.css"), "#loud": sheet("loud"), "#charts": sheet("charts") }, dedupe: ["react", "react-dom"] },
     build: { outDir: resolve(root, `../node_modules/.bench-${port}`), emptyOutDir: true, target: "chrome125" },
   };
   await build(config);

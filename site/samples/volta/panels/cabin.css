@@ -1,0 +1,276 @@
+/* Two of the panels are pictures of the car: the cabin from above, where the air is, and the whole of it from outside. */
+@layer components {
+  /* ---- The cabin, from above ---- */
+  .volta-air {
+    position: relative;
+    flex: 1;
+    min-height: 13rem;
+    overflow: clip;
+    border-radius: var(--bisel-radius-card);
+    & > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  }
+  .volta-vents {
+    position: absolute;
+    inset: 0.625rem 0 auto;
+    height: 0.75rem;
+    & > i {
+      position: absolute;
+      width: 13%;
+      height: 100%;
+      border-radius: 6px;
+      background: repeating-linear-gradient(90deg, var(--bisel-ink-3) 0 1.5px, transparent 1.5px 7px), light-dark(oklch(0.8 0.012 76), black);
+      box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 0 light-dark(white, rgb(255 255 255 / 0.12));
+      &:nth-child(1) { left: 2.5%; }
+      &:nth-child(2) { left: 29.5%; }
+      &:nth-child(3) { right: 29.5%; }
+      &:nth-child(4) { right: 2.5%; }
+    }
+  }
+  .volta-seat {
+    position: absolute;
+    bottom: 5%;
+    left: 27%;
+    width: min(36%, 8.5rem);
+    height: 54%;
+    max-height: 11rem;
+    translate: -50% 0;
+    cursor: pointer;
+    border-radius: 24px;
+    & ~ & {
+      left: 73%;
+    }
+  }
+  .volta-seat-back,
+  .volta-seat-head {
+    position: absolute;
+    background: linear-gradient(light-dark(oklch(0.95 0.012 78), oklch(0.27 0.006 var(--bisel-dusk-hue))), light-dark(oklch(0.88 0.018 76), oklch(0.19 0.006 var(--bisel-dusk-hue))));
+    box-shadow: inset 0 1px 0 light-dark(white, rgb(255 255 255 / 0.14)), inset 0 0 0 1px light-dark(rgb(120 95 60 / 0.22), rgb(0 0 0 / 0.6)), 0 6px 14px light-dark(rgb(90 70 40 / 0.2), rgb(0 0 0 / 0.5));
+  }
+  .volta-seat-back {
+    inset: 0 0 18%;
+    border-radius: 26px 26px 18px 18px;
+    /* Warmth, from inside the leather. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(70% 60% at 50% 45%, var(--bisel-lamp-warn), transparent);
+      opacity: calc(var(--warm) * 0.75);
+      transition: opacity 400ms;
+    }
+    /* Its seams. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 14% 24%;
+      border-inline: 1.5px dashed light-dark(rgb(120 95 60 / 0.4), rgb(255 255 255 / 0.14));
+      border-radius: 4px;
+    }
+  }
+  .volta-seat-head {
+    inset: auto 24% 0;
+    height: 24%;
+    border-radius: 12px;
+  }
+  .volta-seat-warm {
+    position: absolute;
+    inset: auto 0 8%;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    & > i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--bisel-ink-3);
+      opacity: 0.45;
+      &[data-on] {
+        background: light-dark(oklch(0.6 0.16 50), var(--bisel-lamp-warn));
+        opacity: 1;
+      }
+    }
+  }
+  .volta-aim {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    translate: -50% -50%;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+    & > i {
+      width: 2.125rem;
+      height: 2.125rem;
+      border: 3px solid light-dark(white, oklch(0.95 0.003 90));
+      border-radius: 50%;
+      background: color-mix(in oklab, var(--bisel-lamp-accent) 35%, transparent);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.12), 0 0 0 1px light-dark(rgb(60 50 30 / 0.3), transparent);
+      transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    }
+    &:active {
+      cursor: grabbing;
+      & > i {
+        scale: 1.3;
+      }
+    }
+    [data-off] > & > i {
+      background: transparent;
+      opacity: 0.5;
+    }
+  }
+  /* ---- The car ---- */
+  .volta-body {
+    position: relative;
+    min-height: 12rem;
+    overflow: clip;
+    cursor: grab;
+    touch-action: pan-y;
+    &:active {
+      cursor: grabbing;
+    }
+    & > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  /* Where the hand goes: a dot to say so, and room for a thumb round it. */
+  .volta-spot {
+    position: absolute;
+    top: -1.375rem;
+    left: -1.375rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    outline: none;
+    pointer-events: none;
+    transition: opacity 160ms;
+    & > i {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 0 0 3px rgb(0 0 0 / 0.28), 0 1px 3px rgb(0 0 0 / 0.5);
+      transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring), background-color 160ms;
+    }
+    &[aria-pressed="true"] > i {
+      background: var(--bisel-lamp-accent);
+      scale: 1.3;
+    }
+    &[data-away] {
+      opacity: 0;
+    }
+    &:focus-visible {
+      opacity: 1;
+      box-shadow: 0 0 0 2px var(--bisel-focus), 0 0 0 5px var(--bisel-surface);
+    }
+  }
+  /* Where there's no drawing it in the round: the same car from above, and each part pressed where it is. */
+  .volta-body[data-flat] {
+    flex: none !important;
+    align-self: center;
+    width: min(100%, 26rem);
+    min-height: 0;
+    aspect-ratio: 460 / 320;
+    margin-block: auto;
+    cursor: default;
+    & .volta-spot {
+      top: calc(50% + var(--y) * 100% - 1.375rem);
+      left: calc(50% + var(--x) * 100% - 1.375rem);
+      pointer-events: auto;
+    }
+  }
+  .volta-plan {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--bisel-ink-2);
+    stroke-width: 3;
+    stroke-linecap: round;
+    & [data-shell] {
+      fill: light-dark(oklch(0.93 0.004 80), oklch(0.3 0.008 var(--bisel-dusk-hue)));
+    }
+    & [data-glass],
+    & [data-roof] {
+      fill: light-dark(oklch(0.4 0.008 240), oklch(0.16 0.006 var(--bisel-dusk-hue)));
+      stroke: none;
+    }
+    & [data-roof] {
+      fill: light-dark(oklch(0.32 0.006 240), oklch(0.12 0.006 var(--bisel-dusk-hue)));
+    }
+    & [data-door] {
+      stroke-width: 7;
+      transition: rotate var(--bisel-duration-spring) var(--bisel-ease-spring);
+    }
+    & [data-open],
+    & [data-on] {
+      stroke: var(--bisel-lamp-accent);
+      stroke-width: 6;
+    }
+  }
+  .volta-body[data-flat] [data-part="frontLeft"] {
+    --x: 0.048;
+    --y: -0.237;
+  }
+  .volta-body[data-flat] [data-part="rearLeft"] {
+    --x: -0.161;
+    --y: -0.237;
+  }
+  .volta-body[data-flat] [data-part="frontRight"] {
+    --x: 0.048;
+    --y: 0.237;
+  }
+  .volta-body[data-flat] [data-part="rearRight"] {
+    --x: -0.161;
+    --y: 0.237;
+  }
+  .volta-body[data-flat] [data-part="bonnet"] {
+    --x: 0.335;
+    --y: 0.000;
+  }
+  .volta-body[data-flat] [data-part="boot"] {
+    --x: -0.404;
+    --y: 0.000;
+  }
+  .volta-body[data-flat] [data-part="port"] {
+    --x: -0.326;
+    --y: -0.237;
+  }
+  @media (forced-colors: active) {
+    .volta-spot > i {
+      forced-color-adjust: none;
+    }
+    .volta-seat {
+      outline: 1px solid ButtonBorder;
+    }
+    :is(.volta-spot, .volta-seat, .volta-aim):focus-visible {
+      outline: 3px solid Highlight;
+    }
+  }
+  .volta-bars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 1.125rem;
+    color: var(--bisel-lamp-accent);
+    & > i {
+      width: 3px;
+      height: 100%;
+      border-radius: 2px;
+      background: currentColor;
+      scale: 1 0.2;
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { ThemePanel } from "../parts/theme-panel.js";
 import { CodeCard } from "../parts/code.js";
+import { CopyPrompt } from "../parts/prompt.js";
 import { Plate, Section, Title } from "../parts/prose.js";
 import { Link } from "../router.js";
 import { changeTheme } from "../theme.js";
@@ -24,9 +25,9 @@ const sample = (
 export function Theming() {
   return (
     <article className="max-w-3xl">
-      <Title name="Theming">One colour, and angles from it for the rest. How light things are is fixed, so words stay readable whatever you choose.</Title>
+      <Title name="Theming" prompt={<CopyPrompt id="make/theme" about="Turn my app’s look into a Bisel theme" />}>One colour, and angles from it for the rest. How light things are is fixed, so words stay readable whatever you choose.</Title>
       <Section id="make" title="Make one" figure={<CodeCard snippet={theme} />}>
-        <p>The <Link href="/themes" className="focus-ring rounded-mark font-medium text-accent-ink underline underline-offset-2">Themes page</Link> has a colour wheel, the rules designers use on it, and a button that makes one up. What comes out is a code of fifteen letters and figures that holds the whole theme.</p>
+        <p>The <Link href="/themes" className="focus-ring rounded-mark font-medium text-accent-ink underline underline-offset-2">Themes page</Link> has a colour wheel, the rules designers use on it, and a button that makes one up. What comes out is a code of fifteen letters and figures, or twenty for a loud one, that holds the whole theme.</p>
         <p>The same functions are in the library, so your own users can do it too.</p>
       </Section>
       <Section id="knobs" title="The knobs" figure={<div className="grid grid-cols-[minmax(0,1fr)] gap-4"><Plate className="grid gap-8 sm:grid-cols-2"><ThemePanel /><div className="self-center">{sample}</div></Plate><CodeCard title="Your stylesheet" snippet={knobs} /></div>}>
@@ -59,10 +60,26 @@ const knobList: [name: string, from: string, what: string][] = [
   ["shade-light", "0 to 3", "How far the page is from white"],
   ["shade-dark", "0 to 2", "How far it is from black"],
   ["edge-line", "0.4 to 2", "The line round what can be pressed. Past 1 it turns to ink"],
-  ["edge-light", "0 to 2", "The light along its top"],
+  ["edge-light", "0 to 2", "The light along its top. Past 1 it’s polished, and mirrors a horizon"],
   ["edge-shadow", "0 to 2", "The shadow under it"],
   ["edge-width", "1px to 2px", "How wide the line is"],
   ["edge-hard", "0 or 1", "The shadow as a solid step"],
+  ["sun", "−1 to 1", "Where the light stands, from the left to the right. Every shadow falls the other way"],
+  ["glow", "0 to 2", "How much what’s lit shines on what’s round it"],
+  ["lamps", "initial, or a filter", "What makes thin things shine: var(--bisel-bloom), or that twice"],
+  ["clear", "0 to 1", "What things are made of: 0 is solid, 0.5 frosted, 1 glass"],
+  ["behind", "initial, or a filter", "What’s done to what’s behind: opacity(1) for nothing but the blur, var(--bisel-lens) to bend it at the edge"],
+  ["bend", "0 or 1", "1 with the lens, which takes less blur"],
+  ["blur", "0 to 2", "How much of it is blurred, times each surface’s own"],
+  ["scene, scene-light", "none, 0 to 1", "The light on the page itself: var(--bisel-daylight), and how much"],
+  ["cast-base, cast-soft", "0 to 1", "The shadow there always is: how strong, and how soft"],
+  ["cast-far, cast-blur", "pixels", "The shadows behind it: how far they fall for each step of height, and how blurred they are"],
+  ["cast-near, cast-wide", "0 to 1", "How strong the near one is, and the wide one"],
+  ["cast-colour", "a colour", "Which one: var(--bisel-cast-shade), -sky, -tint, -ink or -light"],
+  ["cast-own, cast-rim", "0 to 1", "How much they take the colour of what casts them, and how much of it the outline takes"],
+  ["lively", "0, 1 or 2", "How things move: 0 settles, 1 flows, 2 goes past and comes back"],
+  ["ease-spring, ease-glide", "a curve", "How things arrive, and what may not leave its frame: var(--bisel-ease-settled), -fluid, -lively or -hair"],
+  ["ease-release", "a curve", "How a press comes back"],
   ["radius-control", "a length", "The ends of buttons and fields"],
   ["round", "0 to 1.6", "The corners of cards, menus and dialogs"],
   ["size", "0.875 to 1.125", "How large controls are"],

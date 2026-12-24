@@ -108,29 +108,43 @@
  */
 @utility raised {
   background-color: var(--bisel-control);
-  background-image: linear-gradient(transparent, var(--bisel-bevel-shade));
+  background-image: var(--bisel-horizon), linear-gradient(var(--bisel-ray), transparent, var(--bisel-bevel-shade));
   box-shadow:
     inset 0 0 0 var(--bisel-edge-width) var(--raised-ring, var(--bisel-bevel-ring)),
-    inset 0 calc(var(--bisel-edge-width) + 1px) 0 var(--bisel-bevel-light),
-    inset 0 calc(-1px - var(--bisel-edge-width)) 0 var(--bisel-bevel-shade),
+    inset calc((var(--bisel-edge-width) + 1px) * var(--bisel-lean)) calc(var(--bisel-edge-width) + 1px) 0 var(--bisel-bevel-light),
+    inset calc((var(--bisel-edge-width) + 1px) * -1 * var(--bisel-lean)) calc(-1px - var(--bisel-edge-width)) 0 var(--bisel-bevel-shade),
     inset 0 0 0 calc(var(--bisel-edge-width) + 1px) var(--bisel-bevel-inner),
-    var(--bisel-bevel-drop);
+    var(--bisel-bevel-drop),
+    var(--bisel-halo);
   @media (forced-colors: active) {
     border: 1px solid ButtonBorder;
   }
 }
 
-/* The same cut in a coloured material: accent by default, --raised-fill for others. */
+/*
+ * The same cut in a coloured material: accent by default, --raised-fill for
+ * others. It's the part of a page that's lit, so it's what gives light when the
+ * theme has any (--bisel-glow): its own colour, as light.
+ */
 @utility raised-fill {
+  --raised-lamp: oklch(from var(--raised-fill, var(--bisel-accent)) calc(l + 0.19) min(0.21, c * 1.55) h);
+  /* Its own colour in its shadow: as light where there's no shade at all, and darker the more there is. */
+  --raised-cast: color-mix(in oklab, oklch(from var(--raised-fill, var(--bisel-accent)) calc(l + 0.19 - 0.8 * var(--bisel-cast-base)) min(0.21, c * 1.4) h / calc(1 - 1.4 * var(--bisel-cast-base))) calc(100% * var(--bisel-cast-own)), var(--bisel-cast-colour));
   background-color: var(--raised-fill, var(--bisel-accent));
-  background-image: linear-gradient(rgb(255 255 255 / calc(0.1 * var(--bisel-edge-light))), transparent);
+  background-image: var(--bisel-horizon-lit), linear-gradient(var(--bisel-ray), rgb(255 255 255 / calc(0.1 * var(--bisel-edge-light))), transparent);
   box-shadow:
     inset 0 0 0 var(--bisel-edge-width) color-mix(in oklab, light-dark(var(--bisel-ink), color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) 72%, white)) var(--bisel-edge-ink), var(--raised-edge, var(--bisel-accent-edge))),
-    inset 0 calc(var(--bisel-edge-width) + 1px) 0 rgb(255 255 255 / calc(0.26 * var(--bisel-edge-light))),
-    inset 0 -4px 8px rgb(0 0 0 / calc(0.08 * var(--bisel-edge-light))),
+    inset calc((var(--bisel-edge-width) + 1px) * var(--bisel-lean)) calc(var(--bisel-edge-width) + 1px) 0 rgb(255 255 255 / calc(0.26 * var(--bisel-edge-light))),
+    inset calc(-4px * var(--bisel-lean)) -4px 8px rgb(0 0 0 / calc(0.08 * var(--bisel-edge-light))),
     inset 0 0 0 calc(var(--bisel-edge-width) + 1px) rgb(255 255 255 / calc(0.1 * var(--bisel-edge-light))),
-    0 var(--bisel-edge-step) calc(2px * var(--bisel-edge-blur)) color-mix(in oklab, light-dark(var(--bisel-ink), color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) 72%, white)) calc(100% * var(--bisel-edge-hard)), rgb(0 0 0 / calc(0.14 * var(--bisel-edge-shadow)))),
-    0 2px 6px -2px color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) calc(45% * min(2, var(--bisel-edge-shadow)) * var(--bisel-edge-blur)), transparent);
+    calc(var(--bisel-edge-step) * var(--bisel-lean)) var(--bisel-edge-step) calc(2 * var(--bisel-cast-px) * var(--bisel-edge-blur)) color-mix(in oklab, color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-stamp)), light-dark(var(--bisel-ink), color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) 72%, white))) calc(100% * var(--bisel-edge-hard)), rgb(0 0 0 / calc(0.14 * var(--bisel-edge-strength)))),
+    calc(2px * var(--bisel-lean)) 2px calc(6 * var(--bisel-cast-px)) -2px color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) calc(45% * min(2, var(--bisel-edge-strength)) * var(--bisel-edge-blur)), transparent),
+    calc(1px * var(--bisel-cast-far) * var(--bisel-lean)) calc(1px * var(--bisel-cast-far)) calc(1px * var(--bisel-cast-blur)) color-mix(in oklab, var(--raised-cast) calc(100% * var(--bisel-cast-near)), transparent),
+    calc(2.6px * var(--bisel-cast-far) * var(--bisel-lean)) calc(2.6px * var(--bisel-cast-far)) calc(2.8px * var(--bisel-cast-blur)) color-mix(in oklab, var(--raised-cast) calc(100% * var(--bisel-cast-wide)), transparent),
+    0 0 calc(7px * var(--bisel-glow)) color-mix(in oklab, var(--raised-lamp) 42%, transparent),
+    0 0 calc(18px * var(--bisel-glow)) color-mix(in oklab, var(--raised-lamp) 38%, transparent),
+    0 0 calc(48px * var(--bisel-glow)) calc(2px * var(--bisel-glow)) color-mix(in oklab, var(--raised-lamp) 22%, transparent),
+    var(--bisel-halo);
   @media (forced-colors: active) {
     border: 1px solid ButtonBorder;
   }
@@ -140,7 +154,7 @@
 @utility well {
   border: var(--bisel-edge-width) solid var(--bisel-well-edge);
   border-radius: var(--bisel-radius-well);
-  background-color: var(--bisel-well);
+  background-color: var(--bisel-hollow);
   box-shadow: var(--bisel-shadow-well);
   @media (forced-colors: active) {
     border-color: CanvasText;
@@ -149,7 +163,7 @@
 
 /* A card lying on the page or in a well. */
 @utility lifted {
-  background-color: var(--bisel-surface);
+  background-color: var(--bisel-card);
   box-shadow: var(--bisel-shadow-card);
   @media (forced-colors: active) {
     border: 1px solid CanvasText;
@@ -170,16 +184,21 @@
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    box-shadow: inset 0 1px 0 var(--bisel-bevel-inner), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / calc(0.04 * var(--bisel-edge-light))));
+    box-shadow: var(--bisel-cut), inset calc(1px * var(--bisel-lean)) 1px 0 var(--bisel-bevel-inner), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / calc(0.04 * var(--bisel-edge-light))));
     pointer-events: none;
   }
 }
 
-/* Anything in the top layer: menus, popovers, dialogs. */
+/*
+ * Anything in the top layer: menus, popovers, dialogs. Made of something clear,
+ * it changes what's behind it. Solid, --bisel-through stands for nothing, and
+ * then the browser drops the whole line: it costs nothing.
+ */
 @utility floating-surface {
-  background-color: var(--bisel-surface);
+  background-color: var(--bisel-pane);
   color: var(--bisel-ink);
   box-shadow: var(--bisel-shadow-float);
+  backdrop-filter: blur(calc(20 * var(--bisel-haze))) var(--bisel-through);
   @media (forced-colors: active) {
     border: 1px solid CanvasText;
   }
@@ -210,6 +229,7 @@
     }
   }
   &:is(:focus-visible, :focus-within:not(button)) {
+    box-shadow: var(--bisel-lit-ring);
     border-color: var(--bisel-focus);
     outline: 3px solid color-mix(in oklab, var(--bisel-focus) 24%, transparent);
     outline-offset: 0;
@@ -222,7 +242,12 @@
       outline-color: color-mix(in oklab, var(--bisel-bad) 24%, transparent);
     }
   }
-  &:is(:disabled, :has(:disabled)) {
+  /*
+   * A choice of a select that's off isn't the field being off. It's said out here
+   * and not inside :has(), where a :not() makes Chromium look at the whole page
+   * again for every element anybody adds to it.
+   */
+  &:is(:disabled, :not(select):has(:disabled)) {
     cursor: not-allowed;
     border-color: var(--bisel-line-strong);
     background-color: var(--bisel-surface-3);
@@ -234,6 +259,12 @@
   }
 }
 
+/* The light round what has the keyboard, among the shadows of whatever is raised. It's that element's alone, and what it holds has none. */
+@property --bisel-halo {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 transparent;
+}
 /*
  * The one focus ring. Inset where a neighbour would cover it: rows, cells, tabs.
  * Its colour is there before it is, so a control that fades its colours never fades the ring.
@@ -241,6 +272,7 @@
 @utility focus-ring {
   outline-color: var(--bisel-focus);
   &:focus-visible {
+    --bisel-halo: var(--bisel-lit-ring);
     outline: 2px solid var(--bisel-focus);
     outline-offset: 2px;
   }
@@ -248,50 +280,72 @@
 @utility focus-ring-inset {
   outline-color: var(--bisel-focus);
   &:focus-visible {
+    --bisel-halo: var(--bisel-lit-ring);
     outline: 2px solid var(--bisel-focus);
     outline-offset: -2px;
   }
 }
 
 /*
- * A press sinks to 0.96 over 150ms. Colour answers at once and only fades on
- * release, so the control never trails the finger.
+ * A press sinks to 0.96 over 150ms, or as far as the theme's motion says.
+ * Colour answers at once and only fades on release, so the control never trails
+ * the finger. Let go, it comes back in its own time.
  */
 @utility press {
   transition-property: scale, background-color, color, border-color, box-shadow, opacity;
-  transition-duration: var(--bisel-duration-press);
-  transition-timing-function: var(--bisel-ease-out);
+  transition-duration: var(--bisel-duration-release), var(--bisel-duration-press), var(--bisel-duration-press), var(--bisel-duration-press), var(--bisel-duration-press), var(--bisel-duration-press);
+  transition-timing-function: var(--bisel-ease-release), var(--bisel-ease-out), var(--bisel-ease-out), var(--bisel-ease-out), var(--bisel-ease-out), var(--bisel-ease-out);
   &:active {
     transition-duration: var(--bisel-duration-press), 0ms, 0ms, 0ms, 0ms, 0ms;
+    transition-timing-function: var(--bisel-ease-out);
   }
   @media (prefers-reduced-motion: no-preference) {
     &:active:not(:disabled, [aria-disabled="true"]) {
-      scale: 0.96;
+      scale: var(--bisel-press);
     }
   }
 }
 /* The same for something as wide as its column, where 0.96 would lurch. */
 @utility press-wide {
   transition-property: scale, background-color, color, border-color, box-shadow, opacity;
-  transition-duration: var(--bisel-duration-press);
-  transition-timing-function: var(--bisel-ease-out);
+  transition-duration: var(--bisel-duration-release), var(--bisel-duration-press), var(--bisel-duration-press), var(--bisel-duration-press), var(--bisel-duration-press), var(--bisel-duration-press);
+  transition-timing-function: var(--bisel-ease-release), var(--bisel-ease-out), var(--bisel-ease-out), var(--bisel-ease-out), var(--bisel-ease-out), var(--bisel-ease-out);
   &:active {
     transition-duration: var(--bisel-duration-press), 0ms, 0ms, 0ms, 0ms, 0ms;
+    transition-timing-function: var(--bisel-ease-out);
   }
   @media (prefers-reduced-motion: no-preference) {
     &:active:not(:disabled, [aria-disabled="true"], :has(:is(a, button, input, label):active)) {
-      scale: 0.985;
+      scale: var(--bisel-press-wide);
     }
   }
 }
 
-/* Frosted bars that content scrolls under. Solid when less transparency is asked for. */
+/* Bars that content scrolls under. Frosted from the start, and of what the theme's made of when that's clear. Solid when less transparency is asked for. */
 @utility frosted {
-  background-color: color-mix(in srgb, var(--bisel-canvas) 74%, transparent);
-  backdrop-filter: blur(20px) saturate(1.6);
+  background-color: var(--bisel-bar);
+  backdrop-filter: blur(calc(20px * var(--bisel-blur))) var(--bisel-through, saturate(1.6));
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     background-color: var(--bisel-canvas);
     backdrop-filter: none;
+  }
+}
+
+/*
+ * The light on the page. A theme made of glass has it, or there would be glass
+ * over nothing; so has one with the sun low. Everywhere else it's none. Put
+ * `scene` on what stands for the page inside an app.
+ */
+@utility scene {
+  background-image: var(--bisel-scene);
+  background-repeat: no-repeat, repeat-y;
+  background-size: 100% 60rem, 100% 88rem;
+}
+@layer components {
+  body {
+    background-image: var(--bisel-scene);
+    background-repeat: no-repeat, repeat-y;
+    background-size: 100% 60rem, 100% 88rem;
   }
 }
 

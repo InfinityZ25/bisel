@@ -11,6 +11,10 @@
   --bisel-tint: 2.5;
   --bisel-shade-light: 1.5;
 
+  /* The light comes from the left, and what's lit lights what's round it. */
+  --bisel-sun: -0.5;
+  --bisel-glow: 0.75;
+
   --bisel-radius-control: 10px;
   --bisel-font: "Inter", sans-serif;
 }

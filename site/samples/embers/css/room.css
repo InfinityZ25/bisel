@@ -1,0 +1,306 @@
+/* ---- The room ---- */
+.embers-room {
+  /* What lives out there is measured in the third ink, which is only paper. */
+  --bisel-highlight: light-dark(oklch(0.42 0.03 var(--bisel-dusk-hue)), oklch(0.84 0.025 var(--bisel-dusk-hue)));
+  --bisel-lamp-highlight: light-dark(oklch(0.55 0.06 var(--bisel-dusk-hue)), oklch(0.8 0.05 var(--bisel-dusk-hue)));
+  --bisel-highlight-ink: light-dark(oklch(0.42 0.05 var(--bisel-dusk-hue)), oklch(0.82 0.045 var(--bisel-dusk-hue)));
+  --bar: 3.25rem;
+  position: relative;
+  height: 100%;
+  overflow: clip;
+  isolation: isolate;
+  -webkit-user-select: none;
+  user-select: none;
+  container: embers / size;
+  /* The coal is the light here: every cut edge takes its colour, and as much of it as there is. */
+  --ember-edge: light-dark(oklch(0.76 0.14 var(--bisel-hue) / calc(0.12 + 0.8 * var(--coal))), oklch(0.8 0.12 var(--bisel-hue) / calc(0.08 + 0.42 * var(--coal))));
+  --bisel-bevel-light: light-dark(color-mix(in srgb, var(--ember-edge) 45%, rgb(255 255 255 / 0.9)), oklch(0.8 0.11 var(--bisel-hue) / calc(0.07 + 0.3 * var(--coal))));
+  --bisel-bevel-inner: light-dark(color-mix(in srgb, var(--ember-edge) 30%, rgb(255 255 255 / 0.65)), oklch(0.8 0.08 var(--bisel-hue) / calc(0.03 + 0.07 * var(--coal))));
+}
+/* What hangs above the coal is lit from below: its shadow goes up the wall, longer the lower the coal burns, and the edge that shines is the one underneath. */
+.embers-above {
+  --up: calc(6px + 12px * (1 - var(--coal)));
+  --rim: inset 0 -1px 0 var(--ember-edge), inset 0 -7px 9px -8px var(--ember-edge), 0 0 0 1px light-dark(rgb(27 26 24 / 0.12), rgb(255 255 255 / 0.07));
+  --bisel-cut: 0 0 #0000;
+  --bisel-shadow-float: var(--rim), 0 -2px 5px light-dark(rgb(27 26 24 / 0.1), rgb(0 0 0 / 0.35)), 0 calc(-1 * var(--up)) calc(20px + 8px * (1 - var(--coal))) -6px light-dark(rgb(27 26 24 / calc(0.14 + 0.2 * var(--coal))), rgb(0 0 0 / 0.75));
+  --bisel-shadow-card: var(--rim), 0 -2px 4px light-dark(rgb(27 26 24 / 0.1), rgb(0 0 0 / 0.35)), 0 calc(-0.8 * var(--up)) 18px -7px light-dark(rgb(27 26 24 / calc(0.14 + 0.2 * var(--coal))), rgb(0 0 0 / 0.75));
+}
+.embers-room dialog {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.embers-room-board {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- Along the top ---- */
+.embers-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--bar);
+  padding-inline: 0.75rem;
+  pointer-events: none;
+  & > * {
+    pointer-events: auto;
+  }
+}
+.embers-night,
+.embers-purse,
+.embers-belt,
+.embers-bar-end {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  border-radius: var(--bisel-radius-control);
+  font-size: var(--bisel-text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.embers-night,
+.embers-purse {
+  gap: 0.4375rem;
+  padding-inline: 0.75rem;
+  & svg {
+    color: var(--bisel-ink-2);
+  }
+}
+.embers-night,
+.embers-belt {
+  cursor: pointer;
+}
+.embers-belt {
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+}
+.embers-belt-one {
+  width: 1.75rem;
+  overflow: clip;
+  border-radius: calc(var(--bisel-radius-control) - 0.25rem);
+}
+.embers-belt-more {
+  display: none;
+}
+.embers-charm {
+  display: block;
+  overflow: clip;
+  border-radius: var(--bisel-radius-item);
+}
+.embers-bar-end {
+  margin-inline-start: auto;
+}
+.embers-chip-much {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A figure that's just become another one. */
+  .embers-chip-much {
+    animation: embers-pop var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+}
+@keyframes embers-pop {
+  from {
+    scale: 1.5;
+  }
+}
+.embers-of {
+  font-size: var(--bisel-text-caption);
+  font-weight: 500;
+  color: var(--bisel-ink-3);
+}
+.embers-coal {
+  width: var(--coal-wide, 10rem);
+  aspect-ratio: 240 / 220;
+  & > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.embers-place {
+  position: absolute;
+  inset: 0;
+}
+.embers-place,
+.embers-fight {
+  animation: embers-arrive var(--bisel-duration-enter) var(--bisel-ease-out);
+}
+@keyframes embers-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@container embers (width < 640px) {
+  .embers-bar {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+  .embers-night,
+  .embers-purse {
+    padding-inline: 0.625rem;
+  }
+  .embers-bar-deck {
+    display: none;
+  }
+}
+/* On a phone there's one belt, and as much of it as fits. */
+@container embers (width < 420px) {
+  .embers-night .embers-of {
+    display: none;
+  }
+  .embers-belt-one:not(:first-child) {
+    display: none;
+  }
+  .embers-belt-more {
+    display: block;
+    padding-inline: 0.125rem 0.375rem;
+  }
+}
+/* The smallest there are: the sound is among the settings as well. */
+@container embers (width < 380px) {
+  .embers-bar-sound {
+    display: none;
+  }
+}
+@container embers (width < 350px) {
+  .embers-night > svg {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .embers-night,
+  .embers-belt,
+  .embers-purse,
+  .embers-bar-end {
+    height: 2.75rem;
+  }
+  .embers-belt-one {
+    width: 2.125rem;
+  }
+}
+
+/* ---- The door ---- */
+.embers-title {
+  --edge: 66cqh;
+  --coal-wide: clamp(8rem, 24cqh, 13rem);
+  --tall: min(56cqh, 46cqw);
+}
+.embers-title-beast {
+  position: absolute;
+  left: calc(68cqw - var(--tall) / 2);
+  top: calc(var(--edge) + 0.75rem - var(--tall));
+  width: var(--tall);
+  height: var(--tall);
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 100%;
+  }
+}
+.embers-title-coal {
+  position: absolute;
+  left: calc(68cqw - var(--coal-wide) / 2);
+  top: calc(var(--edge) - var(--coal-wide) * 0.71);
+}
+.embers-title-words {
+  /* Written on the evening itself, which by day is greyer than any page. */
+  --bisel-ink-2: color-mix(in oklab, var(--bisel-ink) 80%, var(--bisel-canvas));
+  position: absolute;
+  left: max(1.5rem, min(50cqw - 34rem, 15cqw));
+  top: 50%;
+  display: grid;
+  justify-items: start;
+  gap: 1.125rem;
+  max-width: max(25rem, 25cqw);
+  translate: 0 -50%;
+  & h1 {
+    font-size: clamp(3.5rem, 7.5cqw, 10rem);
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    margin-inline-start: -0.04em;
+  }
+  & > p {
+    font-size: max(var(--bisel-text-title), 0.95cqw);
+    line-height: 1.45;
+    color: var(--bisel-ink-2);
+    text-wrap: pretty;
+  }
+}
+.embers-title-sent {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--bisel-radius-control);
+  font-size: var(--bisel-text-small) !important;
+  & b {
+    color: var(--bisel-ink);
+    font-weight: 600;
+  }
+}
+.embers-title-winter {
+  font-size: var(--bisel-text-small);
+  color: var(--bisel-ink-2);
+  & b {
+    font-weight: 600;
+    color: var(--bisel-ink);
+  }
+}
+.embers-title-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: -0.5rem;
+}
+@container embers (width < 760px) and (height >= 431px) {
+  .embers-title {
+    --edge: 46cqh;
+    --coal-wide: clamp(7rem, 19cqh, 10rem);
+    --tall: min(38cqh, 92cqw);
+  }
+  .embers-title-beast {
+    left: calc(50cqw - var(--tall) / 2);
+  }
+  .embers-title-coal {
+    left: calc(50cqw - var(--coal-wide) / 2);
+  }
+  .embers-title-words {
+    inset: auto 0 0;
+    max-width: none;
+    padding: 0 1.25rem max(1rem, env(safe-area-inset-bottom));
+    gap: 0.875rem;
+    translate: none;
+    & h1 {
+      font-size: 3.5rem;
+    }
+    & > p {
+      font-size: var(--bisel-text-body);
+      line-height: 1.375rem;
+    }
+  }
+}
+@container embers (height < 431px) {
+  .embers-title-words {
+    gap: 0.625rem;
+    max-width: 22rem;
+    & h1 {
+      font-size: 2.75rem;
+    }
+    & > p {
+      font-size: var(--bisel-text-small);
+      line-height: 1.125rem;
+    }
+  }
+}

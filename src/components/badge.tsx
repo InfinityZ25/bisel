@@ -3,7 +3,7 @@
 import { useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { X } from "../lib/icons.js";
 import { tagColorFor, type TagColor } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
@@ -110,7 +110,7 @@ export type TagProps = Omit<ComponentProps<"span">, "children" | "color"> & {
   disabled?: boolean;
 };
 
-const tagWords = { remove: en.remove };
+const tagWords = { remove: say.remove };
 
 /** A word people file things under. Square-ish where a badge is round, so a label never reads as a status. */
 export function Tag({ children, color, onRemove, disabled, className, ...props }: TagProps) {

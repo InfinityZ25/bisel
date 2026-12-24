@@ -14,8 +14,21 @@ const middle = async (page: Page, name: string) => {
   const box = (await dot(page, name).boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
-/** Until one theme has finished turning into the next. On the way its paper is a number; at the end it can be the main colour's. */
-const settled = (page: Page) => expect.poll(async () => (await knob(page, "radius-control")) + (await knob(page, "hue"))).toMatch(/^(999|10|5|0)px\d+$/);
+/** Until the page is dressed in what was chosen. */
+const dressed = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { vars } = JSON.parse(localStorage.getItem("bisel-site-theme") ?? "{}") as { vars?: Record<string, string> };
+        return Boolean(vars) && Object.entries(vars!).every(([name, value]) => document.documentElement.style.getPropertyValue(name) === value);
+      }),
+    )
+    .toBe(true);
+/** And the picture of what it wore before has gone. */
+const settled = async (page: Page) => {
+  await dressed(page);
+  await expect(page.locator("html")).not.toHaveAttribute("data-melting");
+};
 
 test("the main colour is dragged round the wheel, and the others keep their distance", async ({ page }) => {
   await open(page);
@@ -28,9 +41,13 @@ test("the main colour is dragged round the wheel, and the others keep their dist
   // To the right of the middle: a quarter of a turn from the top.
   await page.mouse.move(cx + 90, cy + 4, { steps: 8 });
   await expect(dot(page, "Main colour")).toHaveAttribute("aria-valuenow", /^9[2-6]$/);
-  // It stays under the pointer where it was taken.
-  const now = await middle(page, "Main colour");
-  expect(Math.hypot(now.x - (cx + 87), now.y - (cy + 6))).toBeLessThan(5);
+  // It stays under the pointer where it was taken, as soon as the page is painted.
+  await expect
+    .poll(async () => {
+      const now = await middle(page, "Main colour");
+      return Math.hypot(now.x - (cx + 87), now.y - (cy + 6));
+    })
+    .toBeLessThan(5);
   await page.mouse.up();
   expect(await knob(page, "highlight-turn")).toBe("60");
   const moved = await middle(page, "Highlight");
@@ -94,19 +111,34 @@ test("shuffling leaves what's locked alone, and can be undone and done again", a
   await expect.poll(() => code(page)).toBe(last);
 });
 
-test("one theme turns into the next instead of jumping", async ({ page }) => {
+type Seen = { hues: string[]; faded: number };
+test("one theme fades into the next, and the page is dressed only once for it", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await open(page);
   await page.evaluate(() => {
-    const all: number[] = ((window as unknown as { hues: number[] }).hues = []);
-    new MutationObserver(() => all.push(Number(document.documentElement.style.getPropertyValue("--bisel-hue")))).observe(document.documentElement, { attributeFilter: ["style"] });
+    const seen: Seen = ((window as unknown as { seen: Seen }).seen = { hues: [], faded: 0 });
+    new MutationObserver((changes) => {
+      const root = document.documentElement;
+      const hue = root.style.getPropertyValue("--bisel-hue");
+      if (seen.hues.at(-1) !== hue) seen.hues.push(hue);
+      if (changes.some(({ attributeName }) => attributeName === "data-melting") && "melting" in root.dataset) seen.faded++;
+    }).observe(document.documentElement, { attributeFilter: ["style", "data-melting"] });
   });
+  const seen = () => page.evaluate(() => ({ ...(window as unknown as { seen: Seen }).seen, able: "startViewTransition" in document }));
   await page.getByRole("button", { name: /Marea/ }).click();
   await settled(page);
-  const hues = await page.evaluate(() => (window as unknown as { hues: number[] }).hues);
-  expect(hues.at(-1)).toBe(205);
-  // How many steps there are is up to how fast the machine draws. That there are some isn't.
-  expect(new Set(hues.filter((hue) => hue > 205.5 && hue < 240.5)).size).toBeGreaterThan(1);
-  expect(hues.every((hue, index) => !index || hue <= hues[index - 1])).toBe(true);
+  const once = await seen();
+  // From blue straight to sea water: every colour on the way would be one more time that everything's worked out.
+  expect(once.hues.at(-1)).toBe("205");
+  expect(once.hues.filter((hue) => hue && hue !== "241")).toEqual(["205"]);
+  expect(once.faded).toBe(once.able ? 1 : 0);
+  // One on top of another, the last one wins and nobody complains.
+  for (let index = 0; index < 4; index++) await page.getByRole("button", { name: "Shuffle", exact: true }).click();
+  await page.getByRole("button", { name: /Musgo/ }).click();
+  await settled(page);
+  expect(await knob(page, "hue")).toBe("138");
+  expect(errors).toEqual([]);
 });
 
 test("a theme is still there after a reload, before anything is painted", async ({ page }) => {
@@ -227,4 +259,228 @@ test("a highlight that would read as wrong says so, and steps aside", async ({ p
   await expect(page.getByText("The highlight is close to the red that means wrong")).toBeVisible();
   await page.getByRole("button", { name: "Turn it clear" }).click();
   await expect(page.getByText(/The highlight is close to/)).toBeHidden();
+});
+
+/** Fifteen letters and two dashes for a quiet theme, twenty and three for a loud one. */
+const quiet = 17;
+const loud = 23;
+
+test("a shuffle is as loud as it's asked to be", async ({ page }) => {
+  await open(page);
+  const how = page.getByRole("radiogroup", { name: "How loud a shuffle can be" }).first();
+  for (const [name, length] of [["Loud", loud], ["Quiet", quiet]] as const) {
+    await how.getByRole("radio", { name }).check();
+    for (let index = 0; index < 5; index++) {
+      await page.getByRole("button", { name: "Shuffle", exact: true }).click();
+      expect(await code(page), name).toHaveLength(length);
+    }
+  }
+});
+
+test("a theme is made of glass, and what floats does something to what's behind it", async ({ page }) => {
+  await open(page);
+  const behind = () => page.locator(".themes-bar").evaluate((element) => getComputedStyle(element).backdropFilter);
+  expect(await behind()).toBe("none");
+  const made = page.getByRole("radiogroup", { name: "Material" });
+  await made.getByRole("radio", { name: "Glass" }).check();
+  await expect.poll(() => knob(page, "clear")).toBe("1");
+  expect(await behind()).toMatch(/^blur\(.+contrast/);
+  expect(await code(page)).toHaveLength(loud);
+  // Bent at its edge where a browser can, and good glass everywhere else.
+  await made.getByRole("radio", { name: "Liquid" }).check();
+  await expect.poll(() => knob(page, "bend")).toBe("1");
+  expect(await behind()).toMatch(/^blur\(.+contrast/);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(behind).toBe("none");
+  expect(await code(page)).toHaveLength(quiet);
+});
+
+test("the light is moved with the arrows, and shadows fall the other way", async ({ page }) => {
+  await open(page);
+  /** How far the shadows of a card reach to the right, less how far to the left. */
+  const lean = () =>
+    page.locator(".themes-rest .lifted").first().evaluate((element) => {
+      const falls = getComputedStyle(element).boxShadow.split(/,(?![^(]*\))/).filter((each) => !each.includes("inset"));
+      return falls.reduce((sum, each) => sum + Number.parseFloat(/(-?[\d.]+)px/.exec(each.replace(/\([^)]*\)/g, ""))![1]), 0);
+    });
+  expect(await lean()).toBe(0);
+  const sun = page.getByRole("slider", { name: "Where the light stands" });
+  await sun.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(sun).toHaveAttribute("aria-valuetext", "A little to the right");
+  await page.keyboard.press("End");
+  await expect(sun).toHaveAttribute("aria-valuetext", "Low on the right");
+  await expect.poll(lean).toBeLessThan(-3);
+  await page.getByRole("radiogroup", { name: "Shadows" }).getByRole("radio", { name: "Long" }).check();
+  await expect.poll(lean).toBeLessThan(-30);
+});
+
+/** The sky the sun is in, brought into view, and where in it a given place of the sun is. */
+const sky = async (page: Page) => {
+  const sun = page.getByRole("slider", { name: "Where the light stands" });
+  // What's off screen isn't laid out until it's near, so the first look only gets close.
+  await expect(async () => {
+    await sun.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const { y, height } = (await sun.boundingBox())!;
+    expect(Math.abs(y + height / 2 - page.viewportSize()!.height / 2)).toBeLessThan(60);
+  }).toPass();
+  const box = (await sun.boundingBox())!;
+  const shown = () => sun.evaluate((element) => Number(getComputedStyle(element.parentElement!).getPropertyValue("--bisel-sun")));
+  return { sun, shown, at: (place: number): [number, number] => [box.x + box.width * (0.5 + 0.42 * place), box.y + 60] };
+};
+
+test("a press doesn't wait for one theme to have faded into the next", async ({ page }) => {
+  await open(page);
+  // So slow that whoever presses is always in the middle of it.
+  await page.addStyleTag({ content: "::view-transition-old(root), ::view-transition-new(root) { animation-duration: 30s !important }" });
+  /** With the mouse and nothing else: Playwright's own click waits until there's something under it. */
+  const press = async (role: "button" | "radio", name: string) => {
+    const box = (await page.getByRole(role, { name, exact: true }).first().boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  const seen = new Set([await code(page)]);
+  for (let index = 0; index < 4; index++) {
+    await press("button", "Shuffle");
+    await dressed(page);
+    seen.add(await code(page));
+  }
+  expect(seen.size).toBe(5);
+  await press("radio", "Loud");
+  await expect(page.getByRole("radio", { name: "Loud", exact: true }).first()).toBeChecked();
+});
+
+test("the sun goes with the hand from the first pixel, and settles on a quarter", async ({ page }) => {
+  await open(page);
+  const { sun, shown, at } = await sky(page);
+  const [x, y] = at(0);
+  // Taken a little beside it, that's how far from the hand it stays.
+  await page.mouse.move(x + 7, y);
+  await page.mouse.down();
+  expect(await shown()).toBe(0);
+  const wide = at(1)[0] - x;
+  for (const far of [2, 4, 6]) {
+    await page.mouse.move(x + 7 + far, y);
+    await expect.poll(shown).toBeCloseTo(far / wide, 2);
+  }
+  // Not a place a theme can hold, so it isn't one yet. The page is lit from there all the same.
+  await expect(sun).toHaveValue("0");
+  await expect.poll(async () => Number(await knob(page, "sun"))).toBeCloseTo(6 / wide, 2);
+  await page.mouse.move(x + 7 + wide * 0.7, y, { steps: 6 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect.poll(shown).toBe(0.75);
+  await expect(sun).toHaveAttribute("aria-valuetext", "Far to the right");
+  await expect.poll(() => knob(page, "sun")).toBe("0.75");
+  // However far it went, it's one step.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(sun).toHaveValue("0");
+  await expect.poll(shown).toBe(0);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+});
+
+test("long shadows need a low sun, so they bring one", async ({ page }) => {
+  await open(page);
+  const cast = page.getByRole("radiogroup", { name: "Shadows" });
+  const { sun } = await sky(page);
+  await cast.getByRole("radio", { name: "Long" }).check();
+  await expect.poll(async () => Math.abs(Number(await sun.inputValue()))).toBe(0.75);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(sun).toHaveValue("0");
+  await expect(cast.getByRole("radio", { name: "Soft" })).toBeChecked();
+  // One that's low already stays where it is.
+  await sun.focus();
+  await page.keyboard.press("Home");
+  await cast.getByRole("radio", { name: "Long" }).check();
+  await expect(sun).toHaveValue("-1");
+});
+
+test("there's nothing to blur behind something solid", async ({ page }) => {
+  await open(page);
+  const blur = page.getByRole("slider", { name: "Blur" });
+  await expect(blur).toBeDisabled();
+  await page.getByRole("radiogroup", { name: "Material" }).getByRole("radio", { name: "Frosted" }).check();
+  await expect(blur).toBeEnabled();
+});
+
+test("liquid bends what's behind its edges inwards, and leaves the middle alone", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium can bend what's behind something. The others have glass.");
+  await open(page);
+  // Behind it, a picture in which every pixel says where it is. What's seen through the pane then says where it came from.
+  const [left, top, wide, high] = [50, 50, 300, 200];
+  await page.evaluate(
+    ([left, top, wide, high]) => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
+      canvas.style.cssText = "position:fixed;left:0;top:0;z-index:2147483646";
+      const context = canvas.getContext("2d")!;
+      const picture = context.createImageData(512, 512);
+      for (let index = 0; index < 512 * 512; index++) picture.data.set([(index % 512) & 255, (index >> 9) & 255, ((index % 512) >> 8) * 128 + (index >> 17) * 32, 255], index * 4);
+      context.putImageData(picture, 0, 0);
+      const pane = document.createElement("div");
+      // The lens and nothing else: no blur, no tone.
+      pane.style.cssText = `position:fixed;z-index:2147483647;left:${left}px;top:${top}px;width:${wide}px;height:${high}px;backdrop-filter:${getComputedStyle(document.documentElement).getPropertyValue("--bisel-lens")}`;
+      document.body.append(canvas, pane);
+    },
+    [left, top, wide, high],
+  );
+  const shot = (await page.screenshot({ scale: "css" })).toString("base64");
+  /** How far to the right, and how far down, what's seen at each place comes from. */
+  const moved = await page.evaluate(
+    async ([shot, places]) => {
+      const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+      const context = new OffscreenCanvas(picture.width, picture.height).getContext("2d")!;
+      context.drawImage(picture, 0, 0);
+      return places.map(([x, y]) => {
+        const [red, green, blue] = context.getImageData(x, y, 1, 1).data;
+        return [red + (blue >> 7) * 256 - x, green + ((blue >> 5) & 1) * 256 - y];
+      });
+    },
+    [shot, [[left + wide / 2, top + high / 2], [left + 2, top + high / 2], [left + wide - 3, top + high / 2], [left + wide / 2, top + 2], [left + wide / 2, top + high - 3], [left + 30, top + high / 2]]] as const,
+  );
+  const [middle, start, end, above, below, inside] = moved;
+  expect(Math.max(...middle.map(Math.abs), ...inside.map(Math.abs))).toBeLessThanOrEqual(1);
+  expect(start[0]).toBeGreaterThan(15);
+  expect(end[0]).toBeLessThan(-15);
+  expect(above[1]).toBeGreaterThan(15);
+  expect(below[1]).toBeLessThan(-15);
+  // And as far on one side as on the other.
+  expect(Math.abs(start[0] + end[0])).toBeLessThan(4);
+  expect(Math.abs(above[1] + below[1])).toBeLessThan(4);
+});
+
+test("what's lit gives light, and only once it's asked to", async ({ page }) => {
+  await open(page);
+  const shuffle = page.getByRole("button", { name: "Shuffle", exact: true });
+  /** The softest of its shadows. */
+  const reach = () =>
+    shuffle.evaluate((element) =>
+      Math.max(
+        ...getComputedStyle(element)
+          .boxShadow.split(/,(?![^(]*\))/)
+          .map((each) => Number.parseFloat(each.replace(/\([^)]*\)/g, "").match(/-?[\d.]+px/g)?.[2] ?? "0")),
+      ),
+    );
+  expect(await reach()).toBeLessThan(12);
+  const glow = page.getByRole("slider", { name: "Glow from what’s lit" });
+  await glow.focus();
+  await page.keyboard.press("End");
+  await expect(glow).toHaveAttribute("aria-valuetext", "Blazing, 2×");
+  await expect.poll(reach).toBeGreaterThan(80);
+});
+
+test("asking for less wins over any theme", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /Abismo/ }).click();
+  await expect.poll(() => knob(page, "clear")).toBe("1");
+  expect(await knob(page, "lively")).toBe("1");
+  await page.emulateMedia({ reducedMotion: "reduce", contrast: "more" });
+  expect(await knob(page, "lively")).toBe("0");
+  expect(await knob(page, "clear")).toBe("0");
+  expect(await page.locator(".themes-bar").evaluate((element) => getComputedStyle(element).backdropFilter)).toBe("none");
+  // Nothing shines on somebody's own colours. Safari has none to ask for.
+  await page.emulateMedia({ reducedMotion: null, contrast: null, forcedColors: "active" });
+  if (await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) {
+    expect(await knob(page, "glow")).toBe("0");
+    expect(await knob(page, "clear")).toBe("0");
+  }
 });

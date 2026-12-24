@@ -47,12 +47,18 @@ export function roundAmount(value: number, decimals = 2): number {
   return Number(numberFormat("en", { maximumFractionDigits: decimals, useGrouping: false }).format(value)) || 0;
 }
 
+/** A figure as it's written, shortened: £15,000 is £15K. One written shorter already stays as it is. */
+export function shorten(text: string, value: number, locale = "en"): string {
+  return text.replace(/\d(?:[\d.,'’\s]*\d)?/, (figure) => (figure.replace(/\D/g, "").startsWith(String(Math.round(Math.abs(value)))) ? formatCompact(Math.abs(value), locale) : figure));
+}
+
 /** 1,240 → "1.2K": for a chart's axis, where the exact figure is a hover away. */
 export function formatCompact(value: number, locale = "en"): string {
   return numberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
+/** The size of a file as people read it: formatBytes(2480000) is "2.5 MB". */
 export function formatBytes(bytes: number, locale = "en"): string {
   const step = bytes < 1 ? 0 : Math.min(UNITS.length - 1, Math.floor(Math.log10(bytes) / 3));
   const value = bytes / 1000 ** step;

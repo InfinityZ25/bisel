@@ -20,25 +20,25 @@
       translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
       display var(--bisel-duration-spring-fast) allow-discrete,
       overlay var(--bisel-duration-spring-fast) allow-discrete;
-    --shift: 0 -4px;
+    --shift: 0 calc(-4px * var(--bisel-reach));
     transform-origin: var(--origin-x, 0) top;
   }
   .bisel-floating[data-side="top"] {
-    --shift: 0 4px;
+    --shift: 0 calc(4px * var(--bisel-reach));
     transform-origin: var(--origin-x, 0) bottom;
   }
   .bisel-floating[data-side="right"] {
-    --shift: -4px 0;
+    --shift: calc(-4px * var(--bisel-reach)) 0;
     transform-origin: left var(--origin-y, 50%);
   }
   .bisel-floating[data-side="left"] {
-    --shift: 4px 0;
+    --shift: calc(4px * var(--bisel-reach)) 0;
     transform-origin: right var(--origin-y, 50%);
   }
   /* On its way out it's still open, as far as the browser knows (floating.ts). */
   .bisel-floating:is([data-leaving], :not(:popover-open)) {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(calc(1 - 0.03 * var(--bisel-reach)));
     translate: var(--shift);
     pointer-events: none;
     transition:
@@ -51,17 +51,46 @@
   @starting-style {
     .bisel-floating:popover-open {
       opacity: 0;
-      transform: scale(0.97);
+      transform: scale(calc(1 - 0.03 * var(--bisel-reach)));
       translate: var(--shift);
     }
   }
+  /* As wide as it is unless something else is asked for, which any class can do. */
+  .bisel-popover {
+    width: 18rem;
+    padding: 1rem;
+  }
+  /* Something that isn't quite there can't change what's behind what it holds. So glass comes and goes by itself, and what carries it is there all the time. */
+  .bisel-floating .floating-surface {
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out);
+  }
+  .bisel-floating:has(.floating-surface):is([data-leaving], :not(:popover-open)) {
+    opacity: var(--bisel-see);
+    & .floating-surface {
+      opacity: calc(1 - var(--bisel-see));
+    }
+  }
+  @starting-style {
+    .bisel-floating:has(.floating-surface):popover-open {
+      opacity: var(--bisel-see);
+    }
+    .bisel-floating:popover-open .floating-surface {
+      opacity: calc(1 - var(--bisel-see));
+    }
+  }
   .bisel-floating[data-instant],
+  .bisel-floating[data-instant] .floating-surface,
   .bisel-floating[data-instant]:is([data-leaving], :not(:popover-open)) {
     transition: none;
   }
 
   .bisel-tip {
     display: block;
+    outline: var(--bisel-edge-width) solid color-mix(in oklab, var(--bisel-inverse-ink) calc(var(--bisel-edge-ink) * (1 - var(--bisel-cast-base))), transparent);
+    outline-offset: calc(-1 * var(--bisel-edge-width));
+    @media (forced-colors: active) {
+      outline: none;
+    }
   }
   /* What the pointer is on, in a list. It keeps up with the pointer, so it's quicker than a selection. */
   .bisel-highlight[data-ready] {

@@ -38,6 +38,7 @@ function frameClock() {
   };
 }
 
+/** Carries a number from one value to another as a spring would, a frame at a time, starting at the speed it had. */
 export function animateSpring(
   from: number,
   to: number,
@@ -126,6 +127,7 @@ export function velocityTracker() {
 }
 
 let reduced: MediaQueryList | undefined;
+/** Whether they’ve asked their system for less motion. Ask at the moment of moving, since it can change. */
 export function prefersReducedMotion() {
   if (typeof window === "undefined") return false;
   reduced ??= matchMedia("(prefers-reduced-motion: reduce)");

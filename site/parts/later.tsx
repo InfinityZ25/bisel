@@ -17,9 +17,11 @@ function keep<Props extends object>(load: () => Promise<ComponentType<Props>>): 
     fetch: () => (loading ??= load().then((made) => {
       Made = made;
       arrive();
+      // As React marks a promise it has waited for: read again, it answers at once.
+      Object.assign(arrived, { status: "fulfilled", value: undefined });
     })),
     Inside: function Inside(props) {
-      if (!Made) use(arrived);
+      use(arrived);
       return Made && <Made {...props} />;
     },
   };

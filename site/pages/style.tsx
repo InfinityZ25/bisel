@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 
 import { REPO } from "../app.js";
 import { Corners, Depths, Presses, type } from "../parts/figures.js";
+import { CopyPrompt } from "../parts/prompt.js";
 import { Plate, Section, Title } from "../parts/prose.js";
+import { Specimen } from "../parts/specimen.js";
 import { Link } from "../router.js";
 
 const surfaces = [["canvas", "bg-canvas"], ["well", "bg-well"], ["surface", "bg-surface"], ["surface-2", "bg-surface-2"], ["surface-3", "bg-surface-3"]];
@@ -17,8 +19,11 @@ const radii = [["mark", "rounded-mark", "5"], ["item", "rounded-item", "8"], ["f
 export function Style() {
   return (
     <article className="max-w-3xl">
-      <Title name="The style">What you can press has an edge that catches the light, and nothing else does. The rest follows from that.</Title>
+      <Title name="The style" prompt={<CopyPrompt id="make/check" about="Check my page against these rules" />}>What you can press has an edge that catches the light, and nothing else does. The rest follows from that.</Title>
 
+      <Section id="edge" title="The edge" figure={<Specimen />}>
+        <p>Six layers make something you can press, and each says one thing about it. Take them away one by one: without the light it’s a drawing of a button, and without the cut it’s a stain.</p>
+      </Section>
       <Section id="depth" title="Depth" figure={<Plate className="grid place-items-center py-10"><Depths /></Plate>}>
         <p>Five depths, each with one meaning. A <strong>well</strong> holds cards. A <strong>field</strong> is typed in, so it’s flat, with an outline of 3:1. A <strong>card</strong> is one subject. <strong>Raised</strong> is something you press, or the chosen one of several. <strong>Floating</strong> is temporary, and always in the top layer.</p>
       </Section>

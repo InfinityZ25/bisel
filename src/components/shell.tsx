@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 import { useBottomBar } from "../lib/bottom.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { PanelLeftClose, PanelLeftOpen } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
@@ -43,7 +43,7 @@ export type AppShellProps = {
   className?: string;
 };
 
-const appShellWords = { skipToContent: en.skipToContent };
+const appShellWords = { skipToContent: say.skipToContent };
 
 /** The frame of an app: where you can go, where you are, and the place itself, which is the only part that scrolls. */
 export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollapsed = false, onCollapsedChange, inline = false, skipLink = !inline, children, className }: AppShellProps) {
@@ -54,7 +54,7 @@ export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollaps
   const root = useRef<HTMLDivElement>(null);
   const toggle = () => {
     // From the keyboard it snaps.
-    root.current?.toggleAttribute("data-instant", keyboardInitiated());
+    root.current?.toggleAttribute("data-by-keys", keyboardInitiated());
     setOwn(!folded);
     onCollapsedChange?.(!folded);
   };
@@ -99,7 +99,7 @@ export type SidebarProps = {
   label?: string;
 };
 
-const sidebarWords = { collapseSidebar: en.collapseSidebar, expandSidebar: en.expandSidebar, main: en.main };
+const sidebarWords = { collapseSidebar: say.collapseSidebar, expandSidebar: say.expandSidebar, main: say.main };
 
 /**
  * The places of an app. Folded, it keeps their icons where they were and names

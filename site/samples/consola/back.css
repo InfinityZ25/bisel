@@ -1,0 +1,30 @@
+/* What's printed on the back. */
+.con-print {
+  position: absolute;
+  inset: calc(9 * var(--u));
+  display: flex;
+  flex-direction: column;
+  padding: calc(13 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: light-dark(oklch(0.97 0.004 var(--bisel-paper-hue)), oklch(0.235 0.006 var(--bisel-dusk-hue)));
+  box-shadow: 0 0 0 calc(1 * var(--u)) light-dark(rgb(27 26 24 / 0.1), rgb(0 0 0 / 0.45));
+  color: var(--bisel-ink);
+  font-size: max(12px, calc(9.4 * var(--u)));
+  line-height: 1.35;
+  overflow: clip;
+  & .con-name { flex-shrink: 0; font-size: max(15px, calc(18 * var(--u))); }
+  & .con-about { margin-top: calc(2 * var(--u)); color: var(--bisel-ink-2); text-wrap: pretty; }
+  & .con-facts { margin-top: calc(9 * var(--u)); border-top: 1px solid var(--bisel-line); }
+  & .con-facts > span { display: flex; justify-content: space-between; gap: 10px; padding: calc(3.2 * var(--u)) 0; & > :last-child { min-width: 0; text-align: end; text-wrap: balance; } border-bottom: 1px solid var(--bisel-line); }
+  & .con-facts i { flex-shrink: 0; font-style: normal; color: var(--bisel-ink-3); }
+  & .con-small { margin-top: auto; padding-top: 4px; color: var(--bisel-ink-3); font-size: max(11px, calc(8.6 * var(--u))); text-wrap: pretty; }
+  & .con-code { margin-top: calc(7 * var(--u)); display: grid; gap: calc(2 * var(--u)); font-size: max(11px, calc(8.6 * var(--u))); font-variant-numeric: tabular-nums; }
+  & .con-bars { display: flex; height: calc(26 * var(--u)); }
+  & .con-bars > i { flex: 1 1 0; background: var(--bisel-ink); }
+  & .con-bars > [data-gap] { background: none; }
+}
+/* There's less to read where there's less room. */
+.consola[data-kind="tall"] .con-print .con-about { display: none; }
+.consola[data-short] .con-print { & .con-bars { display: none; } & .con-code { margin-top: 2px; } &:has(.con-facts > :nth-child(4)) .con-small { visibility: hidden; } }
+.consola[data-kind="low"] .con-print { & :is(.con-about, .con-small, .con-bars) { display: none; } & .con-code { margin-top: auto; } }
+@media (max-height: 340px) { .consola[data-kind="low"] .con-print { padding-inline: 8px; font-size: 11px; & .con-code { display: none; } & .con-facts > span { gap: 4px; } } }

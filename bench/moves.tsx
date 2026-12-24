@@ -1,8 +1,8 @@
 /* What is measured while something is being done to it, by moves.mjs. Sizes are in style: the stylesheet only has the classes the components use. */
-import { Badge, Board, BoardCard, Button, Calendar, Carousel, ColorPicker, Combobox, CommandPalette, Dial, LineChart, Menu, MenuItem, Rating, Segmented, Slider, SortableList, Splitter, SplitterPane, SwipeRow, Switch, Table, Tabs, Tooltip, Tree, toast } from "bisel";
+import { Badge, Board, BoardCard, Button, Calendar, Carousel, ColorPicker, Combobox, CommandPalette, CoverFlow, Deck, Dial, Dock, DockTile, Island, IslandActivity, Lever, LineChart, Lit, LitGroup, Menu, MenuItem, PriceChart, RadialMenu, Rating, Sankey, Scene, SceneLayer, Segmented, Slider, SortableList, Splitter, SplitterPane, SwipeRow, Switch, Table, Tabs, Tilt, TiltLayer, TimeChart, Tooltip, Tree, Treemap, burst, shakeScreen, toast } from "bisel";
 import { useState } from "react";
 
-import { cards, columns, commands, few, items, lanes, nodes, open, options, points, rows, series, times, wood, type Case } from "./cases.js";
+import { cards, columns, commands, few, files, flows, items, lanes, nodes, open, options, points, prices, readings, rows, series, times, wood, type Case } from "./cases.js";
 
 const Dot = () => <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="6" /></svg>;
 /** Something for the page around it to have to lay out. */
@@ -24,6 +24,9 @@ function PickingTable() {
   const [chosen, setChosen] = useState<string[]>([]);
   return <Table label="Jobs" columns={columns} rows={rows} rowId={(row) => row.id} selected={chosen} onSelectedChange={setChosen} rowLabel={(row) => row.piece} />;
 }
+const colour = (index: number) => `oklch(0.72 0.11 ${(index * 37) % 360})`;
+const Picture = ({ index }: { index: number }) => <div style={{ width: "100%", height: "100%", background: `linear-gradient(${colour(index)}, ${colour(index + 3)})` }} />;
+const covers = times(24, (index) => ({ id: String(index), name: wood(index), index }));
 const one = (name: string, make: () => React.ReactNode): Case => ({ name, count: 1, make });
 
 export const moves: Case[] = [
@@ -51,4 +54,18 @@ export const moves: Case[] = [
   one("Menu, opening and closing", () => <><Menu label="Actions" align="start">{times(12, (index) => <MenuItem key={index}>{wood(index)}</MenuItem>)}</Menu>{page}</>),
   one("Switch, 40 presses", () => <><Switch label="Light" />{page}</>),
   one("Toasts, one after another", () => <><Button onClick={() => toast("Saved")}>Save</Button>{page}</>),
+  one("Dock, gliding along 14", () => <><Dock contained label="Tools" items={times(14, (index) => ({ value: String(index), label: wood(index), icon: <DockTile style={{ background: colour(index) }}><Dot /></DockTile> }))} style={{ position: "absolute", insetInline: 0, bottom: 20, marginInline: "auto" }} />{page}</>),
+  one("Tilt, over 4 with layers", () => <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24, padding: 40 }}>{times(4, (index) => <Tilt key={index} foil="holo" film picture={<Picture index={index} />} style={{ height: 380 }}><TiltLayer depth={24}><p className="text-title font-semibold">{wood(index)}</p></TiltLayer></Tilt>)}</div>),
+  one("LitGroup, over 12 cards", () => <LitGroup style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, padding: 24 }}>{times(12, (index) => <Lit key={index} height={2} style={{ height: 220 }}><p className="p-4">{wood(index)}</p></Lit>)}</LitGroup>),
+  one("Deck, throwing 6", () => <Deck label="Pieces" items={covers} itemName={(each) => each.name} ways={{ left: { label: "Leave" }, right: { label: "Keep" } }} style={{ width: 300, margin: "40px auto" }} renderItem={(each) => <Picture index={each.index} />} />),
+  one("CoverFlow, throwing it along", () => <CoverFlow label="Records" items={covers} itemName={(each) => each.name} renderItem={(each) => <Picture index={each.index} />} />),
+  one("Island, opening and closing", () => <><Island contained label="Now" style={{ position: "absolute", top: 20, insetInline: 0 }}><IslandActivity id="glue" label="Glue drying" icon={<Dot />} compact="24:12" expanded={<div style={{ height: 160 }}><p>Glue drying</p><Badge>Bench 3</Badge></div>} /></Island>{page}</>),
+  one("Lever, dragging", () => <><Lever aria-label="Power" detents={[{ value: 100, label: "Full" }, { value: 40, label: "Cruise" }, { value: 0, label: "Idle" }]} defaultValue={40} />{page}</>),
+  one("RadialMenu, aiming", () => <RadialMenu label="Bench" items={times(8, (index) => ({ label: wood(index), icon: <Dot />, onSelect: () => {} }))}><div className="raised" style={{ height: 760 }}>{page}</div></RadialMenu>),
+  one("Scene, looking round 8 layers", () => <Scene aria-label="Hills" style={{ height: 600 }}>{times(8, (index) => <SceneLayer key={index} depth={1 - index / 7}><div style={{ position: "absolute", inset: `${index * 9}% 0 0`, borderRadius: "40% 60% 0 0", background: colour(index) }} /></SceneLayer>)}</Scene>),
+  one("burst and shakeScreen, 6 times", () => <><Button onClick={(event) => { burst(event.currentTarget); shakeScreen(); }}>Sold</Button>{page}</>),
+  one("TimeChart, reading and pulling 100,000", () => <TimeChart label="Two lines" series={series} data={readings} height={400} />),
+  one("PriceChart, reading and pulling 10,000", () => <PriceChart label="Oak" bars={prices} height={600} />),
+  one("Sankey, pointing at 72 bands", () => <Sankey label="Where timber goes" links={flows} height={600} />),
+  one("Treemap, pointing at 2,000", () => <Treemap label="What fills the disk" items={files} />),
 ];

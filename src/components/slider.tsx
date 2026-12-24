@@ -3,7 +3,7 @@
 import { useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -29,6 +29,9 @@ type RailProps = {
   marks?: SliderMark[];
   bubble?: boolean;
   track?: string;
+  bars?: readonly number[];
+  /** Both ways from the middle, in place of the track. */
+  wave?: boolean;
   vertical?: boolean;
   fader?: boolean;
   disabled?: boolean;
@@ -45,6 +48,18 @@ type RailProps = {
   inputs: Omit<ComponentProps<"input">, "value" | "onChange" | "type">[];
 };
 
+/** One line for all of them, each in the middle of its own stretch. */
+const drawBars = (bars: readonly number[], wave: boolean) =>
+  bars
+    .map((bar, index) => {
+      const tall = between(bar, 0, 1) * (wave ? 0.5 : 1);
+      const foot = wave ? 0.5 + tall : 1;
+      // Nothing there is nothing to see. In a song it's silence, which has a place too.
+      if (!tall && !wave) return "";
+      return `M${index + 0.5} ${((wave ? 0.5 : 1) - tall).toFixed(3)}V${foot.toFixed(3)}`;
+    })
+    .join("");
+
 /** How far a thumb goes past its end, for a hand that is this far past it, in pixels. */
 const GIVE = [22, 0.3] as const;
 
@@ -54,7 +69,7 @@ const GIVE = [22, 0.3] as const;
  * it there at once. Native range inputs, out of sight, keep the focus, the keys
  * and the form.
  */
-function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, track, vertical = false, fader = false, disabled = false, format = String, onChange, onCommit, onReset, outer, className, style, inputs }: RailProps) {
+function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, track, bars, wave = false, vertical = false, fader = false, disabled = false, format = String, onChange, onCommit, onReset, outer, className, style, inputs }: RailProps) {
   const root = useRef<HTMLSpanElement>(null);
   const { ref, onPointerDown: onPress, onMouseDown, ...around } = outer ?? {};
   const rootRef = useMergedRefs(root, ref);
@@ -243,6 +258,7 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
   };
 
   const named = useMemo(() => marks?.map((mark) => (typeof mark === "number" ? { value: mark, label: undefined } : mark)), [marks]);
+  const line = useMemo(() => (bars?.length && !vertical ? drawBars(bars, wave) : null), [bars, wave, vertical]);
   const openEnd = pair || origin !== undefined;
   const lowest = pair ? first[0] : share(origin ?? min);
   return (
@@ -252,6 +268,7 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       data-vertical={vertical || undefined}
       data-fader={fader || undefined}
       data-marked={(named && !vertical) || undefined}
+      data-bars={line ? (wave ? "wave" : "stand") : undefined}
       data-held={held !== null || undefined}
       data-disabled={disabled || undefined}
       onPointerDown={both(onPress, onPointerDown)}
@@ -261,6 +278,11 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       style={{ "--low": lowest, "--high": first[first.length - 1], "--open": openEnd ? 1 : 0, ...(track ? { "--slider-track": track } : undefined), ...style } as React.CSSProperties}
     >
       {fader && <span aria-hidden className="bisel-slider-scale" />}
+      {line && [undefined, ""].map((lit) => (
+        <span key={lit ?? "all"} aria-hidden data-lit={lit} className="bisel-slider-bars" style={{ "--count": bars!.length } as React.CSSProperties}>
+          <svg viewBox={`0 0 ${bars!.length} 1`} preserveAspectRatio="none"><path d={line} vectorEffect="non-scaling-stroke" /></svg>
+        </span>
+      ))}
       <span aria-hidden className="bisel-slider-track">{!track && <span className="bisel-slider-fill" />}</span>
       {named && !vertical && (
         <span aria-hidden className="bisel-slider-marks">
@@ -310,6 +332,8 @@ type Shared = {
   bubble?: boolean;
   /** Ticks under the track, with or without a word. */
   marks?: SliderMark[];
+  /** What there is along the way, each from 0 to 1, standing on the track: how many there are at each price. About one for every 6 pixels. They're as tall as --bars says, 3rem. Not on one that stands up. */
+  bars?: readonly number[];
   /** Stands it up. Give it a height. */
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
@@ -324,8 +348,10 @@ export type SliderProps = Omit<ComponentProps<"input">, "type" | "value" | "defa
   onValueCommit?: (value: number) => void;
   /** Where the fill starts, when it isn't the lowest value: 0 on a scale from -50 to 50. */
   origin?: number;
-  /** Any CSS background for the track, in place of the fill: a range of colours, a waveform. */
+  /** Any CSS background for the track, in place of the fill: a range of colours. */
   track?: string;
+  /** How loud it is along the way, each from 0 to 1: a song to find your place in. It's drawn in place of the track. About one for every 5 pixels. */
+  wave?: readonly number[];
 };
 
 /** One number, kept here or by the page. */
@@ -357,10 +383,10 @@ function useOne({ value, defaultValue, min = 0, onValueChange, onValueCommit }: 
  * A number where the feel matters more than the figure. Press anywhere on the
  * track and the thumb comes to your finger; past an end it gives a little.
  */
-export function Slider({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format, bubble, marks, origin, track, orientation, disabled, className, style, ...props }: SliderProps) {
+export function Slider({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format, bubble, marks, bars, wave, origin, track, orientation, disabled, className, style, ...props }: SliderProps) {
   const one = useOne({ value, defaultValue, min, onValueChange, onValueCommit });
   const field = useField({ ...props, disabled });
-  return <Rail {...one} {...{ min, max, step, format, bubble, marks, origin, track, className, style }} vertical={orientation === "vertical"} disabled={field.disabled} inputs={[field]} />;
+  return <Rail {...one} {...{ min, max, step, format, bubble, marks, origin, track, className, style }} bars={wave ?? bars} wave={wave !== undefined} vertical={orientation === "vertical"} disabled={field.disabled} inputs={[field]} />;
 }
 
 export type RangeSliderProps = Omit<ComponentProps<"span">, "children" | "defaultValue" | "onChange" | keyof Shared> & Shared & {
@@ -380,10 +406,10 @@ export type RangeSliderProps = Omit<ComponentProps<"span">, "children" | "defaul
   track?: string;
 };
 
-const rangeSliderWords = { from: en.from, to: en.to };
+const rangeSliderWords = { from: say.from, to: say.to };
 
 /** From one number to another: a price, a stretch of the day. The thumbs meet but never cross. */
-export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, step = 1, gap = 0, onValueChange, onValueCommit, names, name, thumbLabels, format, bubble, marks, orientation, disabled, track, className, style, ...props }: RangeSliderProps) {
+export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, step = 1, gap = 0, onValueChange, onValueCommit, names, name, thumbLabels, format, bubble, marks, bars, orientation, disabled, track, className, style, ...props }: RangeSliderProps) {
   const t = useWords(rangeSliderWords);
   const { name: sent, "aria-invalid": invalid, ...group } = useFieldGroup({ ...props, name, "aria-label": props["aria-label"] ?? label });
   const [own, setOwn] = useState<[number, number]>(defaultValue ?? [min, max]);
@@ -404,7 +430,7 @@ export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, st
   return (
     <Rail
       values={now}
-      {...{ min, max, step, gap, format, bubble, marks, track, disabled, className, style }}
+      {...{ min, max, step, gap, format, bubble, marks, bars, track, disabled, className, style }}
       vertical={orientation === "vertical"}
       onChange={(index, next) => {
         const [low, high] = newest.current;
@@ -422,7 +448,7 @@ export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, st
   );
 }
 
-export type FaderProps = Omit<SliderProps, "orientation" | "marks" | "track">;
+export type FaderProps = Omit<SliderProps, "orientation" | "marks" | "bars" | "track" | "wave">;
 
 /** A slider from a mixing desk: tall, with a cap you can read across the room. It has a height of its own; "h-full" takes that of what it stands in. */
 export function Fader({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format, bubble, origin, disabled, className, style, ...props }: FaderProps) {

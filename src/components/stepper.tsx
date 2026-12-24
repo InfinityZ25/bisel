@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { isOff } from "../lib/events.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -34,7 +34,7 @@ export type NumberStepperProps = Omit<ComponentProps<"input">, "type" | "size" |
   size?: ButtonSize;
 };
 
-const numberStepperWords = { decrease: en.decrease, increase: en.increase };
+const numberStepperWords = { decrease: say.decrease, increase: say.increase };
 
 /**
  * A small number, a press at a time. Hold a button and it runs, faster the

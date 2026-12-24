@@ -1,5 +1,5 @@
 /* Who's going, where the ticket is sent, and what it comes to. */
-import { Facts, Field, Form, Input, SubmitButton, Ticker, formatDate, useBisel } from "bisel";
+import { Facts, Field, Form, Input, SubmitButton, Ticker, formatDate, useSettings } from "bisel";
 import { Lock } from "lucide-react";
 
 import { BICYCLE, childFare, clock, fare, money, total, town, type Journey, type Party } from "./data.js";
@@ -7,7 +7,7 @@ import { BICYCLE, childFare, clock, fare, money, total, town, type Journey, type
 export type PayProps = { journey: Journey; date: string; party: Party; people: string[]; seats: string[]; onName: (person: number, name: string) => void; onPay: (email: string) => Promise<void>; email: string };
 
 export function Pay({ journey, date, party, people, seats, onName, onPay, email }: PayProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const adult = fare(journey, date);
   const each = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   const sums = [

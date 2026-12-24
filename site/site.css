@@ -230,6 +230,30 @@
     }
   }
 
+  /* The coast on a preview goes by as the page is read. Beside the settings it stays in view, so there it's the page that counts and not its place on it. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .harbour {
+        animation: harbour linear both;
+        animation-timeline: view();
+      }
+      @media (width >= 64rem) {
+        .themes .harbour {
+          animation-timeline: scroll(root);
+          animation-range: 0 110rem;
+        }
+      }
+    }
+    .harbour-ring {
+      animation: harbour-ring 900ms var(--bisel-ease-out) both;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  }
+  .harbour-ring {
+    opacity: 0;
+  }
+
   .wheel-mark {
     position: relative;
     display: block;
@@ -256,15 +280,40 @@
   }
 }
 
+@keyframes harbour {
+  to {
+    transform: translateX(-33.3%);
+  }
+}
+@keyframes harbour-ring {
+  from {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+}
+
 /*
- * While one theme turns into another every colour moves each frame. A fade
- * towards one of them would start again each time, on everything that has one:
- * what moves keeps its transition, and colours go straight there.
+ * While a colour is dragged everything changes each frame. A fade towards one of
+ * them would start again each time, on everything that has one: what moves keeps
+ * its transition, and colours go straight there.
  */
 html[data-turning] *,
 html[data-turning] *::before,
 html[data-turning] *::after {
   transition-property: transform, translate, scale, rotate, opacity, clip-path !important;
+}
+
+/*
+ * One theme fades into the next as a picture of the whole page, the header with it, and can be pressed meanwhile.
+ * Never a selector that asks about the style attribute: Chromium then does all its sums again whenever anything
+ * moves by one, on every page, whether the rule applies or not.
+ */
+html[data-melting] * {
+  view-transition-name: none !important;
+}
+html[data-melting]::view-transition-old(root),
+html[data-melting]::view-transition-new(root) {
+  animation-duration: 320ms;
 }
 
 /* A theme in the address is read before anything is shown, for as long as that's quick. */

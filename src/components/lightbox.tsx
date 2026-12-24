@@ -3,12 +3,13 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { ChevronLeft, ChevronRight, X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
+import { mindScrollbar } from "../lib/scrollbar.js";
 import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker } from "../lib/spring.js";
 
 import { QuietIconButton } from "./button.js";
@@ -473,7 +474,7 @@ export type LightboxProps = ComponentProps<"div"> & {
   label: string;
 };
 
-const lightboxWords = { close: en.close, next: en.next, previous: en.previous, progress: en.progress };
+const lightboxWords = { close: say.close, next: say.next, previous: say.previous, progress: say.progress };
 
 /**
  * Pictures that open to fill the window, each out of its own thumbnail and
@@ -542,7 +543,10 @@ export function Lightbox({ label, className, children, ...props }: LightboxProps
   useIsomorphicLayoutEffect(() => {
     const element = dialog.current;
     if (!open || !element) return;
-    if (!element.open) element.showModal();
+    if (!element.open) {
+      mindScrollbar();
+      element.showModal();
+    }
     // The cross has the focus only for those who will use it: Safari would ring it for a pointer too.
     if (!keyboardInitiated()) element.focus({ preventScroll: true });
     stage.open();

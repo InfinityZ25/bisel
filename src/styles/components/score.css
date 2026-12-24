@@ -1,0 +1,1005 @@
+/*
+ * Figures, words and progress with a pulse: LitText, Decode, Combo and Pops,
+ * Countdown, Vessel and PowerButton. Whatever stands off the page has its
+ * shadow away from --bisel-sun, and what shines does it on a layer that fades.
+ */
+@layer components {
+  /* A light as paint: dark enough to be read on paper, and to have white read on it. Yellow would be brown by then, so it goes towards orange as it darkens. */
+  .bisel-lettering:is([data-look="embossed"], [data-look="marquee"]),
+  .bisel-pop,
+  .bisel-vessel {
+    --lit-paint: oklch(from var(--lit-c) calc(0.5 + 0.035 * max(0, 1 - max(h - 75, 75 - h) / 35)) c calc(h - 25 * max(0, 1 - max(h - 75, 75 - h) / 35)));
+  }
+
+  /*
+   * Words made of something. The words themselves are one layer, and ::before
+   * and ::after say them again under and over it. Letters are only ever made
+   * fatter, never thinner: where the strokes of a variable font cross, an outline
+   * drawn inside them would show. Everything is in ems, so it's the same at any size.
+   */
+  .bisel-lettering {
+    --lit-c: var(--lit-tone, var(--bisel-lamp-accent));
+    --lit-away: calc(var(--bisel-lean) * 1em);
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    paint-order: stroke fill;
+    &::before,
+    &::after {
+      content: attr(data-words) / "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::before {
+      z-index: -1;
+    }
+    &::selection {
+      background: var(--bisel-accent-muted);
+    }
+  }
+
+  /*
+   * A glass tube, its core, and what it throws on the wall behind. By day it's
+   * coloured glass that stands off the wall. The letters are the core, the
+   * thinnest there are, and the tube is a round of copies about them, so its
+   * ends are round and its corners bend: an outline grows thorns there. The
+   * inner round is the side of the glass that faces you, and ::after is more of
+   * the same glass, over the core until it's lit.
+   */
+  .bisel-lettering[data-look="neon"] {
+    --lit-c: var(--lit-tone, var(--bisel-lamp-highlight));
+    --lit-tube: light-dark(oklch(from var(--lit-c) 0.56 calc(c * 0.2) h), oklch(from var(--lit-c) 0.6 calc(c * 0.25) h));
+    --lit-side: light-dark(oklch(from var(--lit-c) 0.47 calc(c * 0.2) h), oklch(from var(--lit-c) 0.45 calc(c * 0.25) h));
+    --lit-core: light-dark(oklch(from var(--lit-c) 0.82 calc(c * 0.2) h), oklch(from var(--lit-c) 0.95 0.02 h));
+    color: var(--lit-core);
+    font-weight: 200;
+    letter-spacing: 0.05em;
+    paint-order: normal;
+    text-shadow:
+      0 0 0.018em var(--lit-core),
+      0.034em -0.005em 0.01em var(--lit-tube),
+      0.0294em 0.012em 0.01em var(--lit-tube),
+      0.017em 0.0244em 0.01em var(--lit-tube),
+      0 0.029em 0.01em var(--lit-tube),
+      -0.017em 0.0244em 0.01em var(--lit-tube),
+      -0.0294em 0.012em 0.01em var(--lit-tube),
+      -0.034em -0.005em 0.01em var(--lit-tube),
+      -0.0294em -0.022em 0.01em var(--lit-tube),
+      -0.017em -0.0344em 0.01em var(--lit-tube),
+      0 -0.039em 0.01em var(--lit-tube),
+      0.017em -0.0344em 0.01em var(--lit-tube),
+      0.0294em -0.022em 0.01em var(--lit-tube),
+      0.0525em 0 0.01em var(--lit-side),
+      0.0485em 0.0201em 0.01em var(--lit-side),
+      0.0371em 0.0371em 0.01em var(--lit-side),
+      0.0201em 0.0485em 0.01em var(--lit-side),
+      0 0.0525em 0.01em var(--lit-side),
+      -0.0201em 0.0485em 0.01em var(--lit-side),
+      -0.0371em 0.0371em 0.01em var(--lit-side),
+      -0.0485em 0.0201em 0.01em var(--lit-side),
+      -0.0525em 0 0.01em var(--lit-side),
+      -0.0485em -0.0201em 0.01em var(--lit-side),
+      -0.0371em -0.0371em 0.01em var(--lit-side),
+      -0.0201em -0.0485em 0.01em var(--lit-side),
+      0 -0.0525em 0.01em var(--lit-side),
+      0.0201em -0.0485em 0.01em var(--lit-side),
+      0.0371em -0.0371em 0.01em var(--lit-side),
+      0.0485em -0.0201em 0.01em var(--lit-side),
+      calc(var(--lit-away) * 0.075) 0.1em 0.05em light-dark(rgb(27 26 24 / 0.25), rgb(0 0 0 / 0.7));
+    &::before {
+      color: var(--lit-c);
+      text-shadow: none;
+      /* A filter, and not shadows of the letters: Chromium paints those in tiles, and large as this is the tiles can be seen. */
+      filter:
+        drop-shadow(0 0.02em 0.05em light-dark(oklch(from var(--lit-c) 0.72 c h / 0.55), var(--lit-c)))
+        drop-shadow(0 0.07em 0.13em light-dark(oklch(from var(--lit-c) 0.78 c h / 0.45), oklch(from var(--lit-c) 0.6 c h / 0.75)))
+        drop-shadow(0 0.12em 0.36em light-dark(oklch(from var(--lit-c) 0.8 c h / 0.5), oklch(from var(--lit-c) 0.55 c h / 0.7)));
+      opacity: 0;
+    }
+    &::after {
+      color: var(--lit-tube);
+      text-shadow: 0 0 0.01em var(--lit-tube);
+      opacity: 0.75;
+    }
+    &[data-lit] {
+      --lit-tube: light-dark(oklch(from var(--lit-c) 0.505 calc(c * 1.1) h), oklch(from var(--lit-c) 0.74 calc(c * 1.1) h));
+      --lit-side: light-dark(oklch(from var(--lit-c) 0.42 c h), oklch(from var(--lit-c) 0.6 calc(c * 1.1) h));
+      --lit-core: light-dark(oklch(from var(--lit-c) 0.8 calc(c * 0.75) h), oklch(from var(--lit-c) 0.985 0.02 h));
+      &::before {
+        opacity: calc(0.8 + 0.1 * var(--bisel-glow));
+      }
+      /* A light core takes from the weight of a letter, so on small words there's glass over it: over half at 24 pixels, none from 72. */
+      &::after {
+        color: light-dark(var(--lit-side), var(--lit-tube));
+        opacity: clamp(0, 0.9 - tan(atan2(1em, 1px)) / 80, 0.6);
+      }
+    }
+    /* Selected it's ink, with a dark edge, or letters this thin would be lost on the light behind them. */
+    &::selection {
+      color: var(--bisel-ink);
+      text-shadow:
+        0.045em 0 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        0.0318em 0.0318em 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        0 0.045em 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        -0.0318em 0.0318em 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        -0.045em 0 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        -0.0318em -0.0318em 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        0 -0.045em 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue))),
+        0.0318em -0.0318em 0 light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue)));
+    }
+    /* Gas takes a moment to catch: it comes on, sinks, and stays. Three changes in a second and no more, or it would be a flash. */
+    &[data-struck]::before {
+      animation: bisel-strike 900ms linear;
+    }
+    &[data-struck]::after {
+      animation: bisel-clear 900ms linear;
+    }
+  }
+  @keyframes bisel-strike {
+    0% {
+      opacity: 0;
+    }
+    12%,
+    30% {
+      opacity: 0.75;
+    }
+    42%,
+    62% {
+      opacity: 0.12;
+    }
+  }
+  @keyframes bisel-clear {
+    0% {
+      opacity: 1;
+    }
+    12%,
+    30% {
+      opacity: 0.25;
+    }
+    42%,
+    62% {
+      opacity: 0.88;
+    }
+  }
+
+  /* A cut with a floor. The near wall is in the shade, and the far lip catches the light. */
+  .bisel-lettering[data-look="engraved"] {
+    color: light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue)));
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    -webkit-text-stroke: 0.05em light-dark(oklch(0.24 0.012 var(--bisel-paper-hue)), oklch(0.08 0.004 var(--bisel-dusk-hue)));
+    &::before {
+      color: light-dark(white, oklch(0.42 0.01 var(--bisel-paper-hue)));
+      -webkit-text-stroke-color: light-dark(white, oklch(0.42 0.01 var(--bisel-paper-hue)));
+      translate: calc(var(--lit-away) * 0.02) 0.02em;
+    }
+    &::after {
+      color: transparent;
+      -webkit-text-stroke: 0;
+      background: linear-gradient(light-dark(oklch(0.42 0.02 var(--bisel-paper-hue)), oklch(0.62 0.012 var(--bisel-paper-hue))) 20%, light-dark(oklch(0.53 0.02 var(--bisel-paper-hue)), oklch(0.8 0.012 var(--bisel-paper-hue))) 85%) 0 0 / 100% 1lh;
+      background-clip: text;
+      translate: calc(var(--lit-away) * 0.02) 0.022em;
+      filter: blur(0.011em);
+    }
+  }
+
+  /* Letters with a thickness, standing on the page: light along the top, their sides in the shade, and a shadow. The sides are drawn often enough that a figure as tall as the window has no stairs in them. */
+  .bisel-lettering[data-look="embossed"] {
+    --lit-face: light-dark(var(--lit-paint), oklch(from var(--lit-c) calc(0.64 + 0.09 * max(0, 1 - max(h - 75, 75 - h) / 35)) calc(c * 0.9) h));
+    color: oklch(from var(--lit-face) 0.82 calc(c * 0.8) h);
+    font-weight: 750;
+    letter-spacing: 0.005em;
+    paint-order: normal;
+    text-shadow:
+      calc(var(--lit-away) * 0.006) 0.006em 0 oklch(from var(--lit-face) calc(l - 0.102) c h),
+      calc(var(--lit-away) * 0.012) 0.012em 0 oklch(from var(--lit-face) calc(l - 0.114) c h),
+      calc(var(--lit-away) * 0.018) 0.018em 0 oklch(from var(--lit-face) calc(l - 0.126) c h),
+      calc(var(--lit-away) * 0.024) 0.024em 0 oklch(from var(--lit-face) calc(l - 0.138) c h),
+      calc(var(--lit-away) * 0.03) 0.03em 0 oklch(from var(--lit-face) calc(l - 0.15) c h),
+      calc(var(--lit-away) * 0.036) 0.036em 0 oklch(from var(--lit-face) calc(l - 0.162) c h),
+      calc(var(--lit-away) * 0.042) 0.042em 0 oklch(from var(--lit-face) calc(l - 0.174) c h),
+      calc(var(--lit-away) * 0.048) 0.048em 0 oklch(from var(--lit-face) calc(l - 0.186) c h),
+      calc(var(--lit-away) * 0.054) 0.054em 0 oklch(from var(--lit-face) calc(l - 0.198) c h),
+      calc(var(--lit-away) * 0.06) 0.06em 0 oklch(from var(--lit-face) calc(l - 0.21) c h),
+      calc(var(--lit-away) * 0.1) 0.09em 0.05em rgb(0 0 0 / calc(0.28 * var(--bisel-edge-shadow))),
+      calc(var(--lit-away) * 0.2) 0.17em 0.18em rgb(0 0 0 / calc(0.18 * var(--bisel-edge-shadow)));
+    &::before {
+      content: none;
+    }
+    &::after {
+      color: transparent;
+      text-shadow: none;
+      background: linear-gradient(light-dark(oklch(from var(--lit-face) calc(l + 0.015) c h), oklch(from var(--lit-face) calc(l + 0.055) c h)), var(--lit-face) 60%) 0 0 / 100% 1lh;
+      background-clip: text;
+      translate: calc(var(--lit-away) * 0.012) 0.012em;
+    }
+  }
+
+  /*
+   * A mirror shows a sky, a hard horizon and the ground, once a line, and a
+   * window that slides across it with the lamp. By day the metal is dark and by
+   * night it's bright, so the words are read either way.
+   */
+  .bisel-lettering[data-look="chrome"] {
+    --lit-rim: light-dark(oklch(0.16 0.01 var(--bisel-hue)), oklch(0.42 0.02 var(--bisel-hue)));
+    color: var(--lit-rim);
+    font-weight: 750;
+    letter-spacing: 0.01em;
+    -webkit-text-stroke: 0.035em var(--lit-rim);
+    text-shadow:
+      0 -0.012em 0 light-dark(oklch(0.75 0.02 var(--bisel-hue)), white),
+      calc(var(--lit-away) * 0.05) 0.05em 0.05em rgb(0 0 0 / calc(0.35 * var(--bisel-edge-shadow))),
+      calc(var(--lit-away) * 0.12) 0.12em 0.16em rgb(0 0 0 / calc(0.2 * var(--bisel-edge-shadow)));
+    &::before {
+      content: none;
+    }
+    &::after {
+      color: transparent;
+      -webkit-text-stroke: 0;
+      text-shadow: none;
+      background:
+        linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.7) 47%, transparent 49%) calc(0.3em + var(--bisel-sun) * 0.6em + var(--lamp-x, 0) * 100%) 0 / 2.4em 1lh,
+        linear-gradient(
+          light-dark(oklch(0.22 0.02 var(--bisel-hue)), white) 22%,
+          light-dark(oklch(0.36 0.035 var(--bisel-hue)), oklch(0.86 0.03 var(--bisel-hue))) 42%,
+          light-dark(oklch(0.53 0.05 var(--bisel-hue)), oklch(0.68 0.06 var(--bisel-hue))) 53%,
+          light-dark(oklch(0.13 0.01 var(--bisel-paper-hue)), oklch(0.6 0.015 var(--bisel-paper-hue))) 54%,
+          light-dark(oklch(0.3 0.02 var(--bisel-paper-hue)), oklch(0.72 0.02 var(--bisel-paper-hue))) 64%,
+          light-dark(oklch(0.54 0.015 var(--bisel-paper-hue)), oklch(0.97 0.01 var(--bisel-paper-hue))) 80%
+        ) 0 calc(var(--lamp-y, 0) * -0.16em) / 100% 1lh;
+      background-clip: text;
+    }
+  }
+
+  /* A sign's letter: a painted box with a rim, and a bulb every so often along its strokes. */
+  .bisel-lettering[data-look="marquee"] {
+    --lit-face: light-dark(oklch(from var(--lit-paint) 0.44 calc(c * 0.82) h), oklch(from var(--lit-c) 0.5 calc(c * 0.8) h));
+    color: var(--lit-face);
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    /* The bulbs are placed on the letters as a canvas draws them, which has no alternates. */
+    font-feature-settings: normal;
+    -webkit-text-stroke: 0.05em light-dark(oklch(from var(--lit-face) 0.3 c h), oklch(from var(--lit-face) 0.74 calc(c * 0.6) h));
+    text-shadow:
+      calc(var(--lit-away) * 0.03) 0.03em 0 oklch(from var(--lit-face) 0.25 c h),
+      calc(var(--lit-away) * 0.05) 0.05em 0 oklch(from var(--lit-face) 0.22 c h),
+      calc(var(--lit-away) * 0.1) 0.1em 0.08em rgb(0 0 0 / calc(0.35 * var(--bisel-edge-shadow)));
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+  .bisel-lettering-bulbs {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1em;
+    height: 1em;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke-linecap: round;
+    -webkit-text-stroke: 0;
+    &[data-phase] {
+      opacity: 0;
+    }
+    [data-lit] > &[data-phase] {
+      opacity: 1;
+    }
+    /* Turned on, the light runs along them, a third of them dark at a time, and stops with all of them lit. */
+    [data-struck] > &[data-phase] {
+      animation: bisel-chase 540ms steps(1, end) 4;
+    }
+    &[data-phase="1"] {
+      animation-delay: 180ms;
+    }
+    &[data-phase="2"] {
+      animation-delay: 360ms;
+    }
+  }
+  @keyframes bisel-chase {
+    0% {
+      opacity: 0;
+    }
+    33% {
+      opacity: 1;
+    }
+  }
+  .bisel-lettering-socket {
+    stroke: oklch(from var(--lit-face) 0.2 calc(c * 0.6) h / 0.75);
+    stroke-width: 0.082px;
+    transform: translateY(0.009px);
+  }
+  .bisel-lettering-glass {
+    stroke: oklch(0.68 0.045 80);
+    stroke-width: 0.07px;
+  }
+  .bisel-lettering-halo {
+    stroke: oklch(0.8 0.16 70 / calc(0.32 + 0.12 * var(--bisel-glow)));
+    stroke-width: calc(0.115px + 0.02px * var(--bisel-glow));
+  }
+  .bisel-lettering-bulb {
+    stroke: oklch(0.86 0.15 78);
+    stroke-width: 0.07px;
+  }
+  .bisel-lettering-core {
+    stroke: oklch(0.98 0.05 95);
+    stroke-width: 0.042px;
+    transform: translateY(-0.004px);
+  }
+
+  /* Words that come clear. The word itself holds the place, unseen, while strips of signs turn where its letters go. */
+  .bisel-decode {
+    position: relative;
+    display: inline-block;
+    white-space: pre;
+    text-align: start;
+    &[data-unseen] > .bisel-decode-words,
+    &[data-decoding] > .bisel-decode-words {
+      opacity: 0;
+    }
+  }
+  .bisel-decode-over {
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  .bisel-decode-cell {
+    position: absolute;
+    overflow-x: visible;
+    overflow-y: clip;
+    & > span {
+      position: absolute;
+      inset: 0 -1em auto;
+      text-align: center;
+    }
+    & > span > span {
+      color: color-mix(in oklab, currentColor 25%, var(--bisel-accent-ink));
+    }
+  }
+
+  /* A figure that builds. The ring round it is a fuse: two halves that turn out of sight, so the graphics card can burn it by itself. */
+  .bisel-combo {
+    --combo-line: calc(var(--combo-size) * 0.07);
+    position: relative;
+    display: inline-grid;
+    justify-items: center;
+    align-items: center;
+    min-width: var(--combo-size);
+    user-select: none;
+    /* A figure that falls, or is wider than its ring, mustn't scroll the page. */
+    contain: layout;
+    & > span {
+      grid-area: 1 / 1;
+    }
+    &[data-lost] > .bisel-combo-ring > span {
+      opacity: 0;
+    }
+  }
+  .bisel-combo > .bisel-combo-label {
+    grid-area: 2 / 1;
+    margin-top: 0.5rem;
+  }
+  .bisel-combo-ring {
+    position: relative;
+    width: var(--combo-size);
+    height: var(--combo-size);
+    border-radius: 999px;
+    box-shadow:
+      inset 0 0 0 var(--combo-line) var(--bisel-groove),
+      inset 0 1px 2px var(--bisel-groove-shade);
+    & > span {
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+  }
+  .bisel-combo-half {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 0 0 50%);
+    &:nth-child(2) {
+      rotate: 180deg;
+    }
+    & > span {
+      position: absolute;
+      inset: 0;
+      margin: 1px;
+      border: calc(var(--combo-line) - 2px) solid light-dark(oklch(from var(--combo-tone) min(l, 0.67) c calc(h - 12 * max(0, 1 - max(h - 75, 75 - h) / 35))), var(--combo-tone));
+      border-radius: 999px;
+      clip-path: inset(0 0 0 50%);
+    }
+  }
+  /* Where it burns. */
+  .bisel-combo-ember {
+    position: absolute;
+    inset: 0;
+    &::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--combo-line) * -0.75);
+      left: calc(50% - var(--combo-line) * 1.25);
+      width: calc(var(--combo-line) * 2.5);
+      aspect-ratio: 1;
+      background: radial-gradient(closest-side, white 26%, oklch(from var(--combo-tone) l c h / 0.85) 34%, oklch(from var(--combo-tone) l c h / 0.3) 52%, transparent);
+    }
+  }
+  /*
+   * It takes no room, so nothing round it moves when it gets another digit. It
+   * swings and falls over what's next to it, and mustn't take a press meant for
+   * that.
+   */
+  .bisel-combo-figure {
+    z-index: 1;
+    display: inline-flex;
+    justify-content: center;
+    align-items: baseline;
+    width: 0;
+    font-size: calc(var(--combo-size) * 0.66);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    transform-origin: 50% 80%;
+    /* All its letters lie over what's behind any of them. */
+    & > .bisel-lettering {
+      flex: none;
+      max-width: none;
+      isolation: auto;
+    }
+    & > .bisel-lettering:first-child {
+      margin-inline: -0.3em 0.09em;
+      font-size: 0.62em;
+    }
+    /* Cut out of the ring it crosses, as a pop is cut out of the page. Behind that is its light, by how hot it is and how much of it the theme wants. */
+    & > .bisel-lettering::before {
+      content: attr(data-words) / "";
+      color: transparent;
+      text-shadow:
+        0.085em 0 0 var(--bisel-surface),
+        0.0785em 0.0325em 0 var(--bisel-surface),
+        0.0601em 0.0601em 0 var(--bisel-surface),
+        0.0325em 0.0785em 0 var(--bisel-surface),
+        0 0.085em 0 var(--bisel-surface),
+        -0.0325em 0.0785em 0 var(--bisel-surface),
+        -0.0601em 0.0601em 0 var(--bisel-surface),
+        -0.0785em 0.0325em 0 var(--bisel-surface),
+        -0.085em 0 0 var(--bisel-surface),
+        -0.0785em -0.0325em 0 var(--bisel-surface),
+        -0.0601em -0.0601em 0 var(--bisel-surface),
+        -0.0325em -0.0785em 0 var(--bisel-surface),
+        0 -0.085em 0 var(--bisel-surface),
+        0.0325em -0.0785em 0 var(--bisel-surface),
+        0.0601em -0.0601em 0 var(--bisel-surface),
+        0.0785em -0.0325em 0 var(--bisel-surface),
+        0 0 0.16em oklch(from var(--combo-tone) l c h / calc(0.5 * var(--bisel-glow) * var(--combo-hot))),
+        0 0 0.6em oklch(from var(--combo-tone) l c h / calc(0.6 * var(--bisel-glow) * var(--combo-hot)));
+    }
+  }
+
+  /* Figures that fly off a place, over everything and clipped by nothing. */
+  .bisel-pops {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: clip;
+    background: none;
+    pointer-events: none;
+    contain: strict;
+  }
+  .bisel-pop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: light-dark(var(--lit-paint), oklch(from var(--lit-c) max(l, 0.76) c h));
+    font-size: calc(1.125rem + 1.5rem * var(--pop-weight));
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.2em var(--bisel-surface);
+    text-shadow: 0 0.09em 0.02em light-dark(rgb(27 26 24 / 0.22), rgb(0 0 0 / 0.6));
+    visibility: hidden;
+    will-change: transform, opacity;
+  }
+
+  /*
+   * A vessel: a machined rim, a dark well, and glass over it. The liquid is
+   * drawn on a canvas, which finds its colours in four properties it has no
+   * other use for. Before it's drawn, and where there's no script, a plain
+   * block stands as high.
+   */
+  .bisel-vessel {
+    position: relative;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    &:is([data-shape="round"], [data-shape="bar"]) {
+      --vessel-rim: 5px;
+      padding: var(--vessel-rim);
+      border-radius: 999px;
+      background: linear-gradient(var(--bisel-ray), var(--bisel-metal-high), var(--bisel-metal) 50%, var(--bisel-metal-low));
+      box-shadow:
+        0 0 0 var(--bisel-edge-width) var(--bisel-metal-ring),
+        var(--bisel-metal-drop),
+        0 0 calc(48px * var(--bisel-glow)) color-mix(in oklab, var(--lit-c) calc(45% * var(--vessel-level)), transparent);
+    }
+    &:is([data-shape="round"], [data-shape="cut"]) {
+      align-self: center;
+      width: 11rem;
+      max-width: 100%;
+      aspect-ratio: 1;
+    }
+    &[data-shape="bar"] {
+      --vessel-rim: 3px;
+      width: 100%;
+      height: 2rem;
+    }
+  }
+  /* Whatever its outline, it's set in the same metal: the outline again, a little larger. The shadow is on what holds it, which never changes. */
+  .bisel-vessel-rim {
+    position: absolute;
+    inset: 0;
+    scale: 1.065;
+    filter: drop-shadow(0 0 0.5px var(--bisel-metal-ring)) drop-shadow(calc(1px * var(--bisel-lean)) 1px 1px light-dark(rgb(27 26 24 / 0.3), rgb(0 0 0 / 0.6))) drop-shadow(calc(3px * var(--bisel-lean)) 3px 4px light-dark(rgb(27 26 24 / 0.14), rgb(0 0 0 / 0.4)));
+    & > span {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(var(--bisel-ray), var(--bisel-metal-high), var(--bisel-metal) 50%, var(--bisel-metal-low));
+    }
+  }
+  .bisel-vessel-glass {
+    position: relative;
+    display: grid;
+    height: 100%;
+    overflow: clip;
+    border-radius: inherit;
+    background: light-dark(color-mix(in oklab, var(--bisel-groove), var(--bisel-surface) 45%), color-mix(in oklab, var(--bisel-well), black 35%));
+    /* The shade of the rim, and the glass: a window in it on the side of the sun, and light that comes back from the far edge. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(ellipse 42% 26% at calc(50% + 22% * (var(--bisel-sun) - 0.7)) 15%, light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.28)), transparent);
+      box-shadow:
+        inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.2), rgb(0 0 0 / 0.6)),
+        inset calc(4px * var(--bisel-lean)) 5px 9px light-dark(rgb(27 26 24 / 0.22), rgb(0 0 0 / 0.55)),
+        inset calc(-3px * var(--bisel-lean)) -5px 8px -3px rgb(255 255 255 / 0.35);
+      pointer-events: none;
+    }
+    .bisel-vessel:not([data-drawn]) > &::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: calc(100% * var(--vessel-level));
+      background: var(--lit-paint);
+    }
+    .bisel-vessel[data-shape="bar"]:not([data-drawn]) > &::before {
+      inset: 0 auto 0 0;
+      width: calc(100% * var(--vessel-level));
+      height: auto;
+    }
+    & > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      /* What it's lit with at the top, at the bottom, what its surface looks like from above, and the light along its edge. */
+      color: oklch(from var(--lit-c) 0.53 c calc(h - 13 * max(0, 1 - max(h - 75, 75 - h) / 35)));
+      outline: 0 solid light-dark(oklch(from var(--lit-paint) 0.42 calc(c * 0.9) h), oklch(from var(--lit-paint) 0.34 calc(c * 0.8) h));
+      text-decoration-color: light-dark(oklch(from var(--lit-c) 0.82 calc(c * 0.6) h), oklch(from var(--lit-c) 0.78 calc(c * 0.7) h));
+      caret-color: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.6));
+      transition: color 1ms;
+      /* With no words over it, it can be as bright as it likes. */
+      &:only-child {
+        color: oklch(from var(--lit-c) 0.68 c h);
+        outline-color: oklch(from var(--lit-c) 0.47 c calc(h - 12 * max(0, 1 - max(h - 75, 75 - h) / 35)));
+      }
+    }
+  }
+  .bisel-vessel-words {
+    position: relative;
+    grid-area: 1 / 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    text-align: center;
+    color: var(--bisel-ink);
+  }
+  .bisel-vessel-sunk {
+    clip-path: inset(100% 0 0);
+    color: white;
+  }
+
+  /* One button, turned on a lathe and set in a ring of light. Everything goes by its size. */
+  .bisel-power {
+    --power-line: calc(var(--power) * 0.052);
+    /* Where the light is strongest it's nearly white, and on paper, where nothing's brighter than the page, it's deeper. */
+    --power-core: light-dark(oklch(from var(--power-tone) 0.55 c h), color-mix(in oklab, var(--power-tone), white 68%));
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--power);
+    height: var(--power);
+    border-radius: 999px;
+    background: light-dark(oklch(from var(--bisel-groove) calc(l - 0.04) c h), oklch(from var(--bisel-well) calc(l - 0.07) c h));
+    box-shadow:
+      inset 0 0 0 var(--bisel-edge-width) light-dark(rgb(27 26 24 / 0.16), rgb(0 0 0 / 0.7)),
+      inset calc(var(--power) * 0.02 * var(--bisel-lean)) calc(var(--power) * 0.02) calc(var(--power) * 0.04) light-dark(rgb(27 26 24 / 0.25), rgb(0 0 0 / 0.7)),
+      calc(1px * var(--bisel-lean)) 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.12));
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    &:focus-visible {
+      outline-offset: 4px;
+    }
+    &:is(:disabled, fieldset:disabled *) {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    &[aria-disabled="true"] {
+      cursor: progress;
+    }
+  }
+  .bisel-power-ring {
+    position: absolute;
+    inset: calc(var(--power) * 0.028);
+    border-radius: inherit;
+    /* What it throws reaches past it, and mustn't scroll the page. */
+    contain: layout;
+    & > span,
+    &::before {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      mask: radial-gradient(closest-side, transparent calc(100% - var(--power-line) - 0.5px), #000 calc(100% - var(--power-line) + 0.5px));
+      transition: opacity 400ms var(--bisel-ease-out);
+    }
+    /* The glass the light comes through, there to be seen when it's out. */
+    &::before {
+      content: "";
+      background: linear-gradient(var(--bisel-ray), light-dark(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.05)), light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.13)));
+    }
+    /* What it throws on what's round it: a little close by, and as far as the theme lets it glow. In rings and not in shadows, which some browsers paint in tiles that can be seen. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--power) * -0.36);
+      border-radius: inherit;
+      background:
+        radial-gradient(closest-side, transparent 55%, oklch(from var(--power-tone) l c h / 0.75) 56%, oklch(from var(--power-tone) l c h / 0.4) 60%, oklch(from var(--power-tone) l c h / 0.16) 65%, oklch(from var(--power-tone) l c h / 0.05) 70%, transparent 76%),
+        radial-gradient(closest-side, transparent 55%, oklch(from var(--power-tone) l c h / calc(0.42 * var(--bisel-glow))) 56%, oklch(from var(--power-tone) l c h / calc(0.2 * var(--bisel-glow))) 68%, oklch(from var(--power-tone) l c h / calc(0.07 * var(--bisel-glow))) 82%, transparent);
+      opacity: 0;
+      transition: opacity 500ms var(--bisel-ease-out);
+      pointer-events: none;
+    }
+    [data-state="on"] > &::after {
+      opacity: calc(0.55 + 0.2 * var(--bisel-glow));
+    }
+  }
+  .bisel-power-lit {
+    background: linear-gradient(light-dark(color-mix(in oklab, var(--power-tone), white 15%), color-mix(in oklab, var(--power-tone), white 45%)), light-dark(oklch(from var(--power-tone) calc(l - 0.07) c h), var(--power-tone)));
+    opacity: 0;
+    @media (hover: hover) {
+      .bisel-power:hover & {
+        opacity: 0.16;
+      }
+    }
+    .bisel-power:focus-visible & {
+      opacity: 0.16;
+    }
+    .bisel-power[data-state="on"] & {
+      opacity: 1;
+    }
+  }
+  /* The part of the ring that's nearest the hand. */
+  .bisel-power-wake {
+    background: conic-gradient(from -75deg in srgb, transparent, var(--power-tone) 60deg, var(--power-core) 75deg, var(--power-tone) 90deg, transparent 150deg);
+    opacity: 0;
+    .bisel-power:not([data-state="off"]) & {
+      visibility: hidden;
+    }
+  }
+  /* It keeps up with the hand, and stays until what comes after it can be seen. */
+  .bisel-power-ring > .bisel-power-wake {
+    transition: visibility 0s 160ms;
+  }
+  .bisel-power-ring > .bisel-power-run {
+    transition-duration: 200ms;
+  }
+  .bisel-power-run {
+    background: conic-gradient(in srgb, transparent 25%, var(--power-tone) 86%, var(--power-core) 98.5%, transparent);
+    opacity: 0;
+    [data-state="working"] & {
+      opacity: 1;
+    }
+  }
+  .bisel-power-cap {
+    position: absolute;
+    inset: calc(var(--power) * 0.115);
+    border-radius: inherit;
+    background: linear-gradient(var(--bisel-ray), var(--bisel-metal-high), var(--bisel-metal) 50%, var(--bisel-metal-low));
+    box-shadow: 0 0 0 max(var(--bisel-edge-width), calc(var(--power) * 0.007)) var(--bisel-metal-ring);
+    transition: scale var(--bisel-duration-release) var(--bisel-ease-release);
+    /* Its shadow is a layer of its own, that goes as it's pushed down on it. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow:
+        calc(var(--power) * 0.025 * var(--bisel-lean)) calc(var(--power) * 0.025) calc(var(--power) * 0.035) light-dark(rgb(27 26 24 / 0.3), rgb(0 0 0 / 0.7)),
+        calc(var(--power) * 0.08 * var(--bisel-lean)) calc(var(--power) * 0.08) calc(var(--power) * 0.11) calc(var(--power) * -0.015) light-dark(rgb(27 26 24 / 0.3), rgb(0 0 0 / 0.75));
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+    .bisel-power:active:not(:disabled, [aria-disabled="true"]) > & {
+      transition-duration: 70ms;
+      &::before {
+        opacity: 0.25;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.955;
+      }
+    }
+  }
+  /* The face, a little hollow, with the marks of the tool. The glint in them turns to wherever the light is. */
+  .bisel-power-face {
+    position: absolute;
+    inset: calc(var(--power) * 0.042);
+    border-radius: inherit;
+    overflow: clip;
+    background: linear-gradient(var(--bisel-ray), var(--bisel-metal), var(--bisel-metal-face) 70%, var(--bisel-metal-high));
+    box-shadow:
+      0 0 0 max(0.5px, calc(var(--power) * 0.004)) light-dark(rgb(27 26 24 / 0.12), rgb(0 0 0 / 0.45));
+    & > span {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background:
+        repeating-radial-gradient(closest-side, transparent 0 1px, light-dark(rgb(27 26 24 / 0.045), rgb(255 255 255 / 0.035)) 1.75px 2.25px, transparent 3px),
+        conic-gradient(from 0deg, light-dark(white, rgb(255 255 255 / 0.42)), transparent 34deg 62deg, light-dark(rgb(27 26 24 / 0.13), rgb(0 0 0 / 0.3)) 90deg, transparent 118deg 150deg, light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.22)) 180deg, transparent 210deg 242deg, light-dark(rgb(27 26 24 / 0.13), rgb(0 0 0 / 0.3)) 270deg, transparent 298deg 326deg, light-dark(white, rgb(255 255 255 / 0.42)));
+    }
+  }
+  .bisel-power-sign {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: light-dark(oklch(from var(--bisel-ink-2) l c h), var(--bisel-ink-2));
+    font-size: calc(var(--power) * 0.13);
+    font-weight: 600;
+    line-height: 1;
+    /* Cut in: the far side of the cut catches the light. */
+    filter: drop-shadow(calc(1px * var(--bisel-lean)) 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.12)));
+    transition: color 300ms var(--bisel-ease-out);
+    & svg {
+      width: 2.35em;
+      height: 2.35em;
+    }
+    [data-state="on"] & {
+      color: light-dark(oklch(from var(--power-tone) 0.52 c h), var(--power-tone));
+    }
+  }
+
+  /* A count as large as its place. Each figure comes down on the page and drives the one before into it. */
+  .bisel-count {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 7rem;
+    /* A figure still in the air is larger than its place, and that mustn't scroll the page. */
+    contain: layout;
+    container-type: size;
+  }
+  .bisel-count-place {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    /* As large as its place and no larger, or what's taller than that would hang out at the bottom alone. */
+    grid-template: 100% / 100%;
+    place-items: center;
+    pointer-events: none;
+    & > span {
+      grid-area: 1 / 1;
+    }
+  }
+  .bisel-count-figure,
+  .bisel-count-calm {
+    font-size: min(116cqh, 100cqw / (var(--chars) * 0.68));
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bisel-count-calm {
+    font-size: min(46cqh, 78cqw / (var(--chars) * 0.58));
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--bisel-ink);
+  }
+  .bisel-count-figure {
+    scale: calc(0.72 + 0.28 * var(--near));
+    animation: bisel-count-land 460ms both;
+    &[data-leaving] {
+      animation: bisel-count-leave 150ms ease-in both;
+    }
+    /* A figure stands on its line, and with its shadow under it that's a little below the middle. */
+    & > .bisel-lettering {
+      top: -0.028em;
+    }
+    /* The light it lands with, by how much of it the theme wants and how near the end is. */
+    & > .bisel-lettering::before {
+      content: attr(data-words) / "";
+      color: var(--lit-c);
+      text-shadow: none;
+      filter: drop-shadow(0 0 0.06em oklch(from var(--lit-c) l c h / 0.7)) drop-shadow(0 0 0.24em oklch(from var(--lit-c) l c h / 0.6));
+      opacity: calc(var(--bisel-glow) * (0.25 + 0.45 * var(--near)));
+    }
+  }
+  @keyframes bisel-count-land {
+    0% {
+      transform: translateY(-9%) scale(calc(1.5 + 0.6 * var(--near))) rotate(-3deg);
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+    }
+    12% {
+      opacity: 1;
+    }
+    32.6% {
+      transform: scale(0.93, 0.9);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+    62% {
+      transform: scale(1.022, 1.03);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes bisel-count-leave {
+    to {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+  }
+  /* What the landing does to the page round it. */
+  .bisel-count-ring {
+    width: min(100cqw, 100cqh);
+    aspect-ratio: 1;
+    border: max(3px, 2.4cqmin) solid light-dark(rgb(27 26 24 / 0.2), rgb(255 255 255 / 0.24));
+    border-radius: 999px;
+    opacity: 0;
+    animation: bisel-count-ring 520ms 150ms cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+  @keyframes bisel-count-ring {
+    from {
+      transform: scale(0.45);
+      opacity: calc(0.35 + 0.65 * var(--near));
+    }
+    to {
+      transform: scale(calc(1.05 + 0.25 * var(--near)));
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-lettering[data-look][data-struck]::before,
+    .bisel-count-figure {
+      animation: bisel-fade-in 200ms;
+    }
+    .bisel-lettering[data-look][data-struck]::after {
+      animation: bisel-lift 200ms;
+    }
+    .bisel-count-figure[data-leaving],
+    .bisel-count-ring {
+      display: none;
+    }
+    [data-struck] > .bisel-lettering-bulbs[data-phase] {
+      animation: none;
+    }
+    /* It can't run round, so it breathes. */
+    [data-state="working"] .bisel-power-run {
+      background: var(--power-tone);
+      animation: bisel-breathe 2s ease-in-out infinite;
+    }
+  }
+  @media (forced-colors: active) {
+    /* Words made of something are words, and a sign that's off is grey */
+    .bisel-lettering {
+      color: CanvasText !important;
+      -webkit-text-stroke: 0 !important;
+      text-shadow: none !important;
+      /* The tube is made of the thinnest letters, and there's no tube now. */
+      &[data-look="neon"] {
+        font-weight: 500;
+      }
+      &::before,
+      &::after {
+        content: none !important;
+      }
+      &:not([data-lit]):is([data-look="neon"], [data-look="marquee"]) {
+        color: GrayText !important;
+      }
+      & > .bisel-lettering-bulbs {
+        display: none;
+      }
+    }
+
+    /* The browser would put a plate behind the figure that bites into the ring. It's still cut out of it, by its own shape. */
+    .bisel-combo-figure {
+      --bisel-surface: Canvas;
+      forced-color-adjust: none;
+      & > .bisel-lettering::before {
+        content: attr(data-words) / "" !important;
+      }
+    }
+
+    /* A vessel's edge, and what's in it. A canvas isn't given the reader's colours by itself */
+    .bisel-vessel-glass {
+      border: 1px solid CanvasText;
+      & > canvas:is(*, :only-child) {
+        color: Highlight;
+        outline-color: Highlight;
+        text-decoration-color: Highlight;
+        caret-color: CanvasText;
+        forced-color-adjust: none;
+      }
+      &::after {
+        content: none;
+      }
+    }
+    .bisel-vessel-rim > span {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+    .bisel-vessel-words {
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+    .bisel-vessel-sunk {
+      color: HighlightText;
+    }
+
+    /* The big button: a circle, a light that runs round it, and the whole of it filled when it's on */
+    .bisel-power {
+      border: 2px solid ButtonText;
+    }
+    .bisel-power-ring,
+    .bisel-power-face,
+    .bisel-power-cap::before {
+      display: none;
+    }
+    .bisel-power-cap {
+      background: none;
+      box-shadow: none;
+    }
+    .bisel-power[data-state="working"] > .bisel-power-ring {
+      display: block;
+      & > .bisel-power-run {
+        background: conic-gradient(transparent 25%, Highlight);
+        forced-color-adjust: none;
+      }
+    }
+    .bisel-power[aria-pressed="true"] .bisel-power-sign {
+      color: HighlightText;
+    }
+  }
+  @keyframes bisel-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bisel-lift {
+    from {
+      opacity: 1;
+    }
+  }
+}

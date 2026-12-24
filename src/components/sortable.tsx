@@ -5,7 +5,7 @@ import { createPortal, flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { GripVertical } from "../lib/icons.js";
@@ -62,7 +62,7 @@ type FaceProps<Item> = {
   className?: string;
 };
 
-const sortableFaceWords = { reorder: en.reorder };
+const sortableFaceWords = { reorder: say.reorder };
 
 function SortableFace<Item>({ item, index, name, renderItem, layout, handle, lifted, keys, acts, className, copy = false }: FaceProps<Item> & { /** The one that goes with the hand. */ copy?: boolean }) {
   const t = useWords(sortableFaceWords);
@@ -108,7 +108,7 @@ const SortableRow = memo(function SortableRow<Item extends { id: string }>({ hel
   );
 }) as <Item extends { id: string }>(props: FaceProps<Item> & { held: boolean }) => ReactNode;
 
-const sortableListWords = { pickedUp: en.pickedUp, placeNow: en.placeNow, putBack: en.putBack, putDown: en.putDown, reorderKeys: en.reorderKeys };
+const sortableListWords = { pickedUp: say.pickedUp, placeNow: say.placeNow, putBack: say.putBack, putDown: say.putDown, reorderKeys: say.reorderKeys };
 
 /**
  * Things in an order someone decides. Pick one up by its handle and the others

@@ -3,13 +3,15 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { X } from "../lib/icons.js";
 import { PHONE, useKeyboardFit } from "../lib/keyboard-fit.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
+import { mindScrollbar } from "../lib/scrollbar.js";
 import { useSheetDrag } from "../lib/sheet-drag.js";
+import { wayBack } from "../lib/way-back.js";
 
 import { Button, type ButtonVariant, QuietIconButton } from "./button.js";
 import { AutoSize } from "./motion.js";
@@ -61,7 +63,7 @@ export type ModalProps = Omit<ComponentProps<"dialog">, "open" | "onClose" | "on
   children: ReactNode;
 };
 
-const modalWords = { changeHeight: en.changeHeight };
+const modalWords = { changeHeight: say.changeHeight };
 
 /**
  * The bare native dialog under Dialog, Panel and CommandPalette: focus, Escape,
@@ -73,6 +75,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
   const dialog = useRef<HTMLDialogElement>(null);
   const ownCloses = useRef(0);
   const pressedOutside = useRef(false);
+  const goBack = useRef<(() => void) | null>(null);
   const id = useId();
   const [shown, setShown] = useState<ReactNode>(open ? children : null);
   const [leaving, setLeaving] = useState(false);
@@ -91,6 +94,8 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
     if (!element.open) {
       element.removeAttribute("popover");
       element.toggleAttribute("data-instant", keyboardInitiated());
+      goBack.current = wayBack(document.activeElement);
+      mindScrollbar();
       element.showModal();
       // showModal focuses the first thing it can, often the cross. A form starts on its first field instead, but not
       // a record that is there to be read, nor on a phone, where that would raise the keyboard over it.
@@ -130,6 +135,8 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       // It has gone. From here on there's nothing of it, not even for the moment a transition would take.
       element.setAttribute("data-instant", "");
       element.removeAttribute("popover");
+      // The browser gives the focus back to what opened it, unless that's what was deleted.
+      goBack.current?.();
       setLeaving(false);
       setShown(null);
     };
@@ -178,7 +185,8 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       onLostPointerCapture={both(onLostPointerCapture, drag.onPointerUp)}
       onFocus={both(onFocus, drag.onFocus)}
       onClick={both(onClick, (event) => {
-        if (dismissible && !busy && pressedOutside.current && onBackdrop(event)) return onClose();
+        // The second half of a double click opened nothing and closes nothing.
+        if (dismissible && !busy && pressedOutside.current && event.detail < 2 && onBackdrop(event)) return onClose();
         // A link followed from inside leaves the dialog behind.
         const link = (event.target as Element).closest?.("a[href]");
         if (link && link.getAttribute("target") !== "_blank" && !event.metaKey && !event.ctrlKey) onClose();
@@ -218,7 +226,7 @@ export type DialogProps = Omit<ModalProps, "title" | "label" | "panel" | "placem
 
 const widths = { sm: "w-[min(25rem,calc(100vw-2rem))]", md: "w-[min(30rem,calc(100vw-2rem))]", lg: "w-[min(45rem,calc(100vw-2rem))]" };
 
-const dialogWords = { close: en.close };
+const dialogWords = { close: say.close };
 
 /** Stops the page for one short thing: a question, a small form, a few steps. When what it holds changes size, so does it, without a jump. */
 export function Dialog({ title, description, size = "md", actions, hideClose, className, children, ...modal }: DialogProps) {
@@ -234,7 +242,7 @@ export function Dialog({ title, description, size = "md", actions, hideClose, cl
           {!hideClose && <QuietIconButton data-dialog-close size="sm" label={t.close} disabled={modal.busy} onClick={modal.onClose} className="-me-1.5 -mt-1 touch:-me-3 touch:-mt-2.5"><X aria-hidden /></QuietIconButton>}
         </div>
         {children && <div className="mt-4">{children}</div>}
-        {actions && <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>}
+        {actions && <div data-dialog-foot className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>}
       </AutoSize>
     </Modal>
   );
@@ -249,14 +257,18 @@ export type ConfirmDialogProps = Omit<DialogProps, "title" | "description" | "si
   confirmLabel: ReactNode;
   cancelLabel?: ReactNode;
   tone?: "default" | "danger";
+  /** Under the question: a field for the name of what's being deleted, say. */
+  children?: ReactNode;
+  /** Not yet: what's asked for inside, such as the name of what's being deleted, isn't there. */
+  disabled?: boolean;
   /** A promise keeps the dialog open, waiting, until it settles; it closes unless it throws. */
-  onConfirm: () => void | Promise<unknown>;
+  onConfirm: () => unknown;
 };
 
-const confirmDialogWords = { cancel: en.cancel, loadFailed: en.loadFailed };
+const confirmDialogWords = { cancel: say.cancel, loadFailed: say.loadFailed };
 
 /** Asks before something that is hard to undo. The safe answer starts with the focus. */
-export function ConfirmDialog({ open, onClose, title, description, confirmLabel, cancelLabel, tone = "default", onConfirm, ...dialog }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onClose, title, description, confirmLabel, cancelLabel, tone = "default", disabled, onConfirm, children, ...dialog }: ConfirmDialogProps) {
   const t = useWords(confirmDialogWords);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -266,7 +278,6 @@ export function ConfirmDialog({ open, onClose, title, description, confirmLabel,
     setAsked(open);
     if (open) setProblem(null);
   }
-  const variant: ButtonVariant = tone === "danger" ? "danger" : "primary";
   return (
     <Dialog
       {...dialog}
@@ -282,9 +293,9 @@ export function ConfirmDialog({ open, onClose, title, description, confirmLabel,
         <>
           <Button data-autofocus variant={tone === "danger" ? "secondary" : "ghost"} disabled={busy} onClick={onClose}>{cancelLabel ?? t.cancel}</Button>
           <Button
-            variant={variant}
+            variant={(tone === "danger" ? "grave" : "primary") as ButtonVariant}
             loading={busy}
-            className={cn(tone === "danger" && "raised-fill text-on-accent [--raised-edge:color-mix(in_oklab,var(--bisel-bad-fill)_72%,black)] [--raised-fill:var(--bisel-bad-fill)] hover:bg-bad-fill hover:brightness-110 active:bg-bad-fill")}
+            disabled={disabled}
             onClick={async () => {
               setBusy(true);
               setProblem(null);
@@ -303,7 +314,8 @@ export function ConfirmDialog({ open, onClose, title, description, confirmLabel,
         </>
       }
     >
-      {problem && <p role="alert" className="bisel-appear text-small text-bad">{problem}</p>}
+      {children}
+      {problem && <p role="alert" className={cn("bisel-appear text-small text-bad", Boolean(children) && "mt-3")}>{problem}</p>}
     </Dialog>
   );
 }
@@ -324,7 +336,7 @@ export type PanelProps = Omit<ModalProps, "title" | "label" | "panel" | "sheet" 
   form?: (content: ReactNode) => ReactNode;
 };
 
-const panelWords = { close: en.close };
+const panelWords = { close: say.close };
 
 /** A record or a long form, opened beside the list it came from. Only its body scrolls. On a phone it's a sheet, which can rest half-way up with `detents`. */
 export function Panel({ title, eyebrow, icon, context, size = "md", actions, supporting, form, className, children, ...modal }: PanelProps) {
@@ -333,7 +345,7 @@ export function Panel({ title, eyebrow, icon, context, size = "md", actions, sup
     <>
       <div data-panel-body className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-(--gutter) py-5">{children}</div>
       {(actions || supporting) && (
-        <div data-panel-footer className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-line px-(--gutter) py-4">
+        <div data-panel-footer data-dialog-foot className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-line px-(--gutter) py-4">
           {supporting && <div className="min-w-0 flex-1 text-small text-ink-2">{supporting}</div>}
           <div className="flex max-w-full flex-wrap items-center justify-end gap-2">{actions}</div>
         </div>

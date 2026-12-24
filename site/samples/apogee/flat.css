@@ -1,0 +1,70 @@
+/* The same without a card to draw it: a sky, a line, and what stands on it. */
+.apogee-flat {
+  /* Just above the console at its tallest. */
+  --ground: 54cqh;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: light-dark(linear-gradient(to top, #e9dcae var(--ground), #c3c4bb 60%, #93a3b0), linear-gradient(to top, #8a431d var(--ground), #2b2220 68%, #17181c));
+  /* Up there it's black, whatever the time. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #060709;
+    opacity: var(--out);
+  }
+  & > .apogee-ground {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--ground);
+    background: light-dark(linear-gradient(#6f7f72, #7d8f92 12%), linear-gradient(#101512, #171b1d 12%));
+    transform: translateY(calc(var(--up) * 100%));
+    transition: transform 260ms linear;
+  }
+}
+.apogee-figures {
+  position: absolute;
+  inset-block-end: calc(100% - 0.06em);
+  inset-inline-start: 14%;
+  font-size: min(30cqh, 22cqw);
+  font-weight: 700;
+  line-height: 0.86;
+  font-variant-numeric: tabular-nums;
+  color: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+}
+.apogee-drawn {
+  position: absolute;
+  inset-block-end: calc(var(--ground) + var(--up) * 3cqh);
+  inset-inline-start: 68%;
+  transition: rotate 260ms linear;
+  & > svg {
+    display: block;
+    width: auto;
+    max-height: 32cqh;
+  }
+  /* Its fire. */
+  & > i {
+    position: absolute;
+    inset: calc(100% - 2px) 20% auto;
+    height: 12cqh;
+    transform-origin: 50% 0;
+    background: linear-gradient(#fff6dc, var(--bisel-lamp-warn) 30%, transparent);
+    clip-path: polygon(12% 0, 88% 0, 100% 40%, 50% 100%, 0 40%);
+    transition: scale 200ms ease-out;
+  }
+}
+/* On a phone the console is taller, and lying down it's beside the window. */
+@media (width < 43.75rem) {
+  .apogee-flat {
+    --ground: 63cqh;
+  }
+  .apogee-drawn > svg {
+    max-height: 24cqh;
+  }
+}
+@media (height < 32.5rem) and (43.75rem <= width < 72.5rem) {
+  .apogee-flat {
+    --ground: 30cqh;
+  }
+}

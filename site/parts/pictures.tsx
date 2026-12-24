@@ -219,18 +219,30 @@ export function WorkshopPicture(props: PictureProps) {
 }
 
 const KNOT = { x: 452, y: 286 };
+/** A smooth line across, from what's at each place on the way. In whole steps from one to the next it's a sixth of the letters of a line through points. */
+function across(at: (x: number) => number) {
+  const slope = (x: number) => (at(x + 1) - at(x - 1)) / 2;
+  let y = Math.round(at(-20));
+  let path = `M-20 ${y}c20 ${Math.round(slope(-20) * 20)} `;
+  for (let x = 40; x <= 820; x += 60) {
+    const down = Math.round(at(x)) - y;
+    path += `${x === 40 ? "" : "s"}40 ${Math.round(down - slope(x) * 20)} 60 ${down}`;
+    y += down;
+  }
+  return path;
+}
+
 /** Lines that run along the board and part around the knot. */
 const grain = Array.from({ length: 58 }, (_, index) => {
   const off = (index - 28.5) * 13.5;
   const side = Math.sign(off);
   const far = Math.abs(off);
-  const points = Array.from({ length: 41 }, (_, step) => {
-    const x = -20 + step * 21;
+  const path = across((x) => {
     const near = Math.exp(-(((x - KNOT.x) / (150 + far * 0.34)) ** 2));
     const wave = Math.sin(x / 190 + index * 0.13) * 9 + Math.sin(x / 83 + index * 0.4) * 2.2;
-    return [x, KNOT.y + side * (far + near * 92 * Math.exp(-far / 170)) + wave * (1 - near * 0.8)];
+    return KNOT.y + side * (far + near * 92 * Math.exp(-far / 170)) + wave * (1 - near * 0.8);
   });
-  return { path: `M${points.map(([x, y]) => `${x.toFixed(0)} ${y.toFixed(1)}`).join("L")}`, width: 1.4 + ((index * 7) % 5) * 0.9, strong: 0.2 + ((index * 5) % 7) * 0.06 };
+  return { path, width: 1.4 + ((index * 7) % 5) * 0.9, strong: 0.2 + ((index * 5) % 7) * 0.06 };
 });
 
 /** Oak, close enough to see the knot. */

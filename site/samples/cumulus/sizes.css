@@ -1,0 +1,149 @@
+/* The same desk on a wall, on a phone, on a phone lying down, and in someone's own few colours. It comes after cumulus.css. */
+
+/* ---- Wider: the instruments grow a little with their cards, and the sun's way doesn't grow past them ---- */
+@container cumulus (width >= 96rem) {
+  .cumulus-barometer, .cumulus-vane { width: 13.75rem; }
+  .cumulus-gauge { max-width: 7rem; }
+  .cumulus-sun { align-self: center; width: min(100%, 22rem); }
+}
+
+/* ---- Narrower: a wall with less room, and then a phone, with time under the thumb ---- */
+@container cumulus (width < 62rem) {
+  .cumulus-pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cumulus-days { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cumulus-towns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container cumulus (width < 48rem) and ((width < 35rem) or (height >= 30rem)) {
+  .cumulus-rooms { display: none; }
+  .cumulus-scroll { scroll-padding-block: 1rem 11rem; }
+  .cumulus-desk { --wall: 0.75rem; --lamp-x: 57%; --lamp-y: 7.25rem; --pool: 36rem; padding-bottom: 10.5rem; }
+  .cumulus-ruler { display: none; }
+  .cumulus-lamp { --big: 0.7; }
+  .cumulus-header { height: 3.25rem; }
+  .cumulus-header > :last-child { flex: none; }
+  .cumulus-town { font-size: var(--bisel-text-heading); }
+  .cumulus-place { margin-inline: 0; }
+  .cumulus-frame { --corner: 0px; }
+  .cumulus-frame > .cumulus-sash { padding: 0; border-radius: 0; background: none; }
+  .cumulus-frame > .cumulus-sash::after { display: none; }
+  .cumulus-window { height: clamp(19rem, calc(100cqh - 20rem), 30rem); border-radius: 0; }
+  .cumulus-window::after { box-shadow: inset 0 1px 0 rgb(16 20 36 / 0.24), inset 0 5px 9px -4px rgb(10 14 34 / 0.34), inset 0 -1px 0 rgb(16 20 36 / 0.24); }
+  .cumulus-card { inset: 0.75rem auto auto 0.75rem; width: auto; min-width: 9.25rem; max-width: 10.5rem; padding: 0.625rem 0.875rem 0.75rem; }
+  .cumulus-now { display: block; }
+  .cumulus-now > .cumulus-feels { padding: 0; }
+  .cumulus-card .cumulus-wear, .cumulus-card .cumulus-next { display: none; }
+  .cumulus-temp { font-size: 4.25rem; }
+  .cumulus-chime { right: 1.25rem; width: 3.75rem; }
+  .cumulus-warning { inset: auto 0.75rem 0.75rem; width: auto; padding: 0.625rem 0.75rem; }
+  .cumulus-advice { display: none; }
+  /* Under the card and the chime: it was over the date. */
+  .cumulus-pill { inset: 13.75rem 0.75rem auto auto; translate: none; }
+  .cumulus-beside { inset: auto 0.75rem 0.75rem auto; padding: 0.5rem 0.75rem; }
+  .cumulus-clothes { display: flex; }
+  .cumulus-pieces { gap: 0.625rem; padding-top: 0.75rem; }
+  .cumulus-pieces > .wide { grid-column: 1 / -1; }
+  .cumulus-docktime { padding: 0.75rem 1.125rem 0; }
+  .cumulus-dock { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+  .cumulus-days { grid-template-columns: 1fr; gap: 0; }
+  .cumulus-days button { grid-template: "view day range" "view said wet" / 4.5rem minmax(0, 1fr) 8.5rem; align-items: center; column-gap: 0.75rem; min-height: 3.5rem; }
+  .cumulus-days button > b { grid-area: day; align-self: end; padding: 0; }
+  .cumulus-days .view { grid-area: view; height: 2.875rem; }
+  .cumulus-days .said { grid-area: said; align-self: start; padding: 0; }
+  .cumulus-days .range { grid-area: range; align-self: end; }
+  .cumulus-days .wet { grid-area: wet; align-self: start; text-align: end; padding: 0; }
+  .cumulus-long { display: none; }
+  .cumulus-short { display: inline; }
+  .cumulus-label { grid-template: "name name" "sky temp" / minmax(0, 1fr) auto; padding-inline: 0.25rem; }
+  .cumulus-label > :last-child { align-self: end; font-size: var(--bisel-text-heading); line-height: 1.5rem; }
+  /* Drawn this small the figures couldn't be read, and the words say it. */
+  .cumulus-barometer .number { display: none; }
+  .cumulus-barometer .word { font-size: 1rem; }
+  .cumulus-gauge text { font-size: 1.0625rem; }
+  .cumulus-both { grid-template-columns: 1fr; }
+  .cumulus-map { height: calc(100cqh - 13.25rem); min-height: 20rem; }
+  .cumulus-pin:not(.chosen) b { display: none; }
+  /* A line along the bottom, so that the island's left alone. */
+  .cumulus-reading { display: grid; grid-template: "town go" "temp go" "sky go" / minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; inset: auto 0.75rem 0.75rem; max-width: none; padding-block: 0.5rem; }
+  .cumulus-reading > .cumulus-figure { grid-area: temp; font-size: 1.75rem; line-height: 1.875rem; }
+  .cumulus-reading > button { grid-area: go; margin: 0; }
+  .cumulus-play { inset: 0.75rem 0.75rem auto auto; }
+  .cumulus-towns { gap: 0.625rem; padding-top: 0; }
+  .cumulus-dock { position: absolute; inset: auto 0 0; z-index: 40; display: block; isolation: isolate; background: var(--bisel-surface); box-shadow: 0 -1px 0 var(--bisel-line), 0 -10px 24px -8px rgb(30 28 60 / 0.18); }
+}
+@container cumulus (width < 48rem) and (height < 42rem) and ((width < 35rem) or (height >= 30rem)) {
+  .cumulus-feels { display: none; }
+  .cumulus-temp { font-size: 3.5rem; }
+  .cumulus-pill { top: 9.5rem; }
+}
+@container cumulus (width < 23rem) {
+  /* It's in the settings too, and the town's name isn't. */
+  .cumulus-sound, .cumulus-lamp { display: none; }
+  .cumulus-figure { font-size: 1.75rem; line-height: 2rem; }
+  /* Beside each other these two would break their words and their times. */
+  .cumulus-pieces > .roomy { grid-column: 1 / -1; }
+}
+/* A phone lying down, or a very low window: the glass and the rail, and the rest below. */
+@container cumulus (width >= 35rem) and (height < 30rem) {
+  .cumulus-header { height: 3.25rem; }
+  .cumulus-town { font-size: var(--bisel-text-heading); }
+  /* Between the card and whatever's stuck on the other side, and clear of the header. */
+  .cumulus-desk { --lamp-x: calc(50% - 8rem); --lamp-y: 6.5rem; }
+  .cumulus-lamp { --big: 0.75; }
+  .cumulus-ruler { position: relative; top: 0; }
+  .cumulus-window, .cumulus-map { height: max(10rem, calc(100cqh - 11.25rem)); }
+  .cumulus-strip { height: 2.75rem; }
+  .cumulus-card { inset: auto auto 0.75rem 0.75rem; width: auto; min-width: 10.5rem; max-width: calc(50% - 8.875rem); padding: 0.5rem 0.75rem; }
+  .cumulus-now { column-gap: 0.625rem; }
+  .cumulus-long, .cumulus-card :is(.cumulus-wear, .cumulus-next) { display: none; }
+  .cumulus-short { display: inline; }
+  .cumulus-temp { margin-block: 0; font-size: 2.875rem; }
+  .cumulus-now > .sky { font-size: var(--bisel-text-title); line-height: 1.25rem; }
+  .cumulus-pill { inset: auto auto 0.75rem calc(50% - 7.25rem); translate: none; }
+  .cumulus-clothes { display: flex; }
+  .cumulus-warning { inset: auto 0.75rem 0.75rem auto; width: 16rem; padding: 0.625rem 0.75rem; }
+  .cumulus-advice { display: none; }
+  .cumulus-beside { inset: auto 0.75rem 0.75rem auto; padding: 0.5rem 0.75rem; }
+  .cumulus-chime { inset: 0 40% auto auto; width: 3.25rem; }
+  .cumulus-pin:not(.chosen) b { display: none; }
+  /* The rail says what time it is, and there are towns under here. */
+  .cumulus-play { inset: auto 0.5rem 0.5rem auto; padding: 0.25rem; }
+  .cumulus-play > span { display: none; }
+  .cumulus-towns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* The lowest there are: with a line less the card stays under the lamp. */
+@container cumulus (width >= 35rem) and (height < 20.5rem) {
+  .cumulus-feels { display: none; }
+}
+/* A small one lying down has no room left for the lamp, and the smallest not for the sound. They're in the settings too. */
+@container cumulus (35rem <= width < 40rem) and (height < 30rem) {
+  .cumulus-sound { display: none; }
+}
+@container cumulus (35rem <= width < 48rem) and (height < 30rem) {
+  .cumulus-lamp { display: none; }
+  .cumulus-card { max-width: min(15.5rem, calc(100% - 18.25rem)); }
+  .cumulus-chime { inset-inline-end: calc(50% - 1rem); }
+  .cumulus-pill { inset: 0.75rem auto auto 0.75rem; }
+  .cumulus-reading { inset-block-end: 0.5rem; }
+  .cumulus-reading > .cumulus-figure { font-size: 1.75rem; line-height: 1.875rem; }
+  .cumulus-reading > button { margin-top: 0.375rem; }
+  .cumulus-towns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---- Someone's own few colours: no light on anything, a line round everything, and what's a picture stays one ---- */
+@media (forced-colors: active) {
+  .cumulus-light, .cumulus-shaded > [data-shade] { display: none; }
+  .cumulus-desk { background: Canvas; }
+  .cumulus-lamp::before { background: CanvasText; }
+  .cumulus-piece, .cumulus-small, .cumulus-sash, .cumulus-card, .cumulus-warning, .cumulus-beside, .cumulus-pill, .cumulus-play, .cumulus-ruled, .cumulus-dock { border: 1px solid CanvasText; }
+  .cumulus-card, .cumulus-warning, .cumulus-beside, .cumulus-pill, .cumulus-play { background: Canvas; }
+  /* Every line of text gets a ground of its own, which would lie over the line before. */
+  .cumulus-temp { line-height: 1.24; }
+  .cumulus-strip, .cumulus-strip *, .cumulus-lamp > svg *, .cumulus-gauge .tube > i, .cumulus-gauge .drip, .cumulus-days .range > span, .cumulus-days .range > span > span, .cumulus-bar > *, .cumulus-shutters *, .cumulus-pin i { forced-color-adjust: none; }
+  .cumulus-map { forced-color-adjust: none; }
+  .cumulus-map > :is(section, .cumulus-play, [role="group"]) { forced-color-adjust: auto; }
+  /* The library fills whatever's pressed. What's written on it goes along. */
+  .cumulus-days .chosen :is(b, i, .said, .wet) { color: HighlightText; }
+  .cumulus-small.chosen { outline: 2px solid Highlight; outline-offset: -2px; }
+  .cumulus-pin > span { border: 1px solid CanvasText; }
+  .cumulus-pin.chosen > span { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}

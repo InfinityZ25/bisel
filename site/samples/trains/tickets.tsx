@@ -1,5 +1,5 @@
 /* The tickets somebody has: the pass, the clock that moves its train along the map, and the trips that are over. */
-import { Badge, Button, EmptyState, IconButton, Rearrange, Slider, Swap, Tabs, Ticker, cn, formatDate, useBisel } from "bisel";
+import { Badge, Button, EmptyState, IconButton, Rearrange, Slider, Swap, Tabs, Ticker, cn, formatDate, useSettings } from "bisel";
 import { ArrowLeftRight, Pause, Play, RotateCcw, Scissors, Ticket as TicketIcon, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -27,7 +27,7 @@ function saying(ticket: Ticket, minute: number | null): { title: string; detail:
 }
 
 export function ClockBar({ ticket, minute, onMinute }: { ticket: Ticket; minute: number | null; onMinute: (minute: number | null) => void }) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const [low, high] = hoursOf(ticket);
   const at = minute ?? (ticket.state === "coming" ? low : ticket.journey.arrives);
   const [playing, setPlaying] = useState(false);
@@ -134,7 +134,7 @@ export function Tickets({ tickets, shown, fresh, tab, onTab, onShow, onTorn, onR
 }
 
 function Row({ ticket, on, onShow }: { ticket: Ticket; on: boolean; onShow: () => void }) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const { journey } = ticket;
   return (
     <li>

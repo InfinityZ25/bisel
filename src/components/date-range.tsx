@@ -4,11 +4,11 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Componen
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
+import { dateProblem, dateShape, maskDate, rewriteDate } from "../lib/date-text.js";
 import { addDays, addMonths, clampDate, daysBetween, formatDate, formatRange, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
-import { holdCursor } from "../lib/flip.js";
+import { beneath, holdCursor } from "../lib/flip.js";
 import { tabbedOut, useFloating } from "../lib/floating.js";
 import { ArrowRight, CalendarDays } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
@@ -83,7 +83,7 @@ function Band({ week, index, range, open }: { week: DateString[]; index: number;
   );
 }
 
-const rangeCalendarWords = { chooseFirst: en.chooseFirst, chooseLast: en.chooseLast, dayCount: en.dayCount, nextMonth: en.nextMonth, previousMonth: en.previousMonth };
+const rangeCalendarWords = { chooseFirst: say.chooseFirst, chooseLast: say.chooseLast, dayCount: say.dayCount, nextMonth: say.nextMonth, previousMonth: say.previousMonth };
 
 /**
  * From one day to another. Press the first and the last, or drag from one to
@@ -160,8 +160,9 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
     let to: DateString | null = null;
     let letGoCursor = () => {};
     const onMove = (moved: globalThis.PointerEvent) => {
-      const day = dayUnder(document.elementFromPoint(moved.clientX, moved.clientY));
-      if (!day || day === (to ?? pressed) || !root.current?.contains(moved.target as Node | null)) return;
+      const under = beneath(moved.clientX, moved.clientY);
+      const day = dayUnder(under);
+      if (!day || day === (to ?? pressed) || !root.current?.contains(under)) return;
       if (Math.abs(daysBetween(anchor, day)) > reach) return;
       if (!to) letGoCursor = holdCursor("grabbing");
       to = day;
@@ -308,7 +309,7 @@ export type DateRangeInputProps = Omit<ComponentProps<"div">, "defaultValue" | "
 
 const heights: Record<ButtonSize, string> = { sm: "h-control-sm", md: "h-control-md", lg: "h-control-lg" };
 
-const dateRangeInputWords = { from: en.from, invalidDate: en.invalidDate, openDate: en.openDate, rangeBackwards: en.rangeBackwards, required: en.required, to: en.to };
+const dateRangeInputWords = { dateClosed: say.dateClosed, dateFrom: say.dateFrom, dateLetters: say.dateLetters, dateUntil: say.dateUntil, from: say.from, invalidDate: say.invalidDate, openDate: say.openDate, rangeBackwards: say.rangeBackwards, required: say.required, to: say.to };
 
 /** Two dates in one field, typed in the reader's own order or picked from the months. The form gets each as YYYY-MM-DD. */
 export function DateRangeInput({ value, defaultValue, onValueChange, label, names, name, size = "md", required, disabled, id, ref, onBlur, className, presets, month, min, max, maxDays, isDisabled, weekStartsOn, months, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: DateRangeInputProps) {
@@ -337,16 +338,16 @@ export function DateRangeInput({ value, defaultValue, onValueChange, label, name
   };
   const panel = useFloating({ open, anchor: () => anchor.current, onDismiss: (reason) => (reason === "escape" ? close() : setOpen(false)) });
 
-  const allowed = (day: DateString | null): day is DateString => Boolean(day && !(min && day < min) && !(max && day > max) && !isDisabled?.(day));
+  const problem = (day: DateString | null) => dateProblem(day, { min, max, isDisabled }, locale, t);
+  const allowed = (day: DateString | null): day is DateString => !problem(day);
   const read = (both: [string, string]): DateRange | null => {
     const [from, to] = both.map((text) => parseDate(text, locale));
     return allowed(from) && allowed(to) && from <= to && !(maxDays && daysBetween(from, to) >= maxDays) ? { from, to } : null;
   };
   const dates = texts.map((text) => parseDate(text, locale));
   const problems = texts.map((text, end) => {
-    if (text.trim() && !allowed(dates[end])) return t.invalidDate;
     if (!text.trim()) return texts[1 - end].trim() ? t.required : "";
-    return end === 1 && dates[0] && dates[1] && dates[1] < dates[0] ? t.rangeBackwards : "";
+    return problem(dates[end]) || (end === 1 && dates[0] && dates[1] && dates[1] < dates[0] ? t.rangeBackwards : "");
   });
   useEffect(() => {
     inputs.forEach((input, end) => input.current?.setCustomValidity(problems[end]));
@@ -390,7 +391,7 @@ export function DateRangeInput({ value, defaultValue, onValueChange, label, name
       autoComplete="off"
       required={required}
       disabled={disabled}
-      placeholder={sampleDate(locale)}
+      placeholder={dateShape(locale, t.dateLetters)}
       value={texts[end]}
       onChange={(event) => type(end, event.target.value)}
       onBlur={() => {

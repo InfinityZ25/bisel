@@ -1,0 +1,272 @@
+/* What stands over the charts for a crowd: names of rows, figures at their ends, and the edges that are pulled. */
+@layer components {
+  .bisel-label {
+    &[data-kind="row"] {
+      color: var(--bisel-ink);
+      font-size: 0.8125rem;
+      line-height: 1.25rem;
+    }
+    &[data-kind="strong"] {
+      color: var(--bisel-ink);
+      font-weight: 500;
+    }
+    /* The name of what's being read, over its neighbours. */
+    &[data-kind="mark"] {
+      padding-inline: 0.25rem;
+      border-radius: 0.1875rem;
+      background: var(--bisel-surface);
+      color: var(--bisel-ink);
+      font-weight: 500;
+    }
+    /* What an axis is of, and the name of a point beside it. */
+    &:is([data-kind="axis"], [data-kind="dot"]) {
+      color: var(--bisel-ink-2);
+    }
+    &[data-kind="dot"] {
+      line-height: 0.875rem;
+      text-shadow: 0 0 0.125rem var(--bisel-surface), 0 0 0.125rem var(--bisel-surface), 0 0 0.1875rem var(--bisel-surface);
+    }
+    &[data-kind="end"] {
+      color: var(--bisel-ink);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      line-height: 1.25rem;
+    }
+  }
+
+  /* How wide a bar is, measured under the first of them. Its edge can be pulled. */
+  .bisel-bar-width {
+    width: max(1rem, calc(var(--wide, 1rem) + 0.375rem));
+    height: 1.5rem;
+    cursor: ew-resize;
+    touch-action: none;
+    /* From edge to edge. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block-start: 0.375rem;
+      inset-inline-start: 0;
+      width: var(--wide, 1rem);
+      height: 0.375rem;
+      border: 1px solid var(--bisel-ink-3);
+      border-block-start: 0;
+      border-inline-end: 0;
+    }
+    /* What's pulled: on the edge itself, and easier to take hold of than it looks. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 0.25rem;
+      inset-inline-start: calc(var(--wide, 1rem) - 0.1875rem);
+      width: 0.4375rem;
+      height: 0.875rem;
+      border: 1px solid var(--bisel-line-field);
+      border-radius: 0.1875rem;
+      background: var(--bisel-control);
+      box-shadow: 0 0.0625rem 0.125rem var(--bisel-shade);
+    }
+    &:is(:hover, [data-held])::after {
+      border-color: var(--bisel-ink-3);
+    }
+  }
+  .bisel-bar-says {
+    position: absolute;
+    inset-block-start: 0.1875rem;
+    inset-inline-start: calc(var(--wide, 1rem) + 0.625rem);
+    color: var(--bisel-ink-3);
+    line-height: 1rem;
+    white-space: nowrap;
+    .bisel-bar-width:is(:hover, [data-held]) > & {
+      color: var(--bisel-ink);
+    }
+    .bisel-bar-width[data-turned] > & {
+      inset-inline: auto calc(100% - var(--wide, 1rem) + 0.375rem);
+      padding-inline: 0.25rem;
+      background: var(--bisel-surface);
+    }
+  }
+
+  /* The scale of a heatmap, and the two edges of the part of it that's looked at. */
+  .bisel-measure-grip {
+    width: 0.5rem;
+    height: 1.9375rem;
+    margin-inline-start: -0.25rem;
+    border-radius: 0.1875rem;
+    cursor: ew-resize;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0.5625rem 0 0.5rem;
+      border: 1px solid var(--bisel-line-field);
+      border-radius: 0.1875rem;
+      background: var(--bisel-control);
+      box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.12);
+      opacity: 0;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+    &:is(:hover, :focus-visible)::after {
+      opacity: 1;
+    }
+    .bisel-measure:is(:hover, [data-part]) > &::after {
+      opacity: 1;
+    }
+  }
+
+  .bisel-measure[data-flat] > .bisel-measure-grip {
+    display: none;
+  }
+
+  /* There's nothing to draw. Said over all of the chart, its legend and its buttons too, and only once it has been so for a moment: most figures are just on their way. */
+  .bisel-none {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: var(--bisel-radius-well);
+    background: var(--bisel-surface-2);
+    color: var(--bisel-ink-3);
+    font-size: 0.8125rem;
+    opacity: 1;
+    transition: opacity var(--bisel-duration-enter) 0.3s;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .bisel-chart[data-empty] > div:not([role]),
+  .bisel-chart[data-empty] > p:not([role]),
+  .bisel-chart[data-empty] > button {
+    visibility: hidden;
+  }
+
+  /* So many are further out: over the plot or under it, after what the axis is of, which the works write there. */
+  .bisel-outside {
+    position: absolute;
+    display: flex;
+    gap: 0.625rem;
+    line-height: 1rem;
+    pointer-events: none;
+    &:last-of-type {
+      translate: 0 -2px;
+    }
+    > span {
+      visibility: hidden;
+    }
+    > button {
+      position: relative;
+      padding-inline: 0.25rem;
+      margin-inline: -0.25rem;
+      border-radius: 0.1875rem;
+      color: var(--bisel-ink-3);
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: color var(--bisel-duration-press), opacity var(--bisel-duration-press);
+      &:hover {
+        color: var(--bisel-ink);
+      }
+      @media (pointer: coarse) {
+        &::after {
+          content: "";
+          position: absolute;
+          inset: -0.875rem -0.25rem;
+        }
+      }
+    }
+  }
+
+  /* A year as a calendar: seven squares high, and folded into strips where they'd be too small to see. The works read how many weeks go into one. */
+  .bisel-year {
+    --per: var(--per-1);
+    --strips: var(--strips-1);
+    height: calc(((100cqw - 2.5rem) / var(--per) * 7 + 20px) * var(--strips) + 2px);
+    @container (width < 30rem) {
+      --per: var(--per-2);
+      --strips: var(--strips-2);
+    }
+    @container (width < 21.25rem) {
+      --per: var(--per-3);
+      --strips: var(--strips-3);
+    }
+  }
+
+  /* A bracket beside each group of rows, or over one of columns. Pressed, it picks the group. */
+  .bisel-bunch {
+    position: absolute;
+    outline: 0;
+    cursor: pointer;
+    opacity: 1;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      border: 1.5px solid var(--bisel-ink-3);
+    }
+    &[data-of="rows"] {
+      width: 0.625rem;
+      &::before {
+        inset: 1px auto 1px 1px;
+        width: 4px;
+        border-inline-start: 0;
+        border-start-end-radius: 2px;
+        border-end-end-radius: 2px;
+      }
+    }
+    &[data-of="columns"] {
+      height: 0.625rem;
+      &::before {
+        inset: auto 1px 1px;
+        height: 4px;
+        border-block-end: 0;
+        border-start-start-radius: 2px;
+        border-start-end-radius: 2px;
+      }
+    }
+    &:hover::before {
+      border-color: var(--bisel-ink);
+    }
+    /* A finger may be anywhere in the strip along the edge. */
+    @media (pointer: coarse) {
+      &[data-of="rows"] { width: 2rem; }
+      &[data-of="columns"]::after { content: ""; position: absolute; inset: -1.5rem 0 0; }
+    }
+  }
+
+  /* The names of the rows of a horizon chart, which open them. The line through all of them. */
+  .bisel-row-name {
+    --high: calc(var(--row, var(--wide)) * 1px);
+    height: var(--high);
+    font-size: min(0.75rem, calc(var(--high) * 0.92));
+    line-height: var(--high);
+    outline: 0;
+    transform: translateY(calc((var(--top) + var(--at) * var(--wide)) * 1px));
+    &:is(:hover, [data-on], [aria-expanded="true"]) {
+      color: var(--bisel-ink);
+    }
+    &[aria-expanded="true"] {
+      --high: 1.5rem;
+      font-weight: 600;
+    }
+    /* On a line of their own over the marks, where there's no room beside them. */
+    @container (width < 28.75rem) {
+      --high: 0.875rem;
+      transform: translateY(calc((var(--top) + var(--at) * var(--slim)) * 1px));
+      &[aria-expanded="true"] {
+        --high: 0.875rem;
+      }
+    }
+  }
+  .bisel-horizon-line {
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    width: 1px;
+    background: var(--bisel-ink);
+    opacity: 0;
+  }
+  .bisel-fold {
+    margin-inline-end: 1px;
+  }
+}

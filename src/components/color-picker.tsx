@@ -3,7 +3,7 @@
 import { useContext, useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -121,7 +121,7 @@ const START = toHex(okhsvToRgb({ h: 241, s: 0.8, v: 0.68 }));
 
 type AreaProps = { hsv: Hsva; disabled: boolean; describe: string; onChange: (s: number, v: number) => void; onCommit: () => void };
 
-const areaWords = { brightness: en.brightness, saturation: en.saturation };
+const areaWords = { brightness: say.brightness, saturation: say.saturation };
 
 /** The square: how much colour across, how bright it is up. */
 function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
@@ -273,7 +273,7 @@ export type ColorPickerProps = Omit<ComponentProps<"div">, "defaultValue" | "onC
 
 type EyeDropperWindow = { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } };
 
-const colorPickerWords = { colorCode: en.colorCode, hue: en.hue, opacity: en.opacity, pickColor: en.pickColor };
+const colorPickerWords = { colorCode: say.colorCode, hue: say.hue, opacity: say.opacity, pickColor: say.pickColor };
 
 /**
  * Any colour. The square holds every one a screen can show of a hue, once, and

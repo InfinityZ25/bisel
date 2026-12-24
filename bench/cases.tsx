@@ -1,6 +1,6 @@
 /* What is measured: many of each component, as a busy page would have them. */
 import {
-  Accordion, Avatar, Badge, BarChart, Board, BoardCard, Button, Calendar, Card, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, DateInput, Dial, Dialog, Disclosure, EventCalendar, Field, IconButton, Input, Lightbox, LightboxPicture, LineChart, Menu, MenuItem, Meter, NumberStepper, PinInput, Popover, Progress, Rating, Segmented, Select, Slider, SortableList, Splitter, SplitterPane, Stat, SwipeRow, Switch, Table, Tabs, TagPicker, Ticker, Tooltip, Tree, WheelPicker, cn,
+  Accordion, Avatar, Badge, BarChart, Board, BoardCard, Button, Calendar, Card, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, DateInput, Dial, Dialog, Disclosure, Dock, EventCalendar, Field, Gauge, GuardedSwitch, IconButton, Input, Level, Lightbox, LightboxPicture, LineChart, Lit, Menu, MenuItem, Meter, NumberStepper, PinInput, Popover, PriceChart, Progress, Rating, Readout, Sankey, Segmented, Select, Slider, SortableList, Splitter, SplitterPane, Stat, Surface, SwipeRow, Switch, Table, Tabs, TagPicker, Ticker, Tilt, TimeChart, Tooltip, Tree, Treemap, WheelPicker, cn,
 } from "bisel";
 import type { ReactNode } from "react";
 
@@ -31,6 +31,24 @@ export const series = [{ name: "Now" }, { name: "Before" }];
 const events = times(60, (index) => ({ id: `${index}`, date: `2027-02-${String((index % 27) + 1).padStart(2, "0")}`, title: wood(index) }));
 export const commands = times(1500, (index) => ({ id: `${index}`, label: wood(index), group: `Group ${index % 6}` }));
 const never = () => {};
+const minute = 60_000;
+/** A price that wanders, the same way each time. */
+const walk = times(50_000, () => 0);
+for (let index = 0, at = 100, seed = 7; index < walk.length; index++) {
+  seed = (seed * 16807) % 2147483647;
+  walk[index] = at += (seed / 2147483647 - 0.5) * 0.6 + (100 - at) * 0.001;
+}
+export const readings = { times: { start: Date.UTC(2027, 1, 1), step: minute }, values: [walk, walk.map((value) => 210 - value)] };
+export const prices = {
+  time: times(10_000, (index) => Date.UTC(2027, 1, 1) + index * minute),
+  open: walk.slice(0, 10_000),
+  high: times(10_000, (index) => Math.max(walk[index], walk[index + 1]) + 0.2),
+  low: times(10_000, (index) => Math.min(walk[index], walk[index + 1]) - 0.2),
+  close: walk.slice(1, 10_001),
+  volume: times(10_000, (index) => (index * 911) % 5000),
+};
+export const flows = times(3, (layer) => times(8, (from) => times(3, (to) => ({ from: `${words[from]} ${layer}`, to: `${words[(from + to * 3) % 8]} ${layer + 1}`, value: 10 + ((from * 7 + to * 13) % 40) })))).flat(2);
+export const files = times(40, (folder) => ({ name: `Folder ${folder}`, children: times(50, (file) => ({ name: `${wood(file)}.pdf`, value: 1 + ((folder * 31 + file * 17) % 97) })) }));
 
 export const cases: Case[] = [
   { name: "plain button", count: 1000, make: (index) => <button type="button" className="press focus-ring raised">{index}</button> },
@@ -81,4 +99,16 @@ export const cases: Case[] = [
   { name: "Lightbox, 24 pictures", count: 4, make: () => <Lightbox label="Work">{few.concat(few).map((option, index) => <LightboxPicture key={index} name={option.label}><Dot /></LightboxPicture>)}</Lightbox> },
   { name: "Splitter", count: 20, make: () => <Splitter className="h-20"><SplitterPane>One</SplitterPane><SplitterPane>Two</SplitterPane></Splitter> },
   { name: "CommandPalette, 1,500 commands", count: 1, make: () => <CommandPalette open onOpenChange={never} commands={commands} /> },
+  { name: "Surface", count: 200, make: (index) => <Surface>{index}</Surface> },
+  { name: "Lit", count: 200, make: (index) => <Lit>{index}</Lit> },
+  { name: "Tilt", count: 50, make: (index) => <Tilt>{index}</Tilt> },
+  { name: "Gauge", count: 50, make: (index) => <Gauge label="Heat" value={index} /> },
+  { name: "Level", count: 100, make: (index) => <Level label="Glue" value={index} /> },
+  { name: "Readout", count: 100, make: (index) => <Readout>{index}</Readout> },
+  { name: "GuardedSwitch", count: 50, make: () => <GuardedSwitch label="Saw" /> },
+  { name: "Dock", count: 10, make: () => <Dock contained label="Tools" items={few.map((option) => ({ value: option.value, label: option.label, icon: <Dot /> }))} /> },
+  { name: "TimeChart, 100,000 readings", count: 1, make: () => <TimeChart label="Two lines" series={series} data={readings} /> },
+  { name: "PriceChart, 10,000 bars", count: 1, make: () => <PriceChart label="Oak" bars={prices} /> },
+  { name: "Sankey, 72 bands", count: 1, make: () => <Sankey label="Where timber goes" links={flows} /> },
+  { name: "Treemap, 2,000 files", count: 1, make: () => <Treemap label="What fills the disk" items={files} /> },
 ];

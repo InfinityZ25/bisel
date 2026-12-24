@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { CircleAlert } from "../lib/icons.js";
 
 import { AutoSize, Reveal, Swap } from "./motion.js";
@@ -86,7 +86,7 @@ export type FieldProps = {
   children: ReactNode;
 };
 
-const fieldWords = { optional: en.optional };
+const fieldWords = { optional: say.optional };
 
 /** A label, a control, and what to know about it, tied together for the eye and for screen readers. */
 export function Field({ label, name, hint, error, optional, aside, className, children }: FieldProps) {

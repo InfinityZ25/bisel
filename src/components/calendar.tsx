@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 
 import { cn } from "../lib/cn.js";
-import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
+import { dateProblem, dateShape, maskDate, rewriteDate } from "../lib/date-text.js";
 import { addDays, addMonths, clampDate, formatDate, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { glideMoved, still } from "../lib/flip.js";
 import { tabbedOut, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -82,7 +82,7 @@ function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: nu
   );
 }
 
-const calendarWords = { chooseMonth: en.chooseMonth, chooseYear: en.chooseYear, earlier: en.earlier, later: en.later, nextMonth: en.nextMonth, previousMonth: en.previousMonth };
+const calendarWords = { chooseMonth: say.chooseMonth, chooseYear: say.chooseYear, earlier: say.earlier, later: say.later, nextMonth: say.nextMonth, previousMonth: say.previousMonth };
 
 /**
  * A month of days to pick one from. Press the month's name to step back and see
@@ -274,7 +274,7 @@ export type DateInputProps = Omit<ComponentProps<"input">, "value" | "defaultVal
   label?: string;
 } & MonthOptions;
 
-const dateInputWords = { invalidDate: en.invalidDate, openDate: en.openDate };
+const dateInputWords = { dateClosed: say.dateClosed, dateFrom: say.dateFrom, dateLetters: say.dateLetters, dateUntil: say.dateUntil, invalidDate: say.invalidDate, openDate: say.openDate };
 
 /** A date typed in the reader's own order or picked from a month. The form always gets YYYY-MM-DD. */
 export function DateInput({ value, defaultValue, onValueChange, size, label, disabled, onBlur, onKeyDown, className, style, ref, month, min, max, isDisabled, weekStartsOn, ...props }: DateInputProps) {
@@ -299,11 +299,11 @@ export function DateInput({ value, defaultValue, onValueChange, size, label, dis
     input.current?.focus({ preventScroll: true });
   };
   const panel = useFloating({ open, anchor: () => anchor.current, onDismiss: (reason) => (reason === "escape" ? close() : setOpen(false)) });
-  const allowed = (day: DateString | null) => Boolean(day && !(min && day < min) && !(max && day > max) && !isDisabled?.(day));
-  const wrong = text.trim() !== "" && !allowed(parseDate(text, locale));
+  const problem = (day: DateString | null) => dateProblem(day, { min, max, isDisabled }, locale, t);
+  const wrong = text.trim() && problem(parseDate(text, locale));
   useEffect(() => {
-    input.current?.setCustomValidity(wrong ? t.invalidDate : "");
-  }, [wrong, t]);
+    input.current?.setCustomValidity(wrong);
+  }, [wrong]);
   const commit = (next: DateString | null) => {
     if (next === date) return;
     setOwn(next);
@@ -321,7 +321,7 @@ export function DateInput({ value, defaultValue, onValueChange, size, label, dis
         <Input
           inputMode="numeric"
           autoComplete="off"
-          placeholder={sampleDate(locale)}
+          placeholder={dateShape(locale, t.dateLetters)}
           {...field}
           ref={useMergedRefs(input, ref)}
           name=""
@@ -335,11 +335,11 @@ export function DateInput({ value, defaultValue, onValueChange, size, label, dis
             const read = parseDate(next, locale);
             if (!next.trim()) commit(null);
             // Two digits of a year may be the start of four: those wait for the blur.
-            else if (allowed(read) && /\d{4}/.test(next)) commit(read);
+            else if (!problem(read) && /\d{4}/.test(next)) commit(read);
           }}
           onBlur={both(onBlur, () => {
             const read = parseDate(text, locale);
-            if (!allowed(read)) return;
+            if (problem(read)) return;
             commit(read);
             setText(show(read));
           })}

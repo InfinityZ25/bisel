@@ -1,0 +1,310 @@
+/* The same car in other arrangements: a tablet on its end, a phone in its holder, and a phone in a pocket. */
+@layer components {
+  /* ---- A tablet on its end: the road over the panel ---- */
+  .volta-dash[data-shape="tall"] {
+    --panel: 100%;
+    /* Under the road the panel is let into the dashboard. */
+    & .volta-glass {
+      background: light-dark(oklch(0.88 0.014 75), black);
+    }
+    & .volta-road {
+      height: 54%;
+      inset: 0 0 auto;
+    }
+    & .volta-driver {
+      inset: 0 0 46%;
+    }
+    & .volta-panel {
+      inset: auto 0.75rem 0.75rem;
+      width: auto;
+      height: calc(46% - 0.25rem);
+    }
+    /* There's no road behind it here, so there it stays, dimmed. */
+    &[data-napping] .volta-panel {
+      opacity: 0.35;
+    }
+    & .volta-notch {
+      inset-inline: 0 !important;
+    }
+    & .volta-shelf {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ---- In the hand: all road, and a pedal under each thumb ---- */
+  .volta-dash:is([data-shape="lying"], [data-shape="pocket"]) {
+    --panel: 0px;
+    --corner: calc(1rem * var(--bisel-round));
+    padding: 0.375rem max(0.375rem, env(safe-area-inset-right)) 0 max(0.375rem, env(safe-area-inset-left));
+    & .volta-driver {
+      inset: 0;
+    }
+    & .volta-notch {
+      inset-inline: 0 !important;
+    }
+    & .volta-strip {
+      height: 1.125rem;
+    }
+    & .volta-tube {
+      top: 0.5rem;
+    }
+    & .volta-shelf {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.5rem;
+      padding-inline: 0.25rem;
+      &::before {
+        display: none;
+      }
+    }
+    & .volta-hands {
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    & .volta-self {
+      min-width: 7rem;
+    }
+    & .volta-beside {
+      right: 0.75rem;
+      bottom: 0.75rem;
+      left: auto;
+    }
+    /* The pedal it means is at the other end here. */
+    & .volta-first {
+      right: 0.75rem;
+      bottom: 0.75rem;
+      left: auto;
+      max-width: 9.75rem;
+      &::before {
+        right: 3rem;
+        left: auto;
+      }
+    }
+  }
+  @media (width < 72rem) {
+    .volta-dash:is([data-shape="wide"], [data-shape="tall"]) .volta-pedal {
+      width: 4.5rem;
+      &[data-foot="go"] {
+        width: 5.75rem;
+      }
+    }
+  }
+  .volta-dash[data-shape="lying"] {
+    & .volta-shelf {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    & .volta-pedal {
+      height: 3.5rem;
+    }
+    & .volta-next,
+    & .volta-limit {
+      top: 0.625rem;
+    }
+    & .volta-battery {
+      right: auto;
+      bottom: 0.625rem;
+      left: 0.625rem;
+    }
+    & .volta-next {
+      left: 0.625rem;
+      padding-block: 0.375rem;
+    }
+    & .volta-limit {
+      right: 0.625rem;
+      width: 3.125rem;
+      height: 3.125rem;
+      font-size: var(--bisel-text-title);
+    }
+  }
+  .volta-dash[data-shape="pocket"] {
+    & .volta-shelf {
+      grid-template: "hands hands" "brake go" / 1fr 1.6fr;
+      gap: 0.75rem 0.5rem;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    & .volta-hands {
+      grid-area: hands;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    /* It has a row to itself, and the modes share one with the way to everything else. */
+    & .volta-self {
+      flex: 1 0 100%;
+    }
+    & .volta-hands > [role="radiogroup"] {
+      flex: 1 1 12rem;
+      width: auto;
+      /* Three words that are pressed at a glance: whole, rather than with room around them. */
+      & [role="radio"] {
+        gap: 0.25rem;
+        padding-inline: 0.125rem;
+      }
+    }
+    & .volta-pedal {
+      width: auto;
+      height: 6rem;
+    }
+    & .volta-next {
+      top: 3.5rem;
+      left: 0.75rem;
+    }
+    & .volta-limit {
+      top: 3.5rem;
+      right: 0.75rem;
+    }
+    & .volta-battery {
+      right: auto;
+      bottom: 0.75rem;
+      left: 0.75rem;
+    }
+    & .volta-plug {
+      bottom: 0.75rem;
+      right: 0.75rem;
+    }
+  }
+
+  /* On a narrow one what's pressed goes in two rows, and never three: the road needs the third. */
+  @media (width <= 23.5rem) {
+    .volta-dash[data-shape="pocket"] {
+      & .volta-hands > [role="radiogroup"] {
+        order: 1;
+        flex: 1 0 100%;
+      }
+      & .volta-self {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+    }
+  }
+  /* And on a short one everything on the glass gets out of the figure's way: one line along the top, and as little as possible at the foot. */
+  @media (height < 44rem) {
+    .volta-dash[data-shape="pocket"] {
+      & .volta-pedal {
+        height: 4.5rem;
+      }
+      & .volta-shelf {
+        row-gap: 0.5rem;
+        padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+      }
+      & .volta-next {
+        top: 0.5rem;
+        left: 0.5rem;
+        gap: 0.375rem;
+        max-width: calc(100% - 4.25rem);
+        height: 2.75rem;
+        padding: 0 0.75rem 0 0.5rem;
+        transform-origin: 0 0;
+        scale: 1;
+        & > p {
+          display: flex;
+          align-items: baseline;
+          gap: 0.5rem;
+        }
+      }
+      & .volta-arrow {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      & .volta-limit {
+        top: 0.5rem;
+        right: 0.5rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        font-size: var(--bisel-text-body);
+      }
+      & .volta-battery {
+        bottom: 0.5rem;
+        left: 0.5rem;
+        gap: 0.5rem;
+        padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+        & .text-heading {
+          font-size: var(--bisel-text-title);
+        }
+      }
+      & .volta-cell {
+        width: 2rem;
+      }
+      & .volta-beside,
+      & .volta-plug,
+      & .volta-first {
+        right: 0.5rem;
+        bottom: 0.5rem;
+      }
+      & .volta-first {
+        max-width: 8.75rem;
+        padding: 0.5rem 0.75rem;
+        font-size: var(--bisel-text-small);
+      }
+      /* How full it is can be seen, and is still read out. */
+      & .volta-battery .text-small {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+      /* The time is on the phone already. What there is to say comes under the line. */
+      & .volta-notch {
+        top: 3.625rem !important;
+        &[data-idle] {
+          opacity: 0;
+        }
+      }
+    }
+  }
+  /* A phone on its side has room beside, and none below: what there is to see goes to the right of what there is to say. */
+  @media (height <= 30rem) and (width >= 40rem) {
+    .volta-sheet[open] {
+      width: min(46rem, 100vw - 1.5rem);
+      max-width: none;
+    }
+    .volta-sheet .volta-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-auto-rows: min-content;
+      gap: 0.75rem 1.25rem;
+      align-content: space-between;
+      height: 100%;
+      min-height: 0;
+      & > * {
+        grid-column: 1;
+      }
+      & > .volta-right {
+        grid-area: 1 / 2 / span 5;
+        align-self: stretch;
+        min-height: 0;
+      }
+    }
+    .volta-map-climb {
+      height: 2rem;
+    }
+  }
+  .volta-where {
+    min-height: clamp(8rem, 28dvh, 16rem);
+  }
+
+  /* ---- In a pocket ---- */
+  .volta-pocket {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bisel-canvas);
+  }
+  .volta-hero {
+    flex: 1 1 14rem;
+    min-height: 9rem;
+  }
+  .volta-hand {
+    flex: 0 1 auto;
+    padding: 0.5rem 1rem 1rem;
+  }
+  .volta-tall {
+    min-height: 3.25rem;
+  }
+  .volta-tile {
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 4.5rem !important;
+    padding-inline: 0.5rem;
+  }
+  .volta-vessel {
+    width: 100%;
+    height: 5rem;
+  }
+}

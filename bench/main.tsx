@@ -1,5 +1,7 @@
 /* One case at a time, step by step, driven by run.mjs and moves.mjs. */
 import "#styles";
+import "#loud";
+import "#charts";
 
 import { BiselProvider, Toaster } from "bisel";
 import { useState, type ReactNode } from "react";

@@ -221,7 +221,7 @@
     opacity: 0;
   }
   .bisel-toolbar[data-ready] .bisel-tool-unit {
-    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-glide), opacity var(--bisel-duration-press) var(--bisel-ease-out);
   }
   .bisel-tool-on {
     opacity: 0;

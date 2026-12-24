@@ -1,7 +1,9 @@
 @layer components {
-  html:has(dialog.bisel-modal[open]) {
+  html:has(.bisel-modal[open]) {
     overflow: hidden;
-    scrollbar-gutter: stable;
+    &[data-bisel-scrollbar] {
+      scrollbar-gutter: stable;
+    }
   }
   .bisel-modal {
     padding: 0;
@@ -12,7 +14,7 @@
     --scrim: var(--bisel-scrim);
     --blur: blur(3px);
     opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(calc(8px * var(--bisel-reach))) scale(calc(1 - 0.03 * var(--bisel-reach)));
     transition:
       opacity var(--bisel-duration-leave) var(--bisel-ease-out),
       transform var(--bisel-duration-base) var(--bisel-ease-out),
@@ -60,7 +62,7 @@
   @starting-style {
     .bisel-modal[open] {
       opacity: 0;
-      transform: translateY(8px) scale(0.97);
+      transform: translateY(calc(8px * var(--bisel-reach))) scale(calc(1 - 0.03 * var(--bisel-reach)));
     }
     .bisel-modal[open]::backdrop {
       background-color: transparent;
@@ -119,6 +121,9 @@
       padding-bottom: env(safe-area-inset-bottom);
       border-radius: var(--bisel-radius-dialog) var(--bisel-radius-dialog) 0 0 !important;
       box-shadow: 0 50vh 0 0 var(--bisel-surface), var(--bisel-shadow-float) !important;
+      /* Solid, whatever the theme's made of: it's most of the screen, it moves with the finger, and a phone would blur the page again for each step. */
+      background-color: var(--bisel-surface) !important;
+      backdrop-filter: none !important;
       opacity: 1;
       transform: translateY(100%);
       transition:
@@ -129,7 +134,7 @@
     .bisel-modal[data-sheet][open] {
       transform: none;
       transition:
-        transform var(--bisel-duration-spring) var(--bisel-ease-spring),
+        transform var(--bisel-duration-spring) var(--bisel-ease-glide),
         display var(--bisel-duration-spring) allow-discrete,
         overlay var(--bisel-duration-spring) allow-discrete;
     }
@@ -146,7 +151,7 @@
     .bisel-modal[data-sheet][open]::backdrop {
       opacity: var(--dim, 1);
       transition:
-        opacity var(--bisel-duration-spring) var(--bisel-ease-spring),
+        opacity var(--bisel-duration-spring) var(--bisel-ease-glide),
         display var(--bisel-duration-spring) allow-discrete,
         overlay var(--bisel-duration-spring) allow-discrete;
     }

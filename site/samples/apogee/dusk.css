@@ -1,0 +1,41 @@
+/* Dusk in the room. The window isn't in the picture that fades: it goes on by itself, and what's in front of it stays in front. */
+html[data-apogee-turn="dusk"] {
+  & .apogee-window {
+    view-transition-name: apogee-window;
+  }
+  & .apogee-top {
+    view-transition-name: apogee-top;
+  }
+  & .apogee-island {
+    view-transition-name: apogee-island;
+  }
+  & .apogee-desk {
+    view-transition-name: apogee-desk;
+  }
+  &::view-transition-old(apogee-window) {
+    display: none;
+  }
+  &::view-transition-new(apogee-window) {
+    animation: none;
+  }
+}
+html[data-apogee-turn] {
+  &::view-transition {
+    pointer-events: none;
+  }
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation-duration: 1.9s;
+    animation-timing-function: ease-in-out;
+  }
+  /* They're where they were. */
+  &::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+}
+html[data-apogee-turn="dawn"] {
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation-duration: 0.45s;
+  }
+}

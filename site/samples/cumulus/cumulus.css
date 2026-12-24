@@ -1,0 +1,320 @@
+/* What only this sample draws: a window, the light that falls through it, and what stands on the desk under it. The rest is Bisel's utilities. */
+.cumulus {
+  container: cumulus / size;
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+  /* The evening lies over the words too, so the fainter ones are a shade stronger here. */
+  --bisel-ink-2: color-mix(in oklab, var(--bisel-ink) 84%, var(--bisel-canvas));
+  --bisel-ink-3: color-mix(in oklab, var(--bisel-ink) 74%, var(--bisel-canvas));
+}
+.cumulus-scroll { scroll-padding-block: 8.5rem 1rem; position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+.cumulus-desk { position: relative; min-height: 100%; isolation: isolate; background: light-dark(color-mix(in oklab, var(--bisel-well) 78%, var(--bisel-surface-3)), var(--bisel-canvas)); }
+
+/* The page comes from the server before anyone knows whose window it is or what time. Until then there are cards, and nothing on them that isn't so. */
+.cumulus :is(.cumulus-card > *, .cumulus-pieces section > *, .cumulus-header > :first-child) { transition: opacity 0.25s; }
+@media (scripting: enabled) { .cumulus:not([data-ready]) :is(.cumulus-card > *, .cumulus-pieces section > *, .cumulus-header > :first-child) { opacity: 0; } }
+
+/* ---- The light. One picture laid over the desk: in the light it takes away, in the dark it adds. ---- */
+.cumulus-light { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; isolation: isolate; mix-blend-mode: multiply; background: light-dark(#fff, #000); }
+/* light-dark() chooses colours and nothing else. */
+[data-appearance="dark"] .cumulus-light { mix-blend-mode: screen; }
+@media (prefers-color-scheme: dark) { :root:not([data-appearance="light"]) .cumulus-light { mix-blend-mode: screen; } }
+.cumulus-light > i { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+/* Paper stays paper, whatever the hour: only the pool under the lamp and the sun itself have a colour one could name. */
+[data-light="noon"] { background: light-dark(rgb(228 232 239), transparent); }
+[data-light="early"] { background: light-dark(rgb(229 227 233), rgb(11 9 11)); }
+[data-light="night"] { background: light-dark(rgb(212 214 222), transparent); }
+[data-light="flash"] { background: light-dark(#fff, rgb(70 76 104)); }
+.cumulus-light > [data-light="lamp"] { inset: var(--lamp-y) auto auto var(--lamp-x); width: var(--pool); height: var(--pool); margin: calc(var(--pool) * -0.46) 0 0 calc(var(--pool) * -0.5); background: radial-gradient(closest-side, light-dark(rgb(255 247 235), rgb(58 44 30)), light-dark(rgb(255 242 224 / 0.9), rgb(42 31 21 / 0.92)) 34%, light-dark(rgb(255 242 224 / 0.42), rgb(26 19 13 / 0.5)) 64%, transparent); }
+.cumulus-beams { position: absolute; inset-inline: 0; height: 26rem; }
+.cumulus-beams > * { position: absolute; will-change: transform, opacity; opacity: 0; }
+/* A window's light has its bars in it, and gets softer the further it falls. */
+.cumulus-beams > i { inset: 0 var(--wall); display: flex; gap: 1.375rem; transform-origin: top; filter: blur(5px); mask-image: linear-gradient(#000 40%, transparent); }
+.cumulus-beams b { flex: 1; background: linear-gradient(var(--beam) 46%, transparent 0 calc(46% + 0.875rem), var(--beam) 0); }
+[data-light="white"] { --beam: light-dark(#fff, rgb(44 48 54)); }
+[data-light="gold"] { --beam: light-dark(rgb(255 245 228), rgb(52 38 24)); }
+[data-light="leaves"] { inset-inline-start: 42%; top: -2.5rem; width: 38rem; color: light-dark(rgb(224 224 228), #000); transform-origin: 0 0; filter: blur(5px); mask-image: linear-gradient(#000 50%, transparent); }
+
+/* ---- What stands on the desk, and its shadow: only ever moved and faded ---- */
+/* Not a stacking context: the window has to come out over the light, and the shadows go under everything. */
+.cumulus-shaded { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.cumulus-shaded > [data-shade] { position: absolute; inset: 0; z-index: -1; border-radius: var(--corner, var(--bisel-radius-card)); will-change: transform, opacity; }
+[data-shade="near"] { background: light-dark(rgb(40 42 56 / 0.24), rgb(0 0 0 / 0.42)); filter: blur(4px); }
+[data-shade="far"] { background: light-dark(rgb(40 42 56 / 0.2), rgb(0 0 0 / 0.4)); filter: blur(13px); }
+.cumulus-piece { display: flex; flex: 1; flex-direction: column; min-width: 0; border-radius: var(--bisel-radius-card); }
+
+/* ---- The lamp, from the ceiling: over the header, over the frame, and in front of the glass ---- */
+.cumulus-lamp { position: absolute; z-index: 35; inset: 0 auto auto var(--lamp-x); width: 0; height: var(--lamp-y); transform-origin: 0 0; pointer-events: none; --big: 1; }
+.cumulus-lamp::before { content: ""; position: absolute; inset: 0 auto calc(2rem * var(--big)) -1px; width: 2px; background: linear-gradient(90deg, light-dark(#5b5f6a, #3a3d46), light-dark(#23262e, #0c0d11)); }
+.cumulus-lamp > svg { position: absolute; bottom: calc(-1rem * var(--big)); left: calc(-3rem * var(--big)); width: calc(6rem * var(--big)); height: calc(3.75rem * var(--big)); overflow: visible; filter: drop-shadow(0 3px 5px rgb(10 14 34 / 0.26)); }
+.cumulus-lamp > .cord { position: absolute; top: calc(100% - 0.5rem); left: calc(1rem * var(--big) - 1.375rem); pointer-events: auto; }
+.cumulus-lamp .glow { position: absolute; top: calc(100% - 9rem); left: -10rem; width: 20rem; height: 20rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 150 / 0.42), rgb(255 196 118 / 0.13) 34%, transparent); }
+.cumulus-lamp .dome { stroke: var(--bisel-metal-ring); stroke-width: 1; }
+.cumulus-lamp .shine { fill: none; stroke: light-dark(#fff, rgb(255 255 255 / 0.4)); stroke-width: 1.6; stroke-linecap: round; }
+.cumulus-lamp .cap { fill: #c79a4e; stroke: rgb(70 46 12 / 0.55); stroke-width: 0.8; }
+.cumulus-lamp .under { fill: light-dark(#8d929c, #14161b); }
+.cumulus-lamp .bulb { fill: light-dark(#f4f1ea, #b9b6ae); stroke: rgb(40 36 30 / 0.3); stroke-width: 0.8; }
+.cumulus-lamp .dusk { fill: rgb(18 22 42 / 0.6); }
+.cumulus-lamp .lip { fill: none; stroke: light-dark(#fff, rgb(255 255 255 / 0.5)); stroke-width: 1.4; }
+
+/* ---- The window ---- */
+.cumulus-frame { --corner: 1.625rem; }
+.cumulus-frame > .cumulus-sash { border-radius: 1.625rem; padding: 0.625rem; }
+.cumulus-window { position: relative; z-index: 30; overflow: hidden; border-radius: 1rem; background-size: 100% 100%; touch-action: pan-y; }
+.cumulus-window > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s var(--bisel-ease-out); }
+.cumulus-window[data-painted] > canvas { opacity: 1; }
+/* The glass lies in its frame, and not on it. */
+.cumulus-window::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(16 20 36 / 0.22), inset 0 3px 9px rgb(10 14 34 / 0.34), inset 0 -1px 0 rgb(255 255 255 / 0.22); }
+.cumulus-now { display: grid; grid-template: "when when" auto "temp sky" auto "temp feels" auto "wear wear" auto / auto minmax(0, 1fr); column-gap: 1.25rem; }
+.cumulus-now > .when { grid-area: when; }
+.cumulus-now > .cumulus-temp { grid-area: temp; }
+.cumulus-now > .sky { grid-area: sky; align-self: end; }
+.cumulus-now > .cumulus-feels { grid-area: feels; padding-bottom: 0.375rem; }
+.cumulus-now > .cumulus-wear { grid-area: wear; }
+.cumulus-ledge { position: absolute; inset: auto 0 0; height: 0; }
+.cumulus-card { position: absolute; inset: auto auto 1rem 1rem; z-index: 1; width: min(26rem, calc(100% - 2rem)); padding: 0.75rem 1.125rem 0.875rem; border-radius: 1.125rem; background: color-mix(in oklab, var(--bisel-surface) 93%, transparent); box-shadow: var(--bisel-cut), inset 0 1px 0 var(--bisel-bevel-light), 0 1px 2px rgb(10 14 34 / 0.24), 0 10px 26px -6px rgb(10 14 34 / 0.38); }
+.cumulus-temp { margin-block: 0.125rem 0.25rem; margin-inline-start: -0.04em; font-size: 4.75rem; line-height: 1; font-weight: 600; letter-spacing: -0.055em; color: var(--bisel-ink); }
+.cumulus-wear { display: flex; gap: 0.625rem; margin-top: 0.5rem; padding-top: 0.625rem; border-top: 1px solid var(--bisel-line); font-size: var(--bisel-text-body); line-height: 1.375rem; text-wrap: pretty; color: var(--bisel-ink); }
+.cumulus-wear svg { width: 1.125rem; height: 1.375rem; flex: none; color: var(--bisel-accent-ink); }
+.cumulus-pill { position: absolute; z-index: 1; inset: 1rem auto auto 50%; translate: -50% 0; white-space: nowrap; padding: 0.375rem 0.875rem; border-radius: 999px; background: color-mix(in oklab, var(--bisel-surface) 93%, transparent); box-shadow: var(--bisel-cut), 0 6px 18px -4px rgb(10 14 34 / 0.4); font-size: var(--bisel-text-small); color: var(--bisel-ink); }
+.cumulus-snow { position: absolute; inset: auto 0.625rem 100%; height: 1.125rem; margin-bottom: -2px; width: calc(100% - 1.25rem); transform: scaleY(0); transform-origin: bottom; pointer-events: none; }
+.cumulus-ledge .cumulus-snow { inset-inline: -2px; width: calc(100% + 4px); }
+.cumulus-snow path { fill: light-dark(#c4cfe6, #8b97b6); }
+.cumulus-snow path + path { fill: light-dark(#fff, #dbe3f4); translate: 0 1.6px; }
+
+.cumulus-chime { position: absolute; inset: 0 7% auto auto; width: 4.25rem; padding: 0; cursor: pointer; border-radius: 1rem; }
+.cumulus-chime > span { display: block; position: relative; aspect-ratio: 80 / 176; transform-origin: 50% 0; will-change: transform; }
+.cumulus-chime svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cumulus-chime svg + svg { transform-origin: 50% 29.545%; will-change: transform; }
+.cumulus-chime .string { fill: none; stroke: rgb(250 250 255 / 0.85); stroke-width: 1.2; }
+.cumulus-chime .glass { fill: rgb(222 240 255 / 0.36); stroke: rgb(255 255 255 / 0.85); stroke-width: 1.4; }
+.cumulus-chime .shine { fill: none; stroke: rgb(255 255 255 / 0.95); stroke-width: 2.4; stroke-linecap: round; }
+.cumulus-chime .fin { fill: none; stroke: rgb(255 255 255 / 0.4); stroke-width: 2; stroke-linecap: round; }
+.cumulus-chime .dot { fill: var(--bisel-third); }
+.cumulus-chime .clapper { fill: #fff; stroke: rgb(30 40 70 / 0.35); stroke-width: 0.6; }
+.cumulus-chime .paper { fill: #fffdf6; stroke: rgb(30 40 70 / 0.2); stroke-width: 0.8; }
+.cumulus-chime text { font: 600 1.125rem var(--bisel-font); fill: #20242e; }
+
+/* ---- The rail. On a desk it's a ruler under the window, that stays at the top when the window has gone by ---- */
+.cumulus-ruler { --corner: 1.125rem; position: sticky; top: 0.5rem; z-index: 40; margin: 0.625rem var(--wall) 0; }
+.cumulus-ruled { border-radius: 1.125rem; padding: 0.875rem 1rem 0.4375rem; }
+.cumulus-ruler > .cumulus-light { border-radius: 1.125rem; }
+.cumulus-strip { position: relative; z-index: 30; height: 3.75rem; border-radius: 0.75rem; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cumulus-strip > canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.cumulus-strip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(16 20 36 / 0.2), inset 0 2px 6px rgb(10 14 34 / 0.3); }
+.cumulus-strip > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cumulus-strip > svg path { fill: none; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cumulus-strip > svg path:first-child { stroke: rgb(16 24 54 / 0.34); stroke-width: 4.5; }
+.cumulus-turn { position: absolute; padding: 0 0.3rem; border-radius: 0.4rem; background: rgb(16 22 46 / 0.6); font-size: var(--bisel-text-micro); line-height: 0.9375rem; font-weight: 600; color: #fff; translate: -50% 30%; font-variant-numeric: tabular-nums; }
+.cumulus-turn[data-up] { translate: -50% -130%; }
+.cumulus-good { position: absolute; bottom: -0.3125rem; height: 0.3125rem; border-radius: 999px; background: var(--bisel-highlight); }
+.cumulus-cursor { position: absolute; inset: 0 auto 0 0; z-index: 2; width: 0; will-change: transform; }
+.cumulus-glass { position: absolute; inset: -0.375rem -0.8125rem; border-radius: 0.5rem; background: linear-gradient(100deg, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.12) 40%, rgb(255 255 255 / 0.24)); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgb(20 26 50 / 0.2), 0 0 0 1px rgb(20 26 50 / 0.3), 0 4px 10px rgb(10 14 34 / 0.38); transition: scale 0.3s var(--bisel-ease-spring); }
+.cumulus-glass::after { content: ""; position: absolute; inset: 2px calc(50% - 0.5px); background: #e5484d; }
+[data-pulling] .cumulus-glass { scale: 1.12 1.06; }
+/* The hour in the hand. Let go of somewhere else, it's the way back. */
+.cumulus-flag { position: absolute; bottom: calc(100% + 0.5rem); left: 0; width: max-content; display: flex; align-items: center; height: 1.75rem; padding: 0 0.75rem; border-radius: 999px; background: var(--bisel-ink); color: var(--bisel-canvas); font-size: var(--bisel-text-small); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; scale: 0.8; transform-origin: bottom; pointer-events: none; transition: opacity 0.16s, scale 0.25s var(--bisel-ease-spring); }
+[data-elsewhere] .cumulus-flag { opacity: 1; scale: 1; }
+.cumulus-flag.stays { cursor: pointer; pointer-events: auto; background-color: var(--bisel-accent); color: var(--bisel-on-accent); }
+.cumulus-flag.stays:active { scale: 0.96; }
+/* A finger's worth, though it's drawn smaller. */
+.cumulus-flag.stays::before { content: ""; position: absolute; inset: -0.5rem; }
+.cumulus-flag .back { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 0.3s var(--bisel-ease-out); }
+.cumulus-flag.stays .back { grid-template-columns: 1fr; }
+.cumulus-flag .back > span { display: flex; align-items: center; gap: 0.3125rem; overflow: hidden; }
+.cumulus-flag svg { width: 0.875rem; height: 0.875rem; margin-inline-start: 0.625rem; }
+.cumulus-ruler .cumulus-flag { top: calc(100% + 0.125rem); bottom: auto; transform-origin: top; }
+.cumulus-strip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.cumulus-strip:has(input:focus-visible) .cumulus-glass { outline: 2px solid var(--bisel-focus); outline-offset: 3px; }
+.cumulus-hours { position: relative; height: 1.25rem; margin-top: 0.375rem; font-size: var(--bisel-text-caption); line-height: 1.25rem; color: var(--bisel-ink-3); font-variant-numeric: tabular-nums; }
+.cumulus-hours > * { position: absolute; translate: -50% 0; white-space: nowrap; }
+.cumulus-hours > b { font-weight: 600; color: var(--bisel-ink); }
+
+/* Where a warning begins and where it ends, and nothing over the hours between. */
+.cumulus-alarm { position: absolute; top: -0.4375rem; min-width: 0.75rem; height: 0.5rem; border: 2px solid var(--bisel-warn); border-bottom: 0; border-radius: 3px 3px 0 0; mask-image: linear-gradient(90deg, #000 0.375rem, transparent 0 calc(100% - 0.375rem), #000 0); }
+.cumulus-alarm[data-level="bad"] { border-color: var(--bisel-bad); }
+
+/* ---- On the glass ---- */
+.cumulus-warning, .cumulus-beside { position: absolute; z-index: 1; inset: auto 1rem 1rem auto; padding: 0.875rem 1rem; border-radius: 1.125rem; background: color-mix(in oklab, var(--bisel-surface) 93%, transparent); box-shadow: var(--bisel-cut), inset 0 1px 0 var(--bisel-bevel-light), 0 1px 2px rgb(10 14 34 / 0.24), 0 10px 26px -6px rgb(10 14 34 / 0.38); }
+.cumulus-warning { width: 18rem; padding-inline-end: 2.25rem; }
+.cumulus-warning { transition: translate 0.45s var(--bisel-ease-drawer), opacity 0.2s; }
+@starting-style { .cumulus-warning { translate: 1.5rem 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cumulus-warning { transition: opacity 0.2s; } }
+.cumulus-beside { min-width: min(9.5rem, 100%); }
+.cumulus-beside[data-narrow="true"] { min-width: 0; }
+.cumulus-beside[data-narrow="true"] > .sky { display: none; }
+/* So little room that the name needs all of it: the button that brought it puts it away again. */
+.cumulus-beside[data-narrow="true"] > p { padding-inline-end: 0; }
+.cumulus-beside[data-narrow="true"] > button { display: none; }
+.cumulus-badge { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border-radius: 0.75rem; background: var(--bisel-warn-soft); color: var(--bisel-warn); box-shadow: inset 0 0 0 1px color-mix(in oklab, currentcolor 24%, transparent); }
+.cumulus-badge[data-level="bad"] { background: var(--bisel-bad-soft); color: var(--bisel-bad); }
+.cumulus-badge svg { width: 1.25rem; height: 1.25rem; }
+.cumulus-bar { position: absolute; inset: 0 auto 0 0; z-index: 1; width: 2.75rem; margin-inline-start: -1.375rem; cursor: ew-resize; touch-action: none; outline: none; }
+.cumulus-bar i { position: absolute; inset: 0 calc(50% - 0.3125rem); background: linear-gradient(90deg, #fff, #e6e8ee 45%, #c4c8d4); box-shadow: 0 0 0 1px rgb(16 20 36 / 0.2), 0 0 16px rgb(10 14 34 / 0.4); }
+.cumulus-bar b { position: absolute; inset: calc(50% - 1.25rem) calc(50% - 0.6875rem); border-radius: 999px; background: linear-gradient(#fff, #e9ebf1); box-shadow: 0 0 0 1px rgb(16 20 36 / 0.24), inset 0 1px 0 #fff, 0 3px 8px rgb(10 14 34 / 0.36); transition: scale 0.25s var(--bisel-ease-spring); }
+.cumulus-bar b::after { content: ""; position: absolute; inset: 0.75rem 0.4375rem; border-inline: 1.5px solid rgb(16 20 36 / 0.34); }
+.cumulus-bar:is(:hover, :active) b { scale: 1.1; }
+.cumulus-bar:focus-visible b { outline: 2px solid var(--bisel-focus); outline-offset: 2px; }
+
+.cumulus-shutters { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.cumulus-shutters > span { position: absolute; inset-block: 0; width: 50%; transition: transform 0.62s var(--bisel-ease-drawer); }
+.cumulus-shutters > span:first-child { left: 0; transform: translateX(-101%); }
+.cumulus-shutters > span:last-child { right: 0; transform: translateX(101%); }
+.cumulus-shutters[data-shut] > span { transform: none; }
+.cumulus-shutters > span > span { position: absolute; inset: 0; border: 0.875rem solid; border-color: #6d93ab #5d8199 #4f7086 #648aa2; background: repeating-linear-gradient(rgb(255 236 200 / 0.42) 0 0.125rem, #45647a 0.125rem 0.25rem, #7ea3ba 0.3125rem, #6b90a8 1.1875rem, #587b92 1.375rem); box-shadow: inset 0 0 0 1px rgb(16 26 40 / 0.4), 0 0 0 1px rgb(16 26 40 / 0.5); }
+.cumulus-open { position: absolute; z-index: 2; inset: auto auto 1rem 50%; translate: -50% 0; }
+/* What gets through the slats. */
+[data-shutters] .cumulus-beams b { background: repeating-linear-gradient(var(--beam) 0 0.625rem, transparent 0.8125rem 1.375rem); }
+[data-shutters] .cumulus-beams svg { display: none; }
+
+/* ---- The desk ---- */
+.cumulus-desk { --wall: 1.5rem; --lamp-x: calc(50% + 10.5rem); --lamp-y: 9.25rem; --pool: 68rem; }
+.cumulus:not([data-room="window"]) > main > .cumulus-desk { --lamp-y: 0rem; }
+.cumulus-header { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; padding-inline: var(--wall); }
+.cumulus-town { display: flex; align-items: center; gap: 0.25rem; min-width: 0; max-width: 100%; margin-inline-start: -0.5rem; padding: 0.25rem 0.5rem; border-radius: var(--bisel-radius-item); cursor: pointer; font-size: var(--bisel-text-display); line-height: 2rem; font-weight: 600; letter-spacing: -0.022em; color: var(--bisel-ink); }
+.cumulus-town:hover { background: var(--bisel-surface-3); }
+.cumulus-town svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--bisel-ink-3); }
+.cumulus-place { margin-inline: var(--wall); }
+.cumulus-window { height: clamp(17rem, calc(100cqh - 24.5rem), 36rem); }
+.cumulus-pieces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem var(--wall) 2.5rem; overflow-wrap: anywhere; }
+.cumulus-pieces > .whole { grid-column: 1 / -1; }
+.cumulus-pieces > .wide { grid-column: span 2; }
+.cumulus-dock { display: none; }
+.cumulus-figure { font-size: 2.25rem; line-height: 2.5rem; font-weight: 600; letter-spacing: -0.035em; color: var(--bisel-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cumulus-figure small { margin-inline-start: 0.25rem; font-size: var(--bisel-text-small); font-weight: 400; letter-spacing: 0; color: var(--bisel-ink-3); }
+
+.cumulus-barometer { position: relative; width: min(100%, 11.5rem); aspect-ratio: 1; border-radius: 999px; cursor: pointer; }
+.cumulus-barometer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cumulus-barometer svg:first-child { filter: drop-shadow(0 3px 5px rgb(40 26 10 / 0.24)); }
+.cumulus-barometer svg + svg:not(:last-child) { will-change: transform; }
+.cumulus-barometer .rim { fill: none; stroke: rgb(70 46 12 / 0.55); stroke-width: 1; }
+.cumulus-barometer .face { fill: light-dark(#fffdf7, #1d1e22); stroke: rgb(70 46 12 / 0.5); stroke-width: 1.2; }
+.cumulus-barometer .tick { stroke: var(--bisel-ink-3); stroke-width: 1; }
+.cumulus-barometer .long { stroke: var(--bisel-ink); stroke-width: 1.4; }
+.cumulus-barometer .number { font: 500 0.75rem var(--bisel-font); text-anchor: middle; fill: var(--bisel-ink-2); }
+.cumulus-barometer .word { font: 600 0.8125rem var(--bisel-font); text-anchor: middle; fill: var(--bisel-ink); }
+.cumulus-barometer .hand { fill: light-dark(#23262e, #f2f0ea); }
+.cumulus-barometer .hollow { fill: none; stroke: light-dark(#23262e, #f2f0ea); stroke-width: 2.4; }
+.cumulus-barometer .glint { fill: rgb(255 255 255 / 0.3); }
+
+.cumulus-vane { position: relative; width: min(100%, 11.5rem); aspect-ratio: 1; }
+.cumulus-vane svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cumulus-vane svg:nth-child(2) { will-change: transform; }
+.cumulus-vane .plate { fill: var(--bisel-well); stroke: var(--bisel-line-strong); stroke-width: 1; }
+.cumulus-vane .tick { stroke: var(--bisel-ink-3); stroke-width: 1; opacity: 0.6; }
+.cumulus-vane .long { stroke: var(--bisel-ink-2); stroke-width: 1.8; opacity: 1; }
+.cumulus-vane .point { font: 600 0.9375rem var(--bisel-font); text-anchor: middle; fill: var(--bisel-ink-2); }
+.cumulus-vane .shadow { fill: rgb(30 34 60 / 0.16); }
+.cumulus-vane .head { fill: var(--bisel-accent); }
+.cumulus-vane .shaft { fill: color-mix(in oklab, var(--bisel-accent) 82%, #000); }
+.cumulus-vane .tail { fill: var(--bisel-accent); }
+.cumulus-vane .dark { fill: color-mix(in oklab, var(--bisel-accent) 78%, #000); }
+.cumulus-vane .hub { fill: var(--bisel-surface); stroke: var(--bisel-line-strong); stroke-width: 1; filter: drop-shadow(0 2px 3px rgb(20 26 50 / 0.24)); }
+.cumulus-vane p { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; font-size: var(--bisel-text-heading); line-height: 1.375rem; font-weight: 600; letter-spacing: -0.02em; color: var(--bisel-ink); font-variant-numeric: tabular-nums; }
+.cumulus-vane small { display: block; font-size: var(--bisel-text-micro); line-height: 0.75rem; font-weight: 400; letter-spacing: 0; color: var(--bisel-ink-3); }
+
+.cumulus-gauge { position: relative; width: 40%; max-width: 6.25rem; flex: none; align-self: end; aspect-ratio: 78 / 196; }
+.cumulus-gauge > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* The water's as high as the glass is, and is let down in it. */
+.cumulus-gauge .tube { position: absolute; inset: 18.37% 33.33% 5.1%; overflow: hidden; border-radius: 0 0 38% 38% / 0 0 6.5% 6.5%; }
+.cumulus-gauge .tube > i { position: absolute; inset: 5.3% 0 0; background: color-mix(in oklab, var(--bisel-accent) 74%, transparent); will-change: transform; }
+.cumulus-gauge .tube > i::before { content: ""; position: absolute; inset: -2% 0 auto; height: 4%; border-radius: 50%; background: color-mix(in oklab, var(--bisel-accent) 60%, #fff); }
+.cumulus-gauge .glass { fill: light-dark(rgb(120 150 190 / 0.1), rgb(180 200 240 / 0.08)); stroke: var(--bisel-line-field); stroke-width: 1.4; }
+.cumulus-gauge .funnel { fill: light-dark(rgb(120 150 190 / 0.16), rgb(180 200 240 / 0.1)); stroke: var(--bisel-line-field); stroke-width: 1.4; stroke-linejoin: round; }
+.cumulus-gauge .lip { stroke: var(--bisel-ink-3); stroke-width: 3; stroke-linecap: round; }
+.cumulus-gauge .tick { stroke: var(--bisel-ink); stroke-width: 1; }
+.cumulus-gauge .shine { stroke: rgb(255 255 255 / 0.6); stroke-width: 2.4; stroke-linecap: round; }
+.cumulus-gauge text { font: 500 0.6875rem var(--bisel-font); fill: var(--bisel-ink-2); }
+.cumulus-gauge .drip { display: none; position: absolute; top: 0.125rem; left: 49%; width: 0.125rem; height: 0.5rem; border-radius: 999px; background: var(--bisel-accent); opacity: 0; }
+.cumulus-gauge .drip:nth-child(2) { left: 37%; animation-delay: -0.3s; }
+.cumulus-gauge .drip:nth-child(3) { left: 60%; animation-delay: -0.52s; }
+.cumulus-gauge[data-falls] .drip { display: block; animation: cumulus-drip 0.7s linear infinite; }
+.cumulus-gauge[data-falls="2"] .drip { width: 0.25rem; height: 0.25rem; background: light-dark(#a9b7d6, #e8edf8); animation-duration: 2.4s; }
+@keyframes cumulus-drip { from { opacity: 0; transform: translateY(-0.375rem); } 14%, 80% { opacity: 1; } to { opacity: 0; transform: translateY(1rem); } }
+
+.cumulus-sun { position: relative; aspect-ratio: 260 / 164; margin-top: -0.375rem; }
+.cumulus-sun > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cumulus-sun > svg + svg { will-change: transform; }
+.cumulus-sun .way { fill: none; stroke: var(--bisel-line-field); stroke-width: 1.4; stroke-dasharray: 1.5 4; stroke-linecap: round; }
+.cumulus-sun .day { stroke: #e79a2d; stroke-width: 2.4; stroke-dasharray: none; }
+.cumulus-sun .ground { stroke: var(--bisel-line-strong); stroke-width: 1; }
+.cumulus-sun .glow { fill: #ffb638; }
+.cumulus-sun .disc { fill: #ffb21f; stroke: #fff; stroke-width: 2; }
+.cumulus-sun [data-up="false"] .disc { fill: var(--bisel-ink-3); }
+.cumulus-moon { width: min(82%, 9rem); overflow: visible; filter: drop-shadow(0 2px 6px rgb(40 40 70 / 0.3)); }
+.cumulus-moon .shade { fill: light-dark(#39405a, #14161d); opacity: 0.94; }
+.cumulus-tide { display: block; flex: 1 1 8.5rem; width: 100%; height: 8.5rem; min-height: 8.5rem; border-radius: 0 0 var(--bisel-radius-card) var(--bisel-radius-card); }
+.cumulus-tide .mean { stroke: var(--bisel-line-field); stroke-dasharray: 2 5; }
+.cumulus-tide .line { fill: none; stroke: color-mix(in oklab, var(--bisel-accent) 88%, #000); stroke-width: 2; }
+.cumulus-tide .sail { fill: light-dark(#fff, #e9ebf2); stroke: var(--bisel-ink-2); stroke-width: 1.2; stroke-linejoin: round; }
+.cumulus-tide .hull { fill: #d9553b; stroke: rgb(60 14 8 / 0.5); stroke-width: 1; }
+.cumulus-tide text { font: 600 0.75rem var(--bisel-font); text-anchor: middle; fill: var(--bisel-ink); }
+
+.cumulus-days { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25rem; padding: 0.5rem; }
+.cumulus-days button { position: relative; display: grid; width: 100%; height: 100%; grid-template-rows: auto auto 1fr; padding: 0.375rem; border-radius: 0.875rem; cursor: pointer; text-align: start; font-size: var(--bisel-text-small); line-height: 1.125rem; color: var(--bisel-ink-2); }
+.cumulus-days button:not(.chosen):hover { background: var(--bisel-surface-3); }
+/* Until the sliding one has been measured, the chosen day has a face of its own. */
+.cumulus-chosen, .cumulus-days button.chosen { background-color: var(--bisel-surface); border-radius: 0.875rem; }
+[data-thumb] > .cumulus-days button.chosen { background: none; box-shadow: none; }
+.cumulus-days button > b { overflow: hidden; padding: 0 0.125rem 0.375rem; text-overflow: ellipsis; font-weight: 600; color: var(--bisel-ink); }
+.cumulus .view { position: relative; display: block; overflow: hidden; border-radius: 0.5625rem; }
+.cumulus .view > canvas { display: block; width: 100%; height: 100%; background-size: 100% 100%; }
+.cumulus .view::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(16 20 36 / 0.2), inset 0 2px 5px rgb(10 14 34 / 0.28); }
+.cumulus-days .view { z-index: 30; height: 5rem; }
+.cumulus-days .said { padding: 0.375rem 0.125rem 0.25rem; }
+.cumulus-days .range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.3125rem; padding-inline: 0.125rem; font-variant-numeric: tabular-nums; }
+.cumulus-days .range > i { font-style: normal; color: var(--bisel-ink-3); }
+.cumulus-days .range > b { font-weight: 600; color: var(--bisel-ink); }
+.cumulus-days .range > span { position: relative; height: 0.25rem; border-radius: 999px; background: var(--bisel-line); }
+.cumulus-days .range > span > span { position: absolute; inset-block: 0; border-radius: inherit; background: linear-gradient(90deg, var(--bisel-accent), #f0a63a); }
+.cumulus-days .wet { padding: 0.125rem 0.125rem 0; color: var(--bisel-ink-3); font-variant-numeric: tabular-nums; }
+
+.cumulus-both { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.75rem 2.5rem; }
+.cumulus-table { width: 100%; font-size: var(--bisel-text-body); font-variant-numeric: tabular-nums; }
+.cumulus-table :is(th, td) { padding: 0.4375rem 0; border-top: 1px solid var(--bisel-line); text-align: end; font-weight: 500; color: var(--bisel-ink); }
+.cumulus-table thead th { border: 0; font-size: var(--bisel-text-small); color: var(--bisel-ink-2); }
+.cumulus-table tbody th { text-align: start; font-weight: 400; color: var(--bisel-ink-2); }
+
+.cumulus-towns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem var(--wall) 2.5rem; }
+.cumulus-small { display: flex; width: 100%; height: 100%; flex-direction: column; padding: 0.5rem; border-radius: 1.25rem; cursor: pointer; }
+.cumulus-label { display: grid; grid-template: "name temp" "sky temp" / minmax(0, 1fr) auto; flex: 1; align-content: start; gap: 0 0.75rem; padding: 0.625rem 0.5rem 0.375rem; text-align: start; font-size: var(--bisel-text-small); line-height: 1.25rem; color: var(--bisel-ink-2); }
+.cumulus-label > b { grid-area: name; font-size: var(--bisel-text-title); line-height: 1.5rem; font-weight: 600; color: var(--bisel-ink); }
+.cumulus-label > span { grid-area: sky; }
+.cumulus-label > :last-child { grid-area: temp; font-size: var(--bisel-text-display); line-height: 2.25rem; font-weight: 600; letter-spacing: -0.022em; color: var(--bisel-ink); font-variant-numeric: tabular-nums; }
+.cumulus-short { display: none; }
+.cumulus-towns .view { z-index: 30; aspect-ratio: 4 / 3; border-radius: 0.8125rem; }
+.cumulus-small.chosen { box-shadow: 0 0 0 2px var(--bisel-accent); }
+
+.cumulus-clothes { display: none; }
+.cumulus-clothes .cumulus-wear { margin: 0; padding: 0; border: 0; }
+
+/* ---- The map: sheets of paper, and what goes over them ---- */
+.cumulus-map { height: clamp(17rem, calc(100cqh - 13.75rem), 52rem); background: linear-gradient(light-dark(#bcd8ea, #16222f), light-dark(#d3e7f1, #1b2a38)); --rain: light-dark(#1f56b8, #8fbdff); --snow: light-dark(#fff, #f2f6ff); --wind: light-dark(rgb(255 255 255 / 0.95), rgb(220 235 255 / 0.6)); --isobar: light-dark(rgb(30 50 90 / 0.3), rgb(200 220 255 / 0.24)); --low: light-dark(#a3302a, #ff9d90); --paper: light-dark(rgb(240 246 251 / 0.9), rgb(26 38 52 / 0.9)); font-family: var(--bisel-font); }
+.cumulus-map > :is(canvas, svg), .cumulus-sheet, .cumulus-night { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cumulus-window.cumulus-map > canvas { opacity: 1; transition: none; }
+.cumulus-sheet { overflow: visible; }
+.cumulus-sheet.shade { filter: blur(3px); will-change: transform, opacity; }
+.cumulus-sheet.shade path { fill: light-dark(rgb(44 48 74 / 0.5), rgb(0 0 0 / 0.7)); }
+.cumulus-sheet [data-sheet] { stroke: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.14)); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+[data-sheet="0"] { fill: light-dark(#e4ead3, #26302a); }
+[data-sheet="1"] { fill: light-dark(#d5e0bd, #2d3a2e); }
+[data-sheet="2"] { fill: light-dark(#ddd9b8, #3b3f2f); }
+[data-sheet="3"] { fill: light-dark(#d9c9a6, #4b4636); }
+[data-sheet="4"] { fill: light-dark(#fbfaf6, #75726a); }
+.cumulus-night { background: rgb(14 20 52); mix-blend-mode: normal; opacity: 0; will-change: opacity; }
+.cumulus-pin { position: absolute; z-index: 1; display: flex; align-items: center; width: 2.75rem; height: 2.75rem; margin: -1.375rem; padding: 0; justify-content: center; cursor: pointer; outline: none; }
+.cumulus-pin i { width: 0.8125rem; height: 0.8125rem; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgb(16 20 36 / 0.4), inset 0 0 0 3px var(--bisel-accent), 0 2px 5px rgb(10 14 34 / 0.4); }
+.cumulus-pin > span { position: absolute; left: calc(50% + 0.75rem); display: flex; gap: 0.375rem; padding: 0.125rem 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--bisel-surface) 92%, transparent); box-shadow: var(--bisel-cut), 0 2px 6px rgb(10 14 34 / 0.22); font-size: var(--bisel-text-small); line-height: 1.25rem; white-space: nowrap; color: var(--bisel-ink); font-variant-numeric: tabular-nums; }
+.cumulus-pin[data-side="left"] > span { left: auto; right: calc(50% + 0.75rem); }
+.cumulus-pin:is([data-side="above"], [data-side="below"]) > span { left: 50%; translate: -50% 0; top: calc(50% + 0.6875rem); }
+.cumulus-pin[data-side="above"] > span { top: auto; bottom: calc(50% + 0.6875rem); }
+.cumulus-pin b { font-weight: 400; color: var(--bisel-ink-2); }
+.cumulus-pin > span > :last-child { font-weight: 600; }
+.cumulus-pin.chosen { z-index: 2; }
+.cumulus-pin.chosen > span { background: var(--bisel-ink); color: var(--bisel-canvas); }
+.cumulus-pin.chosen b { color: inherit; }
+.cumulus-pin:focus-visible > span { outline: 2px solid var(--bisel-focus); outline-offset: 2px; }
+.cumulus-reading { width: auto; min-width: 10rem; max-width: 15rem; }
+.cumulus-reading > button { margin-top: 0.625rem; }
+.cumulus-play { position: absolute; z-index: 1; inset: auto 1rem 1rem auto; display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 1rem 0.375rem 0.375rem; border-radius: 999px; background: color-mix(in oklab, var(--bisel-surface) 93%, transparent); box-shadow: var(--bisel-cut), 0 8px 22px -6px rgb(10 14 34 / 0.4); font-size: var(--bisel-text-body); font-weight: 600; color: var(--bisel-ink); }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
+import { Children, useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
@@ -66,7 +66,7 @@ export type StatProps = Omit<HTMLAttributes<HTMLElement>, "children" | "onSelect
 
 /* The surface and what it says sink together, with room for the grid's selection to pass between them. */
 const press = "transition-[scale,background-color] duration-(--bisel-duration-press) ease-settle";
-const sinks = "motion-safe:group-active/stat:scale-[0.985]";
+const sinks = "motion-safe:group-active/stat:scale-(--bisel-press-wide)";
 
 /** One figure and its name. */
 export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, onClick, className, ...props }: StatProps) {
@@ -91,13 +91,17 @@ export function Stat({ label, value, ticker = true, note, aside, tone = "neutral
   return <div data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</div>;
 }
 
+/* Four that don't fit side by side go two and two, as two do on a phone: three with one under them looks like a mistake. */
+const sides = "grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]";
+const pairs = "grid-cols-[repeat(auto-fit,minmax(max(min(100%,11rem,max(10rem,50%_-_0.3125rem)),min(50%_-_0.3125rem,(45.875rem_-_100%)*999)),1fr))]";
+
 /** Figures side by side while each keeps a usable width. */
 export function StatGrid({ children, className, ref, ...props }: ComponentProps<"div">) {
   const root = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<Element | null>(null);
   useIsomorphicLayoutEffect(() => setChosen(root.current?.querySelector("[data-selected]") ?? null));
   return (
-    <div ref={useMergedRefs(root, ref)} className={cn("relative isolate grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2.5", className)} {...props}>
+    <div ref={useMergedRefs(root, ref)} className={cn("relative isolate grid gap-2.5", [2, 4].includes(Children.count(children)) ? pairs : sides, className)} {...props}>
       {/* It passes over the cards and under what they say. Most grids choose nothing, and have none. */}
       {chosen && <Glide watch={chosen} className="z-1 rounded-card bg-accent-soft shadow-[0_0_0_2px_var(--bisel-accent)]" />}
       {children}

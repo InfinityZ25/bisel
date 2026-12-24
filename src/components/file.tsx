@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { isOff } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Upload, X } from "../lib/icons.js";
@@ -67,7 +67,7 @@ export type FileRowProps = Omit<ComponentProps<"li">, "children"> & {
   actions?: ReactNode;
 };
 
-const fileRowWords = { remove: en.remove, stepDone: en.stepDone };
+const fileRowWords = { remove: say.remove, stepDone: say.stepDone };
 
 /** One file in a list. */
 export function FileRow({ name, size, note, href, progress, onRemove, actions, className, ...props }: FileRowProps) {
@@ -167,7 +167,7 @@ function useLast<Item>(items: Item[]): Item[] {
   return items.length ? items : last;
 }
 
-const fileUploadWords = { dropFiles: en.dropFiles, dropHere: en.dropHere, fileTooLarge: en.fileTooLarge, fileWrongType: en.fileWrongType, itemCount: en.itemCount };
+const fileUploadWords = { dropFile: say.dropFile, dropFiles: say.dropFiles, dropHere: say.dropHere, fileTooLarge: say.fileTooLarge, fileWrongType: say.fileWrongType, itemCount: say.itemCount };
 
 /** Files dropped, pasted or chosen, with what's wrong with the ones that can't be taken. */
 export function FileUpload({ value, onValueChange, accept, multiple = true, maxSize, name, disabled, hint, progress, className, ref, ...props }: FileUploadProps) {
@@ -236,7 +236,7 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
         className="bisel-drop flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-line-field bg-surface px-6 py-5 text-center has-disabled:cursor-not-allowed has-disabled:border-line-strong has-disabled:opacity-60 has-enabled:hover:border-ink-3 has-enabled:hover:bg-surface-2 has-enabled:active:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus data-files:border-accent data-[files=over]:bg-accent-soft"
       >
         <span className={cn("bisel-drop-icon mb-1 grid size-9 place-items-center rounded-full raised", where ? "text-accent-ink" : "text-ink-3")}><Upload aria-hidden className="size-4" /></span>
-        <Swap id={String(over)} className="w-full text-body font-medium text-ink">{over ? t.dropHere : t.dropFiles}</Swap>
+        <Swap id={String(over)} className="w-full text-body font-medium text-ink">{over ? t.dropHere : multiple ? t.dropFiles : t.dropFile}</Swap>
         {hint && <span className="text-caption text-ink-3">{hint}</span>}
         <input
           {...field}

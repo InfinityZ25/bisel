@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
 import { Check, Copy } from "../lib/icons.js";
@@ -16,12 +16,14 @@ import { TipBubble } from "./tooltip.js";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
-const variants: Record<ButtonVariant | "quiet" | "on", string> = {
+const variants: Record<ButtonVariant | "quiet" | "on" | "grave", string> = {
   primary: "raised-fill text-on-accent hover:bg-accent-hover active:bg-accent-hover",
   secondary: "raised text-ink hover:bg-control-hover active:bg-surface-3",
   ghost: "text-ink-2 hover:bg-surface-3 hover:text-ink active:bg-line",
   danger: "raised text-bad hover:bg-bad-soft active:bg-bad-soft",
-  // Bisel's own: secondary, saying less, for an icon alone or what could be on and isn't. And what is.
+  // Bisel's own. Danger once it has been asked about.
+  grave: "raised-fill text-on-accent [--raised-edge:color-mix(in_oklab,var(--bisel-bad-fill)_72%,black)] [--raised-fill:var(--bisel-bad-fill)] hover:brightness-110",
+  // Secondary, saying less, for an icon alone or what could be on and isn't. And what is.
   quiet: "raised text-ink-2 hover:bg-control-hover hover:text-ink active:bg-surface-3",
   on: "bisel-pressed raised bg-accent-soft text-accent-ink [box-shadow:var(--bisel-pressed)] hover:bg-accent-soft active:bg-accent-soft",
 };
@@ -105,20 +107,22 @@ export type IconButtonProps = Omit<ComponentProps<"button">, "aria-label"> & {
   label: string;
   variant?: ButtonVariant;
   size?: ButtonSize | "xs";
+  /** For one that turns something on or off: whether it's on. It stays down while it is. */
+  pressed?: boolean;
   /** Whether pointing at it shows the label. Turn it off when the label is already on screen. */
   tip?: boolean;
 };
 
 /** An icon button that never shows its name, for where it's plain what it does. Nothing of a tooltip comes along with it. */
-export function QuietIconButton({ label, variant = "ghost", size = "md", className, type = "button", ...props }: Omit<IconButtonProps, "tip">) {
+export function QuietIconButton({ label, variant = "ghost", size = "md", className, type = "button", ...props }: Omit<IconButtonProps, "tip" | "pressed">) {
   return <button type={type} aria-label={label} className={cn(base, iconLooks[variant], iconSizes[size], className)} {...props} />;
 }
 
 /** One icon and its name. Ghost in rows and fields, secondary in headers. */
-export function IconButton({ label, variant = "ghost", size = "md", tip = true, className, children, type = "button", ref, ...props }: IconButtonProps) {
+export function IconButton({ label, variant = "ghost", size = "md", pressed, tip = true, className, children, type = "button", ref, ...props }: IconButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   return (
-    <button ref={useMergedRefs(button, ref)} type={type} aria-label={label} className={cn(base, iconLooks[variant], iconSizes[size], className)} {...props}>
+    <button ref={useMergedRefs(button, ref)} type={type} aria-label={label} aria-pressed={pressed} className={cn(base, pressed ? variants.on : iconLooks[variant], iconSizes[size], className)} {...props}>
       {children}
       {tip && <TipBubble lazy anchor={() => button.current}>{label}</TipBubble>}
     </button>
@@ -147,7 +151,7 @@ export function GroupButton({ size = "md", className, type = "button", children,
     <button
       type={type}
       className={cn(
-        "focus-ring-inset group/part inline-flex cursor-pointer items-center justify-center font-medium text-ink-2 transition-[color,background-color] duration-(--bisel-duration-press) select-none first:rounded-s-control last:rounded-e-control hover:bg-control-hover hover:text-ink active:bg-surface-3 active:duration-0 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent [&_svg]:shrink-0",
+        "focus-ring-inset group/part inline-flex cursor-pointer items-center justify-center font-medium text-ink-2 transition-[color,background-color] duration-(--bisel-duration-press) select-none first:rounded-s-control [&:nth-last-child(1_of_button)]:rounded-e-control hover:bg-control-hover hover:text-ink active:bg-surface-3 active:duration-0 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent [&_svg]:shrink-0",
         sizes[size],
         "px-3",
         className,
@@ -191,7 +195,7 @@ export type CopyButtonProps = Omit<IconButtonProps, "label" | "children" | "valu
   label?: string;
 };
 
-const copyButtonWords = { copied: en.copied, copy: en.copy };
+const copyButtonWords = { copied: say.copied, copy: say.copy };
 
 /** Copies a value and says so on its own face for a moment. */
 export function CopyButton({ value, label, onClick, ...props }: CopyButtonProps) {
@@ -212,7 +216,7 @@ export function CopyButton({ value, label, onClick, ...props }: CopyButtonProps)
       })}
       {...props}
     >
-      <span data-instant={instant || undefined} className="bisel-swap [&_svg]:size-4">
+      <span data-at-once={instant || undefined} className="bisel-swap [&_svg]:size-4">
         <Copy aria-hidden data-hidden={copied || undefined} />
         <Check aria-hidden data-hidden={!copied || undefined} className="icon-strong text-good" />
       </span>

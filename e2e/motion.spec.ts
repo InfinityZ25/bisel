@@ -178,3 +178,18 @@ test("what's revealed makes room and then isn't there", async ({ page }) => {
   await card.getByRole("switch").click();
   await expect(card.getByRole("textbox")).toHaveCount(0);
 });
+
+test("a browser that never takes its picture of the page doesn't keep the change waiting", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!document.startViewTransition) return;
+    document.startViewTransition = () => {
+      let over = () => {};
+      const never = new Promise<void>(() => {});
+      return { ready: never, updateCallbackDone: never, finished: new Promise<void>((done) => (over = done)), skipTransition: () => over() } as unknown as ViewTransition;
+    };
+  });
+  await open(page, "/components/page-header");
+  await demo(page, "Appearance").getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-bisel-spreading");
+});

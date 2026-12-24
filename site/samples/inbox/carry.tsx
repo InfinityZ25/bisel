@@ -1,4 +1,4 @@
-import { Count, createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "bisel";
+import { beneath, Count, createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "bisel";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import type { Thread } from "./data.js";
@@ -71,7 +71,7 @@ export function useCarry(whatFor: (id: string) => Thread[], onDrop: (target: str
     let target: string | null = null;
     let letGo = () => {};
     const seek = () => {
-      const under = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>("[data-takes]")?.dataset.takes ?? null;
+      const under = beneath(pointer.x, pointer.y)?.closest<HTMLElement>("[data-takes]")?.dataset.takes ?? null;
       if (under !== target) setOver((target = under));
     };
     const take = () => {

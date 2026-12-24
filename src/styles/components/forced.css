@@ -2,7 +2,8 @@
  * Forced colours: the reader's own palette in place of ours. Backgrounds and
  * shadows are gone, so whatever a state said with one of them says it here with
  * an outline or the system's own selection. Marked important, because the
- * classes on the elements would win over this layer.
+ * classes on the elements would win over this layer. Only what styles.css has:
+ * loud.css and charts.css come later, so each family says its own at its end.
  */
 @layer components {
   @media (forced-colors: active) {

@@ -181,3 +181,13 @@ test("the floating bar takes a new shape, says so once, and keeps the focus", as
   await page.keyboard.press("Enter");
   await expect(demo(page, "Hours").getByRole("button", { name: "Pause" })).toBeFocused();
 });
+
+test("the page behind a dialog stays where it is, with no scrollbar to make room for", async ({ page }) => {
+  await open(page, "dialog");
+  const title = page.getByRole("heading", { level: 1 });
+  const before = await title.evaluate((element) => element.getBoundingClientRect().width);
+  await page.locator("[data-demo]").first().getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  // Playwright's browsers hide their scrollbars, as a page that's too short has none.
+  expect(await title.evaluate((element) => element.getBoundingClientRect().width)).toBe(before);
+});

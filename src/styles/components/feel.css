@@ -1,0 +1,106 @@
+/* The settings of what happens when something happens, and the speaker button. What's turned is --level, from 0 to 1. */
+@layer components {
+  .bisel-feel-thing {
+    --lamp: light-dark(color-mix(in oklab, var(--bisel-warn), var(--bisel-lamp-warn) 80%), var(--bisel-lamp-warn));
+    & svg {
+      overflow: visible;
+    }
+    & [data-part] {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  }
+  .bisel-feel-cap {
+    fill: var(--bisel-metal-face);
+    stroke: var(--bisel-line-field);
+    stroke-width: 1.25;
+  }
+  .bisel-feel-dark {
+    fill: var(--bisel-metal-low);
+    stroke: var(--bisel-line-field);
+    stroke-width: 1.25;
+  }
+  .bisel-feel-ring {
+    fill: light-dark(rgb(27 26 24 / 0.14), rgb(0 0 0 / 0.35));
+    stroke: light-dark(rgb(27 26 24 / 0.2), rgb(255 255 255 / 0.1));
+  }
+  .bisel-feel-shade {
+    fill: var(--bisel-metal);
+    stroke: var(--bisel-line-field);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+  }
+  .bisel-feel-shine {
+    stroke: var(--bisel-metal-high);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .bisel-feel-line {
+    stroke: var(--bisel-ink-3);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* What it gives off, as much as it's turned up to: the light all at once, and the rest one line after another, a third each. */
+  .bisel-feel-light {
+    opacity: var(--level);
+    transition: opacity 120ms;
+  }
+  .bisel-feel-each > path {
+    stroke: var(--lamp);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    opacity: calc(var(--level) * 3);
+    transition: opacity 120ms;
+  }
+  .bisel-feel-each > path:nth-child(2) {
+    opacity: calc(var(--level) * 3 - 1);
+  }
+  .bisel-feel-each > path:nth-child(3) {
+    opacity: calc(var(--level) * 3 - 2);
+  }
+  /* It can't be turned here. It's drawn, and nothing more. */
+  .bisel-feel-thing:disabled {
+    & .bisel-feel-cap,
+    & .bisel-feel-dark,
+    & .bisel-feel-ring,
+    & .bisel-feel-shade {
+      fill: none;
+      stroke: var(--bisel-line-field);
+    }
+    & .bisel-feel-line,
+    & .bisel-feel-shine {
+      stroke: var(--bisel-line-field);
+    }
+  }
+  .bisel-feel-beam {
+    fill: color-mix(in oklab, var(--lamp) 26%, transparent);
+  }
+  .bisel-feel-pool {
+    fill: color-mix(in oklab, var(--lamp) 60%, transparent);
+  }
+  .bisel-feel-bulb {
+    fill: color-mix(in oklab, var(--lamp) calc(100% * var(--level)), var(--bisel-metal-low));
+  }
+
+  /* Two waves come out of it one after the other, and what crosses it out is drawn in their place. */
+  .bisel-speaker > path + path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 220ms var(--bisel-ease-out);
+  }
+  .bisel-speaker > path:nth-child(3) {
+    transition-delay: 60ms;
+  }
+  .bisel-speaker[data-off] > path:is(:nth-child(2), :nth-child(3)),
+  .bisel-speaker:not([data-off]) > path:nth-child(4) {
+    stroke-dashoffset: 1.02;
+    stroke-opacity: 0;
+    transition: stroke-dashoffset 160ms var(--bisel-ease-out), stroke-opacity 0s 160ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-speaker > path + path {
+      transition: none;
+    }
+  }
+}

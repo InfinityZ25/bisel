@@ -1,15 +1,33 @@
-import { AppearanceToggle, Button, CopyButton, Glide, Popover, Segmented, cn, themeCode, themeStyle, type Theme } from "bisel";
-import { Code2, Palette } from "lucide-react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AppearanceToggle, Button, CopyButton, Glide, IconButton, Menu, MenuItem, MenuLabel, Popover, Segmented, cn, themeCode, themeStyle, type Theme } from "bisel";
+import { ChevronDown, Code2, Maximize, Minimize, Palette } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { useCentred } from "../../src/lib/centre.js";
 import { REPO, ThemePanel } from "../app.js";
 import { Link, url } from "../router.js";
-import { samples } from "../samples.js";
+import { applications, samples, small } from "../samples.js";
 import { changeTheme, same, setDress, useSentTheme, useSite, wear, type Dress } from "../theme.js";
+import "../.bisel/samples.css";
 import { Mark } from "./mark.js";
+import { CopyPrompt } from "./prompt.js";
 
 const never = () => () => {};
+
+/** The sample alone, without the bar. Where the browser lets go of its own bars too, it's asked to; an iPhone doesn't, and only ours goes. */
+function useAlone(): [alone: boolean, change: (alone: boolean) => void] {
+  const [alone, setAlone] = useState(false);
+  useEffect(() => {
+    // Left with Escape, or however the browser has it.
+    const onChange = () => !document.fullscreenElement && setAlone(false);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  return [alone, (next) => {
+    setAlone(next);
+    if (next) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) void document.exitFullscreen();
+  }];
+}
 
 /**
  * Around every sample: a thin bar to go from one to the next, and to choose what
@@ -38,21 +56,34 @@ export function SampleFrame({ slug, app = false, children }: { slug: string; app
   const built = useSyncExternalStore(never, () => false, () => true);
   const names = useRef<HTMLElement>(null);
   useCentred(names, slug);
+  const [alone, setAlone] = useAlone();
+  const to = (other: string) => `/samples/${other}${sent ? `?theme=${themeCode(sent)}` : ""}`;
   return (
     <div style={built ? themeStyle(look) : undefined} className={cn("flex flex-col bg-canvas text-ink", built && "bisel-theme", app ? "h-dvh" : "min-h-dvh")}>
       <a href={app ? "#bisel-main" : "#main"} className="pointer-events-none fixed z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">Skip to content</a>
-      <header className={cn("z-30 flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface-2 ps-3 pe-2", !app && "sticky top-0")}>
+      {alone && <IconButton label="Leave full screen" variant="secondary" size="sm" onClick={() => setAlone(false)} className="fixed end-2 bottom-2 z-40 opacity-25 hover:opacity-100 focus-visible:opacity-100"><Minimize aria-hidden /></IconButton>}
+      <header className={cn("z-30 flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface-2 ps-3 pe-2", !app && "sticky top-0", alone && "hidden")}>
         <Link href="/samples" aria-label="Bisel, all samples" className="focus-ring flex shrink-0 items-center gap-2 rounded-item text-small font-semibold text-ink [&_svg]:h-4.5 [&_svg]:w-auto"><Mark /><span className="max-sm:hidden">Bisel</span></Link>
         <span aria-hidden className="ms-1 h-4 w-px shrink-0 bg-line-strong" />
-        <nav ref={names} aria-label="Samples" className="fade-x relative isolate flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]">
+        <nav ref={names} aria-label="Samples" className="fade-x relative isolate flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] max-sm:hidden">
           <Glide watch={slug} className="-z-1 rounded-item bg-surface-3" />
           {samples.map((each) => (
-            <Link key={each.slug} href={`/samples/${each.slug}${sent ? `?theme=${themeCode(sent)}` : ""}`} title={each.kind} aria-current={each.slug === slug ? "page" : undefined} className={cn("focus-ring-inset flex h-7 shrink-0 items-center rounded-item px-2.5 text-small whitespace-nowrap touch:h-10", each.slug === slug ? "font-medium text-ink" : "text-ink-3 hover:text-ink")}>{each.name}</Link>
+            <Link key={each.slug} href={to(each.slug)} title={each.kind} aria-current={each.slug === slug ? "page" : undefined} className={cn("focus-ring-inset flex h-7 shrink-0 items-center rounded-item px-2.5 text-small whitespace-nowrap touch:h-10", each.slug === slug ? "font-medium text-ink" : "text-ink-3 hover:text-ink")}>{each.name}</Link>
           ))}
         </nav>
+        {/* A phone has no room for the names in a row. */}
+        <div className="flex min-w-0 flex-1 sm:hidden">
+          <Menu label="Samples" trigger={<button type="button" className="focus-ring flex h-8 min-w-0 cursor-pointer items-center gap-1 rounded-item px-2 text-small font-medium text-ink touch:h-10"><span className="truncate">{sample.name}</span><ChevronDown aria-hidden className="size-4 shrink-0 text-ink-3" /></button>}>
+            <MenuLabel>Applications</MenuLabel>
+            {applications.map((each) => <MenuItem key={each.slug} href={to(each.slug)} checked={each.slug === slug}>{each.name}</MenuItem>)}
+            <MenuLabel>Small sites</MenuLabel>
+            {small.map((each) => <MenuItem key={each.slug} href={to(each.slug)} checked={each.slug === slug}>{each.name}</MenuItem>)}
+          </Menu>
+        </div>
         <Wearing name={sample.name} from={from} look={look} address={`/samples/${slug}`} />
         <a href={`${REPO}/tree/main/site/samples/${slug}`} className="focus-ring flex h-7 shrink-0 items-center gap-1.5 rounded-item px-2 text-small text-ink-3 hover:text-ink max-md:hidden"><Code2 aria-hidden className="size-4" />Source</a>
-        <span className="shrink-0 [&_button]:size-8 touch:[&_button]:size-10"><AppearanceToggle /></span>
+        <CopyPrompt quiet brief id={`samples/${slug}`} about={`Something like ${sample.name}`} />
+        <span className="flex shrink-0 gap-1 [&_button]:size-8 touch:[&_button]:size-10">{app && <IconButton label="Full screen" onClick={() => setAlone(true)}><Maximize aria-hidden /></IconButton>}<AppearanceToggle /></span>
       </header>
       {app ? <div className="min-h-0 flex-1">{children}</div> : <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>}
     </div>

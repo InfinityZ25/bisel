@@ -1,140 +1,53 @@
 /*
  * The documentation reads the code: each demo's title and caption are its
  * JSDoc, its snippet is its own source, and the props tables come from the
- * component's types. Nothing is written twice, so nothing drifts.
+ * component's types. Nothing is written twice, so nothing drifts. What agents
+ * read is made from the same (scripts/read.ts).
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { createCssVariablesTheme, createHighlighter, type Highlighter } from "shiki";
 import ts from "typescript";
-import type { Plugin } from "vite";
+import { runnerImport, type Plugin } from "vite";
 
 import { classes } from "../scripts/classes.js";
+import { parts, saysOf } from "../scripts/needs.js";
+import { apart } from "./apart.js";
 import { pure } from "../scripts/pure.js";
+import { exported, parse, readApi, readDemos, type ApiInfo, type DemoInfo as Demo, type FunctionInfo } from "../scripts/read.js";
 import type { Entry } from "./catalog.js";
 
-export type DemoInfo = { name: string; title: string; caption: string; code: string; html: string };
-export type PropInfo = { name: string; type: string; optional: boolean; description: string };
-export type ApiInfo = { name: string; description: string; also: string | null; props: PropInfo[] };
-export type PageInfo = { entry: Entry; demos: DemoInfo[]; api: ApiInfo[] };
+export type { ApiInfo };
+export type DemoInfo = Demo & { html: string };
+/** Something else that would do, and when it's the better one. */
+export type Instead = { when: string; name: string; /** Its page, unless it's on this one. */ slug: string | null };
+export type PageInfo = { entry: Entry; demos: DemoInfo[]; api: (ApiInfo & { typed: string | null })[]; use: string | null; instead: Instead[]; mistakes: string[]; know: string[]; access: string | null; /** Functions that belong with it. */ calls: FunctionPart["calls"]; /** The stylesheets it needs beside the main one, each as the line that brings it. */ sheets: string[] };
+export type FunctionPart = { id: string; title: string; about: string; calls: (Pick<FunctionInfo, "name" | "description" | "options"> & { html: string })[] };
+export type NamePart = { group: string; names: { theirs: string; how?: string; ours: { name: string; href: string | null }[] }[] };
+export type ForAgents = {
+  version: string;
+  setup: string;
+  note: Highlighted;
+  skill: Highlighted;
+  download: Highlighted;
+  editors: { id: string; name: string; path: string; code: Highlighted }[];
+  makes: { id: string; name: string; about: string }[];
+  /** How long each thing is, in tokens. */
+  sizes: { index: number; page: number; full: number };
+};
+type Highlighted = { code: string; html: string };
 
 const root = resolve(import.meta.dirname, "..");
 const theme = createCssVariablesTheme({ name: "bisel", variablePrefix: "--code-", fontStyle: false });
 let highlighter: Promise<Highlighter> | undefined;
 
 export async function highlight(code: string, lang: string): Promise<string> {
-  highlighter ??= createHighlighter({ themes: [theme], langs: ["tsx", "css", "bash", "html"] });
+  highlighter ??= createHighlighter({ themes: [theme], langs: ["tsx", "css", "bash", "html", "md"] });
   return (await highlighter).codeToHtml(code, { lang, theme: "bisel", transformers: [{ pre(node) { delete node.properties.style; } }] });
 }
 
-const parse = (file: string) => ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const doc = (node: ts.Node) =>
-  ts.getJSDocCommentsAndTags(node).filter(ts.isJSDoc).map((each) => ts.getTextOfJSDocComment(each.comment) ?? "").join("\n").replace(/\s*\n\s*/g, " ").replace(/(?<=\w)'(?=\w|\s)/g, "’").trim();
-const exported = (node: ts.Statement) => ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
-
-async function readDemos(file: string): Promise<DemoInfo[]> {
-  const source = parse(file);
-  const statements = source.statements;
-  const imports = new Map<string, { from: string; type: boolean }>();
-  const helpers = new Map<string, ts.Statement>();
-  for (const statement of statements) {
-    if (ts.isImportDeclaration(statement) && statement.importClause) {
-      const from = (statement.moduleSpecifier as ts.StringLiteral).text;
-      const names = statement.importClause.namedBindings;
-      if (names && ts.isNamedImports(names)) for (const each of names.elements) imports.set(each.name.text, { from, type: each.isTypeOnly });
-    } else if (!exported(statement)) {
-      if (ts.isVariableStatement(statement)) for (const each of statement.declarationList.declarations) helpers.set(each.name.getText(), statement);
-      else if (ts.isFunctionDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) helpers.set(statement.name!.text, statement);
-    }
-  }
-  const identifiers = (node: ts.Node, found = new Set<string>()) => {
-    if (ts.isIdentifier(node)) found.add(node.text);
-    ts.forEachChild(node, (child) => void identifiers(child, found));
-    return found;
-  };
-  const demos: DemoInfo[] = [];
-  for (const statement of statements) {
-    if (!ts.isFunctionDeclaration(statement) || !exported(statement)) continue;
-    // The snippet stands on its own: the imports and the data it uses, and nothing else.
-    const used = identifiers(statement);
-    const needed = new Set<ts.Statement>();
-    const visit = (names: Set<string>) => {
-      for (const name of names) {
-        const helper = helpers.get(name);
-        if (!helper || needed.has(helper)) continue;
-        needed.add(helper);
-        const more = identifiers(helper);
-        more.forEach((each) => used.add(each));
-        visit(more);
-      }
-    };
-    visit(new Set(used));
-    const modules = new Map<string, string[]>();
-    for (const [name, { from, type }] of imports) if (used.has(name)) modules.set(from, [...(modules.get(from) ?? []), type ? `type ${name}` : name]);
-    const lines = [...modules].map(([from, names]) => `import { ${names.join(", ")} } from "${from}";`);
-    const text = (node: ts.Node) => source.text.slice(node.getStart(source), node.end);
-    const parts = [lines.join("\n"), ...statements.filter((each) => needed.has(each)).map(text), text(statement)].filter(Boolean);
-    const code = parts.join("\n\n");
-    const [title, ...caption] = doc(statement).split(/(?<=[^.]\.)\s+/);
-    demos.push({ name: statement.name!.text, title: (title ?? statement.name!.text).replace(/\.$/, ""), caption: caption.join(" "), code, html: await highlight(code, "tsx") });
-  }
-  return demos;
-}
-
-function readApi(names: string[]): ApiInfo[] {
-  const folder = resolve(root, "src/components");
-  const types = new Map<string, { node: ts.TypeAliasDeclaration; source: ts.SourceFile }[]>();
-  /** The type a file means by a name: its own, or else the one that's exported. */
-  const typeOf = (name: string, from?: ts.SourceFile) => {
-    const all = types.get(name) ?? [];
-    return all.find((each) => each.source === from) ?? all.find((each) => exported(each.node)) ?? all[0];
-  };
-  const functions = new Map<string, { node: ts.Node; source: ts.SourceFile; fn?: ts.FunctionDeclaration }>();
-  for (const name of readdirSync(folder)) {
-    const source = parse(resolve(folder, name));
-    for (const statement of source.statements) {
-      if (ts.isTypeAliasDeclaration(statement)) types.set(statement.name.text, [...(types.get(statement.name.text) ?? []), { node: statement, source }]);
-      else if (ts.isFunctionDeclaration(statement) && exported(statement)) functions.set(statement.name!.text, { node: statement, source, fn: statement });
-      else if (ts.isVariableStatement(statement) && exported(statement)) for (const each of statement.declarationList.declarations) functions.set(each.name.getText(), { node: statement, source });
-    }
-  }
-  const gather = (node: ts.TypeNode, props: PropInfo[], also: Set<string>) => {
-    if (ts.isTypeLiteralNode(node)) {
-      for (const member of node.members) {
-        if (!ts.isPropertySignature(member) || !member.type) continue;
-        const description = doc(member);
-        props.push({ name: member.name.getText().replace(/^"|"$/g, ""), type: member.type.getText().replace(/\s+/g, " "), optional: Boolean(member.questionToken), description });
-      }
-    } else if (ts.isIntersectionTypeNode(node)) node.types.forEach((each) => gather(each, props, also));
-    else if (ts.isTypeReferenceNode(node)) {
-      const name = node.typeName.getText();
-      const target = typeOf(name, node.getSourceFile());
-      if (target) gather(target.node.type, props, also);
-      else if (name === "ComponentProps") also.add(`every prop of <${node.typeArguments![0].getText().replace(/"/g, "")}>`);
-      else if (name === "HTMLAttributes") also.add("every prop of its element");
-      else if ((name === "Omit" || name === "Pick") && node.typeArguments) {
-        const inner: PropInfo[] = [];
-        gather(node.typeArguments[0], inner, also);
-        const keys = new Set([...node.typeArguments[1].getText().matchAll(/"([^"]+)"/g)].map((match) => match[1]));
-        props.push(...inner.filter((prop) => keys.has(prop.name) === (name === "Pick")));
-      }
-    }
-  };
-  return names.map((name) => {
-    const component = functions.get(name);
-    if (!component) throw new Error(`No exported ${name} in src/components`);
-    const props: PropInfo[] = [];
-    const also = new Set<string>();
-    const named = typeOf(`${name}Props`, component.source);
-    if (named) gather(named.node.type, props, also);
-    else {
-      const type = component.fn?.parameters[0]?.type;
-      if (type) gather(type, props, also);
-    }
-    const unique = [...new Map(props.map((prop) => [prop.name, prop])).values()];
-    return { name, description: doc(component.node), also: also.size ? [...also].join(" and ") : null, props: unique.sort((a, b) => Number(a.optional) - Number(b.optional)) };
-  });
-}
+/** Calls with their code in colour. */
+const lit = (calls: ReturnType<AgentSide["callsFor"]>): Promise<FunctionPart["calls"]> => Promise.all(calls.map(async ({ code, ...call }) => ({ ...call, html: await highlight(code, "tsx") })));
 
 const PREFIX = "virtual:docs/";
 
@@ -154,7 +67,71 @@ export const loadInfo = { ${catalog.map(({ slug }) => `"${slug}": () => import("
       if (!entry) throw new Error(`No component page called ${slug}`);
       const file = resolve(root, `site/demos/${slug}.tsx`);
       this.addWatchFile(file);
-      return `export const entry = ${JSON.stringify(entry)};\nexport const demos = ${JSON.stringify(await readDemos(file))};\nexport const api = ${JSON.stringify(readApi(entry.exports))};`;
+      const { beside, drawnOf } = await agentSide();
+      const { calls, ...side } = beside(entry);
+      const info: PageInfo = {
+        entry,
+        demos: await Promise.all(readDemos(file).map(async (demo) => ({ ...demo, html: await highlight(demo.code, "tsx") }))),
+        api: await Promise.all(readApi(drawnOf(entry)).map(async ({ types, ...api }) => ({ ...api, types: [], typed: types.length ? await highlight(types.map(({ code }) => code).join("\n\n"), "tsx") : null }))),
+        ...side,
+        calls: await lit(calls),
+      };
+      return Object.entries(info).map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};`).join("\n");
+    },
+  };
+}
+
+type AgentSide = typeof import("../scripts/agents.js");
+let side: { at: number; module: Promise<AgentSide> } | undefined;
+/**
+ * What agents read, and what makes it. Brought in when it's asked for and not
+ * with this file: everything it's made of would restart the server when it
+ * changed. After a moment it's brought in anew, so it's never behind the sources.
+ */
+function agentSide(): Promise<AgentSide> {
+  if (!side || performance.now() - side.at > 3000) side = { at: performance.now(), module: runnerImport<AgentSide>(resolve(root, "scripts/agents.ts")).then(({ module }) => module) };
+  return side.module;
+}
+
+/**
+ * Every page as Markdown beside itself, llms.txt, the prompts and the rest of
+ * scripts/agents.ts: answered while developing, written when it's built. And
+ * what the site's own pages say of it.
+ */
+export function agents(): Plugin {
+  let client = false;
+  return {
+    name: "bisel-agents",
+    configResolved: (config) => void (client = config.command === "build" && !config.build.ssr),
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        const path = request.url?.split("?")[0] ?? "";
+        if (!/\.(md|mdc|txt|json)$/.test(path) || !path.startsWith(server.config.base)) return next();
+        try {
+          const text = (await agentSide()).siteFiles().get(path.slice(server.config.base.length));
+          if (text === undefined) return next();
+          response.setHeader("content-type", `${path.endsWith(".json") ? "application/json" : path.endsWith(".txt") ? "text/plain" : "text/markdown"}; charset=utf-8`);
+          response.end(text);
+        } catch (error) {
+          next(error);
+        }
+      });
+    },
+    resolveId: (id) => (["virtual:agents", "virtual:functions", "virtual:names"].includes(id) ? `\0${id}` : undefined),
+    async load(id) {
+      if (id === "\0virtual:functions") {
+        const parts = (await agentSide()).functionParts();
+        return `export default ${JSON.stringify(await Promise.all(parts.map(async ({ calls, ...part }) => ({ ...part, calls: await lit(calls) }))))};`;
+      }
+      if (id === "\0virtual:names") return `export default ${JSON.stringify((await agentSide()).nameParts())};`;
+      if (id !== "\0virtual:agents") return;
+      const { note, skill, download, editors, ...rest } = (await agentSide()).forPeople();
+      const shown = async (code: string, lang: string): Promise<Highlighted> => ({ code, html: await highlight(code, lang) });
+      const made: ForAgents = { ...rest, note: await shown(note, "md"), skill: await shown(skill, "bash"), download: await shown(download, "bash"), editors: await Promise.all(editors.map(async ({ command, ...editor }) => ({ ...editor, code: await shown(command, "bash") }))) };
+      return `export default ${JSON.stringify(made)};`;
+    },
+    async generateBundle() {
+      if (client) for (const [fileName, source] of (await agentSide()).siteFiles()) this.emitFile({ type: "asset", fileName, source });
     },
   };
 }
@@ -216,12 +193,14 @@ export function chunks(start: string) {
     found.delete(start);
     return found;
   };
-  return { groups: [{ name: (id: string, graph: Graph) => ((every ??= reach(graph)).has(id) ? "frame" : null) }] };
+  const apart = (id: string) => /\/\.bisel\/(?!components)([\w/-]+)\.css$/.exec(id)?.[1].replace("/", "-");
+  return { groups: [{ name: (id: string, graph: Graph) => apart(id) ?? (!/\/lib\/say\/(loud|charts)\.ts$/.test(id) && (every ??= reach(graph)).has(id) ? "frame" : null) }] };
 }
 
 /**
  * The components from their sources, dressed as they're published: with class
- * names of their own, and their styles in a file site.css imports. While
+ * names of their own, and their styles in a file site.css imports. The parts
+ * most pages have none of come with the components they're for. While
  * developing, the names can still be read.
  */
 export function bisel(): Plugin {
@@ -230,10 +209,16 @@ export function bisel(): Plugin {
   const direct = byFile();
   let made: Awaited<ReturnType<typeof classes>>;
   let long = false;
+  let rest = "";
+  let says: ReturnType<typeof saysOf>;
+  const sheet = (name: string) => resolve(import.meta.dirname, `.bisel/${name}.css`);
   const make = async () => {
     made = await classes({ long });
-    mkdirSync(resolve(import.meta.dirname, ".bisel"), { recursive: true });
-    writeFileSync(resolve(import.meta.dirname, ".bisel/components.css"), made.sheet);
+    says = saysOf(parts());
+    for (const [name, css] of Object.entries({ components: made.sheet, ...made.parts })) {
+      mkdirSync(dirname(sheet(name)), { recursive: true });
+      writeFileSync(sheet(name), css);
+    }
   };
   return {
     name: "bisel",
@@ -241,6 +226,9 @@ export function bisel(): Plugin {
     async configResolved(config) {
       long = config.command === "serve";
       if (!config.isProduction || config.command === "build") await make();
+      const own = config.command === "build" ? await apart() : { rest: "", samples: "" };
+      rest = own.rest;
+      if (!config.isProduction || config.command === "build") writeFileSync(sheet("samples"), own.samples);
     },
     resolveId(id, importer) {
       if (id === "virtual:bisel-names") return "\0bisel-names";
@@ -249,11 +237,12 @@ export function bisel(): Plugin {
     load: (id) => (id === "\0bisel-names" ? `export default ${JSON.stringify(Object.fromEntries(made.names))}` : null),
     transform(text, id) {
       const file = id.split("?")[0];
+      if (file === resolve(import.meta.dirname, "site.css")) return { code: text + rest, map: null };
       if (!/\.tsx?$/.test(file) || file.includes("node_modules")) return;
       // Asked for by file, a page is only given what it uses, and it can be seen what that is.
       if (!file.startsWith(`${src}/`)) return { code: direct(text), map: null };
       const name = file.slice(src.length + 1);
-      return { code: pure(made.rename(text, name), name), map: null };
+      return { code: says(text).map((part) => `import ${JSON.stringify(sheet(part))};\n`).join("") + pure(made.rename(text, name), name), map: null };
     },
     async handleHotUpdate({ file }) {
       if (file.startsWith(`${src}/`)) await make();

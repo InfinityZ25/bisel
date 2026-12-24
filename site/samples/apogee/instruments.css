@@ -1,0 +1,354 @@
+/* A name and its figure, under whatever they belong to. */
+.apogee-reads {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.375rem;
+  font-size: var(--bisel-text-caption);
+  line-height: 1.125rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--bisel-ink-3);
+  & > b {
+    font-weight: 600;
+    color: var(--bisel-ink);
+  }
+}
+
+/* ---- The tanks ---- */
+.apogee-tanks {
+  display: grid;
+  flex: 1;
+  grid-template: 5fr 9fr auto / 1fr 1fr;
+  gap: 0.375rem 0.5rem;
+  min-height: 0;
+  padding: 0 0.75rem 0.5rem;
+}
+/* Rime: a skin of it inside the glass, as far up as what's cold, and thickest where that has been the longest. Drawn once, and only shown more or less of. */
+.apogee-frost {
+  position: absolute;
+  inset: 3px;
+  overflow: clip;
+  border-radius: 999px;
+  pointer-events: none;
+  & > i {
+    position: absolute;
+    inset: auto 0 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.24 .2' numOctaves='5' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .98 0 0 0 0 1 1.7 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23f)'/%3E%3C/svg%3E") 50% 100% / 8rem 8rem;
+    mask: linear-gradient(transparent, black 1.75rem), radial-gradient(ellipse 60% 66% at 50% 34%, transparent 52%, rgb(0 0 0 / 0.55) 100%);
+    mask-composite: intersect;
+    transition: opacity 400ms linear;
+  }
+}
+
+/* ---- The dials ---- */
+.apogee-dials {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto auto;
+  align-content: space-evenly;
+  justify-content: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0 0.75rem 0.5rem;
+}
+.apogee-dials-air {
+  grid-template-columns: repeat(3, minmax(0, auto));
+  padding-block-start: 0.5rem;
+}
+.apogee-figures-three {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1.1fr 1.15fr 0.85fr;
+  align-items: center;
+  padding-inline: 0.875rem;
+  & > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+    &:first-child {
+      padding-inline-start: 0;
+    }
+    &:last-child {
+      padding-inline-end: 0;
+    }
+    & + div {
+      border-inline-start: 1px solid var(--bisel-line);
+    }
+  }
+  & dt {
+    font-size: var(--bisel-text-caption);
+    color: var(--bisel-ink-3);
+  }
+  & dd {
+    font-size: var(--bisel-text-title);
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--bisel-ink);
+  }
+  & small {
+    margin-inline-start: 0.1875rem;
+    font-size: var(--bisel-text-micro);
+    font-weight: 500;
+    color: var(--bisel-ink-3);
+  }
+}
+
+/* ---- What it's flown with ---- */
+.apogee-ride {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 0;
+  padding: 0.5rem 1rem;
+}
+.apogee-load,
+.apogee-lever,
+.apogee-rest {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+/* The words under it are longer than it's wide, and it stays where it is while they change. */
+.apogee-lever {
+  width: 7.5rem;
+}
+.apogee-rest {
+  width: 3.5rem;
+  align-self: stretch;
+  & > .bisel-vessel {
+    flex: 1;
+    min-height: 0;
+  }
+}
+.apogee-round {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.25rem;
+  & > svg {
+    flex: 1;
+    width: 11.5rem;
+    min-height: 0;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  & [data-ground] {
+    fill: light-dark(oklch(0.8 0.045 225), oklch(0.36 0.04 235));
+  }
+  & [data-air] {
+    stroke: light-dark(oklch(0.7 0.07 230 / 0.35), oklch(0.7 0.07 235 / 0.28));
+    stroke-width: 1;
+  }
+  & [data-night] {
+    fill: light-dark(oklch(0.55 0.05 235 / 0.5), oklch(0.12 0.02 250 / 0.6));
+  }
+  & [data-way] {
+    stroke: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+    stroke-width: 2;
+  }
+  & [data-ahead] {
+    stroke: var(--bisel-ink-2);
+    stroke-width: 1.25;
+    stroke-dasharray: 0.5 3;
+    &[data-stays] {
+      stroke: light-dark(var(--bisel-good), var(--bisel-lamp-good));
+      stroke-dasharray: none;
+    }
+  }
+  & [data-lands] {
+    stroke: light-dark(var(--bisel-bad), var(--bisel-lamp-bad));
+    stroke-width: 2;
+  }
+  & [data-ship] {
+    fill: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+    stroke: var(--bisel-card);
+    stroke-width: 1;
+    &[data-lost] {
+      fill: var(--bisel-ink-3);
+    }
+  }
+}
+
+/* ---- The switches, and the big one under its glass ---- */
+.apogee-keys {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0.75rem 0.875rem 0.875rem;
+}
+.apogee-flight .apogee-keys {
+  align-items: center;
+}
+.apogee-launch-place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: calc(var(--button) + 2 * var(--edge));
+}
+/* The one light left on. */
+[data-mood="dark"] .apogee-launch-place {
+  z-index: 5;
+}
+.apogee-lock {
+  min-height: 1.25rem;
+  font-size: var(--bisel-text-caption);
+  line-height: 1.25rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.apogee-launch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--button) + 2 * var(--edge));
+  aspect-ratio: 1;
+  perspective: 40rem;
+  border-radius: calc(var(--bisel-radius-card) * 1.2);
+  background: repeating-linear-gradient(-45deg, light-dark(oklch(0.8 0.13 82), oklch(0.5 0.09 80)) 0 0.625rem, light-dark(oklch(0.33 0.01 100), oklch(0.17 0.005 100)) 0.625rem 1.25rem);
+  box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.3), rgb(255 255 255 / 0.08)), inset 0 1px 2px rgb(0 0 0 / 0.4);
+  /* What it's let into, and what its lamp throws on that and on the hazard round it. */
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--edge) * 0.5);
+    border-radius: calc(var(--bisel-radius-card) * 0.8);
+    background: var(--bisel-well);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), inset 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  &::after {
+    inset: -2.25rem;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--bisel-lamp-warn) calc(30% + 40% * var(--bisel-glow)), transparent) 52%, color-mix(in oklab, var(--bisel-lamp-warn) calc(12% * var(--bisel-glow)), transparent) 74%, transparent);
+    box-shadow: none;
+    opacity: 0;
+    transition: opacity 700ms ease-out;
+    pointer-events: none;
+  }
+  & > .bisel-power {
+    position: relative;
+  }
+  &[data-free] {
+    background: repeating-linear-gradient(-45deg, light-dark(oklch(0.86 0.15 82), oklch(0.74 0.14 78)) 0 0.625rem, light-dark(oklch(0.33 0.01 100), oklch(0.2 0.02 80)) 0.625rem 1.25rem);
+    &::after {
+      opacity: 0.6;
+    }
+    & > .bisel-power {
+      opacity: 1;
+    }
+  }
+  /* Lit under the glass, and brighter once that's out of the way. */
+  &[data-free]:not([data-up]) .bisel-power-lit {
+    opacity: 0.6;
+  }
+  &[data-up]::after {
+    opacity: 1;
+  }
+  /* Down, and it stays down. */
+  &[data-gone] .bisel-power-cap {
+    scale: 0.93;
+    transition-duration: 60ms;
+    &::before {
+      opacity: 0.1;
+    }
+  }
+}
+.apogee-lid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+  border-radius: calc(var(--bisel-radius-card) * 1.2);
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.05) 34%, rgb(255 255 255 / 0) 52%, rgb(255 255 255 / 0.12) 53%, rgb(255 255 255 / 0.03) 72%), color-mix(in oklab, var(--bisel-lamp-warn) 8%, transparent);
+  box-shadow: inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.3)), inset 0 0 1.25rem light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.07)), 0 0 0 1px rgb(0 0 0 / 0.28), 0 0.625rem 1rem -0.375rem rgb(0 0 0 / 0.4);
+  &[aria-disabled] {
+    cursor: default;
+  }
+  /* The hinge, in two halves. */
+  & > span {
+    position: absolute;
+    inset-block-start: -0.1875rem;
+    width: 1.75rem;
+    height: 0.4375rem;
+    border-radius: 99px;
+    background: linear-gradient(light-dark(#fff, #8b8d88), light-dark(#8d918b, #3d3f3c));
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.5);
+    &:first-child {
+      inset-inline-start: 1.125rem;
+    }
+    &:nth-child(2) {
+      inset-inline-end: 1.125rem;
+    }
+  }
+  /* The latch: a lamp says whether it's let go. */
+  & > i {
+    position: absolute;
+    inset-block-end: 0.25rem;
+    inset-inline-start: calc(50% - 0.875rem);
+    width: 1.75rem;
+    height: 0.375rem;
+    border-radius: 99px;
+    background: light-dark(#7c807a, #4a4c49);
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.5);
+  }
+}
+[data-free] > .apogee-lid > i {
+  background: var(--bisel-lamp-good);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 0 0.625rem var(--bisel-lamp-good);
+}
+.apogee-launch:is([data-up], [data-gone]) > .apogee-lid {
+  transform: rotateX(100deg);
+}
+
+/* Three pens, and by night their ink is light. */
+[data-pen="0"] {
+  color: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+}
+[data-pen="1"] {
+  color: light-dark(var(--bisel-highlight), var(--bisel-lamp-highlight));
+}
+[data-pen="2"] {
+  color: light-dark(var(--bisel-third), var(--bisel-lamp-third));
+}
+@media (prefers-reduced-motion: reduce) {
+  .apogee-lid {
+    transition: none;
+  }
+}
+/* In someone else's colours glass is an edge. */
+@media (forced-colors: active) {
+  .apogee-lid {
+    border: 2px solid ButtonText;
+    &[aria-disabled] {
+      border-color: GrayText;
+    }
+  }
+  .apogee-lid > i,
+  .apogee-frost {
+    display: none;
+  }
+  [data-pen] > i {
+    background: currentColor;
+    forced-color-adjust: none;
+  }
+}

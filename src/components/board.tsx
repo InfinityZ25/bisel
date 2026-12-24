@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal } from "../lib/icons.js";
@@ -103,7 +103,7 @@ function inView(element: HTMLElement) {
   return box.left >= left - 1 && box.right <= right + 1 && box.top >= top - 1 && box.bottom <= bottom + 1;
 }
 
-const boardWords = { itemCount: en.itemCount, letGoHere: en.letGoHere, moveBack: en.moveBack, moveForward: en.moveForward, moved: en.moved, noResults: en.noResults, placeNow: en.placeNow };
+const boardWords = { itemCount: say.itemCount, letGoHere: say.letGoHere, moveBack: say.moveBack, moveForward: say.moveForward, moved: say.moved, noResults: say.noResults, placeNow: say.placeNow };
 
 /**
  * Work moving through stages. Pick a card up and every column it can go to
@@ -635,7 +635,7 @@ type LaneCardProps<Card> = {
   acts: { send: (card: Card, column: string) => void; take: (event: PointerEvent<HTMLElement>, card: Card) => void };
 };
 
-const laneCardWords = { actions: en.actions, moveTo: en.moveTo };
+const laneCardWords = { actions: say.actions, moveTo: say.moveTo };
 
 /* Drawn again when something about it changes, and not because another is being carried over it. */
 const LaneCard = memo(function LaneCard<Card extends { id: string; column: string }>({ card, name, columns, held, flying, canMove, renderCard, menu, acts }: LaneCardProps<Card>) {

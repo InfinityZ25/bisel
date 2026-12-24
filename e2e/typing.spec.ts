@@ -150,6 +150,33 @@ test("a list that finds nothing says so, and points at nothing", async ({ page }
   await expect(palette.getByRole("listbox")).toHaveCount(0);
 });
 
+test("Enter before the answer is here waits for it, and takes nothing that was there from before", async ({ page }) => {
+  await open(page, "/components/command-palette");
+  const button = demo(page, "Palette").getByRole("button");
+  const said = page.getByRole("region", { name: "Notifications" });
+  await button.click();
+  const field = page.getByRole("dialog").getByRole("combobox");
+  await field.pressSequentially("oak bo");
+  await expect(page.getByRole("dialog").getByRole("option", { name: "Oak bookcase" })).toBeVisible();
+  // The oak is still listed when Enter is pressed.
+  await field.fill("walnut");
+  await field.press("Enter");
+  await expect(said.getByText("Walnut writing desk")).toBeVisible();
+  await expect(said.getByText("Oak bookcase")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await open(page, "/components/select");
+  const client = demo(page, "Remote").getByRole("combobox");
+  await client.fill("a");
+  await expect(demo(page, "Remote").getByRole("option").first()).toBeVisible();
+  const last = await demo(page, "Remote").getByRole("option").last().innerText();
+  const [name] = last.split("\n");
+  await client.fill(name);
+  await client.press("Enter");
+  await expect(client).toHaveValue(name);
+  await expect(client).toHaveAttribute("aria-expanded", "false");
+});
+
 test("the palette shrinks to what's left from the first letter, and doesn't open again from nothing", async ({ page }) => {
   await open(page, "/components/command-palette");
   await demo(page, "Palette").getByRole("button").click();

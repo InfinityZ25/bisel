@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { controlIn, tipIsWarm, useFloating, useIsomorphicLayoutEffect, type Align, type Side } from "../lib/floating.js";
 import { Info } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
@@ -186,7 +186,7 @@ export type InfoTipProps = {
   children: ReactNode;
 };
 
-const infoTipWords = { details: en.details };
+const infoTipWords = { details: say.details };
 
 /** A small "i" for the sentence that would crowd a label or a heading. */
 export function InfoTip({ label, children }: InfoTipProps) {

@@ -15,7 +15,7 @@ const nav = [{ path: "/docs/start", name: "Docs", under: "/docs" }, { path: "/co
 const Toasts = wanted(() => import("../src/components/toast.js").then((part) => part.Toaster));
 const SearchPages = wanted(() => import("./parts/search.js").then((part) => part.SearchPages));
 /** In a panel, with the height it'll have. */
-export const ThemePanel = wanted(() => import("./parts/theme-panel.js").then((part) => part.ThemePanel), <div className="h-72" />);
+export const ThemePanel = wanted(() => import("./parts/theme-panel.js").then((part) => part.ThemePanel), <div className="h-189" />);
 
 export function App({ route, page }: { route: Route; page: ComponentType }) {
   const locale = useLocale();

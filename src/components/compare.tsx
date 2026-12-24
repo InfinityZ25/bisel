@@ -3,7 +3,7 @@
 import { useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -33,7 +33,7 @@ export type CompareProps = Omit<ComponentProps<"div">, "onChange" | "defaultValu
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
 
-const compareWords = { after: en.after, before: en.before };
+const compareWords = { after: say.after, before: say.before };
 
 /** One picture over another, with an edge between them to drag. Press anywhere else and the edge goes there. */
 export function Compare({ label, before, after, beforeLabel, afterLabel, value, defaultValue = 50, onValueChange, name, className, style, onPointerDown: heard, ref, ...props }: CompareProps) {

@@ -20,7 +20,7 @@ export type Theme = {
   dark: number;
   /** How strongly an edge is drawn, from 0.4 to 2. Past 1 it turns to ink. */
   line: number;
-  /** The light along the top of what can be pressed, from 0 to 2. */
+  /** The light along the top of what can be pressed, from 0 to 2. Past 1 it's polished, and mirrors a horizon. */
   shine: number;
   /** The shadow under it, from 0 to 2. */
   shadow: number;
@@ -35,9 +35,35 @@ export type Theme = {
   /** How large controls are. Under a finger they never go below 44 pixels. */
   size: "compact" | "normal" | "roomy";
   font: "geist" | "system" | "rounded" | "serif" | "mono";
+  /**
+   * What floating things, bars and cards are made of. Frosted is milky, glass is
+   * clear with a bright cut edge, and liquid is glass that bends what's behind it
+   * at that edge, in the browsers that can. Words on any of them pass 4.5:1
+   * whatever is behind.
+   */
+  material: "solid" | "frosted" | "glass" | "liquid";
+  /** How much they blur what's behind them, from 0 to 2 times their own. */
+  blur: number;
+  /**
+   * How shadows fall. Soft is Bisel's own; crisp is noon; long is a low sun;
+   * deep falls in several steps; tinted takes the colour of what casts it; hard
+   * is printed, a solid step to one side; neon is light instead of shadow.
+   */
+  cast: "soft" | "crisp" | "long" | "deep" | "tinted" | "hard" | "neon";
+  /** Where the light stands, from -1 on the left to 1 on the right. Every shadow falls the other way, and every bright edge faces it. */
+  sun: number;
+  /** How much what's lit shines on what's round it, from 0 to 2: the main button, a switch that's on, the line of a chart. */
+  glow: number;
+  /** How things move. Settled arrives and stays; fluid sets off gently and flows; lively goes a little too far and comes back. */
+  motion: "settled" | "fluid" | "lively";
 };
 
-export const defaultTheme: Theme = { hue: 241, chroma: 0.11, highlight: 60, third: 180, paper: "own", tint: 1, light: 1, dark: 1, line: 1, shine: 1, shadow: 1, width: 1, hard: false, shape: "pill", round: 1, size: "normal", font: "geist" };
+/** The original look, and what a theme that says less is filled up with. */
+export const defaultTheme: Theme = {
+  hue: 241, chroma: 0.11, highlight: 60, third: 180, paper: "own", tint: 1, light: 1, dark: 1,
+  line: 1, shine: 1, shadow: 1, width: 1, hard: false, shape: "pill", round: 1, size: "normal", font: "geist",
+  material: "solid", blur: 1, cast: "soft", sun: 0, glow: 0, motion: "settled",
+};
 
 /**
  * The rules of the colour wheel: from the main colour, how many degrees to turn
@@ -123,9 +149,9 @@ const steps = (key: { [K in keyof Theme]: Theme[K] extends number ? K : never }[
   read: (index, theme) => void (theme[key] = Number((from + index * step).toFixed(3))),
 });
 const turns = (key: "highlight" | "third"): Slot => ({ of: 72, write: (theme) => Math.round(around(theme[key]) / 5) % 72, read: (index, theme) => void (theme[key] = index * 5) });
-const pick = <K extends "paper" | "shape" | "size" | "font">(key: K, all: readonly Theme[K][]): Slot => ({ of: all.length, write: (theme) => Math.max(0, all.indexOf(theme[key])), read: (index, theme) => void (theme[key] = all[index]) });
+const pick = <K extends "paper" | "shape" | "size" | "font" | "material" | "cast" | "motion">(key: K, all: readonly Theme[K][]): Slot => ({ of: all.length, write: (theme) => Math.max(0, all.indexOf(theme[key])), read: (index, theme) => void (theme[key] = all[index]) });
 
-/** In the order they're written. A code that's out there has to stay readable: a new choice goes at the end, under a new version. */
+/** In the order they're written. A code that's out there has to stay readable, so what each kind holds never changes: a new choice goes at the end, under a new version. */
 const slots: Slot[] = [
   { of: 360, write: (theme) => Math.round(around(theme.hue)) % 360, read: (index, theme) => void (theme.hue = index) },
   steps("chroma", 0, 0.14, 0.005),
@@ -145,21 +171,36 @@ const slots: Slot[] = [
   pick("size", ["compact", "normal", "roomy"]),
   pick("font", ["geist", "system", "rounded", "serif", "mono"]),
 ];
+/** What the longer code holds after those. */
+const louder: Slot[] = [
+  pick("material", ["solid", "frosted", "glass", "liquid"]),
+  steps("blur", 0, 2, 0.25),
+  pick("cast", ["soft", "crisp", "long", "deep", "tinted", "hard", "neon"]),
+  steps("sun", -1, 1, 0.25),
+  steps("glow", 0, 2, 0.25),
+  pick("motion", ["settled", "fluid", "lively"]),
+];
+const every = [...slots, ...louder];
 
 /** The nearest theme a code can hold: every number on its step and within its limits. */
 export function tidyTheme(theme: Partial<Theme>): Theme {
   const whole = { ...defaultTheme, ...theme };
   const tidy = { ...whole };
-  for (const slot of slots) slot.read(slot.write(whole), tidy);
+  for (const slot of every) slot.read(slot.write(whole), tidy);
   return tidy;
 }
 
 /** Without I, L, O or U: nothing to mistake for a figure, and nothing rude. */
 const letters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const VERSION = 1n;
-/** How much room there is for the choices, in bits. With three for the version and eight to check, that's three groups of five letters. */
-const ROOM = 64n;
-const LENGTH = 15;
+/**
+ * Two kinds, told apart by their length. Each has three bits for its version,
+ * its choices, and eight to check: with this much room for the choices they
+ * come to three groups of five letters, and to four.
+ */
+const kinds = [
+  { version: 1n, room: 64n, length: 15, slots },
+  { version: 2n, room: 89n, length: 20, slots: every },
+];
 
 /** Eight bits that catch a letter copied wrong. */
 function checkOf(value: bigint): bigint {
@@ -171,15 +212,20 @@ function checkOf(value: bigint): bigint {
   return BigInt(sum);
 }
 
-/** The whole theme in fifteen letters and figures, to send to someone: "46Z0T-0H259-51T2X". The same theme always has the same code. */
+/**
+ * The whole theme in letters and figures, to send to someone: "46Z0T-0H259-51T2X".
+ * Fifteen of them, or twenty for one with a material, a cast, a sun, a glow or
+ * a motion of its own. The same theme always has the same code.
+ */
 export function themeCode(theme: Partial<Theme>): string {
   const whole = { ...defaultTheme, ...theme };
+  const { version, room, length, slots: held } = kinds[Number(louder.some((slot) => slot.write(whole) !== slot.write(defaultTheme)))];
   let value = 0n;
-  for (const slot of slots) value = value * BigInt(slot.of) + BigInt(slot.write(whole));
-  value = (VERSION << ROOM) | value;
+  for (const slot of held) value = value * BigInt(slot.of) + BigInt(slot.write(whole));
+  value = (version << room) | value;
   let rest = (value << 8n) | checkOf(value);
   let code = "";
-  for (let index = 0; index < LENGTH; index++) {
+  for (let index = 0; index < length; index++) {
     code = letters[Number(rest & 31n)] + code;
     rest >>= 5n;
   }
@@ -190,14 +236,15 @@ export function themeCode(theme: Partial<Theme>): string {
 export function readThemeCode(text: string): Theme | null {
   const found = /[?&#]theme=([^&#\s]+)/i.exec(text)?.[1] ?? text;
   const code = found.toUpperCase().replace(/[^\dA-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
-  if (code.length !== LENGTH || /U/.test(code)) return null;
+  const kind = kinds.find(({ length }) => length === code.length);
+  if (!kind || /U/.test(code)) return null;
   let all = 0n;
   for (const letter of code) all = (all << 5n) | BigInt(letters.indexOf(letter));
   let value = all >> 8n;
-  if (checkOf(value) !== (all & 0xffn) || value >> ROOM !== VERSION) return null;
-  value &= (1n << ROOM) - 1n;
+  if (checkOf(value) !== (all & 0xffn) || value >> kind.room !== kind.version) return null;
+  value &= (1n << kind.room) - 1n;
   const theme = { ...defaultTheme };
-  for (const slot of [...slots].reverse()) {
+  for (const slot of [...kind.slots].reverse()) {
     slot.read(Number(value % BigInt(slot.of)), theme);
     value /= BigInt(slot.of);
   }
@@ -206,10 +253,34 @@ export function readThemeCode(text: string): Theme | null {
 
 const paperHue = { own: null, main: "var(--bisel-hue)", highlight: "calc(var(--bisel-hue) + var(--bisel-highlight-turn))", third: "calc(var(--bisel-hue) + var(--bisel-third-turn))" } as const;
 
+/** How clear it is, what's done to what's behind, and whether that's bent. */
+const materials = { solid: [0, "initial", 0], frosted: [0.5, "opacity(1)", 0], glass: [1, "opacity(1)", 0], liquid: [1, "var(--bisel-lens)", 1] } as const;
+/**
+ * The shadow there always is, how strong and how soft. Then the two that come
+ * with the cast: how far for each step of height, how blurred, how strong the
+ * near one and the wide one. Then whether they take the colour of what casts
+ * them, how much of it the outline takes, and what colour the rest cast.
+ */
+const casts = {
+  soft: [1, 1, 0, 0, 0, 0, 0, 0, "shade"],
+  crisp: [0.9, 0.3, 3.5, 0.7, 0.95, 0, 0, 0, "sky"],
+  long: [0.8, 0.5, 7, 4.2, 0.75, 0.5, 0, 0, "shade"],
+  deep: [1, 1, 3.5, 8, 0.6, 0.5, 0, 0, "shade"],
+  tinted: [0.35, 1, 3.5, 8, 0.85, 0.5, 1, 0.12, "tint"],
+  hard: [0, 0, 3, 0, 1, 0, 0, 0, "ink"],
+  neon: [0, 1, 0, 8, 0.8, 0.3, 1, 0.6, "light"],
+} as const satisfies Record<Theme["cast"], readonly unknown[]>;
+const curves = { settled: [0, "settled", "settled", "out"], fluid: [1, "fluid", "fluid", "fluid"], lively: [2, "lively", "hair", "lively"] } as const;
+
 /** Every knob of the theme by its name in CSS. */
 function knobs(theme: Partial<Theme>): Record<`--bisel-${string}`, string> {
   const look = tidyTheme(theme);
   const paper = paperHue[look.paper];
+  const [clear, behind, bend] = materials[look.material];
+  const [base, soft, far, blur, near, wide, own, rim, colour] = casts[look.cast];
+  const [lively, spring, glide, release] = curves[look.motion];
+  // There has to be something behind the glass, and a sun that's low is seen on the ground as well.
+  const day = Math.max([0, 0.8, 1][clear * 2], look.cast === "long" || look.cast === "neon" ? 0.6 : 0);
   return {
     "--bisel-hue": String(look.hue),
     "--bisel-chroma": String(look.chroma),
@@ -229,6 +300,28 @@ function knobs(theme: Partial<Theme>): Record<`--bisel-${string}`, string> {
     "--bisel-round": String(look.round),
     "--bisel-size": String(sizes[look.size]),
     "--bisel-font": fonts[look.font] ?? '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif',
+    "--bisel-clear": String(clear),
+    "--bisel-behind": behind,
+    "--bisel-bend": String(bend),
+    "--bisel-blur": String(look.blur),
+    "--bisel-cast-base": String(base),
+    "--bisel-cast-soft": String(soft),
+    "--bisel-cast-far": String(far),
+    "--bisel-cast-blur": String(blur),
+    "--bisel-cast-near": String(near),
+    "--bisel-cast-wide": String(wide),
+    "--bisel-cast-own": String(own),
+    "--bisel-cast-rim": String(rim),
+    "--bisel-cast-colour": `var(--bisel-cast-${colour})`,
+    "--bisel-sun": String(look.sun),
+    "--bisel-scene": day ? "var(--bisel-daylight)" : "none",
+    "--bisel-scene-light": String(day),
+    "--bisel-glow": String(look.glow),
+    "--bisel-lamps": look.glow ? "var(--bisel-bloom)" + (look.glow > 1 ? " var(--bisel-bloom)" : "") : "initial",
+    "--bisel-lively": String(lively),
+    "--bisel-ease-spring": `var(--bisel-ease-${spring})`,
+    "--bisel-ease-glide": `var(--bisel-ease-${glide})`,
+    "--bisel-ease-release": `var(--bisel-ease-${release})`,
   };
 }
 
@@ -248,32 +341,100 @@ export function themeCss(theme: Partial<Theme>): string {
   return `/* Bisel theme ${themeCode(theme)} */\n:root {\n${changed.map(([name, value]) => `  ${name}: ${value};\n`).join("")}}\n`;
 }
 
+export type RandomOptions = {
+  /** How often it's a loud one, from 0, never, to 1, always. */
+  bold?: number;
+  /** Where the chance comes from, to have the same one twice. */
+  random?: () => number;
+};
+/** One of several, with how likely each is. */
+type Among = <T>(...options: [T, number][]) => T;
+type Colour = Pick<Theme, "hue" | "highlight" | "third" | "chroma">;
+
+/**
+ * The loud end. Drawn one by one, its settings fight: a hard shadow under glass,
+ * neon at noon. So a loud theme starts from an idea that holds them together,
+ * and chance only moves things within it. Each has one thing that's loud, and
+ * the rest gives way to it.
+ */
+const ideas: { [name: string]: (among: Among) => Partial<Theme> } = {
+  /** Ink on paper, a step to one side. Nothing blurred, nothing shining. */
+  print: (among) => ({
+    ...edges.ink, shadow: 1, width: among([1.5, 2], [2, 1]), cast: "hard", sun: among([-1, 3], [1, 2], [-0.5, 2], [0.5, 1]),
+    ...among<Partial<Theme>>([{ shape: "square", round: 0.4 }, 3], [{ shape: "sharp", round: 0 }, 2], [{ shape: "soft", round: 0.8 }, 2], [{ shape: "pill", round: 1.2 }, 1]),
+    chroma: among([0.125, 1], [0.14, 2]), ...among<Partial<Theme>>([{ paper: "own", tint: 5 }, 3], [{ paper: "highlight", tint: 4 }, 1], [{ paper: "main", tint: 4 }, 1]),
+    light: among([1, 1], [1.5, 2], [2, 1]), dark: among([1, 1], [1.25, 1]), font: among<Theme["font"]>(["geist", 3], ["rounded", 2], ["mono", 1], ["serif", 1]), motion: among<Theme["motion"]>(["lively", 2], ["settled", 1]),
+  }),
+  /** Instruments in the dark. It gives its own light, so there's no sun. */
+  night: (among) => ({
+    ...edges[among<EdgeName>(["deep", 2], ["fine", 1])], cast: "neon", sun: 0, glow: among([0.75, 1], [1, 2], [1.5, 1]), material: among<Theme["material"]>(["glass", 2], ["solid", 2], ["frosted", 1]),
+    ...among<Partial<Theme>>([{ shape: "soft", round: 0.8 }, 3], [{ shape: "pill", round: 1.2 }, 2], [{ shape: "square", round: 0.4 }, 1]),
+    chroma: among([0.125, 1], [0.14, 2]), paper: among<Theme["paper"]>(["main", 2], ["third", 1]), tint: among([1.5, 1], [2.5, 1]), light: among([1.25, 1], [2, 1]), dark: among([0, 1], [0.25, 2], [0.5, 2]),
+    font: among<Theme["font"]>(["geist", 2], ["mono", 2], ["system", 1]), motion: among<Theme["motion"]>(["settled", 2], ["fluid", 1]),
+  }),
+  /** Something clear over something with a colour. */
+  glass: (among) => ({
+    ...edges.soft, ...among<Partial<Theme>>([{ material: "glass" }, 3], [{ material: "liquid" }, 3], [{ material: "frosted", blur: 1.5 }, 2]), cast: among<Theme["cast"]>(["deep", 2], ["tinted", 2], ["soft", 1]), sun: among([-0.75, 1], [-0.5, 2], [0.5, 2], [0.75, 1]), glow: among([0, 2], [0.5, 1]),
+    ...among<Partial<Theme>>([{ shape: "pill", round: 1.4 }, 3], [{ shape: "pill", round: 1.6 }, 2], [{ shape: "soft", round: 1 }, 2]),
+    chroma: among([0.11, 1], [0.13, 2]), paper: "main", tint: among([4, 1], [6, 2]), light: among([1.5, 1], [2.25, 1]), dark: among([0.75, 2], [1.25, 1]),
+    font: among<Theme["font"]>(["geist", 3], ["system", 1], ["serif", 1]), motion: among<Theme["motion"]>(["fluid", 3], ["settled", 1]),
+  }),
+  /** White walls, a page with enough colour to throw a shadow on, and a sharp one on it. */
+  noon: (among) => ({
+    ...edges[among<EdgeName>(["fine", 2], ["bevel", 1])], cast: "crisp", sun: among([-1, 1], [-0.75, 2], [0.75, 2], [1, 1]),
+    ...among<Partial<Theme>>([{ shape: "sharp", round: 0 }, 2], [{ shape: "square", round: 0.4 }, 2], [{ shape: "pill", round: 0.8 }, 1]),
+    chroma: among([0.125, 1], [0.14, 2]), ...among<Partial<Theme>>([{ paper: "own", tint: 5 }, 2], [{ paper: "main", tint: 5 }, 2], [{ paper: "highlight", tint: 4 }, 1]), light: among([1, 1], [1.25, 2], [1.75, 1]), dark: among([1.75, 1], [2, 1]),
+    font: among<Theme["font"]>(["geist", 3], ["system", 2], ["serif", 1]), motion: among<Theme["motion"]>(["lively", 1], ["settled", 1]),
+  }),
+  /** Polished metal in a low sun: steel with one thing in it that's hot, or all of one kind. */
+  metal: (among) => ({
+    ...edges.deep, cast: "long", sun: among([-1, 1], [-0.75, 2], [0.75, 2], [1, 1]),
+    ...among<Partial<Theme>>([{ shape: "pill", round: 0.6 }, 2], [{ shape: "soft", round: 0.8 }, 2], [{ shape: "square", round: 0.2 }, 1]),
+    ...among<Partial<Theme>>([{ chroma: 0.14, paper: "highlight", tint: 2 }, 3], [{ chroma: 0.12, paper: "main", tint: 3.5 }, 1], [{ chroma: 0.02, paper: "main", tint: 1.5 }, 1]), light: among([1.75, 1], [2.25, 1]), dark: among([0.75, 1], [1.25, 1]),
+    font: among<Theme["font"]>(["system", 2], ["geist", 2], ["mono", 1]), motion: "settled",
+  }),
+  /** One deep colour, everywhere, and round. */
+  velvet: (among) => ({
+    ...edges[among<EdgeName>(["soft", 2], ["deep", 1])], cast: among<Theme["cast"]>(["tinted", 3], ["deep", 1]), sun: among([-0.5, 1], [-0.25, 1], [0.25, 1], [0.5, 1]),
+    ...among<Partial<Theme>>([{ shape: "pill", round: 1.6 }, 2], [{ shape: "soft", round: 1.2 }, 1]),
+    chroma: among([0.095, 1], [0.12, 2]), paper: "main", tint: among([4.5, 1], [6, 1]), light: among([2, 1], [2.75, 1]), dark: among([1.25, 1], [1.75, 1]),
+    font: among<Theme["font"]>(["rounded", 2], ["serif", 2], ["geist", 2]), motion: among<Theme["motion"]>(["fluid", 2], ["lively", 1]),
+  }),
+};
+
 /**
  * A theme nobody has seen, put together by the rules: a main colour, the others
  * by turns round the wheel, a quiet page so that the colours are the tenth part
  * of it, and corners that agree with each other. Colour is where the surprise
  * is. The edge stays a bevel of some kind, corners stay round and dark stays
- * short of black: the far ends of those are for choosing, not for finding. What
- * you pass in `keep` stays as it is, and the rest is chosen round it.
+ * short of black: the far ends of those are for choosing, not for finding,
+ * unless you ask for them with `bold`. What you pass in `keep` stays as it is,
+ * and the rest is chosen round it.
  */
-export function randomTheme(keep: Partial<Theme> = {}, random: () => number = Math.random): Theme {
-  const among = <T>(...options: [T, number][]): T => {
-    let at = random() * options.reduce((sum, [, weight]) => sum + weight, 0);
-    return (options.find(([, weight]) => (at -= weight) < 0) ?? options[options.length - 1])[0];
+export function randomTheme(keep: Partial<Theme> = {}, options: RandomOptions | (() => number) = {}): Theme {
+  const { bold = 0, random = Math.random } = typeof options === "function" ? { random: options } : options;
+  const among: Among = (...choices) => {
+    let at = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
+    return (choices.find(([, weight]) => (at -= weight) < 0) ?? choices[choices.length - 1])[0];
   };
   const between = (from: number, to: number) => from + random() * (to - from);
 
-  const chroma = keep.chroma ?? among([0.08, 1], [0.095, 2], [0.11, 4], [0.125, 2]);
-  let color = { hue: 0, highlight: 0, third: 0 };
+  const idea = bold > 0 && random() < bold ? among(...Object.keys(ideas).map((name): [string, number] => [name, 1])) : null;
+  const loud = idea ? ideas[idea](among) : null;
+  const chroma = keep.chroma ?? loud?.chroma ?? among([0.08, 1], [0.095, 2], [0.11, 4], [0.125, 2]);
+  let color: Colour = { hue: 0, highlight: 0, third: 0, chroma };
   // Some draws land the highlight on the red that means wrong, or the main colour on it. Those go back in the hat, and so do
-  // most yellows and limes: dark enough for white words, they're mustard and olive.
+  // most yellows and limes: dark enough for white words, they're mustard and olive. By night they're amber, and welcome.
   for (let draw = 0; draw < 60; draw++) {
     const [highlight, third] = harmonies[among<Harmony>(["neighbours", 3], ["beside", 3], ["rectangle", 3], ["opposite", 2], ["accented", 2], ["triangle", 1], ["one", 1], ["square", 0.5])];
     const way = random() < 0.5 ? 1 : -1;
-    color = { hue: keep.hue ?? Math.floor(random() * 360), highlight: keep.highlight ?? around(highlight * way), third: keep.third ?? around(third * way) };
-    const muddy = apart(color.hue, 103) < 38 && random() < 0.93;
-    if (!highlightClash({ ...color, chroma }) && (keep.hue !== undefined || (!muddy && apart(color.hue, meanings.bad) > 16))) break;
+    color = { hue: keep.hue ?? Math.floor(random() * 360), highlight: keep.highlight ?? around(highlight * way), third: keep.third ?? around(third * way), chroma };
+    const muddy = apart(color.hue, 103) < (idea === "night" ? 28 : 38) && random() < (loud ? 0.99 : 0.93);
+    // A loud page shows the highlight more, and olive is olive there too. And without those hues violet and teal would come up twice as often as any other.
+    const tired = loud && ((keep.highlight === undefined && chroma > 0.03 && apart(color.hue + color.highlight, 112) < 26) || (apart(color.hue, 300) < 36 && random() < 0.55) || (apart(color.hue, 168) < 28 && random() < 0.45));
+    if (!highlightClash(color) && (keep.hue !== undefined || (!muddy && !tired && apart(color.hue, meanings.bad) > (loud ? 22 : 16)))) break;
   }
+  if (loud) return tidyTheme({ ...defaultTheme, ...loud, ...color, ...keep });
 
   const paper = keep.paper ?? among<Theme["paper"]>(["own", 4], ["main", 4], ["highlight", 1]);
   const [shape, round] = among<[Theme["shape"], number]>([["pill", 1], 5], [["pill", 1.4], 2], [["soft", 1], 4], [["square", 0.6], 1]);
@@ -281,7 +442,6 @@ export function randomTheme(keep: Partial<Theme> = {}, random: () => number = Ma
   const tint = paper === "own" ? among([1, 4], [2, 1]) : between(1, chroma > 0.11 ? 2 : 3);
   return tidyTheme({
     ...color,
-    chroma,
     paper,
     tint,
     light: between(0.5, 1.75),

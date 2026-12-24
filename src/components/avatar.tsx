@@ -10,7 +10,7 @@ import { Ticker } from "./ticker.js";
 
 import { HoverCard } from "./tooltip.js";
 
-export type AvatarSize = "sm" | "md" | "lg";
+export type AvatarSize = "sm" | "md" | "lg" | "xl";
 export type AvatarProps = {
   name: string;
   src?: string;
@@ -20,7 +20,7 @@ export type AvatarProps = {
   className?: string;
 };
 
-const sizes: Record<AvatarSize, string> = { sm: "size-6 text-micro tracking-tighter", md: "size-8 text-micro", lg: "size-11 text-body" };
+const sizes: Record<AvatarSize, string> = { sm: "size-6 text-micro tracking-tighter", md: "size-8 text-micro", lg: "size-11 text-body", xl: "size-20 text-display" };
 
 /** A person's picture, or their initials. Everyone gets the accent's own tint: a colour per person would mean something it doesn't. */
 export function Avatar({ name, src, size = "md", decorative = false, className }: AvatarProps) {
@@ -43,7 +43,7 @@ export type AvatarGroupProps = {
   className?: string;
 };
 
-const faces: Record<AvatarSize, string> = { sm: "1.5rem", md: "2rem", lg: "2.75rem" };
+const faces: Record<AvatarSize, string> = { sm: "1.5rem", md: "2rem", lg: "2.75rem", xl: "5rem" };
 
 /**
  * Who is on something. The rest are counted, and named to screen readers.

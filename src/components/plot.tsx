@@ -7,7 +7,7 @@ import { useComings } from "../lib/comings.js";
 import { keepApart, linePath, mixLines, sampleLine, samplePath } from "../lib/curve.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { formatCompact } from "../lib/numbers.js";
+import { shorten } from "../lib/numbers.js";
 import { createSpring, prefersReducedMotion, type LiveSpring } from "../lib/spring.js";
 
 import { useSettings } from "./provider.js";
@@ -189,7 +189,7 @@ export function Plot({ label, series, data, scale, height, say, slots, mark, rea
   const { plot, reading, keyed, handlers } = reader;
   const up = heightOn(scale, height);
   const compact = Math.max(Math.abs(scale[0]), Math.abs(scale[scale.length - 1])) >= 10_000;
-  const figure = (value: number) => (compact ? formatCompact(value, locale) : say(value));
+  const figure = (value: number) => (compact ? shorten(say(value), value, locale) : say(value));
   const widest = Math.max(...scale.map((value) => figure(value).length));
   const lines = useComings(scale.map((value) => ({ key: String(value), value, text: figure(value) })), quiet);
   // A new line on the scale comes from where it would have been on the old one.
@@ -198,15 +198,19 @@ export function Plot({ label, series, data, scale, height, say, slots, mark, rea
   const was = heightOn(before.last, height);
 
   const count = data.length;
-  const every = Math.ceil(count / 12);
+  // Twelve names along the bottom, or as many as there's likely to be room for.
+  const longest = slots ? 0 : Math.max(0, ...data.map((entry) => entry.label.length));
+  const every = Math.ceil(count / (longest > 7 ? Math.max(2, Math.floor(96 / (longest + 2))) : 12));
   const along = (index: number) => (slots ? (index + 0.5) / count : count > 1 ? index / (count - 1) : 0.5);
   // A point can be right at the end, where half its name would stick out.
   const last = (index: number) => !slots && !gutter && count > 1 && index === count - 1;
+  // And one right at the start, with a name too long to lean out by half.
+  const lead = (index: number) => !slots && count > 1 && index === 0 && data[0].label.length > 7;
   // Bars take their names along with them. Along a line it's the ground that changes, so the names give way to others where they stand.
-  const labels = useComings(data.map((entry, index) => ({ key: slots ? nameOf(data, index) : `${nameOf(data, index)} ${along(index)}`, text: entry.label, x: last(index) ? 0 : along(index) - 0.5, last: last(index), index })).filter(({ index }) => index % every === 0), quiet);
-  // A long name is cut to the room it has, with what the short ones beside it leave over. At either end there's only a little room to lean into.
+  const labels = useComings(data.map((entry, index) => ({ key: slots ? nameOf(data, index) : `${nameOf(data, index)} ${along(index)}`, text: entry.label, x: last(index) || lead(index) ? 0 : along(index) - 0.5, last: last(index), lead: lead(index), index })).filter(({ index }) => index % every === 0), quiet);
+  // A long name is cut to the room it has, with what the short ones beside it leave over. At either end there's only a little room to lean into, and where every other one is hidden (below) there's twice as much.
   const spacing = count > 1 ? (every / (slots ? count : count - 1)) * 100 : 100;
-  const roomFor = (each: { index: number; last: boolean }) => (slots ? `max(${count > 6 ? "7ch" : "3ch"}, ${spacing}% - 0.375rem, ${spacing * 2}% - ${Math.max(0, ...[-every, every].map((by) => data[each.index + by]?.label.length ?? 0))}ch - 0.75rem)` : each.index === count - 1 && count > 1 ? `max(${spacing / 2}%, 7ch)` : each.index === 0 && count > 1 ? `clamp(7ch, ${spacing}%, 10ch)` : `max(${spacing}% - 0.375rem, 7ch)`);
+  const roomFor = (each: { index: number; last: boolean }) => (slots ? `max(${count > 6 ? "7ch" : "3ch"}, ${spacing}% - 0.375rem, ${spacing * 2}% - ${Math.max(0, ...[-every, every].map((by) => data[each.index + by]?.label.length ?? 0))}ch - 0.75rem)` : each.index === count - 1 && count > 1 ? `max(${spacing / 2}%, 7ch)` : each.index === 0 && count > 1 ? `max(7ch, ${spacing}% * var(--gap) - ${(data[every]?.label.length ?? 0) * 0.45}ch - 0.25rem)` : `max(${spacing}% * var(--gap) - 0.375rem, 7ch)`);
   const active = reading ? data[reading.at] : null;
   const share = reading ? along(reading.at) : 0;
 
@@ -279,13 +283,13 @@ export function Plot({ label, series, data, scale, height, say, slots, mark, rea
         {gutter && <span className="@max-md:hidden" />}
         <span />
         {/* Each name is in a box as wide as the plot, which is moved to its place. What goes past the end isn't part of the page. */}
-        <div aria-hidden className="-mx-4 mt-1.5 overflow-x-clip px-4 text-micro text-ink-3"><div className="relative h-4">
+        <div aria-hidden className={cn("-mx-4 mt-1.5 overflow-x-clip px-4 text-micro text-ink-3", gutter && "@md:-me-12 @md:pe-12")}><div className={cn("relative h-4 [--gap:1]", count > 6 && "@max-md:[--gap:2] @max-[19rem]:[--gap:4]")}>
           {labels.map((each) => (
             <span
               key={each.key}
               data-enter={each.entering || undefined}
               data-leave={each.leaving || undefined}
-              className={cn("bisel-place pointer-events-none absolute inset-x-0 whitespace-nowrap", each.last ? "text-end" : "text-center", count > 6 && ((each.index / every) % 2 === 1 ? "@max-md:hidden" : (each.index / every) % 4 === 2 && "@max-[19rem]:hidden"), reading?.at === each.index && slots && "text-ink")}
+              className={cn("bisel-place pointer-events-none absolute inset-x-0 whitespace-nowrap", each.last ? "text-end" : each.lead ? "text-start" : "text-center", count > 6 && ((each.index / every) % 2 === 1 ? "@max-md:hidden" : (each.index / every) % 4 === 2 && "@max-[19rem]:hidden"), reading?.at === each.index && slots && "text-ink")}
               style={{ "--x": `${each.x * 100}%` } as React.CSSProperties}
             >
               <span className={cn("inline-block truncate align-top", gutter && each.index === count - 1 && "@max-md:-translate-x-1/2 @max-md:rtl:translate-x-1/2")} style={{ maxWidth: roomFor(each) }}>{each.text}</span>

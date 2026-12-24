@@ -1,5 +1,5 @@
 import { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, Ticker, ToggleButton } from "bisel";
-import { Bell, Check, ChevronLeft, ChevronRight, Clock, Download, MoreHorizontal, Plus, Send, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronLeft, ChevronRight, Clock, Download, MoreHorizontal, Plus, Send, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 /** Four variants. One primary per view, for the thing most people came to do. Everything else is secondary, or ghost where it repeats. */
@@ -67,11 +67,13 @@ export function Changing() {
   );
 }
 
-/** Icon buttons need a label. It's read aloud, and shown on hover: run along the row and the next ones open at once. */
+/** Icon buttons need a label. It's read aloud, and shown on hover: run along the row and the next ones open at once. The star stays down while it's pressed. */
 export function Icons() {
+  const [starred, setStarred] = useState(true);
   return (
     <>
       <IconButton label="Notifications" variant="secondary"><Bell aria-hidden /></IconButton>
+      <IconButton label="Star" variant="secondary" pressed={starred} onClick={() => setStarred(!starred)}><Star aria-hidden /></IconButton>
       <IconButton label="History"><Clock aria-hidden /></IconButton>
       <IconButton label="Delete"><Trash2 aria-hidden /></IconButton>
       <IconButton label="More"><MoreHorizontal aria-hidden /></IconButton>

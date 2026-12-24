@@ -4,7 +4,7 @@ import { Children, useEffect, useRef, useState, type ComponentProps, type CSSPro
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { ChevronLeft, ChevronRight } from "../lib/icons.js";
@@ -235,7 +235,7 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
   };
 }
 
-const carouselWords = { carousel: en.carousel, next: en.next, previous: en.previous, progress: en.progress, slide: en.slide };
+const carouselWords = { carousel: say.carousel, next: say.next, previous: say.previous, progress: say.progress, slide: say.slide };
 
 /**
  * Things side by side with room for only some of them. A finger scrolls it, a

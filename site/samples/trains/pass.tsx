@@ -1,5 +1,5 @@
 /* A boarding pass: it comes out of a slot, turns over under a finger, and its stub tears off along the holes. */
-import { cn, createSpring, formatDate, holdCursor, type LiveSpring, project, still, useBisel, velocityTracker } from "bisel";
+import { cn, createSpring, formatDate, holdCursor, type LiveSpring, project, still, useSettings, velocityTracker } from "bisel";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from "react";
 
 import { chance, clock, lasts, seatOf, seated, span, town, type Ticket } from "./data.js";
@@ -282,7 +282,7 @@ const Face = ({ back, className, style, children }: { back?: boolean; className?
 );
 
 function Front({ ticket }: { ticket: Ticket }) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const { journey, seats, people } = ticket;
   const leg = seated(journey);
   const coaches = [...new Set(seats.map((id) => seatOf(id).coach))];

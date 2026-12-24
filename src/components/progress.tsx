@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { Check } from "../lib/icons.js";
@@ -28,7 +28,7 @@ export type ProgressProps = {
 
 const fills = { accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 
-const progressWords = { loading: en.loading, stepDone: en.stepDone };
+const progressWords = { loading: say.loading, stepDone: say.stepDone };
 
 /** How far along something is. For how much of something is used, a Meter says it better. */
 export function Progress({ label, value, max = 100, detailed = false, tone = "accent", className }: ProgressProps) {

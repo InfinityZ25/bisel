@@ -1,0 +1,16 @@
+/* ---- Drawn covers ---- */
+.con-paper { fill: color-mix(in oklab, var(--own) 16%, var(--bisel-surface)); }
+.con-slab { fill: oklch(from var(--own-lamp) calc(l - 0.02 * var(--step)) c calc(h - 6 * var(--step))); }
+.con-cast { fill: light-dark(rgb(27 26 24 / 0.2), rgb(0 0 0 / 0.5)); }
+.con-lit { fill: rgb(255 255 255 / 0.6); }
+.con-hot { fill: oklch(0.9 min(0.13, calc(var(--own-chroma) + 0.03)) calc(var(--own-hue) + 24)); }
+.con-ink { fill: light-dark(oklch(0.36 0.03 var(--own-hue)), oklch(0.2 0.02 var(--own-hue))); }
+.con-white { fill: light-dark(#ffffff, oklch(0.93 0.015 var(--own-hue))); }
+.con-steel { fill: light-dark(oklch(0.72 0.01 250), oklch(0.6 0.01 250)); }
+.con-red { fill: oklch(0.66 0.21 27); }
+.con-beamed { fill: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.07)); }
+.con-letter { font-size: 236px; font-weight: 700; letter-spacing: -0.05em; }
+.con-shine { fill: rgb(255 255 255 / 0.55); }
+.con-shine-line, .con-crease { fill: none; stroke: rgb(255 255 255 / 0.7); stroke-width: 2.5; stroke-linecap: round; }
+.con-crease { stroke: light-dark(rgb(27 26 24 / 0.2), rgb(255 255 255 / 0.2)); stroke-width: 1.5; }
+.con-popped { fill: color-mix(in oklab, var(--own) 26%, var(--bisel-surface)); }

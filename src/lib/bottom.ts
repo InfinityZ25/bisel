@@ -4,7 +4,7 @@ import { useIsomorphicLayoutEffect } from "./floating.js";
 
 /**
  * Tells the page how much of its bottom edge a bar takes, so that what comes up
- * after it rises above it: a FloatingBar over a MobileNav, a toast over both.
+ * after it rises above it: a FloatingBar over a Dock, a toast over both.
  */
 export function useBottomBar(bar: RefObject<HTMLElement | null>, name: "--bisel-nav-space" | "--bisel-bar-space", shown = true) {
   useIsomorphicLayoutEffect(() => {

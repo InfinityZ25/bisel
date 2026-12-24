@@ -3,7 +3,7 @@
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
@@ -24,7 +24,7 @@ export type FilterBarProps = ComponentProps<"div"> & {
   className?: string;
 };
 
-const filterBarWords = { clearFilters: en.clearFilters };
+const filterBarWords = { clearFilters: say.clearFilters };
 
 /** What narrows the list below it, in one row that wraps. A filter that comes or goes opens its place or gives it up, and the others glide. */
 export function FilterBar({ children, active = false, onClear, aside, label, className, ref, ...props }: FilterBarProps) {

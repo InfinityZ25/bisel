@@ -185,7 +185,7 @@
     translate: calc((var(--in, 0px) - 50%) * var(--bisel-dir, 1)) -50%;
     color: rgb(27 26 24 / 0.72);
     background: var(--bisel-grip);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.14), 0 2px 8px rgb(0 0 0 / 0.28);
+    box-shadow: var(--bisel-grip-light), 0 0 0 1px rgb(27 26 24 / 0.14), calc(2px * var(--bisel-lean)) 2px 8px rgb(0 0 0 / 0.28);
     transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
     [data-held] > * > & {
       scale: 0.92;
@@ -207,7 +207,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: #ffffff;
-    background: rgb(20 20 22 / 0.52);
+    background: rgb(20 20 22 / 0.64);
     backdrop-filter: blur(8px) saturate(1.4);
     pointer-events: none;
   }
@@ -217,9 +217,11 @@
    * it's drawn with. Always dark, whatever the page is: a picture is seen best
    * with nothing bright beside it.
    */
-  html:has(dialog.bisel-lightbox[open]) {
+  html:has(.bisel-lightbox[open]) {
     overflow: hidden;
-    scrollbar-gutter: stable;
+    &[data-bisel-scrollbar] {
+      scrollbar-gutter: stable;
+    }
   }
   .bisel-lightbox {
     position: fixed;

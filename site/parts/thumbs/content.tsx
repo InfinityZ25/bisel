@@ -1,4 +1,4 @@
-import { Activity, Avatar, AvatarGroup, Badge, BarChart, BoardCard, Card, Carousel, Compare, Count, Delta, Facts, Kbd, LineChart, Meter, Stat, Steps, Tag, Tree, cn } from "bisel";
+import { Activity, Avatar, AvatarGroup, Badge, BoardCard, Card, Carousel, Compare, Count, Delta, Facts, Kbd, LitText, Meter, Stat, Steps, Tag, Tree, cn } from "bisel";
 import { Archive, FileText, GripVertical, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -11,8 +11,6 @@ export const thumbs: Record<string, ReactNode> = {
   avatar: <Row><Avatar name="Maren Holt" size="lg" /><AvatarGroup people={[{ name: "Idris Kane" }, { name: "Pilar Soto" }, { name: "Noémie Laurent" }]} /></Row>,
   stat: <div className="w-52"><Stat label="Quoted this month" value="$18,420" note={<Delta value={0.124}>on November</Delta>} /></div>,
   table: <div className="w-64 overflow-hidden rounded-card text-small lifted">{[["Piece", "Price"], ["Alder dining table", "$2,480"], ["Oak bookcase", "$3,900"], ["Ash bench", "$640"]].map(([a, b], index) => <div key={a} className={cn("flex justify-between border-b border-line px-4 py-2 last:border-0", index ? "text-ink-2" : "text-caption text-ink-3")}><span className={index ? "font-medium text-ink" : ""}>{a}</span><span className="tabular-nums">{b}</span></div>)}</div>,
-  chart: <div className="w-60"><BarChart label="Hours by week" height={110} series={[{ name: "Hours" }]} data={[42, 58, 51, 70, 64, 82].map((value, index) => ({ label: `W${45 + index}`, values: [value] }))} /></div>,
-  "line-chart": <div className="w-60"><LineChart label="Enquiries by week" height={110} series={[{ name: "Enquiries" }]} data={[12, 15, 11, 18, 17, 24, 22, 31].map((value, index) => ({ label: `W${43 + index}`, values: [value] }))} /></div>,
   meter: <div className="flex w-60 items-center gap-5"><Meter shape="ring" size={84} label="Timber store" parts={[{ label: "Oak", value: 46 }, { label: "Alder", value: 24 }]}><span className="text-body font-semibold text-ink">70%</span></Meter><div className="flex-1"><Meter detailed label="Budget" value={62} /></div></div>,
   carousel: <div className="w-60"><Carousel label="Pictures" width="72%">{pictures.slice(0, 5).map(({ id, Picture }) => <Picture key={id} className="aspect-3/2 w-full rounded-item" />)}</Carousel></div>,
   compare: <Compare label="Oak before and after oiling" before={<GrainPicture className="brightness-120 contrast-75 saturate-[0.35]" />} after={<GrainPicture />} defaultValue={46} className="aspect-3/2 w-52" />,
@@ -24,5 +22,6 @@ export const thumbs: Record<string, ReactNode> = {
   steps: <div className="w-64"><Steps label="A new piece" steps={[{ label: "Draw" }, { label: "Build" }, { label: "Deliver" }]} current={1} /></div>,
   tree: <div className="w-56"><Tree label="Files" nodes={[{ id: "d", name: "Drawings", children: [{ id: "r4", name: "Revision 04.pdf" }, { id: "r3", name: "Revision 03.pdf" }] }, { id: "p", name: "Photos", children: [] }]} defaultExpanded={["d"]} /></div>,
   disclosure: <div className="w-60 divide-y divide-line border-y border-line text-body text-ink">{["How long does it take?", "Can I change the timber?", "Do you deliver?"].map((question) => <div key={question} className="flex items-center gap-2.5 py-2.5 font-medium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-4 text-ink-3"><path d="m9 18 6-6-6-6" /></svg>{question}</div>)}</div>,
+  "lit-text": <LitText className="text-[2.75rem] leading-tight">Open late</LitText>,
   kbd: <Row><Kbd>⌘</Kbd><Kbd>K</Kbd><Kbd>Esc</Kbd></Row>,
 };

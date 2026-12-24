@@ -1,0 +1,192 @@
+/* Where it all goes: Sankey, Treemap and Flame. What stands over the canvas. */
+@layer components {
+  /* On a phone what flows stands up, a hundred and some pixels to a layer. */
+  @container (width < 33.75rem) {
+    .bisel-flow [role="application"] {
+      height: var(--tall) !important;
+    }
+    /* Until its works have woken, names are where they'd be lying down. */
+    .bisel-flow [role="application"]:not([data-upright]) .bisel-label {
+      visibility: hidden;
+    }
+  }
+  /* Each says which way it's read itself, and stands against what it names: that's on a side of the screen, and not at the start or the end. */
+  .bisel-label:is([data-kind~="flow"], [data-kind~="tile"]) {
+    text-align: left;
+    unicode-bidi: plaintext;
+    &[data-align="end"] {
+      text-align: right;
+    }
+    &[data-align="middle"] {
+      text-align: center;
+    }
+    &::after {
+      unicode-bidi: plaintext;
+    }
+  }
+  /* A place's name over its figures, or before them where there's only one line. */
+  .bisel-label[data-kind~="flow"] {
+    color: var(--bisel-ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    white-space: pre;
+    /* A rim of what's behind it, so a band going under takes nothing from a letter. */
+    text-shadow: 0 0 2px var(--bisel-surface), 0 0 2px var(--bisel-surface), 0 0 3px var(--bisel-surface), 0 0 4px var(--bisel-surface);
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    &::after {
+      content: attr(data-after);
+      display: block;
+      color: var(--bisel-ink-2);
+      font-size: 0.6875rem;
+      font-weight: 400;
+      line-height: 0.875rem;
+    }
+    &[data-kind~="row"]::after {
+      content: "\2002" attr(data-after);
+      display: inline;
+    }
+    &:not([data-after])::after {
+      display: none;
+    }
+    /* Between two layers it stands over what's flowing, so its letters have an edge of the page round them. No plate: that would rub out what it's about. */
+    &:is([data-kind~="amid"], [data-kind~="leaves"]) {
+      text-shadow: 1.75px 0 var(--bisel-surface), -1.75px 0 var(--bisel-surface), 0 1.75px var(--bisel-surface), 0 -1.75px var(--bisel-surface), 1.25px 1.25px var(--bisel-surface), 1.25px -1.25px var(--bisel-surface), -1.25px 1.25px var(--bisel-surface), -1.25px -1.25px var(--bisel-surface), 0 0 3px var(--bisel-surface);
+    }
+    &[data-kind~="leaves"] {
+      color: var(--bisel-ink-3);
+      font-size: 0.6875rem;
+      font-weight: 400;
+      line-height: 0.875rem;
+    }
+    &[data-kind~="off"]:not([data-kind~="on"]) {
+      color: var(--bisel-ink-3);
+      font-weight: 400;
+    }
+  }
+  /* A name on its tile: in dark or light, whichever can be read on that colour. */
+  .bisel-label[data-kind~="tile"] {
+    forced-color-adjust: none;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    white-space: pre;
+    &::after {
+      content: attr(data-after);
+      display: block;
+      font-size: 0.6875rem;
+      font-weight: 400;
+      line-height: 0.875rem;
+    }
+    &[data-kind~="tiny"] {
+      font-size: 0.6875rem;
+      line-height: 0.875rem;
+    }
+    &[data-kind~="large"] {
+      font-size: 0.9375rem;
+      line-height: 1.25rem;
+      &::after {
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+      }
+    }
+    &[data-kind~="head"] {
+      color: var(--bisel-ink);
+      &::after {
+        content: "\2002" attr(data-after);
+        display: inline;
+        color: var(--bisel-ink-2);
+      }
+    }
+    &:not([data-after])::after {
+      display: none;
+    }
+  }
+  @container (width < 33.75rem) {
+    .bisel-tiles [role="application"]:not([data-awake]) .bisel-label,
+    .bisel-flame [role="application"]:not([data-awake]) .bisel-label[data-kind~="call"] {
+      visibility: hidden;
+    }
+  }
+  .bisel-tiles-ramp {
+    background: linear-gradient(in oklab to right, var(--bisel-ramp-1), var(--bisel-ramp-2), var(--bisel-ramp-3), var(--bisel-ramp-4), var(--bisel-ramp-5), var(--bisel-ramp-6), var(--bisel-ramp-7));
+    &[data-split] {
+      background: linear-gradient(in oklab to right, var(--bisel-split-1), var(--bisel-split-2), var(--bisel-split-3), var(--bisel-split-4), var(--bisel-split-5), var(--bisel-split-6), var(--bisel-split-7));
+    }
+    &:dir(rtl) {
+      rotate: 180deg;
+    }
+  }
+  /* An edge of the part of the colours that's looked at. It's there to be seen once there is such a part, or a hand near it. */
+  .bisel-tiles-grip {
+    width: 0.5rem;
+    margin-inline-start: -0.25rem;
+    border-radius: 0.1875rem;
+    cursor: ew-resize;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0.25rem 0 0;
+      border: 1px solid var(--bisel-line-field);
+      border-radius: 0.1875rem;
+      background: var(--bisel-control);
+      box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.12);
+      opacity: 0;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+    &:focus-visible::after,
+    .bisel-tiles-scale:is(:hover, [data-part]) > &::after {
+      opacity: 1;
+    }
+  }
+  /* The names of calls until there's a picture that has them. */
+  .bisel-label[data-kind~="call"] {
+    color: var(--bisel-ink);
+    font-size: 0.6875rem;
+    line-height: 1.125rem;
+  }
+  .bisel-flame [role="application"][data-awake] .bisel-label[data-kind~="call"] {
+    visibility: hidden;
+  }
+  /* As the bars are painted, with their colour in full around it. For nobody's time there's only the edge. */
+  .bisel-flame-swatch {
+    forced-color-adjust: none;
+    background: color-mix(in srgb, var(--swatch, transparent) 36%, var(--bisel-surface));
+    box-shadow: inset 0 0 0 1px var(--swatch);
+    &[data-none] {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--bisel-line-field);
+    }
+  }
+  .bisel-flow-swatch {
+    background: var(--swatch);
+    &[data-hatch] {
+      background: repeating-linear-gradient(135deg, var(--swatch) 0 1.5px, transparent 1.5px 3px);
+      box-shadow: inset 0 0 0 1px var(--swatch);
+    }
+  }
+  /* Where a card would cover what it's about, it keeps to the first of what it has to say. */
+  .bisel-plot-card[data-short] .bisel-flow-more {
+    display: none;
+  }
+  /* The works put it on its place, and there's nothing to see before they have. */
+  .bisel-flow-open {
+    visibility: hidden;
+    /* It's put there from the left, whichever way the page is read. */
+    inset: 0 auto auto 0;
+    /* How far beyond its edge it can be pressed, and beside another no further than halfway there. */
+    --beyond: 4px;
+    &::before {
+      inset: calc(-1 * min(var(--beyond), var(--beside, 99px))) calc(-1 * var(--beyond));
+    }
+    [data-upright] > &::before {
+      inset: calc(-1 * var(--beyond)) calc(-1 * min(var(--beyond), var(--beside, 99px)));
+    }
+    @media (pointer: coarse) {
+      --beyond: 12px;
+    }
+  }
+  .bisel-flow [role="application"][data-held] {
+    cursor: grabbing;
+  }
+}

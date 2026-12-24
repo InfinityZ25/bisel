@@ -1,0 +1,817 @@
+/*
+ * Surfaces that answer the light: what they're made of, and what a lamp does to
+ * them. Whatever moves here is a layer that was painted once and is slid along
+ * under a clip or a mask, so the light goes across a page and nothing is
+ * painted again.
+ */
+/* How far one sheet of a shadow falls, and how much it grows on the way. The script reads both as the lamp comes near, and moves the sheet itself: worked out here, every colour in it would be as well, on every frame. */
+@property --bisel-fall {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --bisel-swell {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@layer components {
+  .bisel-surface {
+    position: relative;
+    isolation: isolate;
+    box-shadow: 0 0 0 var(--bisel-edge-width) var(--rim), var(--falls);
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+      background: Canvas;
+    }
+  }
+  .bisel-surface,
+  .bisel-tilt {
+    /*
+     * A shadow is up to four sheets under the thing: the one there always is, the
+     * small one where it touches the page, and two for the way the theme's shadows
+     * fall. Each is how far it falls, how much it's blurred, how much narrower it
+     * is than the thing, and its colour. A card and a menu are the theme's own, to
+     * the pixel, and a test says so.
+     */
+    --fall: 0;
+    --soft: 0;
+    --slim: 0;
+    --shade: transparent;
+    --touch: 0;
+    --feather: 0;
+    --graze: transparent;
+    /* The theme says how the shadow of each step falls. This is how many steps. */
+    --steps: 0;
+    --near: color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-near)), transparent);
+    --wide: color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-wide)), transparent);
+    --falls: calc(var(--fall) * 1px * var(--bisel-lean)) calc(var(--fall) * 1px) calc(var(--soft) * var(--bisel-cast-px)) calc(var(--slim) * -1px) var(--shade), calc(var(--touch) * 1px * var(--bisel-lean)) calc(var(--touch) * 1px) calc(var(--feather) * var(--bisel-cast-px)) var(--graze),
+      calc(var(--steps) * 1px * var(--bisel-cast-far) * var(--bisel-lean)) calc(var(--steps) * 1px * var(--bisel-cast-far)) calc(var(--steps) * 1px * var(--bisel-cast-blur)) var(--near), calc(var(--steps) * 2.6px * var(--bisel-cast-far) * var(--bisel-lean)) calc(var(--steps) * 2.6px * var(--bisel-cast-far)) calc(var(--steps) * 2.8px * var(--bisel-cast-blur)) var(--wide);
+    /* Its line, and how much of the ink in the theme's edge that takes. */
+    --hair: light-dark(rgb(27 26 24 / calc(0.08 * var(--bisel-edge-faint))), color-mix(in oklab, var(--bisel-line-strong) calc(100% * var(--bisel-stamp)), rgb(255 255 255 / calc(0.065 * var(--bisel-edge-faint)))));
+    --inked: 0.3;
+    --rim: color-mix(in oklab, var(--bisel-cast-light) calc(100% * var(--bisel-cast-rim)), color-mix(in oklab, var(--bisel-edge-tone) calc(var(--bisel-edge-ink) * var(--inked)), var(--hair)));
+    /* The light along the top. */
+    --crest: var(--bisel-bevel-inner);
+    --cut: var(--bisel-cut), inset calc(1px * var(--bisel-lean)) 1px 0 var(--crest);
+  }
+  .bisel-surface[data-height="1"],
+  .bisel-tilt {
+    --fall: 3;
+    --soft: 6;
+    --slim: 3;
+    --shade: light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-strength))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-strength))));
+    --touch: 1;
+    --feather: 2;
+    --graze: light-dark(rgb(27 26 24 / calc(0.05 * var(--bisel-edge-strength))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-strength))));
+    --steps: 2;
+    --hair: light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-edge-faint))), color-mix(in oklab, var(--bisel-line-strong) calc(100% * var(--bisel-stamp)), rgb(255 255 255 / calc(0.055 * var(--bisel-edge-faint)))));
+  }
+  .bisel-surface[data-height="2"] {
+    --fall: 7;
+    --soft: 17;
+    --slim: 5;
+    --shade: light-dark(rgb(27 26 24 / calc(0.17 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.55 * var(--bisel-float-shadow))));
+    --touch: 1.5;
+    --feather: 4;
+    --graze: light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-float-shadow))));
+    --steps: 2.5;
+  }
+  .bisel-surface[data-height="3"] {
+    --fall: 12;
+    --soft: 32;
+    --slim: 8;
+    --shade: light-dark(rgb(27 26 24 / calc(0.2 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.65 * var(--bisel-float-shadow))));
+    --touch: 2;
+    --feather: 6;
+    --graze: light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-float-shadow))));
+    --steps: 3;
+  }
+  .bisel-surface[data-height="4"] {
+    --fall: 28;
+    --soft: 64;
+    --slim: 14;
+    --shade: light-dark(rgb(27 26 24 / calc(0.27 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.75 * var(--bisel-float-shadow))));
+    --touch: 5;
+    --feather: 14;
+    --graze: light-dark(rgb(27 26 24 / calc(0.07 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.35 * var(--bisel-float-shadow))));
+    --steps: 4.5;
+  }
+  .bisel-surface[data-height="3"],
+  .bisel-surface[data-height="4"] {
+    --hair: light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.08 * var(--bisel-edge-faint))));
+    --inked: 1;
+    --crest: light-dark(transparent, rgb(255 255 255 / calc(0.07 * var(--bisel-edge-light))));
+  }
+  .bisel-stuff {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    margin: 0 !important;
+    border-radius: inherit;
+    background-color: color-mix(in oklab, color-mix(in oklab, var(--stain, var(--bisel-surface)) 13%, var(--bisel-surface)) var(--bisel-floats), transparent);
+    /* The higher it is, the further what's behind it, and the more it's blurred. */
+    backdrop-filter: blur(calc((8 + 4 * var(--high)) * var(--bisel-haze))) var(--bisel-through);
+    /* The cut is on the material and not under it. */
+    box-shadow: var(--cut);
+    pointer-events: none;
+    /* Its own light, round it. */
+    &[data-glows] {
+      box-shadow: var(--cut), 0 0 calc(10px * var(--bisel-glow)) color-mix(in oklab, var(--stain, var(--bisel-lamp-accent)) 45%, transparent), 0 0 calc(34px * var(--bisel-glow)) color-mix(in oklab, var(--stain, var(--bisel-lamp-accent)) 32%, transparent), 0 0 calc(90px * var(--bisel-glow)) color-mix(in oklab, var(--stain, var(--bisel-lamp-accent)) 20%, transparent);
+    }
+    @media (forced-colors: active) {
+      display: none;
+    }
+  }
+
+  /* ---- What the theme has, on one surface. The same numbers as in lib/theme.ts, and a test that says so ---- */
+  .bisel-surface[data-material="solid"] {
+    --bisel-clear: 0;
+    --bisel-behind: initial;
+    --bisel-bend: 0;
+  }
+  .bisel-surface[data-material="frosted"] {
+    --bisel-clear: 0.5;
+    --bisel-behind: opacity(1);
+    --bisel-bend: 0;
+  }
+  .bisel-surface[data-material="glass"] {
+    --bisel-clear: 1;
+    --bisel-behind: opacity(1);
+    --bisel-bend: 0;
+  }
+  .bisel-surface[data-material="liquid"] {
+    --bisel-clear: 1;
+    --bisel-behind: var(--bisel-lens);
+    --bisel-bend: 1;
+  }
+  .bisel-surface[data-cast="soft"] {
+    --bisel-cast-base: 1;
+    --bisel-cast-soft: 1;
+    --bisel-cast-far: 0;
+    --bisel-cast-blur: 0;
+    --bisel-cast-near: 0;
+    --bisel-cast-wide: 0;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-cast-shade);
+  }
+  .bisel-surface[data-cast="crisp"] {
+    --bisel-cast-base: 0.9;
+    --bisel-cast-soft: 0.3;
+    --bisel-cast-far: 3.5;
+    --bisel-cast-blur: 0.7;
+    --bisel-cast-near: 0.95;
+    --bisel-cast-wide: 0;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-cast-sky);
+  }
+  .bisel-surface[data-cast="long"] {
+    --bisel-cast-base: 0.8;
+    --bisel-cast-soft: 0.5;
+    --bisel-cast-far: 7;
+    --bisel-cast-blur: 4.2;
+    --bisel-cast-near: 0.75;
+    --bisel-cast-wide: 0.5;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-cast-shade);
+  }
+  .bisel-surface[data-cast="deep"] {
+    --bisel-cast-base: 1;
+    --bisel-cast-soft: 1;
+    --bisel-cast-far: 3.5;
+    --bisel-cast-blur: 8;
+    --bisel-cast-near: 0.6;
+    --bisel-cast-wide: 0.5;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-cast-shade);
+  }
+  .bisel-surface[data-cast="tinted"] {
+    --bisel-cast-base: 0.35;
+    --bisel-cast-soft: 1;
+    --bisel-cast-far: 3.5;
+    --bisel-cast-blur: 8;
+    --bisel-cast-near: 0.85;
+    --bisel-cast-wide: 0.5;
+    --bisel-cast-own: 1;
+    --bisel-cast-rim: 0.12;
+    --bisel-cast-colour: var(--bisel-cast-tint);
+  }
+  .bisel-surface[data-cast="hard"] {
+    --bisel-cast-base: 0;
+    --bisel-cast-soft: 0;
+    --bisel-cast-far: 3;
+    --bisel-cast-blur: 0;
+    --bisel-cast-near: 1;
+    --bisel-cast-wide: 0;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-cast-ink);
+  }
+  .bisel-surface[data-cast="neon"] {
+    --bisel-cast-base: 0;
+    --bisel-cast-soft: 1;
+    --bisel-cast-far: 0;
+    --bisel-cast-blur: 8;
+    --bisel-cast-near: 0.8;
+    --bisel-cast-wide: 0.3;
+    --bisel-cast-own: 1;
+    --bisel-cast-rim: 0.6;
+    --bisel-cast-colour: var(--bisel-cast-light);
+  }
+
+  /* ---- Metal ---- */
+  .bisel-surface[data-material="metal"] {
+    /* The room is in it, light parts and dark ones, so the quieter inks aren't dark enough any more. */
+    --bisel-ink-2: var(--bisel-ink);
+    --bisel-ink-3: var(--bisel-ink);
+    & > .bisel-stuff {
+      --metal: var(--stain, oklch(0.7 0.008 250));
+      /* In the dark the words on it are light, and the brightest of it goes across them. Any brighter and they're lost. */
+      --white: light-dark(oklch(from var(--metal) 0.99 calc(c * 0.22) h), oklch(from var(--metal) 0.43 calc(c * 0.62) h));
+      --bright: light-dark(oklch(from var(--metal) 0.94 calc(c * 0.5) h), oklch(from var(--metal) 0.375 calc(c * 0.56) h));
+      --plain: light-dark(oklch(from var(--metal) 0.865 calc(c * 0.76) h), oklch(from var(--metal) 0.3 calc(c * 0.48) h));
+      --dull: light-dark(oklch(from var(--metal) 0.775 calc(c * 0.92) h), oklch(from var(--metal) 0.225 calc(c * 0.42) h));
+      overflow: clip;
+      background: var(--plain);
+      backdrop-filter: none;
+      box-shadow: none;
+      & > i {
+        position: absolute;
+        inset: 0 -100%;
+        background: linear-gradient(90deg, var(--plain), var(--dull) 14%, var(--plain) 27%, var(--dull) 36%, var(--plain) 42%, var(--bright) 46.5%, var(--white) 49.6% 50.4%, var(--bright) 53.5%, var(--plain) 58%, var(--dull) 64%, var(--plain) 73%, var(--dull) 86%, var(--plain));
+        transform: translateX(calc((var(--across, 0) + 0.32 * var(--bisel-sun) * var(--sunny, 1)) * 33.333%));
+        will-change: transform;
+      }
+      /* The lines of the brush, and round it the cut. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0025 .85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 -.42'/%3E%3C/filter%3E%3Crect width='500' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 500px 107px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .9' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -.46'/%3E%3C/filter%3E%3Crect width='500' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 500px 107px;
+        opacity: 0.34;
+      }
+      &[data-finish="polished"] {
+        & > i {
+          inset: -100% 0;
+          /* A room: the ceiling, the far wall, the line where it meets the floor, and the floor coming nearer. */
+          background: linear-gradient(var(--white), var(--bright) 30%, var(--plain) 42%, var(--dull) 49.4%, var(--white) 50%, var(--bright) 54%, var(--plain) 66%, var(--bright));
+          transform: translateY(calc(var(--down, 0) * -22%)) skewY(calc(var(--across, 0) * 5deg - 1.5deg));
+        }
+        &::after {
+          background: none;
+        }
+      }
+    }
+    & > .bisel-stuff::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      box-shadow: inset calc(1px * var(--bisel-lean)) 1px 0 light-dark(white, rgb(255 255 255 / 0.34)), inset calc(-1px * var(--bisel-lean)) -1px 0 light-dark(rgb(27 26 24 / 0.2), rgb(0 0 0 / 0.5)), inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.08), rgb(255 255 255 / 0.05));
+    }
+  }
+
+  /* ---- Paper: torn by hand, so its shadow is as well ---- */
+  .bisel-surface[data-material="paper"] {
+    --fall: calc(0.5 + 0.99 * var(--high) * var(--high));
+    --soft: calc(1 + 2.16 * var(--high) * var(--high));
+    --slim: 0;
+    --shade: light-dark(rgb(27 26 24 / calc(0.05 + 0.13 * var(--bisel-cast-base))), rgb(0 0 0 / calc(0.2 + 0.3 * var(--bisel-cast-base))));
+    --graze: transparent;
+    --steps: calc(1.5 + 0.7 * var(--high));
+    --sheet: light-dark(oklch(0.978 0.013 86), oklch(0.255 0.01 70));
+    /* The same tooth shows far more on black paper. */
+    --fill: light-dark(transparent, color-mix(in oklab, color-mix(in oklab, var(--stain, var(--sheet)) 22%, var(--sheet)) 68%, transparent));
+    box-shadow: none;
+    & > .bisel-stuff {
+      background: none;
+      backdrop-filter: none;
+      box-shadow: none;
+      filter: drop-shadow(0 0 0.5px light-dark(rgb(27 26 24 / 0.35), rgb(0 0 0 / 0.7))) drop-shadow(calc(var(--fall) * 1px * var(--bisel-lean)) calc(var(--fall) * 1px) calc(var(--soft) * 0.5 * var(--bisel-cast-px)) var(--shade)) drop-shadow(calc(var(--steps) * 1px * var(--bisel-cast-far) * var(--bisel-lean)) calc(var(--steps) * 1px * var(--bisel-cast-far)) calc(var(--steps) * 0.5px * var(--bisel-cast-blur)) var(--near));
+      &::before,
+      & > i {
+        position: absolute;
+        inset: 0;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .04' numOctaves='4' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='7' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Cg filter='url(%23d)'%3E%3Crect width='100%25' height='100%25' fill='none'/%3E%3Crect x='3' y='3' rx='2' style='width:calc(100%25 - 6px);height:calc(100%25 - 6px)'/%3E%3C/g%3E%3C/svg%3E");
+      }
+      /* The torn edge shows the inside of the sheet, which is paler. */
+      &::before {
+        content: "";
+        background: color-mix(in oklab, var(--sheet), light-dark(white, oklch(0.5 0.02 75)) 65%);
+      }
+      & > i {
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cpath d='M150 203q-14 12 24 13M258 147q14 -9 15 -17M77 210q-2 3 4 -5M72 147q-1 -6 -26 -7M113 219q-10 5 -16 -16M247 84q13 -14 -18 -20' fill='none' stroke='%238a6f4d' stroke-opacity='.3' stroke-width='.7' stroke-linecap='round'/%3E%3Cpath d='M127 130q-5 -4 -16 -10M121 296q-8 -9 17 20M120 216q-3 -1 -7 -19' fill='none' stroke='%23fff' stroke-opacity='.12' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(var(--fill) 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='t' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .11' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.5' diffuseConstant='1'%3E%3CfeDistantLight azimuth='270' elevation='30'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23t)'/%3E%3C/svg%3E"), color-mix(in oklab, var(--stain, var(--sheet)) 22%, var(--sheet));
+        background-blend-mode: normal, normal, soft-light;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .045' numOctaves='4' seed='9'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='8' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Cg filter='url(%23d)'%3E%3Crect width='100%25' height='100%25' fill='none'/%3E%3Crect x='5' y='5' rx='2' style='width:calc(100%25 - 10px);height:calc(100%25 - 10px)'/%3E%3C/g%3E%3C/svg%3E");
+      }
+    }
+  }
+
+  /* ---- Under the lamp. None of it is there until the light comes near ---- */
+  .bisel-lamp-cast,
+  .bisel-lamp-face,
+  .bisel-lamp-edge,
+  .bisel-lamp-ground,
+  .bisel-lamp-over {
+    --half: var(--shines, 300px);
+    position: absolute;
+    inset: 0;
+    display: none;
+    margin: 0 !important;
+    border-radius: inherit;
+    pointer-events: none;
+    /* It's there only while it's lit, and all that time it gets brighter or fainter. */
+    will-change: opacity;
+    [data-lit] > &,
+    [data-lit] > .bisel-lit-print > & {
+      display: block;
+    }
+    @media (forced-colors: active) {
+      display: none !important;
+    }
+  }
+  /* The light goes on past them, and what they're in gets no wider for that. */
+  .bisel-lamp-face,
+  .bisel-lamp-edge,
+  .bisel-lamp-over {
+    overflow: clip;
+  }
+  .bisel-lamp-light {
+    position: absolute;
+    inset: calc(var(--half) * -1) auto auto calc(var(--half) * -1);
+    width: calc(var(--half) * 2);
+    height: calc(var(--half) * 2);
+    will-change: transform;
+  }
+  .bisel-lit {
+    /* In the dark the lamp brightens the card and not the words, and the quietest ones are lost under it. */
+    --bisel-ink-3: var(--bisel-ink-2);
+    /* Its line is in the box and not round it, so the light falls on that line and not beside it. */
+    box-shadow: var(--falls);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 var(--bisel-edge-width) var(--rim), inset calc((1px + var(--bisel-edge-width)) * var(--bisel-lean)) calc(1px + var(--bisel-edge-width)) 0 var(--crest), var(--bisel-cut);
+      pointer-events: none;
+      @media (forced-colors: active) {
+        content: none;
+      }
+    }
+    & > .bisel-stuff {
+      box-shadow: none;
+    }
+    &[data-material="metal"]::before {
+      box-shadow: inset 0 0 0 var(--bisel-edge-width) var(--rim);
+    }
+    /* What's torn has no edge. */
+    &[data-material="paper"]::before {
+      content: none;
+    }
+    /* There's one shadow. Near the lamp it's a layer that swings round to fall away from it, and this one is put away. */
+    &[data-lit] {
+      box-shadow: none;
+    }
+    &[data-lit][data-material="paper"] > .bisel-stuff {
+      filter: drop-shadow(0 0 0.5px light-dark(rgb(27 26 24 / 0.35), rgb(0 0 0 / 0.7)));
+    }
+  }
+  .bisel-lamp-cast {
+    /* As far past the card as its shadow ever comes. The script knows, and says so as the lamp comes near. */
+    --out: 0px;
+    z-index: -2;
+    will-change: auto;
+    /* However far a shadow goes, what it's in gets no wider and no longer. The clip is for a browser that forgets the first of these once something in it has moved. */
+    contain: layout;
+    & > span {
+      position: absolute;
+      inset: calc(var(--out) * -1);
+      overflow: clip;
+    }
+    /* Through something clear its own shadow would be seen, so it's cut out under it, as every shadow in CSS is. */
+    &[data-clear] > span {
+      padding: var(--out);
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    }
+  }
+  /*
+   * One sheet of the shadow. Away from the lamp it lies where the sun puts it, to
+   * the pixel. As the lamp comes near it slides to where that puts it: away from
+   * the light by as much as it falls, and larger, as under any point of light.
+   * What's sharp keeps its size, as if it were printed.
+   */
+  .bisel-lamp-shadow {
+    position: absolute;
+    inset: var(--out);
+    will-change: transform;
+    /* All that's said about a sheet is said inside of what moves, and none of it is inherited from that, so moving it asks for none of it again. */
+    & > b {
+      --bisel-fall: var(--fall);
+      --b: calc(var(--soft) * var(--bisel-cast-soft));
+      --s: var(--slim);
+      --c: var(--shade);
+      --bisel-swell: calc(var(--bisel-fall) * min(1, var(--b) / 2));
+      position: absolute;
+      inset: 0;
+      border-radius: var(--round);
+      filter: blur(calc(var(--b) * 0.5px));
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc(var(--s) * 1px);
+        border-radius: var(--round);
+        background: var(--c);
+      }
+    }
+    &:nth-child(2) > b {
+      --bisel-fall: var(--touch);
+      --b: calc(var(--feather) * var(--bisel-cast-soft));
+      --s: 0;
+      --c: var(--graze);
+    }
+    &:nth-child(3) > b {
+      --bisel-fall: calc(var(--steps) * var(--bisel-cast-far));
+      --b: calc(var(--steps) * var(--bisel-cast-blur));
+      --s: 0;
+      --c: var(--near);
+    }
+    &:nth-child(4) > b {
+      --bisel-fall: calc(var(--steps) * 2.6 * var(--bisel-cast-far));
+      --b: calc(var(--steps) * 2.8 * var(--bisel-cast-blur));
+      --s: 0;
+      --c: var(--wide);
+    }
+  }
+  .bisel-lamp-face {
+    z-index: -1;
+    /* On paper a light is seen by what it doesn't reach. */
+    background: light-dark(rgb(27 26 24 / 0.04), transparent);
+    & > .bisel-lamp-light {
+      --core: color-mix(in oklab, var(--lamp) 28%, white);
+      /* Through glass some of the light goes on. White on white would hide what's behind it. */
+      --day: calc(1 - 0.65 * var(--bisel-clear));
+      --night: calc(1 - 0.2 * var(--bisel-clear));
+      /* On paper it has no colour of its own: a hint of one is rounded apart from the rest, and that's seen as rings. */
+      background: radial-gradient(
+        closest-side,
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(100% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(17% * var(--night)), transparent)),
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(97% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(13.4% * var(--night)), transparent)) 14%,
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(87% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(9% * var(--night)), transparent)) 28%,
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(69% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(5.6% * var(--night)), transparent)) 42%,
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(47% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(3.2% * var(--night)), transparent)) 56%,
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(26% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(1.6% * var(--night)), transparent)) 70%,
+        light-dark(color-mix(in oklab, var(--bisel-surface) calc(9% * var(--day)), transparent), color-mix(in oklab, var(--core) calc(0.6% * var(--night)), transparent)) 84%,
+        transparent
+      );
+      /* So faint a light has fewer steps than pixels to cross, and they'd be seen as rings. The grain is in the light itself, before it's rounded, so it breaks them up. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.022));
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 3 -1.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") intersect, radial-gradient(closest-side, #000, rgb(0 0 0 / 0.86) 40%, rgb(0 0 0 / 0.6) 62%, rgb(0 0 0 / 0.25) 82%, transparent);
+      }
+    }
+  }
+  /* The light doesn't go past where the paper is torn, and its shadow is torn as well. */
+  [data-material="paper"] > .bisel-lamp-face,
+  [data-material="paper"] > .bisel-lamp-cast b::before {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .04' numOctaves='4' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='7' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Cg filter='url(%23d)'%3E%3Crect width='100%25' height='100%25' fill='none'/%3E%3Crect x='3' y='3' rx='2' style='width:calc(100%25 - 6px);height:calc(100%25 - 6px)'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  /* Metal answers with its reflection, and black paper is seen by its tooth. More light than this and the words on them go. */
+  .bisel-surface[data-material="metal"] > .bisel-lamp-face > .bisel-lamp-light {
+    --night: 0.4;
+    opacity: 0.4;
+  }
+  .bisel-surface[data-material="paper"] > .bisel-lamp-face > .bisel-lamp-light {
+    --night: 0.7;
+  }
+  .bisel-surface[data-material="paper"] > .bisel-lamp-edge {
+    display: none;
+  }
+  .bisel-lamp-edge {
+    z-index: 2;
+    padding: var(--bisel-edge-width);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    & > .bisel-lamp-light {
+      background: radial-gradient(closest-side, light-dark(var(--lamp), color-mix(in oklab, var(--lamp) 25%, white)), var(--lamp) 26%, transparent 78%);
+    }
+  }
+  /* A picture on a lit card. Its corners share a centre with the card's, whatever those are, and the lamp falls on it too: over the picture, and under the words. */
+  .bisel-lit-print {
+    position: relative;
+    z-index: -1;
+    padding: var(--frame);
+    border-radius: inherit;
+    mask: linear-gradient(#000 0 0) content-box;
+  }
+  /* What the lamp doesn't reach of it is darker, by night far more than by day. */
+  .bisel-lamp-over {
+    & > .bisel-lamp-light {
+      --veil: light-dark(rgb(27 26 24 / 0.16), rgb(4 5 9 / 0.46));
+      /* As large as it has to be for its edge never to be seen: the light stops as far outside of the picture as it shines. */
+      inset: calc(-100% - var(--half)) auto auto calc(-100% - var(--half));
+      width: calc(200% + 2 * var(--half));
+      height: calc(200% + 2 * var(--half));
+      background: radial-gradient(circle var(--half), transparent, color-mix(in oklab, var(--veil) 9%, transparent) 20%, color-mix(in oklab, var(--veil) 36%, transparent) 42%, color-mix(in oklab, var(--veil) 72%, transparent) 66%, color-mix(in oklab, var(--veil) 93%, transparent) 86%, var(--veil));
+    }
+  }
+  /* And where it falls there's more light on what's printed: every colour in proportion, as with a longer exposure, so none of them turns milky. */
+  .bisel-lamp-over + .bisel-lamp-over {
+    mix-blend-mode: color-dodge;
+    & > .bisel-lamp-light {
+      --core: color-mix(in oklab, var(--lamp) 34%, white);
+      background: radial-gradient(circle var(--half), color-mix(in srgb, var(--core) 30%, black), color-mix(in srgb, var(--core) 25%, black) 16%, color-mix(in srgb, var(--core) 15%, black) 36%, color-mix(in srgb, var(--core) 6%, black) 58%, color-mix(in srgb, var(--core) 1.5%, black) 80%, black);
+    }
+  }
+  .bisel-lit-group {
+    position: relative;
+    isolation: isolate;
+    /* Every shadow lies under every card, whichever comes first on the page. */
+    & > .bisel-lit {
+      isolation: auto;
+      /* Without shadows there's a ground instead, which would cover the picture. */
+      @media (forced-colors: active) {
+        isolation: isolate;
+      }
+    }
+  }
+  /* What the cards lie on goes on past them, and so does the light, until it's gone. */
+  .bisel-lamp-ground {
+    z-index: -3;
+    contain: layout;
+    & > span {
+      position: absolute;
+      inset: -10rem;
+      overflow: clip;
+      mask: linear-gradient(transparent, #000 10rem, #000 calc(100% - 10rem), transparent) intersect, linear-gradient(90deg, transparent, #000 10rem, #000 calc(100% - 10rem), transparent);
+      background: light-dark(rgb(27 26 24 / 0.03), transparent);
+    }
+    & .bisel-lamp-light {
+      margin: 10rem;
+      background: radial-gradient(closest-side, light-dark(color-mix(in oklab, var(--lamp) 7%, var(--bisel-canvas)), color-mix(in oklab, var(--lamp) 34%, transparent)), light-dark(color-mix(in oklab, var(--lamp) 4%, var(--bisel-canvas)), color-mix(in oklab, var(--lamp) 12%, transparent)) 40%, transparent);
+    }
+  }
+
+  /* ---- A card that leans ---- */
+  .bisel-tilt {
+    /* It leans out of its place, and the page gets no wider for that. */
+    contain: layout;
+    /* Up and down belongs to the page. Across is the card's. */
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+  }
+  .bisel-tilt-plane {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    border-radius: inherit;
+    background: var(--bisel-surface);
+    box-shadow: var(--falls);
+    /* What's under a picture would show as a hair of light round its corners. */
+    &[data-printed] {
+      background: none;
+    }
+    /* Off the page, its shadow is the two under it, which stay on the page and fall away from the hand. */
+    [data-leaning]:not([data-still]) > & {
+      box-shadow: none;
+    }
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+      background: Canvas !important;
+    }
+  }
+  .bisel-tilt-print {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    isolation: isolate;
+    overflow: clip;
+    border-radius: inherit;
+  }
+  .bisel-tilt-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    & > i {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: light-dark(rgb(27 26 24 / 0.34), rgb(0 0 0 / 0.75));
+      opacity: var(--bisel-cast-base);
+      filter: blur(18px);
+    }
+  }
+  /* And the way the theme's shadows fall, for a theme that has a way of its own. It sets out from where it lay. */
+  .bisel-tilt-step {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: none;
+    border-radius: inherit;
+    pointer-events: none;
+    [data-leaning] > & {
+      display: block;
+    }
+    & > i {
+      background: var(--near);
+      filter: blur(calc(1.5px * var(--bisel-cast-blur)));
+      transform: translate(calc(2px * var(--bisel-cast-far) * var(--bisel-lean) * (1 - var(--lift, 0))), calc(2px * var(--bisel-cast-far) * (1 - var(--lift, 0))));
+    }
+  }
+  /* What shifts with the angle. Each piece was painted once, larger than the card, and slides. */
+  .bisel-tilt-light {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    border-radius: inherit;
+    pointer-events: none;
+    & i {
+      position: absolute;
+      inset: -100%;
+      transform: translate(calc(var(--x, 0) * var(--slide-x, 16.6%)), calc(var(--y, 0) * var(--slide-y, 16.6%)));
+    }
+  }
+  /* Pictures sunk in it are kept as pictures too. Words, which stand over it, are drawn again at each size, so they stay sharp. */
+  .bisel-tilt[data-moving] :is(.bisel-tilt-plane, .bisel-tilt-shade, .bisel-tilt-step, .bisel-tilt-light i, [data-depth^="-"]) {
+    will-change: transform;
+  }
+  .bisel-tilt-glare {
+    z-index: 1;
+    mix-blend-mode: overlay;
+    opacity: calc(var(--lift, 0) * var(--much));
+    & > i {
+      background: radial-gradient(closest-side, white, rgb(255 255 255 / 0.7) 10%, rgb(255 255 255 / 0.26) 28%, transparent 48%, rgb(0 0 0 / 0.4));
+    }
+  }
+  /* The card's own line, and on it the light: one ring, so the one is exactly on the other at any corner. */
+  .bisel-tilt-edge {
+    z-index: 1;
+    padding: var(--bisel-edge-width);
+    background: var(--rim);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    & > i {
+      opacity: var(--lift, 0);
+      background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 26%, transparent 60%);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .bisel-tilt-glare,
+    .bisel-tilt-edge,
+    .bisel-tilt-shade,
+    .bisel-tilt-step {
+      display: none;
+    }
+  }
+
+  /* ---- Foils ---- */
+  .bisel-foil {
+    isolation: isolate;
+    mix-blend-mode: hard-light;
+    opacity: calc(0.42 + 0.4 * var(--lift, 0));
+    mask-size: 100% 100%;
+    &[data-leaf] {
+      mix-blend-mode: normal;
+      opacity: 1;
+    }
+    & > b {
+      position: absolute;
+      inset: 0;
+    }
+    /* A film is gone, and what it lay on with it. What's stamped is a drawing, and is drawn in the colour of the words. */
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      display: none;
+      background: CanvasText;
+      & > :is(i, b) {
+        display: none;
+      }
+      &[data-leaf] {
+        display: block;
+      }
+    }
+  }
+  .bisel-foil[data-foil="holo"] {
+    & > i:first-child {
+      --slide-x: 26%;
+      --slide-y: 30%;
+      background: repeating-linear-gradient(112deg in oklch, oklch(0.8 0.15 20), oklch(0.88 0.15 100), oklch(0.86 0.17 155), oklch(0.82 0.12 215), oklch(0.72 0.15 280), oklch(0.76 0.17 340), oklch(0.8 0.15 380) 24%);
+    }
+    & > i:nth-child(2) {
+      --slide-x: -20%;
+      --slide-y: -9%;
+      mix-blend-mode: hard-light;
+      background: repeating-linear-gradient(112deg, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.55) 2%, rgb(255 255 255 / 0.45) 3.6%, rgb(255 255 255 / 0.7) 4.4%, rgb(255 255 255 / 0.3) 5.2%, rgb(0 0 0 / 0.5) 7.4%, rgb(0 0 0 / 0.75) 11%);
+    }
+    & > b {
+      background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.12) 0 1px, transparent 1px 3px);
+      mix-blend-mode: overlay;
+    }
+  }
+  .bisel-foil[data-foil="gold"] {
+    & > i:first-child {
+      background: linear-gradient(105deg in oklab, oklch(0.42 0.08 65), oklch(0.62 0.115 76) 12%, oklch(0.9 0.1 95) 20%, oklch(0.97 0.05 100) 23%, oklch(0.8 0.13 86) 28%, oklch(0.55 0.1 70) 38%, oklch(0.7 0.125 80) 46%, oklch(0.93 0.09 96) 50%, oklch(0.74 0.13 82) 55%, oklch(0.5 0.095 68) 66%, oklch(0.84 0.12 90) 78%, oklch(0.96 0.06 98) 82%, oklch(0.68 0.12 78) 90%, oklch(0.42 0.08 65));
+    }
+  }
+  .bisel-foil[data-foil="silver"] {
+    & > i:first-child {
+      background: linear-gradient(105deg in oklab, oklch(0.45 0.012 250), oklch(0.66 0.012 250) 12%, oklch(0.93 0.006 230) 20%, oklch(0.99 0 0) 23%, oklch(0.8 0.01 240) 28%, oklch(0.55 0.014 255) 38%, oklch(0.72 0.012 250) 46%, oklch(0.97 0.004 230) 50%, oklch(0.76 0.012 245) 55%, oklch(0.5 0.014 255) 66%, oklch(0.86 0.008 240) 78%, oklch(0.98 0 0) 82%, oklch(0.7 0.012 250) 90%, oklch(0.45 0.012 250));
+    }
+  }
+  .bisel-foil[data-foil="pearl"] {
+    /* A lustre and not a rainbow: over a picture, hardly there. */
+    &:not([data-leaf]) {
+      mix-blend-mode: soft-light;
+    }
+    & > i:first-child {
+      --slide-x: 22%;
+      --slide-y: 14%;
+      background: repeating-linear-gradient(118deg in oklab, oklch(0.9 0.07 345), oklch(0.95 0.055 75) 4%, oklch(0.9 0.075 165) 9%, oklch(0.84 0.075 225) 13%, oklch(0.84 0.08 300) 18%, oklch(0.9 0.07 345) 23%);
+    }
+    & > i:nth-child(2) {
+      --slide-x: -14%;
+      --slide-y: 20%;
+      mix-blend-mode: hard-light;
+      background: repeating-linear-gradient(64deg in oklab, oklch(0.98 0.01 90 / 0.75), oklch(0.8 0.08 190 / 0.35) 3%, oklch(0.62 0.06 280 / 0.3) 6%, oklch(0.86 0.08 20 / 0.4) 10%, oklch(0.98 0.01 90 / 0.75) 14%);
+    }
+  }
+
+  /* ---- What a picture throws on the wall ---- */
+  .bisel-aura-light {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    margin: 0 !important;
+    border-radius: inherit;
+    opacity: 0;
+    /* The blur reaches past its box and the box doesn't: however far the light goes, the page gets no wider. */
+    filter: blur(var(--spread)) saturate(1.6) brightness(1.15);
+    pointer-events: none;
+    transition: opacity 600ms var(--bisel-ease-out);
+    &[data-lit] {
+      opacity: var(--much);
+    }
+    @media (forced-colors: active) {
+      display: none;
+    }
+  }
+
+  /* ---- A light that runs along an edge ---- */
+  .bisel-beam {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    margin: 0 !important;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    & i {
+      position: absolute;
+      inset: -40px auto auto -40px;
+      width: 80px;
+      height: 80px;
+      border-radius: 999px;
+      background: radial-gradient(closest-side, light-dark(var(--lamp), color-mix(in oklab, var(--lamp) 35%, white)), var(--lamp) 40%, transparent);
+      opacity: var(--k);
+    }
+  }
+  .bisel-beam-line {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: var(--bisel-edge-width);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    overflow: clip;
+  }
+  /* With less motion the light goes nowhere: the whole edge comes up and goes down again. */
+  .bisel-beam[data-whole] {
+    & > .bisel-beam-line {
+      background: var(--lamp);
+    }
+    & i {
+      display: none;
+    }
+  }
+  .bisel-beam-bloom {
+    position: absolute;
+    inset: 0;
+    & i {
+      background: radial-gradient(closest-side, var(--lamp), color-mix(in oklab, var(--lamp) 30%, transparent) 30%, transparent 72%);
+      opacity: calc(0.22 * var(--k) * (1 + var(--bisel-glow)));
+    }
+  }
+}

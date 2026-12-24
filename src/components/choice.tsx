@@ -35,7 +35,7 @@ function Choice({ label, description, end = false, className, children }: Labell
 }
 
 /** Notes on the control whether its latest change came from the keyboard, and so should simply be there. */
-const noteHow = (control: HTMLElement | null) => control?.toggleAttribute("data-instant", keyboardInitiated());
+const noteHow = (control: HTMLElement | null) => control?.toggleAttribute("data-at-once", keyboardInitiated());
 
 /** The browser resets the box by itself, and React doesn't notice: it would miss the next change, or go on drawing something else. */
 const useNoticedReset = (input: RefObject<HTMLInputElement | null>, checked: boolean | undefined) =>
@@ -215,7 +215,7 @@ export type RadioGroupProps<T extends string = string> = Omit<ComponentProps<"fi
 
 /* A card is a surface and what it says, sinking together, with room for the selection to pass between them. The chosen one has nothing left to do, so it doesn't. */
 const cardPress = "transition-[scale,background-color] duration-(--bisel-duration-press) ease-settle";
-const cardSinks = "motion-safe:group-active/card:group-has-enabled/card:scale-[0.985]";
+const cardSinks = "motion-safe:group-active/card:group-has-enabled/card:scale-(--bisel-press-wide)";
 
 /** The browser puts radios back to how they were first drawn when their form is reset. This says which one it is instead. */
 export const checkOnly = (group: Element | null, chosen: string | undefined) => group?.querySelectorAll<HTMLInputElement>("input[type=radio]").forEach((radio) => (radio.checked = radio.value === chosen));
@@ -270,12 +270,12 @@ export function RadioGroup<T extends string>({ label, options, value, defaultVal
               key={option.value}
               data-selected={chosen === option.value || undefined}
               className={cn(
-                "group/card relative flex min-w-0 rounded-card has-disabled:cursor-not-allowed has-disabled:[&>span]:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus [&_input]:outline-none!",
+                "group/card relative flex min-w-0 rounded-card has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus [&_input]:outline-none!",
                 chosen !== option.value && "cursor-pointer",
               )}
             >
-              <span aria-hidden className={cn("absolute inset-0 rounded-card lifted", cardPress, chosen === option.value ? "not-in-data-thumb:bg-accent-soft not-in-data-thumb:shadow-[0_0_0_2px_var(--bisel-accent)]" : ["group-hover/card:group-has-enabled/card:bg-surface-2", cardSinks])} />
-              <span className={cn("relative z-2 flex min-w-0 flex-1 items-start gap-2.5 p-3.5", cardPress, chosen !== option.value && cardSinks)}>
+              <span aria-hidden className={cn("absolute inset-0 rounded-card lifted group-has-disabled/card:opacity-60", cardPress, chosen === option.value ? "not-in-data-thumb:bg-accent-soft not-in-data-thumb:shadow-[0_0_0_2px_var(--bisel-accent)]" : ["group-hover/card:group-has-enabled/card:bg-surface-2", cardSinks])} />
+              <span className={cn("relative z-2 flex min-w-0 flex-1 items-start gap-2.5 p-3.5 group-has-disabled/card:opacity-60", cardPress, chosen !== option.value && cardSinks)}>
                 {option.icon && <span className={cn("mt-0.5 transition-colors duration-(--bisel-duration-base) [&_svg]:size-4.5", chosen === option.value ? "text-accent-ink" : "text-ink-3")}>{option.icon}</span>}
                 <span className="min-w-0 flex-1 wrap-break-word">
                   <span className="block text-body font-medium text-ink">{option.label}</span>

@@ -7,6 +7,8 @@ const slow = Boolean(process.env.CI || process.env.SLOW);
 
 export default defineConfig({
   testDir: "e2e",
+  // Two runs at once in the same folder would clear away each other's traces.
+  outputDir: process.env.BISEL_RESULTS ?? "test-results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

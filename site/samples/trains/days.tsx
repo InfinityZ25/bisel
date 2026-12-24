@@ -1,5 +1,5 @@
 /* The days around the chosen one, with the lowest fare of each. The chosen day stays in the middle and the days slide under it. */
-import { cn, createSpring, formatDate, holdCursor, IconButton, type LiveSpring, project, rubberband, still, useBisel, velocityTracker } from "bisel";
+import { cn, createSpring, formatDate, holdCursor, IconButton, type LiveSpring, project, rubberband, still, useSettings, velocityTracker } from "bisel";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
@@ -10,7 +10,7 @@ const last = daysTo(lastDay);
 const AROUND = 9;
 
 export function Days({ from, to, date, onChange }: { from: TownId; to: TownId; date: string; onChange: (date: string) => void }) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const chosen = daysTo(date);
   const track = useRef<HTMLDivElement>(null);
   const spring = useRef<LiveSpring | null>(null);

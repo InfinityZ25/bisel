@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps, type PointerEvent, ty
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { MoreHorizontal } from "../lib/icons.js";
@@ -57,7 +57,7 @@ const inks: Record<Tone, string> = {
 /** Closes the row that's open. There's never more than one. */
 let closeOpen: (() => void) | null = null;
 
-const swipeRowWords = { actions: en.actions };
+const swipeRowWords = { actions: say.actions };
 
 /**
  * A row with things to do behind it. Slide it aside and they're there; slide it

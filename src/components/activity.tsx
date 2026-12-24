@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } f
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { ArrowUp } from "../lib/icons.js";
 import { dateFormat, relativeFormat } from "../lib/intl.js";
 
@@ -86,7 +86,7 @@ export type CommentBoxProps = Omit<ComponentProps<"form">, "children" | "onSubmi
   placeholder?: string;
 };
 
-const commentBoxWords = { comment: en.comment, send: en.send };
+const commentBoxWords = { comment: say.comment, send: say.send };
 
 /** A line to say something, that grows with it. ⌘ or Ctrl with Enter sends, and it keeps the focus for the next one. */
 export function CommentBox({ onSend, label, placeholder, className, ...props }: CommentBoxProps) {

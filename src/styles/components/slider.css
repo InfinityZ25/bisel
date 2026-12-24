@@ -55,16 +55,19 @@
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      box-shadow: inset 0 1px 1.5px var(--bisel-groove-shade), inset 0 0 0 1px var(--bisel-groove-rim);
+      box-shadow: inset calc(1px * var(--bisel-lean)) 1px 1.5px var(--bisel-groove-shade), inset 0 0 0 1px var(--bisel-groove-rim);
     }
   }
   .bisel-slider-fill {
     position: absolute;
     inset: 0;
     background: linear-gradient(to bottom, rgb(255 255 255 / calc(0.16 * var(--bisel-edge-light))), transparent) var(--bisel-accent);
+  }
+  .bisel-slider-fill,
+  .bisel-slider-bars[data-lit] {
     clip-path: inset(0 calc(100cqi - var(--cap) / 2 - max(var(--low), var(--high)) * var(--room)) 0 calc(min(var(--low), var(--high)) * var(--room) + var(--cap) / 2 * var(--open, 0)));
   }
-  [dir="rtl"] .bisel-slider:not([data-vertical]) .bisel-slider-fill {
+  [dir="rtl"] .bisel-slider:not([data-vertical]) :is(.bisel-slider-fill, .bisel-slider-bars) {
     scale: -1 1;
   }
   .bisel-slider-thumb {
@@ -80,7 +83,7 @@
       content: "";
       border-radius: 999px;
       background: var(--bisel-grip);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 var(--bisel-edge-width) var(--bisel-grip-ring), var(--bisel-grip-drop);
+      box-shadow: var(--bisel-grip-light), 0 0 0 var(--bisel-edge-width) var(--bisel-grip-ring), var(--bisel-grip-drop);
       transition: scale var(--bisel-duration-press) var(--bisel-ease-out), box-shadow var(--bisel-duration-press) var(--bisel-ease-out);
     }
     &[data-focus]::before {
@@ -95,11 +98,11 @@
     }
   }
   .bisel-slider-thumb[data-held]::before {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 var(--bisel-edge-width) var(--bisel-grip-ring), 0 0 0 5px color-mix(in oklab, var(--bisel-accent) 18%, transparent), 0 2px 6px rgb(0 0 0 / 0.24);
+    box-shadow: var(--bisel-grip-light), 0 0 0 var(--bisel-edge-width) var(--bisel-grip-ring), 0 0 0 5px color-mix(in oklab, var(--bisel-accent) 18%, transparent), calc(2px * var(--bisel-lean)) 2px 6px rgb(0 0 0 / 0.24);
   }
   @media (hover: hover) {
     .bisel-slider:hover:not([data-disabled], [data-held], fieldset:disabled *) .bisel-slider-thumb::before {
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 var(--bisel-edge-width) color-mix(in oklab, var(--bisel-ink) 16%, var(--bisel-grip-ring)), var(--bisel-grip-drop);
+      box-shadow: var(--bisel-grip-light), 0 0 0 var(--bisel-edge-width) color-mix(in oklab, var(--bisel-ink) 16%, var(--bisel-grip-ring)), var(--bisel-grip-drop);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -173,6 +176,63 @@
     }
   }
 
+  /* What there is along the way: standing on the track, or a song in place of it. It's drawn twice, and the second is lit as far as the value goes. */
+  .bisel-slider-bars {
+    position: absolute;
+    inset-inline: 0;
+    /* Their round feet are inside the track. */
+    bottom: calc(100% - 0.5625rem);
+    height: var(--bars, 3rem);
+    & svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 0.1875rem calc(var(--cap) / 2) 0;
+      overflow: visible;
+      fill: none;
+      stroke: color-mix(in oklab, var(--bisel-ink) 20%, transparent);
+      stroke-width: clamp(1px, var(--room) / var(--count) * 0.6, 0.625rem);
+      stroke-linecap: round;
+    }
+    &[data-lit] svg {
+      stroke: var(--bisel-accent);
+      filter: var(--bisel-lamps, none);
+    }
+    @media (forced-colors: active) {
+      & svg {
+        stroke: GrayText;
+      }
+      &[data-lit] svg {
+        stroke: Highlight;
+      }
+    }
+  }
+  .bisel-slider[data-bars="stand"] {
+    margin-top: calc(var(--bars, 3rem) - 0.75rem);
+  }
+  .bisel-slider[data-bars="wave"] {
+    --cap: 0.1875rem;
+    height: 3rem;
+    & .bisel-slider-track {
+      display: none;
+    }
+    & .bisel-slider-bars {
+      inset-block: 0;
+      height: auto;
+      & svg {
+        padding-block: 0.375rem;
+      }
+    }
+    & .bisel-slider-thumb {
+      top: 0;
+      height: 100%;
+      &::before {
+        background: var(--bisel-ink);
+        box-shadow: 0 0 0 2px var(--bisel-surface);
+      }
+    }
+  }
+
   /* Standing up */
   .bisel-slider[data-vertical] {
     --room: calc(100cqb - var(--cap));
@@ -234,11 +294,43 @@
         background:
           linear-gradient(var(--bisel-accent) 0 0) center / 100% 2px no-repeat,
           linear-gradient(color-mix(in oklab, var(--bisel-metal-high), var(--bisel-metal) 30%), color-mix(in oklab, var(--bisel-metal), var(--bisel-metal-face) 20%) 46%, color-mix(in oklab, var(--bisel-metal), var(--bisel-metal-low) 45%) 54%, var(--bisel-metal-face));
-        box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.16)), 0 0 0 var(--bisel-edge-width) var(--bisel-metal-ring), var(--bisel-metal-drop);
+        box-shadow: inset calc(1px * var(--bisel-lean)) 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.16)), 0 0 0 var(--bisel-edge-width) var(--bisel-metal-ring), var(--bisel-metal-drop);
       }
     }
     & .bisel-slider-thumb[data-held]::before {
       scale: 1.04;
+    }
+  }
+
+  /* In a theme that glows, the part that's full is lit and lights what's under it. It goes out as it empties. */
+  @container style(--bisel-lamps) {
+    /* A track of its own, a range of colours, isn't lit. */
+    .bisel-slider:has(.bisel-slider-fill)::before {
+      --reach: calc(0.1875rem + 0.875rem * var(--bisel-glow));
+      --start: calc(0.75rem + min(var(--low), var(--high)) * var(--room) + var(--cap) / 2 * var(--open, 0));
+      --stop: calc(0.75rem + max(var(--low), var(--high)) * var(--room) + var(--cap) / 2);
+      --ends: transparent calc(var(--start) - 0.75rem), #000 calc(var(--start) + 0.375rem), #000 calc(var(--stop) - 0.375rem), transparent calc(var(--stop) + 0.75rem);
+      content: "";
+      position: absolute;
+      inset-inline: -0.75rem;
+      top: calc(0.75rem - var(--reach));
+      height: calc(2 * var(--reach));
+      color: var(--bisel-lamp-accent);
+      background-image: linear-gradient(var(--bisel-fall));
+      mask-image: linear-gradient(calc(90deg * var(--bisel-dir, 1)), var(--ends));
+      opacity: min(1, var(--bisel-glow), 9 * max(var(--low) - var(--high), var(--high) - var(--low)));
+      pointer-events: none;
+    }
+    .bisel-slider[data-vertical]:has(.bisel-slider-fill)::before {
+      inset: -0.75rem auto;
+      left: calc(0.75rem - var(--reach));
+      width: calc(2 * var(--reach));
+      height: auto;
+      background-image: linear-gradient(90deg, var(--bisel-fall));
+      mask-image: linear-gradient(to top, var(--ends));
+    }
+    .bisel-slider[data-fader]:has(.bisel-slider-fill)::before {
+      left: calc(50% - var(--reach));
     }
   }
 }

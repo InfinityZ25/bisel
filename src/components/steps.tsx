@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { keyboardInitiated } from "../lib/modality.js";
 
 import { useWords } from "./provider.js";
@@ -22,7 +22,7 @@ export type StepsProps = {
   className?: string;
 };
 
-const stepsWords = { stepDone: en.stepDone };
+const stepsWords = { stepDone: say.stepDone };
 
 /**
  * Where someone is in something with an order. Going on fills the line to the

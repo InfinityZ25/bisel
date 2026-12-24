@@ -14,7 +14,10 @@ const open = async (page: Page, slug: string) => {
     const frames = async (count: number) => {
       for (let index = 0; index < count; index += 1) await new Promise(requestAnimationFrame);
     };
-    const hand = (type: string, x: number, y: number, on: Element = document.elementFromPoint(x, y)!) => on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, pointerType: "mouse", bubbles: true, cancelable: true }));
+    // The mouse's own number, which a browser that has had other pages open may have counted on from: only that one can be captured.
+    let mouse = 1;
+    addEventListener("pointerdown", (event) => event.isTrusted && (mouse = event.pointerId), true);
+    const hand = (type: string, x: number, y: number, on: Element = document.elementFromPoint(x, y)!) => on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: mouse, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, pointerType: "mouse", bubbles: true, cancelable: true }));
     const atRest = async (element: Element) => {
       let [last, same] = ["", 0];
       while (same < 6) {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { still } from "../lib/flip.js";
 import { createSpring } from "../lib/spring.js";
 
@@ -31,7 +31,7 @@ const scroller = (element: Element): Element | null => {
   return null;
 };
 
-const contentsWords = { onThisPage: en.onThisPage };
+const contentsWords = { onThisPage: say.onThisPage };
 
 /**
  * The page's headings, with a mark beside the ones being read. It follows the

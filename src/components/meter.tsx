@@ -90,7 +90,9 @@ export function Meter({ label, value, parts, max = 100, limit, tone, format, det
   const drawRing = (place: ReturnType<typeof face>[number]) => arcPath(place.from, place.to, middle, thick * Math.min(1, (place.to - place.from) / Math.min(6, thick)), place.start, place.end);
   const atFirst = ring ? face(shown.map((part) => (part.leaving ? 0 : part.share)), around) : [];
 
-  /** Measures, and gives back what draws it. */
+  /** How long the rail is. Asked when it changes and not as it moves: with a page full of them that would lay it out again for each. */
+  const long = useRef(0);
+  /** Works out where everything is, and gives back what draws it. */
   const draw = useRef((): void | (() => void) => {});
   useIsomorphicLayoutEffect(() => {
     draw.current = () => {
@@ -98,7 +100,7 @@ export function Meter({ label, value, parts, max = 100, limit, tone, format, det
       if (!element) return;
       const drawn = [...element.querySelectorAll<HTMLElement | SVGElement>("[data-part]")];
       const shares = drawn.map((part) => springs.current.get(part.dataset.part!)?.value ?? 0);
-      const places = face(shares, ring ? around : element.clientWidth - RAIL * 2);
+      const places = face(shares, ring ? around : long.current);
       return () => drawn.forEach((part, index) => {
         const place = places[index];
         if (ring) return part.setAttribute("d", drawRing(place));
@@ -128,7 +130,11 @@ export function Meter({ label, value, parts, max = 100, limit, tone, format, det
     if (begun) draw.current()?.();
   }, [goals, size, shape]);
   useIsomorphicLayoutEffect(() => {
-    const stop = onSize([root.current!], () => draw.current());
+    const element = root.current!;
+    const stop = onSize([element], () => {
+      long.current = element.clientWidth - RAIL * 2;
+      return draw.current();
+    });
     const live = springs.current;
     return () => {
       stop();

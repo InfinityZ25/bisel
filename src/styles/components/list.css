@@ -16,6 +16,8 @@
     z-index: 2;
   }
   .bisel-sortable-ghost {
+    /* In the air it goes over others with words on them, so it's solid even where cards are clear. */
+    --bisel-card: var(--bisel-surface);
     pointer-events: none;
     will-change: transform;
     &[data-landing] {
@@ -67,7 +69,7 @@
     }
     &[data-open] {
       grid-template-rows: 1fr;
-      transition: grid-template-rows var(--bisel-duration-spring) var(--bisel-ease-spring);
+      transition: grid-template-rows var(--bisel-duration-spring) var(--bisel-ease-glide);
       & > div {
         translate: none;
         opacity: 1;
@@ -118,10 +120,10 @@
   /* Full, the bar drains into the tick at its end. */
   .bisel-file-bar {
     clip-path: inset(0 0 0 0% round 999px);
-    transition: clip-path var(--bisel-duration-spring) var(--bisel-ease-spring) var(--bisel-duration-press);
+    transition: clip-path var(--bisel-duration-spring) var(--bisel-ease-glide) var(--bisel-duration-press);
     & > span {
       translate: calc((var(--share) - 1) * 100% * var(--bisel-dir, 1)) 0;
-      transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+      transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-glide);
     }
     &[data-done] {
       clip-path: inset(0 0 0 100% round 999px);
@@ -165,7 +167,7 @@
   .bisel-activity-line {
     translate: calc(-50% * var(--bisel-dir, 1)) 0;
     transform-origin: top;
-    transition: scale var(--bisel-duration-spring) var(--bisel-ease-spring);
+    transition: scale var(--bisel-duration-spring) var(--bisel-ease-glide);
     [data-last] > & {
       scale: 1 0;
     }

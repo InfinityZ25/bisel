@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type SyntheticEvent } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both, isOff } from "../lib/events.js";
 import { Check } from "../lib/icons.js";
 import { useMergedRefs } from "../lib/refs.js";
@@ -25,17 +25,20 @@ export type HoldButtonProps = Omit<ComponentProps<"button">, "type" | "onClick">
   done?: ReactNode;
 };
 
-/* The sweep, as how much of the far side is still uncovered. A little past both ends, so the edge of the fill is whole when it's full and gone when it's empty. */
-const EMPTY = 102;
-const FULL = -4;
-const cut = (uncovered: number, mirrored: boolean) => (mirrored ? `inset(-3px -3px -3px ${uncovered}%)` : `inset(-3px ${uncovered}% -3px -3px)`);
+/* The sweep, as how much of the far side is still uncovered. A little past both ends, so the edge of the fill is whole when it's full and gone when it's empty, however narrow the button. */
+const EMPTY = 100;
+const FULL = 0;
+const cut = (uncovered: number, mirrored: boolean) => {
+  const far = `calc(${uncovered}% + ${uncovered * 0.07 - 3}px)`;
+  return mirrored ? `inset(-3px -3px -3px ${far})` : `inset(-3px ${far} -3px -3px)`;
+};
 
 const filled = {
   primary: "raised-fill text-on-accent hover:bg-accent active:bg-accent",
   danger: "raised-fill text-on-accent [--raised-edge:color-mix(in_oklab,var(--bisel-bad-fill)_72%,black)] [--raised-fill:var(--bisel-bad-fill)] hover:bg-bad-fill active:bg-bad-fill",
 };
 
-const holdButtonWords = { holdHow: en.holdHow, pressAgain: en.pressAgain, stepDone: en.stepDone };
+const holdButtonWords = { holdHow: say.holdHow, pressAgain: say.pressAgain, stepDone: say.stepDone };
 
 /**
  * A button that has to be held, for what shouldn't happen by accident. It fills

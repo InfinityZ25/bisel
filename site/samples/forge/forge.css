@@ -1,0 +1,198 @@
+/*
+ * Iron and coal. The steel is the page, with the grain a brush leaves in it, and
+ * the only colour is heat. By day it's chalk and bare plate, and the red of the
+ * marker the weights are written with.
+ */
+.forge {
+  --nav: 5.25rem;
+  --iron: light-dark(oklch(0.9 0.004 60), oklch(0.2 0.006 50));
+  --groove: light-dark(oklch(0.82 0.006 60), oklch(0.135 0.005 50));
+  --hot: light-dark(oklch(0.6 0.21 34), oklch(0.72 0.19 45));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* Not hidden: that can still be scrolled, by whatever is brought into view inside it. */
+  overflow: clip;
+  background-color: var(--bisel-canvas);
+  background-image: linear-gradient(light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.035)), transparent 45%, light-dark(rgb(60 40 30 / 0.05), rgb(0 0 0 / 0.3)));
+  overscroll-behavior: none;
+  /* The grain of the steel: drawn once, and then it's a picture. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .75' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='420' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+    opacity: 0.17;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+}
+.forge-room {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.forge-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+.forge-top {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 3.25rem;
+  padding-inline: 0.875rem 0.375rem;
+}
+.forge-tools {
+  display: none;
+  gap: 0.25rem;
+}
+.forge-brand {
+  color: var(--bisel-ink-3);
+}
+.forge-mark {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  color: var(--bisel-ink);
+  & > svg {
+    flex: none;
+  }
+}
+.forge-rail {
+  display: none;
+}
+/* Only what's being lifted is hot. Where you are is polished. */
+.forge-tabs,
+.forge-rail {
+  --bisel-accent: light-dark(oklch(0.36 0.008 50), oklch(0.42 0.008 50));
+  --bisel-shed: 0 0 0 transparent;
+  --bisel-on-accent: white;
+}
+.forge-tabs {
+  z-index: 6;
+}
+/* What the middle one does is something else, and it looks it: raised, and hot under the hand. */
+.bisel-tabbar-cell:has(.forge-anvil) {
+  flex: 0 0 auto;
+  align-items: center;
+  padding-inline: 0.25rem;
+}
+.bisel-tabbar-over .bisel-tabbar-cell:nth-child(3) {
+  flex: 0 0 3.5rem;
+  min-width: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.forge-anvil.bisel-tabbar-place {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  min-width: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: linear-gradient(color-mix(in oklab, var(--bisel-inverse), white 14%), var(--bisel-inverse));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px var(--bisel-bevel-ring), 0 2px 5px rgb(0 0 0 / 0.22);
+  color: var(--bisel-inverse-ink);
+  &:active {
+    scale: 0.95;
+  }
+}
+
+/* ---- Now ---- */
+
+.forge-today {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom, 0px) * 0.6);
+}
+/* Beside something that bright, grey can't be read. */
+.forge-today[data-hot] {
+  --bisel-ink-3: var(--bisel-ink-2);
+}
+.forge-now {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.forge-side {
+  display: none;
+}
+.forge-bench {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.forge-head {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  padding-inline: 1rem;
+  pointer-events: none;
+  & button {
+    pointer-events: auto;
+  }
+}
+.forge-name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  height: 2.75rem;
+  margin-inline-start: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--bisel-radius-item);
+  font-size: var(--bisel-text-title);
+  font-weight: 600;
+  cursor: pointer;
+}
+.forge-weight {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin-top: -0.25rem;
+  font-size: 3.75rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  /* Text gets a ground of its own there, and this one's would lie over the line below it. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}
+/*
+ * The end of a rest. The clock takes the place of the weight, as warm as the
+ * bar's end is by then: by night it goes from dull red to white, by day from
+ * dark red to the marker's.
+ */
+.forge-weight[data-ending] {
+  --warm: calc((var(--step) - 1) / 9);
+  color: light-dark(oklch(calc(0.42 + 0.14 * var(--warm)) calc(0.13 + 0.08 * var(--warm)) 32), oklch(calc(0.66 + 0.29 * var(--warm)) calc(0.2 - 0.12 * var(--warm)) calc(36 + 50 * var(--warm))));
+  & .forge-unit {
+    color: inherit;
+  }
+}
+.forge-unit {
+  font-size: var(--bisel-text-heading);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--bisel-ink-3);
+}

@@ -41,7 +41,50 @@
   }
   /* A meter's rail is a groove, and what fills it lies inside with the same space all round. */
   .bisel-meter-rail {
-    box-shadow: inset 0 0 0 1px var(--bisel-well-edge), inset 0 1px 1.5px rgb(0 0 0 / 0.06);
+    box-shadow: inset 0 0 0 1px var(--bisel-well-edge), inset calc(1px * var(--bisel-lean)) 1px 1.5px rgb(0 0 0 / 0.06);
+  }
+  .bisel-meter-rail > div,
+  .bisel-meter svg {
+    filter: var(--bisel-lamps);
+  }
+  /*
+   * In a theme that glows, what's done is lit, but not a piece that only runs
+   * through. The light leaves the groove where the browser can let it out. A
+   * meter's box has to be as large as its light, and still only what's in it
+   * answers. All of it is only there when there's a glow.
+   */
+  @container style(--bisel-lamps) {
+    .bisel-progress:not([data-unknown]) {
+      overflow-clip-margin: 2rem;
+      &::before {
+        --reach: calc(0.1875rem + 0.875rem * var(--bisel-glow));
+        --room: calc(100% - 1.5rem);
+        content: "";
+        position: absolute;
+        inset: calc(50% - var(--reach)) -0.75rem;
+        color: var(--bisel-lamp-accent);
+        background-image: linear-gradient(var(--bisel-fall));
+        mask-image: linear-gradient(calc(90deg * var(--bisel-dir, 1)), transparent calc(var(--from) * var(--room)), #000 calc(var(--from) * var(--room) + 1.125rem), #000 calc(var(--to) * var(--room) + 0.375rem), transparent calc(var(--to) * var(--room) + 1.5rem));
+        opacity: min(1, var(--bisel-glow), 9 * (var(--to) - var(--from)));
+      }
+      &:has(> .bg-good)::before {
+        color: var(--bisel-lamp-good);
+      }
+      &:has(> .bg-warn)::before {
+        color: var(--bisel-lamp-warn);
+      }
+      &:has(> .bg-bad)::before {
+        color: var(--bisel-lamp-bad);
+      }
+    }
+    .bisel-meter-rail > div {
+      margin: -2rem;
+      border: 2rem solid transparent;
+      pointer-events: none;
+      & > .bisel-meter-part {
+        pointer-events: auto;
+      }
+    }
   }
   .bisel-meter-edge {
     stroke: var(--bisel-well-edge);

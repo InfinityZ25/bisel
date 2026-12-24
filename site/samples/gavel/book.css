@@ -1,0 +1,125 @@
+/* ---- The catalogue ---- */
+.gavel-catalogue { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-height: 30rem; padding: clamp(0.75rem, 3cqh, 2rem) clamp(0.75rem, 2cqw, 2rem) 0; }
+.gavel-spread { display: grid; grid-template-columns: auto minmax(0, 72rem) auto; grid-template-rows: minmax(0, 1fr); align-items: center; justify-content: center; gap: 0.875rem; min-height: 0; }
+.gavel-book { --page: calc(100% / 2); position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 100%; max-height: 42rem; perspective: 2200px; perspective-origin: 50% 20%; touch-action: pan-y; cursor: grab; outline: none; }
+.gavel-book[data-turning] { cursor: grabbing; }
+/* The pages under the ones that are open: as many to the left as have been read. */
+.gavel-book::before { content: ""; position: absolute; z-index: -1; inset: 3px calc(-10px * (1 - var(--read))) -5px calc(-10px * var(--read)); border-radius: 6px; background: repeating-linear-gradient(90deg, var(--gavel-paper) 0 1.5px, light-dark(var(--g-paper-2), color-mix(in oklab, var(--gavel-paper), #000 45%)) 1.5px 3px); box-shadow: inset 0 0 0 1px var(--bisel-line), var(--bisel-shadow-float); }
+.gavel-page { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--gavel-paper); box-shadow: inset 0 0 0 1px var(--bisel-line); }
+.gavel-page[data-side="plate"] { border-radius: 5px 0 0 5px; }
+.gavel-page[data-side="text"] { border-radius: 0 5px 5px 0; }
+.gavel-page[data-side="whole"], .gavel-book[data-narrow] .gavel-page { grid-column: 1 / -1; border-radius: 5px; }
+/* It curves into the spine, away from the light on one side and towards it on the other. */
+.gavel-page::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 88%, light-dark(rgb(70 52 44 / 0.13), rgb(0 0 0 / 0.34))); }
+.gavel-page[data-side="text"]::after { background: linear-gradient(270deg, transparent 90%, light-dark(rgb(70 52 44 / 0.09), rgb(0 0 0 / 0.26))); }
+.gavel-page[data-side="whole"]::after { display: none; }
+.gavel-page-in { display: flex; height: 100%; }
+.gavel-page-plate { position: relative; flex: 1; min-width: 0; padding: 0.875rem; }
+.gavel-leaf { position: absolute; z-index: 2; inset: 0 0 0 50%; transform-origin: 0 50%; transform-style: preserve-3d; }
+.gavel-leaf > .gavel-page { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.gavel-leaf > .gavel-page-back { transform: rotateY(180deg); }
+.gavel-leaf > .gavel-page::before { content: ""; position: absolute; z-index: 1; inset: 0; background: light-dark(rgb(52 40 44), #000); opacity: calc(var(--turned) * (1 - var(--turned)) * 0.75); }
+.gavel-leaf > .gavel-page-back::before { opacity: calc(var(--turned) * (1 - var(--turned)) * 0.3); }
+/* What it covers is in its shade until it's over. */
+.gavel-book[data-turning] > .gavel-page::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, light-dark(rgb(52 40 44 / 0.5), rgb(0 0 0 / 0.8)), transparent calc(100% * (1.05 - var(--turned)))); opacity: calc((1 - var(--turned)) * 0.6); }
+.gavel-book[data-turning] > .gavel-page[data-side="plate"]::before { background: linear-gradient(270deg, light-dark(rgb(52 40 44 / 0.5), rgb(0 0 0 / 0.8)), transparent calc(100% * (0.05 + var(--turned)))); opacity: calc(var(--turned) * 0.6); }
+.gavel-book[data-narrow] { grid-template-columns: 1fr; }
+.gavel-book[data-narrow] .gavel-leaf { inset: 0; }
+
+.gavel-plate { position: relative; container-type: size; height: 100%; overflow: hidden; border-radius: 3px; cursor: crosshair; }
+.gavel-found { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; }
+.gavel-found circle:first-child { stroke: var(--gavel-paper); stroke-width: 4; }
+.gavel-found circle:last-child { stroke: var(--gavel-stamp); stroke-width: 1.8; stroke-dasharray: 3 2.4; }
+.gavel-plate-stamp { position: absolute; z-index: 1; inset: auto auto 9% 8%; width: 44%; pointer-events: none; mix-blend-mode: normal; }
+
+.gavel-loupe { --lens: clamp(8rem, 24cqh, 11rem); position: absolute; inset: 0 auto auto 0; z-index: 2; width: var(--lens); height: var(--lens); border-radius: 50%; cursor: grab; touch-action: none; outline: none; filter: drop-shadow(-12px 16px 10px light-dark(rgb(42 34 51 / 0.36), rgb(0 0 0 / 0.6))); }
+.gavel-loupe[data-held] { cursor: grabbing; filter: drop-shadow(-20px 26px 14px light-dark(rgb(42 34 51 / 0.3), rgb(0 0 0 / 0.5))); }
+.gavel-lens { position: absolute; inset: 0.4rem; overflow: hidden; border-radius: 50%; background: var(--gavel-wall); }
+.gavel-lens svg { position: absolute; inset: -0.4rem auto auto -0.4rem; max-width: none; overflow: visible; transform-origin: 0 0; will-change: transform; }
+.gavel-closer { --gavel-close: inline; }
+.gavel-loupe-rim { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 0.42rem var(--g-brass-2), inset -2px 2px 0 1px var(--g-brass-0), inset 0 0 0 0.52rem var(--g-brass-4), inset -9px 9px 16px 6px var(--g-glass-0), inset 12px -12px 22px 4px var(--g-glass-3); transition: scale 200ms var(--bisel-ease-out); }
+.gavel-loupe-rim::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--gavel-stamp); opacity: 0; transition: opacity 120ms; }
+.gavel-loupe[data-near] .gavel-loupe-rim::after { opacity: 1; }
+.gavel-loupe:focus-visible .gavel-loupe-rim { outline: 3px solid var(--bisel-focus); outline-offset: 3px; }
+.gavel-loupe-grip { position: absolute; inset: 78% auto auto 74%; width: calc(var(--lens) * 0.72); height: 1.15rem; border-radius: 0.2rem 0.6rem 0.6rem 0.2rem; transform: rotate(45deg); transform-origin: 0 50%; background: linear-gradient(var(--g-walnut-1) 26%, var(--g-walnut-2) 26% 62%, var(--g-walnut-3) 62%); box-shadow: inset 0.7rem 0 0 var(--g-brass-2); }
+
+.gavel-words { --in: clamp(1.25rem, 2.6cqw, 2.25rem); display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; user-select: text; }
+/* What there is to read goes under what there is to do, if it has to. */
+.gavel-read { flex: 1; min-height: 0; padding: clamp(1rem, 3.4cqh, 2rem) var(--in) 1rem; overflow: hidden auto; scrollbar-width: thin; mask: linear-gradient(#000 calc(100% - 1rem), transparent); }
+.gavel-act { flex: none; padding: 0.25rem var(--in) clamp(1rem, 3.4cqh, 1.75rem); }
+.gavel-words-title { margin-block: 0.15rem 0.25rem; font-size: var(--bisel-text-display); font-weight: 620; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.gavel-story { margin-top: 0.75rem; font-size: var(--bisel-text-title); line-height: 1.5; text-wrap: pretty; }
+.gavel-marks { display: grid; gap: 0.5rem; margin-top: 1rem; padding-top: 0.875rem; border-top: 1px solid var(--bisel-line); }
+.gavel-marks li { display: grid; grid-template-columns: 0.875rem minmax(0, 1fr); column-gap: 0.625rem; }
+.gavel-marks li > :not(:first-child) { grid-column: 2; }
+.gavel-mark-dot { grid-row: 1 / 3; width: 0.75rem; height: 0.75rem; margin-top: 0.3rem; border-radius: 50%; border: 1.5px dashed var(--bisel-line-field); }
+.gavel-mark-dot[data-tells] { border: 0; background: var(--bisel-ink-3); }
+.gavel-mark-dot[data-tells="1"] { background: var(--bisel-good); }
+.gavel-mark-dot[data-tells="-1"] { background: var(--bisel-bad); }
+.gavel-worth { display: grid; gap: 0.25rem; margin-top: 1rem; }
+.gavel-worth-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 6.75rem; align-items: center; gap: 0.75rem; }
+.gavel-worth-bar { position: relative; height: 0.5rem; border-radius: 0.25rem; background: var(--bisel-surface-3); }
+.gavel-worth-bar span { position: absolute; inset-block: 0; border-radius: inherit; background: var(--bisel-ink-3); transition: inset-inline-start 420ms var(--bisel-ease-glide), width 420ms var(--bisel-ease-glide); }
+.gavel-worth-bar [data-kind="you"] { background: var(--bisel-accent); }
+
+/* On a full page the words are set as they are in a good catalogue: large, with air round them. */
+@container gavel (width >= 62rem) and (height >= 44rem) {
+  .gavel-words { --in: clamp(2.25rem, 3.4cqw, 3.25rem); }
+  .gavel-read { padding-top: clamp(1.75rem, 5cqh, 3rem); }
+  .gavel-words-title { margin-block: 0.25rem 0.5rem; font-size: clamp(2.25rem, 3.4cqw, 3.25rem); font-weight: 650; line-height: 1.02; letter-spacing: -0.045em; }
+  .gavel-story { margin-top: 1.25rem; font-size: 1.375rem; line-height: 1.42; letter-spacing: -0.012em; }
+  .gavel-marks { gap: 0.625rem; margin-top: 1.5rem; padding-top: 1.25rem; }
+  .gavel-worth { gap: 0.5rem; margin-top: 1.5rem; }
+  .gavel-act { padding-bottom: 2.25rem; }
+}
+
+@container gavel (width >= 100rem) and (height >= 56rem) {
+  .gavel-spread { grid-template-columns: auto minmax(0, 88rem) auto; }
+  .gavel-book { max-height: 52rem; }
+}
+
+.gavel-thumbs { overflow: auto hidden; margin-inline: calc(-1 * clamp(0.75rem, 2cqw, 2rem)); scrollbar-width: none; }
+.gavel-thumbs ol { display: flex; justify-content: safe center; gap: 0.25rem; width: max-content; min-width: 100%; padding: 0.875rem 1rem 0.75rem; }
+.gavel-thumbs [data-first] { margin-inline-start: 1.25rem; }
+.gavel-thumb { position: relative; display: block; width: 3.75rem; height: 3.75rem; border-radius: var(--bisel-radius-item); overflow: hidden; }
+.gavel-thumb .gavel-still { width: 100%; height: 100%; translate: 0 6%; }
+@media (hover: hover) { .gavel-thumb:hover { background: var(--bisel-surface-3); } }
+.gavel-thumb[aria-current] { background: var(--gavel-table); box-shadow: inset 0 0 0 1.5px var(--bisel-ink); }
+.gavel-thumb-gone .gavel-still { opacity: 0.45; }
+
+/* ---- The letter ---- */
+.gavel-envelope { position: relative; display: grid; align-content: end; height: 12rem; padding: 1.125rem 1.25rem; overflow: hidden; border-radius: 4px; background: light-dark(#f3e9d6, #4a3f35); color: light-dark(#35281f, #f1e6d6); box-shadow: inset 0 0 0 1px light-dark(rgb(80 54 30 / 0.18), rgb(255 230 200 / 0.1)), inset -1px 1px 0 light-dark(#fff9ec, rgb(255 230 200 / 0.22)), var(--bisel-shadow-card); }
+/* The flap, in the light, and what it throws on the rest. */
+.gavel-envelope::before, .gavel-envelope::after { content: ""; position: absolute; inset: 0 0 auto; height: 5.5rem; clip-path: polygon(0 0, 100% 0, 54% 94%, 50% 100%, 46% 94%); }
+.gavel-envelope::before { translate: -6px 7px; background: light-dark(rgb(74 48 30 / 0.24), rgb(0 0 0 / 0.42)); }
+.gavel-envelope::after { background: linear-gradient(100deg, light-dark(#eadcc3, #42382f) 50%, light-dark(#f8f0e0, #54483d) 50%); }
+.gavel-envelope p { position: relative; z-index: 1; max-width: 80%; font-size: var(--bisel-text-small); line-height: 1.35; }
+.gavel-envelope .gavel-envelope-sum { font-size: var(--bisel-text-heading); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.gavel-envelope-from { opacity: 0.8; }
+.gavel-envelope-wax { position: absolute; z-index: 2; inset: 2.6rem auto auto 50%; width: 4.375rem; height: 4.375rem; translate: -50% 0; filter: drop-shadow(-3px 4px 2px light-dark(rgb(60 30 26 / 0.35), rgb(0 0 0 / 0.6))); opacity: 0; scale: 1.5; }
+.gavel-letter-in { display: grid; gap: 1.25rem; }
+/* On a phone on its side the letter lies beside what's done to it, and all of it is there. */
+@media (height < 32rem) and (width >= 40rem) {
+  .gavel-letter { width: min(46rem, calc(100vw - 2rem)); max-width: none; }
+  .gavel-letter-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.875rem 1.5rem; align-items: center; }
+  .gavel-letter-in .gavel-envelope { grid-row: 1 / span 3; }
+}
+[data-sealed] .gavel-envelope-wax { opacity: 1; scale: 1; transition: scale 130ms cubic-bezier(0.5, 0, 0.9, 0.5), opacity 60ms; }
+
+@container gavel (width < 62rem) {
+  .gavel-turner { display: none; }
+  .gavel-spread { grid-template-columns: minmax(0, 1fr); }
+}
+@container gavel (width < 44rem) {
+  .gavel-catalogue { height: auto; min-height: 100%; }
+  .gavel-book { max-height: none; min-height: 38rem; }
+  .gavel-page-in { flex-direction: column; }
+  .gavel-page-plate { flex: none; height: min(20rem, 44cqh); padding: 0.625rem; }
+  .gavel-read { overflow: visible; padding-top: 0.25rem; mask: none; }
+  .gavel-loupe { --lens: 7.5rem; }
+}
+/* Where shadows are dropped, paper and brass keep an edge. */
+@media (forced-colors: active) {
+  .gavel-page, .gavel-envelope { outline: 1px solid; outline-offset: -1px; }
+  .gavel-loupe-rim { border: 0.42rem double; }
+}

@@ -1,0 +1,17 @@
+/*
+ * The loud side: instruments, docks, light, depth and what goes off. A page
+ * that has none of it shouldn't download it, so it's a stylesheet of its own.
+ */
+@import "./components/light.css";
+@import "./components/backdrop.css";
+@import "./components/deck.css";
+@import "./components/dock.css";
+@import "./components/island.css";
+@import "./components/score.css";
+@import "./components/gauges.css";
+@import "./components/feel.css";
+
+/* So that a component can tell, while an app is being made, that this was forgotten (lib/sheets.ts). */
+:root {
+  --bisel-has-loud: 1;
+}

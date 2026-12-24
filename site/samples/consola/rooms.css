@@ -1,0 +1,291 @@
+/* ---- What hangs in the room: the bar, the words, the keys ---- */
+.con-home { position: absolute; inset: 0; }
+.con-lower { position: absolute; inset: 0; pointer-events: none; transition: transform 0.42s var(--bisel-ease-out); }
+.con-lower .con-face { pointer-events: auto; }
+/* What's written on the machine is written on whatever it's cast in. */
+.con-machine[data-shell="smoke"] .con-face { color-scheme: dark; color: #f3f2f0; }
+
+.con-top-bar { position: absolute; inset: 0 0 auto; z-index: 6; transition: opacity 0.35s var(--bisel-ease-out); }
+.con-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.con-bar-end { display: flex; gap: 4px; }
+.con-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 2px 14px 2px 4px;
+  border-radius: 99px;
+  cursor: pointer;
+  text-align: start;
+  font-size: max(15px, calc(15 * var(--u)));
+  line-height: 1.2;
+  color: var(--bisel-ink);
+  transition: background-color 0.12s;
+  & .con-someone { width: max(40px, calc(40 * var(--u))); height: auto; }
+  & b { display: block; font-weight: 600; }
+  &:hover { background: color-mix(in oklab, var(--bisel-ink) 7%, transparent); }
+}
+.con-notches { display: flex; align-items: center; gap: 5px; font-size: max(12px, calc(12 * var(--u))); font-variant-numeric: tabular-nums; color: var(--bisel-ink-2); }
+/* A notch: what everything costs here. A coin with a bite out of its edge. */
+.con-notches > i, .con-notch {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  background: var(--bisel-accent-ink);
+  mask: radial-gradient(circle at 50% 0, transparent 26%, #000 30%);
+}
+.con-island { z-index: 7; transition: transform 0.3s var(--bisel-ease-out); }
+.con-said { max-width: 12rem; }
+/* On a phone it has what's left between the face and what there is to press, and while something is said the name makes way for it. */
+.consola[data-kind="tall"] {
+  & .con-said { max-width: calc(100vw - 234px); }
+  & .con-island[data-aside] { transform: translateX(-23px); }
+  & .con-bar[data-said] .con-me > span { display: none; }
+}
+
+/* The name of what's chosen: the one thing on the screen that's said out loud. */
+.con-title {
+  position: absolute;
+  inset-inline-start: max(24px, calc(48 * var(--u)));
+  top: calc(66px + 18 * var(--u));
+  max-width: min(calc(100% - 48px), 30rem);
+  transition: opacity 0.2s var(--bisel-ease-out), transform 0.35s var(--bisel-ease-out);
+}
+.con-title h1, .con-hand h2 { font-size: calc(60 * var(--u)); line-height: 1; font-weight: 600; letter-spacing: -0.045em; color: var(--bisel-ink); text-wrap: balance; }
+.con-title p, .con-hand-text > p { margin-top: calc(10 * var(--u)); font-size: max(15px, calc(16 * var(--u))); line-height: 1.45; color: var(--bisel-ink-2); text-wrap: pretty; }
+.con-title p b, .con-hand-text > p b { font-weight: 600; color: var(--bisel-ink); }
+/* Over the shelf's far end, whoever is playing it right now. */
+.con-beside { position: absolute; inset-inline-end: max(24px, calc(48 * var(--u))); top: calc(66px + 22 * var(--u)); transition: opacity 0.2s var(--bisel-ease-out); }
+.con-company {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  max-width: calc(330 * var(--u));
+  font-size: max(15px, calc(15 * var(--u)));
+  line-height: 1.4;
+  color: var(--bisel-ink-2);
+  animation: con-in 0.4s var(--bisel-ease-out) backwards;
+  & > .con-someone { width: calc(74 * var(--u)); height: auto; }
+  & b { font-weight: 600; color: var(--bisel-ink); }
+  & button { margin-top: calc(10 * var(--u)); }
+}
+.con-home[data-hand] .con-beside, .consola[data-alone] .con-beside { opacity: 0; visibility: hidden; }
+/* On a phone it's one line, in the air over the shelf, and without that air it's in the friends' own place. */
+.consola[data-kind="tall"] {
+  & .con-beside { inset-inline: 20px; top: auto; bottom: calc(var(--machine) + 338 * var(--u)); }
+  & .con-company { max-width: none; gap: 10px; & > .con-someone { width: 40px; } & > div { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; } & p + p { display: none; } & button { margin: 0; height: 44px; } }
+}
+.consola:is([data-short], [data-kind="low"]) .con-beside { display: none; }
+/* It's there again at once, for the light to go to, and gone only when nothing of it is left to see. */
+.con-standing { transition: opacity 0.25s var(--bisel-ease-out), transform 0.42s var(--bisel-ease-out); transform-origin: 50% 80%; }
+.consola:is(:not([data-place="shelf"]), [data-playing]) :is(.con-standing, .con-title, .con-beside), .consola[data-playing] .con-place { opacity: 0; visibility: hidden; transform: translateY(calc(26 * var(--u))) scale(0.96); transition: opacity 0.25s var(--bisel-ease-out), transform 0.42s var(--bisel-ease-out), visibility 0s 0.25s; }
+
+/* One of them is in the hand. The others step back. */
+.con-home[data-hand] .con-title { opacity: 0; transform: translateX(calc(-20 * var(--u))); }
+.con-shelf { transition: opacity 0.26s var(--bisel-ease-out), transform 0.42s var(--bisel-ease-out); transform-origin: 50% 85%; }
+.con-home[data-hand] .con-shelf { opacity: 0; transform: scale(0.94); }
+.con-hand { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.con-hand-text { position: absolute; inset-inline-start: 54%; inset-inline-end: 5%; top: calc((var(--front) + 60 * var(--u)) / 2); transform: translateY(-50%); pointer-events: auto; }
+.con-hand-text > * { animation: con-in 0.4s var(--bisel-ease-out) backwards; }
+.con-hand-text > :nth-child(2) { animation-delay: 0.05s; }
+.con-hand-text > :nth-child(n + 3) { animation-delay: 0.1s; }
+@keyframes con-in { from { opacity: 0; transform: translateY(14px); } }
+.con-hand-text > p { max-width: 26rem; }
+.con-hand-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: calc(26 * var(--u)); }
+.con-big { min-width: max(8rem, calc(152 * var(--u))); }
+/* From a sofa they're looked at from further away. */
+.consola[data-kind="wide"] .con-hand-keys > button { height: max(46px, calc(46 * var(--u))); font-size: max(15px, calc(15.5 * var(--u))); padding-inline: max(16px, calc(19 * var(--u))); }
+
+/* ---- The machine's face ---- */
+.con-face { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(20 * var(--u)); padding: calc(12 * var(--u)) max(calc(40 * var(--u)), env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom)) max(calc(40 * var(--u)), env(safe-area-inset-left)); }
+/* Its ring only glows, as an ember does, and comes on for whoever is at it: what's bright here is where somebody is. */
+.con-switch { --ember: light-dark(oklch(from var(--bisel-lamp-accent) 0.86 calc(c * 0.32) h), oklch(from var(--bisel-lamp-accent) 0.36 calc(c * 0.55) h)); &:is(:hover, :focus-within) { --ember: var(--bisel-lamp-accent); } }
+.con-switch { display: flex; align-items: center; gap: calc(16 * var(--u)); }
+.con-wordmark { font-size: calc(22 * var(--u)); font-weight: 600; letter-spacing: -0.04em; color: light-dark(rgb(27 26 24 / 0.64), rgb(255 255 255 / 0.62)); text-shadow: 0 1.5px 0 light-dark(#ffffff, transparent), 0 -1.5px 0 light-dark(transparent, rgb(0 0 0 / 0.7)); }
+.con-keys {
+  display: flex;
+  gap: calc(6 * var(--u));
+  padding: calc(7 * var(--u));
+  border-radius: calc(24 * var(--u));
+  background: var(--bisel-hollow);
+  box-shadow: var(--bisel-shadow-well);
+  border: var(--bisel-edge-width) solid var(--bisel-well-edge);
+}
+.con-key {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: calc(4 * var(--u));
+  width: calc(88 * var(--u));
+  height: calc(62 * var(--u));
+  border-radius: calc(17 * var(--u));
+  cursor: pointer;
+  font-size: max(12px, calc(12.5 * var(--u)));
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--bisel-ink-2);
+  & svg { width: calc(21 * var(--u)); height: calc(21 * var(--u)); min-width: 18px; min-height: 18px; stroke-width: 1.75; }
+  @media (hover: hover) { &:hover { color: var(--bisel-ink); } }
+}
+/* The one they're in stays down, and its lamp is lit. */
+.con-down { color: var(--bisel-ink); background: light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.05)); }
+.con-down svg { color: var(--bisel-accent-ink); }
+.con-count { position: absolute; inset-block-start: calc(6 * var(--u)); inset-inline-end: calc(16 * var(--u)); min-width: 16px; padding: 0 4px; border-radius: 9px; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; text-align: center; color: var(--bisel-on-accent); background: var(--bisel-accent); }
+.con-status { justify-self: end; min-width: 0; }
+.con-hints { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.con-hint { display: inline-flex; align-items: center; gap: 8px; font-size: max(13px, calc(13 * var(--u))); color: var(--bisel-ink-2); white-space: nowrap; }
+.con-hint kbd { display: inline-grid; place-items: center; min-width: 2em; height: 2em; padding: 0 0.55em; border-radius: 0.6em; font-size: 0.92em; line-height: 1; font-weight: 600; font-family: inherit; color: var(--bisel-ink); background: var(--bisel-control); box-shadow: inset 0 0 0 1px var(--bisel-bevel-ring), inset 0 -2px 0 var(--bisel-bevel-shade), inset 0 2px 0 var(--bisel-bevel-light); }
+.con-hint kbd[data-pad] { border-radius: 99px; }
+
+/* Held up, the machine is what the thumb rests on: one large button, and the places under it. */
+.consola[data-kind="tall"] {
+  & .con-face { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 14px; margin-inline: 34px; padding: 0 12px max(12px, env(safe-area-inset-bottom)); transition: transform 0.42s var(--bisel-ease-out); }
+  & .con-thumb { display: flex; gap: 10px; margin-top: auto; transition: opacity 0.2s; }
+  & .con-big { height: 60px; font-size: var(--bisel-text-heading); }
+  & .con-keys { gap: 2px; padding: 5px; border-radius: 22px; }
+  & .con-key { flex: 1; width: auto; min-width: 0; height: 56px; border-radius: 17px; font-size: 11px; gap: 3px; }
+  & .con-key svg { width: 21px; height: 21px; }
+  & .con-count { inset-inline-end: 8px; inset-block-start: 4px; }
+  & .con-bar { padding-inline: 12px; }
+  & .con-bar-end { gap: 0; }
+  & .con-me { gap: 7px; padding-inline-end: 8px; }
+  & .con-title { inset-inline: 24px; top: 76px; }
+  & .con-title h1 { font-size: calc(44 * var(--u)); }
+  /* Its name and its kind are printed on it, that large: under it is only what isn't. */
+  & .con-hand h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  & .con-hand-text > p > b { display: none; }
+  & .con-hand-text { inset-inline: 24px; transform: none; }
+  & .con-hand-text > p { margin-top: 6px; }
+  & .con-hand-keys { margin-top: 14px; flex-wrap: nowrap; }
+  & .con-hand-keys > * { flex: 1; min-width: 0; padding-inline: 8px; }
+}
+/* A small one says what it is and leaves the rest to the back of the cartridge. */
+.consola[data-short] {
+  & .con-title p > span { display: none; }
+  & .con-title { top: 64px; }
+  & .con-title p, & .con-hand-text > p { margin-top: 3px; }
+  & .con-hand-text > p { display: none; }
+  & .con-hand-keys { margin-top: 8px; }
+}
+/* On a phone what it's about is said under it, and the back has the rest. Where that has no room either, the bars go, and then the small print. */
+@media (max-height: 600px) { .consola[data-kind="tall"] .con-title p { display: none; } }
+.consola[data-kind="tall"]:not([data-place="shelf"]) {
+  & .con-home > .con-lower { transform: translateY(calc(var(--machine) - 92px - env(safe-area-inset-bottom))); }
+  & .con-face { transform: translateY(calc(92px + env(safe-area-inset-bottom) - var(--machine))); }
+  & .con-thumb { opacity: 0; }
+}
+@media (max-width: 349px) { .con-key > span { display: none; } }
+
+/* Lying down there's hardly any height: the words stand beside the shelf's end and the keys are a strip. */
+.consola[data-kind="low"] {
+  /* Up in the bar, between who it is and what's going on. The bar begins past the notch, and so does this. */
+  & .con-title { top: 15px; inset-inline-start: calc(134px + max(16px, env(safe-area-inset-left))); max-width: calc(50% - 234px - max(16px, env(safe-area-inset-left))); }
+  & .con-title h1 { font-size: 24px; white-space: nowrap; }
+  & .con-hand h2 { font-size: calc(34 * var(--u)); }
+  & .con-title p { display: none; }
+  & .con-bar { padding-top: 4px; }
+  & .con-face { padding-block: 0; }
+  & .con-wordmark, & .con-key > span { display: none; }
+  & .con-keys { padding: 3px; border-radius: 16px; }
+  & .con-key { width: 58px; height: 44px; border-radius: 13px; }
+  & .con-hand-text { inset-inline-start: 42%; inset-inline-end: 24px; }
+  & .con-hand-keys { margin-top: 10px; flex-wrap: nowrap; }
+  & .con-big { min-width: 7rem; }
+  & .con-hint + .con-hint { display: none; }
+}
+
+@media (max-width: 780px) {
+  .consola[data-kind="low"] {
+    & .con-title h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* All three beside it, also on a small one. */
+    & .con-hand-text { inset-inline-end: 16px; }
+    & .con-hand-keys { gap: 6px; }
+    & .con-hand-keys > button { padding-inline: 11px; font-size: 14px; }
+    & .con-hand-keys > button:not(.con-big) svg { display: none; }
+    & .con-big { min-width: 5.25rem; }
+  }
+}
+/* What looks out of the slot is a key itself: on the smallest there's only room for taking it out. */
+@media (max-width: 640px) { .consola[data-kind="low"] { & .con-hints, & .con-status button:not(:last-child) { display: none; } & .con-key { width: 52px; } } }
+
+/* ---- It opens: what was on the label is what's on the screen ---- */
+.con-opening {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: clip;
+  /* Its own paper, for what hasn't a picture of its first screen: it's what the page has under everything. */
+  background: light-dark(oklch(0.965 calc(var(--own-chroma) * 0.09) var(--own-hue)), oklch(0.19 calc(var(--own-chroma) * 0.16) var(--own-hue)));
+  transform-origin: 50% var(--from);
+  animation: con-open 0.5s cubic-bezier(0.5, 0, 0.12, 1) both;
+}
+.con-opening .con-picture { object-position: 50% 0; }
+.con-opening > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: min(calc(96 * var(--u)), 17vw); font-weight: 600; letter-spacing: -0.05em; color: light-dark(oklch(0.4 var(--own-chroma) var(--own-hue)), oklch(0.86 calc(var(--own-chroma) * 0.6) var(--own-hue))); }
+@keyframes con-open { from { transform: scale(0.2, 0.012); opacity: 0.4; } 30% { opacity: 1; } }
+
+/* ---- The people ---- */
+.con-someone { flex-shrink: 0; overflow: visible; --skin: light-dark(oklch(0.8 0.1 var(--face)), oklch(0.74 0.11 var(--face))); }
+.face-cast { fill: light-dark(rgb(48 44 38 / 0.2), rgb(0 0 0 / 0.5)); }
+.face-skin { fill: var(--skin); }
+.face-cut { fill: none; stroke: rgb(255 255 255 / 0.5); stroke-width: 2.2; }
+.face-dark { fill: oklch(0.36 0.07 var(--face)); }
+.face-deep { fill: oklch(0.28 0.06 var(--face)); }
+.face-pale { fill: oklch(0.95 0.03 var(--face)); }
+.face-ink { fill: oklch(0.2 0.03 var(--face)); }
+.face-spark { fill: #ffffff; }
+.face-line, .face-frame { fill: none; stroke: oklch(0.2 0.03 var(--face)); stroke-width: 3; stroke-linecap: round; }
+.face-frame { stroke-width: 2.6; }
+.face-blink { transform-box: fill-box; transform-origin: 50% 50%; }
+.face-look { transform: translate(calc(var(--gaze) * 7px), calc(var(--up) * 6px)); transition: transform 0.28s cubic-bezier(0.2, 1.2, 0.4, 1); }
+
+/* ---- Trophies, small ---- */
+.con-medal { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; }
+.con-medal > * { grid-area: 1 / 1; }
+.con-medal > svg:first-child { width: 100%; height: 100%; }
+.con-medal > svg:last-child { width: 50%; height: 50%; color: oklch(0.25 0.03 80); }
+.con-medal[data-rarity="common"] .medal-body { fill: oklch(0.82 0.012 80); }
+.con-medal[data-rarity="uncommon"] .medal-body { fill: oklch(0.86 0.014 240); }
+.con-medal[data-rarity="rare"] .medal-body { fill: oklch(0.82 0.13 88); }
+.con-medal[data-rarity="unheard"] .medal-body { fill: oklch(0.8 0.12 330); }
+
+/* ---- The light ---- */
+.con-ring { --ring: light-dark(var(--bisel-accent), oklch(0.88 0.09 var(--bisel-hue))); position: absolute; inset: 0; opacity: 0; transition: opacity 0.16s; }
+.con-ring[data-own] { --ring: light-dark(var(--own), oklch(0.87 min(0.1, calc(var(--own-chroma) * 1.1)) var(--own-hue))); }
+.con-ring[data-shown] { opacity: 1; }
+.con-ring > i { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-color: var(--ring); transition: background-color 0.3s var(--bisel-ease-out); }
+.con-ring > :is([data-part="top"], [data-part="bottom"]) { width: 100px; height: 3px; }
+.con-ring > :is([data-part="left"], [data-part="right"]) { width: 3px; height: 100px; }
+/* A quarter of a ring in each corner, cut out: a border that ends in nothing leaves hairs. */
+.con-ring > :is([data-part="0"], [data-part="1"], [data-part="2"], [data-part="3"]) { width: var(--r); height: var(--r); mask: radial-gradient(circle at var(--at), transparent calc(var(--r) - 3.4px), #000 calc(var(--r) - 2.8px) calc(var(--r) - 0.4px), transparent calc(var(--r) + 0.2px)); }
+.con-ring > [data-part="0"] { --at: 100% 100%; }
+.con-ring > [data-part="1"] { --at: 0 100%; }
+.con-ring > [data-part="2"] { --at: 0 0; }
+.con-ring > [data-part="3"] { --at: 100% 0; }
+/* It's the one ring there is. Where colours are forced the browser's own is surer. */
+@media (forced-colors: none) { .consola :is(button, a, input, [tabindex]):focus-visible { outline-color: transparent; } }
+@media (forced-colors: active) {
+  .con-ring, .con-cut, .con-core { display: none; }
+  .con-side { background: Canvas; outline: 1px solid GrayText; outline-offset: -1px; }
+  .con-berth:has([aria-current]) .con-front { outline: 3px solid Highlight; }
+  .con-body, .con-flat { border-top: 1px solid CanvasText; }
+  .con-down { forced-color-adjust: none; color: HighlightText; background: Highlight; & svg { color: HighlightText; } }
+}
+
+/* ---- Nobody there ---- */
+.con-anything { position: absolute; inset-inline: 0; bottom: calc(var(--machine) / 2 - 10px); z-index: 7; text-align: center; font-size: max(17px, calc(19 * var(--u))); font-weight: 500; color: var(--bisel-ink); animation: con-in 0.5s var(--bisel-ease-out) 0.35s backwards; }
+.consola[data-alone] { cursor: none; }
+.consola[data-alone] :is(.con-top-bar, .con-face) { opacity: 0; }
+.con-face { transition: opacity 0.4s var(--bisel-ease-out); }
+.consola[data-alone]:not([data-kind="tall"]) .con-title { transform: scale(1.25); transform-origin: 0 0; & p > span { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .consola *, .con-opening { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---- One of its own is being played: the machine stays, and everything else makes room ---- */
+.consola[data-playing="overhang"] .con-lower { transition: none; }
+.consola[data-playing="wrap"] .con-home > .con-lower { transform: translateY(calc(var(--machine) - 56px)); }
+.consola[data-playing] :is(.con-top-bar, .con-home .con-face) { opacity: 0; visibility: hidden; }

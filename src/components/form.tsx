@@ -3,7 +3,7 @@
 import { useContext, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { useMergedRefs } from "../lib/refs.js";
 
@@ -28,7 +28,7 @@ export type FormProps = Omit<ComponentProps<"form">, "onSubmit" | "action"> & {
   failure?: ReactNode;
 };
 
-const formWords = { fieldErrors: en.fieldErrors, invalidEmail: en.invalidEmail, loadFailed: en.loadFailed, required: en.required };
+const formWords = { fieldErrors: say.fieldErrors, invalidEmail: say.invalidEmail, loadFailed: say.loadFailed, required: say.required };
 
 /**
  * Checks its fields on submit, using the rules they already carry (required,
@@ -44,8 +44,9 @@ export function Form({ onSubmit, failure, className, children, ref, onInput, onR
   const [gap, setGap] = useState("0px");
   const t = useWords(formWords);
   // The browser speaks its own language, which may not be the page's. The common ones are said in ours.
-  const wrong = ({ validity, type, validationMessage }: Control) =>
-    validity.valueMissing ? t.required : validity.typeMismatch && type === "email" ? t.invalidEmail : validationMessage;
+  // What a pattern wants only its title says, and one of your own is what setCustomValidity was given.
+  const wrong = ({ validity, type, title, validationMessage }: Control) =>
+    validity.valueMissing ? t.required : validity.typeMismatch && type === "email" ? t.invalidEmail : (validity.patternMismatch && title) || validationMessage;
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const merged = useMergedRefs(form, ref);
@@ -112,7 +113,7 @@ export const useFormPending = () => useContext(FormState).pending;
 
 export type SubmitButtonProps = Omit<ButtonProps, "type" | "loading">;
 
-const submitButtonWords = { save: en.save };
+const submitButtonWords = { save: say.save };
 
 /** The form's one primary button. It waits while the form sends. */
 export function SubmitButton({ children, ...props }: SubmitButtonProps) {
@@ -145,5 +146,5 @@ export function FieldRow({ className, ...props }: ComponentProps<"div">) {
 
 /** The buttons that end a form, at its trailing edge. */
 export function FormActions({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex flex-wrap items-center justify-end gap-2 pt-1", className)} {...props} />;
+  return <div data-dialog-foot className={cn("flex flex-wrap items-center justify-end gap-2 pt-1", className)} {...props} />;
 }

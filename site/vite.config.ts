@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 import { catalog } from "./catalog.js";
-import { bisel, chunks, code, docs } from "./plugins.js";
+import { agents, bisel, chunks, code, docs } from "./plugins.js";
 
 const root = import.meta.dirname;
 
@@ -13,7 +13,7 @@ export default defineConfig(({ isPreview, isSsrBuild }) => ({
   // The preview answers like GitHub Pages: a file or a 404. In development every address is the same page.
   appType: isPreview ? "mpa" : "spa",
   base: process.env.BISEL_BASE ?? "/bisel/",
-  plugins: [bisel(), code(), docs(catalog), react(), tailwindcss()],
+  plugins: [bisel(), code(), docs(catalog), agents(), react(), tailwindcss()],
   resolve: { alias: { bisel: resolve(root, "../src/index.ts") } },
   build: {
     outDir: "dist",

@@ -1,0 +1,355 @@
+/* The house: what its posters are printed on, the window, and the room with the lights down. */
+.noct {
+  --noct-side: clamp(1rem, 3.2cqi, 2.5rem);
+  --noct-card: clamp(7.25rem, 14cqi, 13.5rem);
+  container: noct / size;
+}
+
+/* A poster. The light along its top edge is the card's, over the ink. */
+.noct-poster {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: clip;
+  border-radius: var(--bisel-radius-item);
+  box-shadow: var(--bisel-shadow-card);
+  & > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 -1px 0 rgb(0 0 0 / 0.22);
+    pointer-events: none;
+  }
+  /* Its place on the shelf, while it's out. */
+  &[data-out] { visibility: hidden; }
+}
+@media (forced-colors: active) { .noct-poster { border: 1px solid CanvasText; } }
+
+.noct-card {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  border-radius: var(--bisel-radius-item);
+  outline: none;
+  & .noct-lifts { transition: transform 260ms var(--bisel-ease-out), box-shadow 260ms var(--bisel-ease-out); }
+  &:active .noct-lifts { transform: scale(0.975); }
+  &:focus-visible .noct-lifts { outline: 2px solid var(--bisel-focus); outline-offset: 3px; }
+}
+@media (hover: hover) {
+  .noct-card:hover:not(:active) .noct-lifts { transform: translateY(-5px); box-shadow: var(--bisel-shadow-float); }
+}
+@media (prefers-reduced-motion: reduce) { .noct-card .noct-lifts { transition: none; transform: none !important; } }
+
+/* How much of it has been seen, next to how much is left. */
+.noct-along {
+  flex: 0 0 2rem;
+  height: 0.25rem;
+  overflow: clip;
+  border-radius: 1rem;
+  background: var(--bisel-line-strong);
+  & > span { display: block; height: 100%; background: var(--bisel-accent-ink); transform-origin: 0 50%; }
+  &:dir(rtl) > span { transform-origin: 100% 50%; }
+}
+
+/* The covers keep room above themselves for the one that comes forward, and it's room enough under a heading. */
+.noct-wall { margin-top: -1.5rem; }
+/* A row goes out as far as the library keeps it from its own edge, so that it starts where the words do, and has room under it for what the posters throw. */
+.noct-row { --bleed: min(var(--noct-side), 36px); }
+.noct-row .bisel-carousel-scroller { margin-inline: calc(var(--bleed) * -1 + 0.375rem); padding-inline: var(--bleed); padding-block: 0.625rem 2.25rem; margin-block: -0.25rem -1.875rem; }
+/* The library's SlideTo goes by the same class as a Carousel's slides, and dresses them as itself. */
+.noct-row .bisel-slide { display: block; min-width: 0; min-height: 0; border-radius: 0; background: none; box-shadow: none; container-type: normal; text-align: start; font-size: inherit; line-height: inherit; font-weight: inherit; }
+
+/* The window. What's in it is hung in shares of its width, so that it's the same picture in every size of it. */
+.noct-window {
+  position: relative;
+  container: window / size;
+  height: clamp(20rem, 60cqh, 38rem);
+  margin-inline: calc(var(--noct-side) * -1);
+  overflow: clip;
+  isolation: isolate;
+}
+.noct-still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 500ms;
+  &[data-here] { opacity: 1; }
+}
+.noct-name {
+  position: absolute;
+  /* Measured from the window, and not from the layer it's on, which is larger. */
+  --in: calc(var(--far) * var(--travel) + 1px);
+  --down: calc(var(--far) * (var(--travel) * 0.6 + var(--rise)) + 1px);
+  left: calc(var(--wide-x) + var(--in));
+  top: calc(var(--wide-y) + var(--down));
+  font-size: var(--wide-size);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--ink, #f6f1e6);
+  & > [data-for="tall"] { display: none; }
+  /* Cut out of card, it hangs from where everything else does, and has a shadow. */
+  &[data-made="card"] {
+    text-shadow: 0 0.035em 0.05em rgb(40 14 10 / 0.42);
+    &::before, &::after { content: ""; position: absolute; z-index: -1; left: 12%; bottom: calc(100% - 0.14em); width: 1px; height: 40cqh; background: rgb(255 246 226 / 0.6); }
+    &::after { left: 88%; }
+  }
+  /* Thrown by a lamp, it has no hard edge. */
+  &[data-made="shadow"] { opacity: 0.94; text-shadow: 0 0 0.03em rgb(33 8 9 / 0.7); }
+}
+/* It's as much part of the picture as the rest of it, and was hung where it can be read. */
+@media (forced-colors: active) { .noct-name { forced-color-adjust: none; } }
+/* The picture runs out into the page. The dark for that is behind the name, and in front of it there's only what the words need. */
+.noct-window { --noct-words: 11.5rem; }
+.noct-window-dusk { position: absolute; inset: 52% 0 0; background: linear-gradient(rgb(var(--dusk) / 0), rgb(var(--dusk) / 0.55) 60%, rgb(var(--dusk) / 0.8)); }
+.noct-window-foot { position: absolute; inset: auto 0 0; height: 12rem; background: linear-gradient(rgb(var(--dusk) / 0), rgb(var(--dusk) / 0.6) 28%, rgb(var(--dusk) / 0.92)); pointer-events: none; }
+.noct-window-say { position: absolute; inset: auto 0 0; padding: 0 var(--noct-side) 1.5rem; transition: opacity 320ms 60ms; }
+/* What's in it is out, and on its way. */
+.noct-window[data-out] { & > .noct-window-scene { visibility: hidden; } & > .noct-window-say { opacity: 0; transition: none; } }
+/* Its name, coming off towards you. */
+.noct-lifted { position: absolute; z-index: 45; pointer-events: none; will-change: transform, opacity; }
+@container noct (width < 40rem) {
+  .noct-window { height: max(27rem, 64cqh); }
+}
+/* Two buttons side by side, or what's written over them goes up into the picture. */
+@container noct (width < 24rem) { .noct-window-left { display: none; } }
+@container window (aspect-ratio < 1.5) {
+  /* As high as it's meant to hang, but not up among the buttons. */
+  .noct-name { left: calc(var(--tall-x) + var(--in)); top: calc(max(var(--tall-y), 3.75rem) + var(--down)); font-size: var(--tall-size); & > [data-for="wide"] { display: none; } & > [data-for="tall"] { display: block; } }
+}
+
+/* Where the picture hangs, and the picture. The place is only a place: until the picture is there, nothing is. */
+.noct-screen { position: relative; aspect-ratio: 2; border-radius: var(--bisel-radius-card); }
+.noct-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  border-radius: inherit;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  & > canvas { display: block; width: 100%; height: 100%; }
+}
+
+/* The shelf goes back a step when a film comes forward, and once it's dark there's nobody to draw it for. */
+.noct-shelf {
+  transition: transform 620ms var(--bisel-ease-move), visibility 0s;
+  transform-origin: 50% 42%;
+  &[data-back] { transform: scale(0.93); visibility: hidden; transition: transform 620ms var(--bisel-ease-move), visibility 0s 620ms; }
+}
+
+/* The dark comes down first, whatever is still on its way. */
+.noct-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  background: var(--bisel-canvas);
+  transition: opacity 480ms;
+  &[data-leaving] { opacity: 0; pointer-events: none; }
+}
+@starting-style { .noct-dusk { opacity: 0; } }
+/* A film's page, over it. */
+.noct-foyer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: clip auto;
+  overscroll-behavior: contain;
+  transition: visibility 0s;
+  &[data-state="behind"] { visibility: hidden; transition: visibility 0s 480ms; }
+  &[data-state="leaving"] { pointer-events: none; }
+}
+.noct-foyer-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.25rem;
+  width: min(100%, 74rem);
+  margin-inline: auto;
+  padding: 0 var(--noct-side) calc(3rem + env(safe-area-inset-bottom));
+}
+.noct-foyer-top, .noct-foyer-say, .noct-foyer-page > section, .noct-trailer {
+  transition: opacity 420ms 340ms, transform 520ms 320ms var(--bisel-ease-out);
+  @starting-style { opacity: 0; transform: translateY(14px); }
+  .noct-foyer:not([data-state="here"]) & { opacity: 0; transition: opacity 180ms; }
+}
+/* The way out is not where the rail will be. */
+.noct-foyer-top { position: absolute; inset-inline: max(var(--noct-side), 5.5rem) var(--noct-side); top: 0.875rem; z-index: 3; display: flex; justify-content: space-between; pointer-events: none; & > * { pointer-events: auto; } }
+.noct-foyer-main { display: contents; }
+.noct-foyer-picture { width: min(100%, 62rem, max(20rem, 100cqh)); margin: 0.875rem auto 0; }
+.noct-trailer { position: absolute; inset-inline-end: 0.875rem; bottom: 0.875rem; z-index: 2; }
+.noct-foyer-say { position: relative; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 1fr); gap: 2.5rem clamp(2rem, 5cqi, 5rem); }
+.noct-title { font-size: clamp(2.125rem, 5.4cqi, 4rem); line-height: 0.98; letter-spacing: -0.04em; font-weight: 650; text-wrap: balance; }
+/* It stays shut under a hand that has just come out of a film. */
+.noct[data-back-home] .bisel-places-rail { pointer-events: none; }
+@container noct (width <= 40rem) { .noct-foyer-top { inset-inline: var(--noct-side); } }
+@container noct (width < 48rem) {
+  .noct-foyer-say { grid-template-columns: minmax(0, 1fr); }
+  .noct-foyer-picture { width: calc(100% + 2 * var(--noct-side)); margin: 0 calc(var(--noct-side) * -1); & .noct-screen { border-radius: 0; } }
+}
+/* On its side the picture stays where it is, and what's said about it goes past. */
+@container noct (height < 30rem) and (width > 40rem) {
+  .noct-foyer-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.25rem; }
+  .noct-foyer-main > .noct-foyer-picture { position: sticky; top: 0.875rem; align-self: start; width: auto; margin: 0.875rem 0 0; & .noct-screen { border-radius: var(--bisel-radius-card); } }
+  .noct-foyer-main > .noct-foyer-say { grid-template-columns: minmax(0, 1fr); padding-top: 1.25rem; & .noct-title { padding-inline-end: 4rem; } }
+  .noct-foyer-top { inset-inline: calc(var(--noct-side) + 0.625rem) var(--noct-side); top: 1.5rem; }
+}
+
+/* Two columns that meet in the middle, as they always have. */
+.noct-credits {
+  display: grid;
+  gap: 0.375rem;
+  font-size: var(--bisel-text-body);
+  line-height: 1.375rem;
+  & > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.875rem; }
+  & dt { text-align: end; color: var(--bisel-ink-3); }
+  & dd { color: var(--bisel-ink); font-weight: 500; }
+}
+
+.noct-chapters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.875rem; }
+.noct-chapter { display: block; width: 100%; cursor: pointer; border-radius: var(--bisel-radius-item); text-align: start; }
+.noct-chapter-still {
+  position: relative;
+  display: block;
+  aspect-ratio: 2;
+  overflow: clip;
+  border-radius: var(--bisel-radius-item);
+  background: #07080b;
+  &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); transition: box-shadow 160ms; }
+  /* Its picture is out. */
+  &[data-out] > canvas { visibility: hidden; }
+  .noct-chapter:hover &::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5); }
+  .noct-chapter[aria-current] & { outline: 2px solid var(--bisel-accent-ink); outline-offset: 1px; }
+}
+@container noct (width < 48rem) {
+  .noct-chapters { display: flex; overflow-x: auto; margin-inline: calc(var(--noct-side) * -1); padding: 2px var(--noct-side) 0.5rem; scroll-snap-type: x proximity; scroll-padding-inline: var(--noct-side); scrollbar-width: none; & > li { flex: 0 0 9.5rem; scroll-snap-align: start; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noct-behind-island { animation-delay: 0s; }
+  .noct-night-moon { animation-name: noct-moonlight; }
+  .noct-shelf { transition: none; &[data-back] { transform: none; transition: visibility 0s 480ms; } }
+  .noct-foyer-top, .noct-foyer-say, .noct-foyer-page > section, .noct-trailer { @starting-style { transform: none; } }
+}
+.noct-chapters[data-small] { gap: 0.25rem; margin-inline: 0; padding: 0; overflow: visible; & > li { flex: 1 1 0; min-width: 0; } & .noct-chapter-still { border-radius: 0.375rem; } & [data-gone] canvas { opacity: 0.35; } }
+/* Small enough to miss with a finger, so there's more of each than can be seen. */
+@media (pointer: coarse) { .noct-chapters[data-small] .noct-chapter { position: relative; &::before { content: ""; position: absolute; inset: -0.8125rem -0.125rem; } } }
+
+/* Who's watching, and how. */
+.noct-top { position: absolute; inset-inline-end: var(--noct-side); top: 1.125rem; z-index: 4; display: flex; align-items: center; gap: 0.625rem; }
+/* On a phone what's on in the background has the middle. */
+@container noct (width <= 40rem) {
+  .noct-top { inset-inline: var(--noct-side); & > :first-child { margin-inline-end: auto; } }
+  /* And on every page but the first, its name has the start. The sound is among how you like things too. */
+  .noct-top:not([data-over]) { inset-inline-start: auto; & > :first-child { display: none; } }
+}
+.noct-page-name { padding-inline-end: 11rem; font-size: clamp(2rem, 5cqi, 3.25rem); line-height: 1.05; letter-spacing: -0.04em; font-weight: 650; color: var(--bisel-ink); @container noct (width <= 40rem) { padding-inline-end: 7rem; } }
+
+.noct-onward { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; & > li { display: flex; gap: 1rem; } }
+.noct-onward-poster { width: 6.75rem; flex: none; }
+.noct-previously { margin-block: 0.625rem 0.75rem; font-size: var(--bisel-text-title); line-height: 1.4; font-weight: 500; text-wrap: pretty; color: var(--bisel-ink-2); }
+
+/* A film on the list. All of it but its buttons is the way to its page. */
+.noct-kept { display: flex; flex: 1 1 0; align-items: center; gap: 1rem; min-width: 0; cursor: pointer; border-radius: var(--bisel-radius-item); text-align: start; & .noct-lifts { transition: transform 260ms var(--bisel-ease-out); } @media (hover: hover) { &:hover .noct-lifts { transform: translateY(-2px); } } }
+.noct-evening { display: grid; grid-template-columns: minmax(0, 48rem) minmax(15rem, 19rem); align-items: start; gap: 2rem clamp(2rem, 6cqi, 6rem); @container noct (width < 64rem) { grid-template-columns: minmax(0, 48rem); } }
+/* On the paper everything here is printed on, in one ink and a red. */
+.noct-programme {
+  width: min(100%, 19rem);
+  padding: 1.75rem 1.5rem 1.5rem;
+  color: #2b1c1a;
+  background:
+    radial-gradient(circle at 50% 0, transparent 0.25rem, #f3e9d2 0.28rem) 0 0 / 0.875rem 0.5rem repeat-x,
+    linear-gradient(#f3e9d2, #efe3c8) 0 0.5rem / 100% calc(100% - 1rem) no-repeat,
+    radial-gradient(circle at 50% 100%, transparent 0.25rem, #efe3c8 0.28rem) 0 100% / 0.875rem 0.5rem repeat-x;
+  filter: drop-shadow(0 1px 1px rgb(20 12 8 / 0.24)) drop-shadow(0 10px 18px rgb(20 12 8 / 0.2));
+  rotate: 1.1deg;
+  justify-self: center;
+}
+.noct-programme-house { font-size: 2.375rem; line-height: 1; letter-spacing: -0.055em; font-weight: 700; color: #b3202c; }
+.noct-programme-for { margin-top: 0.375rem; padding-bottom: 0.75rem; border-bottom: 2px solid #2b1c1a; font-size: var(--bisel-text-small); font-weight: 500; }
+.noct-programme-lines {
+  & > li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); padding-block: 0.625rem; border-bottom: 1px solid rgb(43 28 26 / 0.28); }
+  & time { font-size: var(--bisel-text-body); line-height: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #a51d28; }
+  & strong { display: block; font-size: var(--bisel-text-body); line-height: 1.375rem; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+  & span span { display: block; font-size: var(--bisel-text-caption); color: #5f4a42; }
+}
+.noct-programme-foot { margin-top: 0.875rem; font-size: var(--bisel-text-caption); font-style: italic; color: #5f4a42; }
+@media (forced-colors: active) { .noct-programme { border: 1px solid CanvasText; } }
+.noct-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.noct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(8.75rem, 15cqi, 11.5rem), 1fr)); gap: 1.5rem 1.125rem; }
+.noct-surprise { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 24rem); justify-content: center; align-items: center; gap: clamp(2rem, 6cqi, 6rem); min-height: calc(100cqh - 3rem); }
+.noct-surprise .noct-page-name { padding-inline-end: 0; }
+.noct-pile { width: min(100%, 21rem, (100cqh - 13rem) * 0.6667); margin-inline: auto; }
+/* What can be done with it needs a certain width, however small the pile is. */
+.noct-pile > section > :nth-child(2) { margin-inline: min(0px, (100% - 19rem) / 2); & > div > button { width: 4rem; & > :last-child { max-width: none; } } }
+/* As tall as the longest of them, so that the pile stays where it is. */
+.noct-aloud { min-height: 7rem; margin-top: 1rem; }
+/* What comes off the one on top, on the wall behind it. Another one is another light. */
+.noct-off { position: absolute; z-index: -1; inset: 0 calc(var(--noct-side) * -1) -2.5rem; opacity: 0.3; mask: radial-gradient(40rem 34rem at 70% 44%, #000, rgb(0 0 0 / 0.62) 34%, rgb(0 0 0 / 0.2) 66%, transparent); transition: background-color 620ms; .dark & { opacity: 0.42; } }
+@container noct (width < 48rem) {
+  .noct-surprise { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: 1.25rem; padding-top: 1.5rem; & .noct-page-name { padding-inline-end: 7rem; } }
+  .noct-off { mask-image: radial-gradient(34rem 32rem at 50% 56%, #000, rgb(0 0 0 / 0.6) 34%, rgb(0 0 0 / 0.2) 66%, transparent); }
+  .noct-pile { width: max(9.5rem, min(78cqw, (100cqh - 24rem) * 0.6667, 21rem)); }
+  .noct-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--noct-side) * -1); padding: 3px var(--noct-side); scrollbar-width: none; & > * { flex: none; } }
+  .noct-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+}
+
+@container noct (width < 48rem) and (height < 42rem) { .noct-surprise { gap: 0.75rem; padding-top: 1.125rem; } .noct-aloud { min-height: 5rem; margin-top: 0.625rem; } }
+
+/* On its side there's no room under a poster: what can be done with it is beside it, and what's said about it after that. */
+@container noct (height < 30rem) and (width > 40rem) {
+  .noct-surprise { --tall: calc(100cqh - 2rem); grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2rem; min-height: 100cqh; margin-bottom: -2.5rem; }
+  .noct-pile { order: -1; width: calc(var(--tall) * 0.6667 + 5.5rem); }
+  .noct-pile > section { display: grid; grid-template-columns: minmax(0, 1fr) 4rem; align-items: center; gap: 1.5rem; }
+  .noct-pile > section > :nth-child(1) { margin: 0; }
+  .noct-pile > section > :nth-child(2) { display: grid; margin: 0; grid-template-columns: 4rem; justify-items: center; gap: 0.625rem; & > button { justify-self: center; margin: 0; order: 1; } & > div { flex-direction: column; gap: 0.625rem; } }
+  .noct-off { mask-image: radial-gradient(30rem 26rem at 20% 50%, #000, rgb(0 0 0 / 0.6) 34%, rgb(0 0 0 / 0.2) 66%, transparent); }
+}
+
+/* In the corner. */
+.noct-corner {
+  position: absolute;
+  z-index: 25;
+  width: clamp(15rem, 26cqi, 22rem);
+  border-radius: var(--bisel-radius-card);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  inset: 1.25rem auto auto 5.25rem;
+  /* It throws a shadow once it's there. */
+  &::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--bisel-shadow-float); transition: opacity 260ms 340ms; @starting-style { opacity: 0; } }
+  &[data-right] { left: auto; right: 1.25rem; }
+  &[data-bottom] { top: auto; bottom: 1.25rem; }
+  &:active { cursor: grabbing; }
+}
+.noct-corner-picture { position: absolute; inset: 0; z-index: 2; cursor: inherit; border-radius: inherit; }
+.noct-corner-hand {
+  position: absolute;
+  inset: auto 0.375rem 0.625rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: calc(var(--bisel-radius-card) - 0.375rem);
+  background: rgb(10 11 14 / 0.82);
+  opacity: 0;
+  transition: opacity 180ms;
+  .noct-corner:is(:hover, :focus-within) & { opacity: 1; }
+}
+@media (hover: none) { .noct-corner-hand { opacity: 1; } }
+.noct-corner-line { position: absolute; inset: auto 0.75rem 0.375rem; z-index: 3; height: 0.1875rem; overflow: clip; border-radius: 1rem; background: rgb(255 255 255 / 0.24); pointer-events: none; transition: opacity 260ms 420ms; @starting-style { opacity: 0; } & > span { display: block; height: 100%; background: #fff; transform-origin: 0 50%; } }
+.noct-behind-island { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); left: calc(50% - 1.75rem); z-index: 25; width: 3.5rem; pointer-events: none; animation: noct-gone 160ms 460ms forwards; & .noct-screen { border-radius: 0.375rem; } }
+@keyframes noct-gone { to { opacity: 0; } }
+.noct-mirror, .noct-mirror-small { position: relative; display: block; overflow: clip; cursor: pointer; & canvas { display: block; width: 100%; height: 100%; } }
+.noct-mirror { width: 100%; border-radius: var(--bisel-radius-item); }
+.noct-mirror-small { width: 2.25rem; height: 1.125rem; border-radius: 0.25rem; }
+/* The sleep timer's dark, over all of them, and the moon it leaves on. */
+.noct-dark { position: absolute; inset: 0; background: #040406; opacity: 0; pointer-events: none; }
+.noct-night { position: absolute; inset: 0; container: night / size; overflow: clip; border-radius: inherit; pointer-events: none; }
+.noct-corner-night { z-index: 1; }
+.noct-night-moon { position: absolute; top: 50%; left: 50%; width: clamp(0.75rem, 24cqh, 2.5rem); height: auto; aspect-ratio: 1; color: #f3e6bd; translate: -50% -50%; filter: drop-shadow(0 0 0.5rem rgb(243 230 189 / 0.5)); animation: noct-moonrise 1400ms both var(--bisel-ease-out); }
+@keyframes noct-moonrise { from { opacity: 0; translate: -50% 20%; } }
+@keyframes noct-moonlight { from { opacity: 0; } }

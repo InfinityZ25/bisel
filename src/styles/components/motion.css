@@ -4,7 +4,7 @@
     transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), translate var(--bisel-duration-enter) var(--bisel-ease-out);
     @starting-style {
       opacity: 0;
-      translate: 0 -2px;
+      translate: 0 calc(-2px * var(--bisel-reach));
     }
   }
 
@@ -17,12 +17,16 @@
   }
   .bisel-thumb[data-ready] {
     transition:
-      translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
-      width var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
-      height var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+      translate var(--bisel-duration-spring-fast) var(--bisel-ease-glide),
+      width var(--bisel-duration-spring-fast) var(--bisel-ease-glide),
+      height var(--bisel-duration-spring-fast) var(--bisel-ease-glide);
   }
   .bisel-thumb[data-instant] {
     transition: none;
+  }
+  /* The line under a tab is lit, not laid. */
+  .bisel-thumb::after {
+    box-shadow: var(--bisel-shed);
   }
 
   /* One icon becoming another */
@@ -69,7 +73,7 @@
     display: inline-grid;
     flex: none;
     grid-template-columns: 1fr;
-    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-base) var(--bisel-ease-out);
+    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-glide), opacity var(--bisel-duration-base) var(--bisel-ease-out);
     &[data-leave] {
       grid-template-columns: 0fr;
       opacity: 0;
@@ -107,7 +111,7 @@
     position: absolute;
     inset: 0.14em 0 auto;
     translate: 0 calc(var(--roll) * -1lh);
-    transition: translate var(--bisel-duration-roll) var(--bisel-ease-spring);
+    transition: translate var(--bisel-duration-roll) var(--bisel-ease-glide);
     & > span {
       position: absolute;
       inset: calc(var(--at) * 1lh) 0 auto;
@@ -135,7 +139,7 @@
     &[data-open] {
       grid-template-rows: 1fr;
       opacity: 1;
-      transition: grid-template-rows var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+      transition: grid-template-rows var(--bisel-duration-spring-fast) var(--bisel-ease-glide), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
       /* Clipped only on the way, so a focus ring inside is never cut. */
       & > .bisel-reveal-body {
         overflow: visible;
@@ -167,7 +171,7 @@
       inset: 0;
       opacity: 0;
       filter: blur(3px);
-      translate: calc(var(--way) * var(--bisel-dir, 1) * -0.75rem) 0;
+      translate: calc(var(--way) * var(--bisel-dir, 1) * -0.75rem * var(--bisel-reach)) 0;
       transition-duration: var(--bisel-duration-press);
       pointer-events: none;
     }
@@ -176,7 +180,7 @@
     .bisel-swapped > [data-enter] {
       opacity: 0;
       filter: blur(3px);
-      translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem) 0;
+      translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem * var(--bisel-reach)) 0;
     }
     /* What was there before there was anything to swap: it goes from where it stood. */
     .bisel-swapped > [data-leave] {
@@ -184,13 +188,6 @@
       filter: blur(0);
       translate: 0 0;
     }
-  }
-
-  /* While something is held, one cursor everywhere */
-  [data-bisel-holding],
-  [data-bisel-holding] * {
-    cursor: var(--bisel-cursor) !important;
-    user-select: none !important;
   }
 }
 
@@ -200,7 +197,7 @@
 }
 [data-bisel-morph]::view-transition-group(*) {
   animation-duration: var(--bisel-duration-spring);
-  animation-timing-function: var(--bisel-ease-spring);
+  animation-timing-function: var(--bisel-ease-glide);
 }
 [data-bisel-morph]::view-transition-old(root),
 [data-bisel-morph]::view-transition-new(root) {

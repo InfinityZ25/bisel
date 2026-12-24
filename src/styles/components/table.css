@@ -2,6 +2,12 @@
   .bisel-table-box {
     container: bisel-table / inline-size;
   }
+  /* The totals stay while the rows go by under them, so on glass, where their grey is a little ink over nothing, there's paper behind it. */
+  .bisel-table-box [data-wide="tall"] tfoot td {
+    --paper: color-mix(in oklab, var(--bisel-surface) calc(100% * var(--bisel-see)), transparent);
+    --grey: color-mix(in oklab, var(--bisel-surface-2) calc(100% * var(--bisel-see)), transparent);
+    background-image: linear-gradient(var(--grey), var(--grey)), linear-gradient(var(--paper), var(--paper));
+  }
   .bisel-table-box [data-hide-below],
   .bisel-table-box [data-narrow] {
     display: none;

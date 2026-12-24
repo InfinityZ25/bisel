@@ -4,7 +4,7 @@ import { useState, type ComponentProps, type CSSProperties, type ReactNode } fro
 
 import { cn } from "../lib/cn.js";
 import { addDays, addMonths, daysBetween, formatDate, formatRange, monthIndex, monthStart, monthWeeks, splitISO, weekStart, type DateString } from "../lib/dates.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { ChevronLeft, ChevronRight } from "../lib/icons.js";
 
 import { Button, IconButton } from "./button.js";
@@ -101,7 +101,7 @@ function Entry({ event, begins = true, ends = true, bar = false, className, styl
   );
 }
 
-const eventCalendarWords = { nextMonth: en.nextMonth, noResults: en.noResults, previousMonth: en.previousMonth, today: en.today };
+const eventCalendarWords = { nextMonth: say.nextMonth, noResults: say.noResults, previousMonth: say.previousMonth, today: say.today };
 
 /**
  * A month with what happens in it. An event opens a card from where it is, and

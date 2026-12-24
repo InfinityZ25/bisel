@@ -1,6 +1,6 @@
 {
   "name": "bisel",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "React components with a machined edge: tactile controls, native dialogs and popovers, light and dark.",
   "license": "MIT",
   "author": "Juan Cedeno",
@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/InfinityZ25/bisel.git"
   },
-  "homepage": "https://infinityz25.github.io/bisel/",
+  "homepage": "https://component.jcedeno.us/",
   "bugs": "https://github.com/InfinityZ25/bisel/issues",
   "keywords": [
     "react",
@@ -25,6 +25,7 @@
   ],
   "files": [
     "dist",
+    "AGENTS.md",
     "STYLE.md",
     "THIRD-PARTY.md"
   ],
@@ -34,6 +35,9 @@
       "default": "./dist/index.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./loud.css": "./dist/loud.css",
+    "./loud/*.css": "./dist/loud/*.css",
+    "./charts.css": "./dist/charts.css",
     "./tailwind.css": "./dist/styles/tailwind.css",
     "./package.json": "./package.json"
   },
@@ -53,7 +57,8 @@
     "bench:counts": "node bench/run.mjs --counts",
     "bench:moves": "node bench/moves.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build && node scripts/pack.mjs",
+    "postpack": "node scripts/pack.mjs --back"
   },
   "peerDependencies": {
     "react": ">=19",

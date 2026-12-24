@@ -3,7 +3,7 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { CircleAlert, CircleCheck, Info, Sparkles, TriangleAlert, X } from "../lib/icons.js";
 
 import type { Tone } from "./badge.js";
@@ -31,7 +31,7 @@ export type NoticeProps = Omit<ComponentProps<"div">, "title"> & {
   onDismiss?: () => void;
 };
 
-const noticeWords = { close: en.close };
+const noticeWords = { close: say.close };
 
 /** Something to know before going on, in the page where it matters. What just happened is a toast. */
 export function Notice({ tone = "neutral", title, action, open, onDismiss, className, children, ...props }: NoticeProps) {

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { tabbedOut, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { Check, CircleAlert, Info, TriangleAlert, X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
@@ -39,6 +39,9 @@ type Item = ToastOptions & {
   expired?: boolean;
 };
 
+/** A bundler puts the answer in its place, and takes out what's only for development. */
+declare const process: { env: { NODE_ENV?: string } };
+
 const SHOWN = 3;
 const EXIT = 200;
 /** After this long one has been noticed. */
@@ -67,7 +70,19 @@ function dismiss(id?: number, expired = false) {
 const letFly = (id: number) => publish(items.map((item) => (item.id === id ? { ...item, leaving: "thrown" } : item)));
 const remove = (id: number) => publish(items.filter((item) => item.id !== id));
 
+/** Said into an empty room, it would only seem not to work. */
+let warned = false;
+function lonely() {
+  if (warned || typeof document === "undefined") return;
+  warned = true;
+  setTimeout(() => {
+    if (!listeners.size) console.warn("Bisel: toast() was called and there's no <Toaster /> on the page to show it. Put one beside your app, once.");
+    if (listeners.size > 1) console.warn("Bisel: there's more than one <Toaster /> on the page, and each shows every toast. Keep the one beside your app.");
+  }, 1500);
+}
+
 function add(message: ReactNode, options: ToastOptions = {}): number {
+  if (process.env.NODE_ENV !== "production") lonely();
   const id = next++;
   publish([...items, { id, message, born: Date.now(), turn: 0, ...options }]);
   return id;
@@ -178,7 +193,7 @@ function useSwipe(id: number, face: React.RefObject<HTMLDivElement | null>, onHo
   };
 }
 
-const toastCardWords = { close: en.close };
+const toastCardWords = { close: say.close };
 
 function ToastCard({ item, paused, hidden, onHold, onGo }: { item: Item; paused: boolean; /** Further back than can be seen. */ hidden: boolean; onHold: (held: boolean) => void; /** Before it's sent away, while it may still have the focus. */ onGo: (card: HTMLElement) => void }) {
   const t = useWords(toastCardWords);
@@ -209,7 +224,7 @@ function ToastCard({ item, paused, hidden, onHold, onGo }: { item: Item; paused:
   return (
     <li
       ref={root}
-      data-toast={item.id}
+      data-toast={item.id} data-tone={item.tone ?? "neutral"}
       data-leaving={item.leaving}
       data-instant={settled || undefined}
       inert={hidden || undefined}
@@ -286,6 +301,18 @@ function arrange(list: HTMLElement, spread: boolean) {
   list.style.height = front ? `${spread ? over - GAP : front.height + (seen.length - 1) * PEEK}px` : "";
 }
 
+/** In a dialog the page's own bars are covered. What a toast would be in the way of there are the buttons at its foot, on a phone above all. */
+function standOver(layer: HTMLElement, host: Element | null) {
+  const inDialog = host && host !== document.body;
+  const foot = inDialog ? [...host.querySelectorAll("[data-dialog-foot]")].at(-1)?.getBoundingClientRect() : undefined;
+  // The dialog may still be on its way up: what counts is where it's going to be.
+  const above = foot ? innerHeight - foot.top - ((host as HTMLElement).offsetTop - host!.getBoundingClientRect().top) : 0;
+  const under = foot && above - foot.height < 64 && foot.left < innerWidth / 2 + 200 && foot.right > innerWidth / 2 - 200;
+  const put = (name: string, value: number) => (inDialog ? layer.style.setProperty(name, `${Math.max(0, value)}px`) : layer.style.removeProperty(name));
+  put("--bisel-nav-space", under ? above : 0);
+  put("--bisel-bar-space", 0);
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => {
@@ -322,7 +349,7 @@ export type ToasterProps = Omit<ComponentProps<"div">, "children"> & {
   label?: string;
 };
 
-const toasterWords = { notifications: en.notifications };
+const toasterWords = { notifications: say.notifications };
 
 /**
  * Where toasts show. Put one near the root of the app. Several stand behind
@@ -342,8 +369,8 @@ export function Toaster({ label, className, ref, ...props }: ToasterProps) {
   const spread = over && staying.length > 1;
 
   // Everything outside an open modal dialog is inert, so the toasts move into the topmost one.
+  const [find] = useState(() => () => setHost([...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body));
   useEffect(() => {
-    const find = () => setHost([...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body);
     find();
     const observer = new MutationObserver(find);
     observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
@@ -354,6 +381,14 @@ export function Toaster({ label, className, ref, ...props }: ToasterProps) {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
+
+  // It can also go without closing, with the page it was on: deleting something from its own page does that.
+  useEffect(() => {
+    if (!host || host === document.body) return;
+    const observer = new MutationObserver(() => host.isConnected || find());
+    observer.observe(document.body, { subtree: true, childList: true });
+    return () => observer.disconnect();
+  }, [host, find]);
 
   // Something else has opened in the top layer since, and would cover them.
   const covered = useRef(false);
@@ -375,7 +410,8 @@ export function Toaster({ label, className, ref, ...props }: ToasterProps) {
   const [newest, had] = [all.at(-1)?.id ?? 0, useRef<{ newest: number; host: Element | null }>({ newest: 0, host: null })];
   useIsomorphicLayoutEffect(() => {
     const [element, cards] = [layer.current, list.current];
-    if (!element || !cards) return;
+    // Out of the page with its dialog, they come back in the next one's or the page's own.
+    if (!element?.isConnected || !cards) return;
     const open = element.matches(":popover-open");
     const moved = had.current.host !== host;
     // Coming back to the top, or into a dialog, those already there are simply there.
@@ -388,6 +424,7 @@ export function Toaster({ label, className, ref, ...props }: ToasterProps) {
     if (!all.length && open) element.hidePopover();
     if (again) covered.current = false;
     had.current = { newest, host };
+    standOver(element, host);
     arrange(cards, spread);
     if (!still) return;
     void cards.offsetHeight;

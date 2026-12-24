@@ -3,7 +3,7 @@
 import { Children, Fragment, isValidElement, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { followPress, useRelease } from "../lib/press.js";
@@ -53,7 +53,7 @@ function shareOut(panes: SplitterPaneProps[]): number[] {
   return shares.map((share) => share / whole);
 }
 
-const splitterWords = { resize: en.resize };
+const splitterWords = { resize: say.resize };
 
 /**
  * Panes with a handle between them that follows the pointer exactly. Past its

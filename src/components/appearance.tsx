@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useAppearance, type Appearance } from "../lib/appearance.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { Monitor, Moon, Sun } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { IconButton, type IconButtonProps } from "./button.js";
 import { Menu, MenuItem } from "./menu.js";
@@ -30,7 +31,7 @@ function SunMoon({ dark }: { dark: boolean }) {
   );
 }
 
-const appearanceWords = { appearance: en.appearance, dark: en.dark, light: en.light, system: en.system };
+const appearanceWords = { appearance: say.appearance, dark: say.dark, light: say.light, system: say.system };
 
 /** The three there are, in the words of the page. */
 export function useAppearances() {
@@ -43,13 +44,14 @@ export function useAppearances() {
   return { t, options };
 }
 
-export type AppearanceToggleProps = Pick<IconButtonProps, "variant" | "size">;
+export type AppearanceToggleProps = Omit<IconButtonProps, "label" | "children">;
 
-/** Light, dark, or whatever the system says, from a button. The new one spreads over the page from there. */
-export function AppearanceToggle({ variant = "secondary", size }: AppearanceToggleProps) {
+/** Light, dark, or whatever the system says, from a button that opens the three. The new one spreads over the page from there. */
+export function AppearanceToggle({ variant = "secondary", ref, ...props }: AppearanceToggleProps) {
   const { t, options } = useAppearances();
   const [appearance, setAppearance] = useAppearance();
   const button = useRef<HTMLButtonElement>(null);
+  const merged = useMergedRefs(button, ref);
   // Drawn a moment later, once the page has changed colour in its one frame, so that it can be seen changing.
   const [drawn, setDrawn] = useState(appearance);
   useEffect(() => {
@@ -62,7 +64,7 @@ export function AppearanceToggle({ variant = "secondary", size }: AppearanceTogg
     <Menu
       label={t.appearance}
       trigger={
-        <IconButton ref={button} label={`${t.appearance}: ${current.label}`} variant={variant} size={size}>
+        <IconButton {...props} ref={merged} label={`${t.appearance}: ${current.label}`} variant={variant}>
           <span className="bisel-swap [&_svg]:size-4">
             <span data-hidden={drawn !== "system" || undefined} className="grid"><Monitor aria-hidden /></span>
             <span data-hidden={drawn === "system" || undefined} className="grid"><SunMoon dark={drawn === "dark"} /></span>

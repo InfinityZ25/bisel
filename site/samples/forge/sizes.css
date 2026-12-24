@@ -1,0 +1,274 @@
+/* How all of it stands at each size: a phone, a small old one, one lying down, and a desk. Goes last. */
+
+@media (min-width: 40rem) {
+  .forge-rack,
+  .forge-foot,
+  .forge-console,
+  .forge-closed {
+    width: min(100%, 38rem);
+    margin-inline: auto;
+  }
+}
+
+/* ---- Not much height ---- */
+
+@media (max-height: 46rem) and (max-width: 63.99rem) {
+  .forge-top {
+    height: 2.75rem;
+  }
+  .forge-weight {
+    font-size: 3rem;
+  }
+  .forge-wheel {
+    display: none;
+  }
+  .forge-stepper {
+    display: block;
+    & input {
+      padding-inline: 0;
+      letter-spacing: -0.02em;
+    }
+  }
+  .forge-console {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 0.5rem 0.875rem;
+    padding-block: 0.5rem 0.25rem;
+  }
+  .forge-effort {
+    gap: 0.625rem;
+    & > .forge-face {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+  .forge-effort-name {
+    display: none;
+  }
+  .forge-foot {
+    min-height: 2.75rem;
+  }
+  .forge-slot {
+    padding-block: 0.375rem 0.25rem;
+  }
+  .forge-slot-room {
+    height: 2.25rem;
+  }
+}
+/* Seven plates, each as wide as a finger, on the narrowest there is. */
+@media (max-width: 22rem) {
+  .forge-rack {
+    margin-inline: 0.25rem;
+    padding-inline: 0;
+  }
+}
+/* A small old one: the name and the weight share a line, and the bar has the rest. */
+@media (max-height: 38rem) and (max-width: 35.99rem) {
+  .forge-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    & > :last-child,
+    & .forge-pips {
+      display: none;
+    }
+  }
+  .forge-weight {
+    margin: 0;
+    font-size: 2.25rem;
+  }
+}
+/* A phone lying down: the bar for one hand, and what's pressed for the other. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .forge {
+    flex-direction: row;
+  }
+  .forge-tabs,
+  .forge-brand {
+    display: none;
+  }
+  .forge-rail,
+  .forge-tools {
+    display: flex;
+  }
+  .forge-today {
+    padding-bottom: 0.625rem;
+  }
+  .forge-now {
+    flex-direction: row;
+  }
+  .forge-bench {
+    width: 0;
+  }
+  .forge-head {
+    position: absolute;
+    & .forge-pips {
+      display: none;
+    }
+  }
+  .forge-stage {
+    width: calc(100% - 8.5rem);
+    margin-inline-start: 8.5rem;
+  }
+  /* The far end goes on behind what's pressed, and into the dark there. */
+  .forge-canvas {
+    top: -2.75rem;
+    width: calc(100% + 2rem);
+    height: calc(100% + 8.75rem);
+  }
+  .forge-today[data-over] .forge-canvas {
+    width: calc(100% + 18.5rem);
+    height: calc(100% + 8.75rem);
+  }
+  .forge-smithy {
+    height: 6.75rem;
+    margin: -0.75rem -1rem 0;
+  }
+  .forge-rack {
+    width: calc(100% - 1rem);
+  }
+  .forge-console,
+  .forge-closed {
+    align-content: center;
+    width: 18.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0 1rem 0 0.25rem;
+  }
+  .forge-closed {
+    align-content: end;
+    gap: 0.75rem;
+    padding-inline-start: 1rem;
+  }
+  .forge-stepper {
+    width: 100%;
+  }
+  .forge-effort-name {
+    display: inline;
+  }
+}
+
+/* ---- On a desk ---- */
+
+@media (min-width: 64rem) {
+  .forge {
+    flex-direction: row;
+  }
+  .forge-tabs,
+  .forge-brand {
+    display: none;
+  }
+  .forge-rail,
+  .forge-tools {
+    display: flex;
+  }
+  .forge-top {
+    padding-inline: 1.5rem 1rem;
+  }
+  .forge-today {
+    flex-direction: row;
+    padding: 0 1.5rem 1.5rem;
+    gap: 1.5rem;
+  }
+  /* The far end goes into the dark before it comes to an edge, and so does the light over it. */
+  .forge-warm-room {
+    --reach: 53%;
+  }
+  .forge-canvas {
+    top: -4rem;
+    height: calc(100% + 10rem);
+    mask-image: linear-gradient(to right, black calc(100% - 5rem), transparent calc(100% - 0.25rem));
+  }
+  /* Everything that isn't the bar has the same left and the same right, however wide the room is. */
+  .forge-head,
+  .forge-foot,
+  .forge-rack,
+  .forge-console,
+  .forge-closed {
+    width: min(100%, 60rem);
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+  .forge-weight {
+    font-size: 5rem;
+  }
+  .forge-name {
+    font-size: var(--bisel-text-heading);
+  }
+  .forge-now {
+    width: 0;
+  }
+  .forge-slot {
+    max-width: none;
+  }
+  .forge-slot-room {
+    height: 3.625rem;
+  }
+  /* A mouse needs less than a finger, but there's room for all of them to be looked at. */
+  .forge-plate {
+    width: calc(var(--across) * 1.36);
+    height: calc(var(--across) * 1.36);
+    margin-bottom: calc(var(--across) * -0.46);
+  }
+  .forge-console {
+    grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 1.5rem;
+    padding-block: 1rem 0;
+  }
+  .forge-go {
+    grid-column: auto;
+  }
+  .forge-today[data-over] .forge-canvas {
+    height: calc(100% + 28rem);
+    mask-image: linear-gradient(to right, transparent, black 6rem, black calc(100% - 5rem), transparent calc(100% - 0.25rem));
+  }
+  /* The anvil on one side, and what it was for on the other. */
+  .forge-closed {
+    grid-template-columns: 24rem minmax(0, 1fr);
+    align-items: end;
+    gap: 0 2rem;
+    & > .forge-finish {
+      display: contents;
+    }
+    & .forge-smithy {
+      grid-row: 1 / 3;
+      height: 13rem;
+      margin: 0 0 -0.5rem;
+    }
+    & .forge-smithy + div {
+      align-self: end;
+      padding-bottom: 1rem;
+    }
+    & .forge-go {
+      align-self: end;
+    }
+  }
+  .forge-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 21rem;
+    padding: 1.25rem 1.25rem 2rem;
+    overflow-y: auto;
+    border-radius: var(--bisel-radius-card);
+    background: var(--bisel-surface);
+    box-shadow: var(--bisel-shadow-card, none), 0 0 0 1px var(--bisel-line);
+  }
+}
+/* A low screen on a desk: the bar goes up beside its weight instead of under it. */
+@media (min-width: 64rem) and (max-height: 44rem) {
+  .forge-head {
+    position: absolute;
+    inset-inline: 0;
+  }
+  .forge-stage {
+    width: calc(100% - 13rem);
+    margin-inline-start: 13rem;
+  }
+  .forge-pips {
+    display: none;
+  }
+  .forge-weight {
+    font-size: 4rem;
+  }
+}

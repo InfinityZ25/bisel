@@ -1,0 +1,146 @@
+import type { CSSProperties, ReactNode } from "react";
+
+import css from "./cover.css?inline";
+import type { Game } from "./games.js";
+
+/** One piece of a relief: its shade, the light on its upper edge, and itself. Every drawing here is made of these. */
+function Cut({ d, step = 0, className = "con-slab", at }: { d: string; /** How far back: further is darker, and a little further round the wheel. */ step?: number; className?: string; at?: string }) {
+  return (
+    <g transform={at}>
+      <path d={d} transform="translate(0 3)" className="con-cast" />
+      <path d={d} className="con-lit" />
+      <path d={d} transform="translate(0 1.3)" style={{ "--step": step } as CSSProperties} className={className} />
+    </g>
+  );
+}
+const disc = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+const plank = (x: number, y: number, width: number, height: number, r = 6) => `M${x + r} ${y}h${width - r * 2}a${r} ${r} 0 0 1 ${r} ${r}v${height - r * 2}a${r} ${r} 0 0 1 ${-r} ${r}h${r * 2 - width}a${r} ${r} 0 0 1 ${-r} ${-r}v${r * 2 - height}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+const CARD = plank(-34, -98, 68, 98, 8);
+
+/** What's on the label of each until somebody has taken its picture: the one thing it's about, cut out of card. */
+const scenes: Record<string, () => ReactNode> = {
+  volta: () => (
+    <>
+      <Cut d={disc(158, 58, 31)} step={-2} className="con-hot" />
+      <Cut d="M0 92Q58 58 128 88T240 78V180H0Z" step={3} />
+      <Cut d="M0 112Q92 88 240 110V180H0Z" step={6} />
+      <Cut d="M103 106H137L214 180H26Z" className="con-ink" />
+      <path d="M118.5 113h3l.8 8h-4.6ZM117 129h6l1.6 13h-9.2ZM113.6 152h12.8l3.6 28h-20Z" className="con-white" />
+      <Cut at="translate(150 124)" d="M-22 7Q-20-13-12-14H12Q20-13 22 7 29 9 29 18V30Q29 34 25 34H-25Q-29 34-29 30V18Q-29 9-22 7Z" step={-1} />
+      <path d="M134 129q2-11 6-11.5h20q4 .5 6 11.5Z" className="con-ink" />
+      <path d="M125 143h13v5h-13ZM162 143h13v5h-13Z" className="con-red" />
+    </>
+  ),
+  forge: () => (
+    <>
+      <Cut d={plank(-10, 84, 260, 12, 6)} className="con-steel" />
+      {[[30, 24, 25, 132, 2], [57, 24, 25, 132, 0], [84, 44, 21, 92, 4], [107, 62, 15, 56, 7]].map(([x, y, w, h, step], index) => <Cut key={x} d={plank(x, y, w, h, 8)} step={step} className={index === 1 ? "con-hot" : undefined} />)}
+      <Cut d={plank(124, 76, 11, 28, 4)} className="con-steel" />
+      {[[212, 24, 25, 132, 2], [189, 44, 21, 92, 4]].map(([x, y, w, h, step]) => <Cut key={x} d={plank(x, y, w, h, 8)} step={step} />)}
+    </>
+  ),
+  cumulus: () => (
+    <>
+      <Cut d={disc(164, 58, 34)} step={-2} className="con-hot" />
+      <Cut d="M58 124a27 27 0 0 1-4-53.5 40 40 0 0 1 75-15 33 33 0 0 1 55 19 25 25 0 0 1 4 49.5Z" className="con-white" />
+      <Cut d="M130 150a21 21 0 0 1 0-42 31 31 0 0 1 58-7 25 25 0 0 1 24 49Z" step={2} />
+      <path d="M62 138l-7 20M86 138l-10 28M110 138l-7 20M150 163l-5 14M176 163l-5 14" className="con-shine-line" />
+    </>
+  ),
+  gavel: () => (
+    <>
+      <Cut d={plank(34, 142, 128, 22, 9)} step={7} />
+      <Cut d={plank(48, 128, 100, 16, 7)} step={4} />
+      <g transform="translate(112 74) rotate(-24)">
+        <Cut d={plank(14, -7, 142, 14, 7)} step={5} />
+        <Cut d={plank(-30, -46, 48, 92, 9)} />
+        <Cut d={plank(-34, -34, 56, 11, 4)} className="con-hot" />
+        <Cut d={plank(-34, 23, 56, 11, 4)} className="con-hot" />
+      </g>
+    </>
+  ),
+  nocturne: () => (
+    <>
+      <path d="M44 20H196L240 180H0Z" className="con-beamed" />
+      <Cut d={plank(42, 18, 156, 82, 7)} className="con-hot" />
+      <path d="M42 84Q84 58 122 78T198 70V93a7 7 0 0 1-7 7H49a7 7 0 0 1-7-7Z" className="con-ink" />
+      <path d={disc(156, 44, 11)} className="con-white" />
+      {[-8, 34, 76, 118, 160, 202].map((x) => <Cut key={x} d={`M${x} 146V128a18 18 0 0 1 36 0v18Z`} step={4} />)}
+      <Cut d={disc(120, 124, 12)} className="con-ink" />
+      {[-34, 16, 66, 116, 166, 216].map((x) => <Cut key={x} d={`M${x} 190V160a22 22 0 0 1 44 0v30Z`} step={9} />)}
+    </>
+  ),
+  apogee: () => (
+    <>
+      {[[48, 34], [96, 22], [206, 122], [30, 84], [214, 26], [132, 120]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.9" className="con-white" />)}
+      <Cut d={disc(48, 356, 216)} step={7} />
+      <Cut d="M26 180C52 128 98 88 150 70L158 86C120 106 92 134 76 180Z" className="con-hot" />
+      <g transform="translate(168 62) rotate(56)">
+        <Cut d="M-13 8L-27 30V36L-10 28ZM13 8L27 30V36L10 28Z" step={6} />
+        <Cut d="M0-46C13-32 16-12 15 8L12 28H-12L-15 8C-16-12-13-32 0-46Z" className="con-white" />
+        <Cut d={disc(0, -8, 6.5)} step={5} />
+      </g>
+    </>
+  ),
+  embers: () => (
+    <>
+      <Cut at="translate(120 182) rotate(-25)" d={CARD} step={8} />
+      <Cut at="translate(120 182) rotate(25)" d={CARD} step={8} />
+      <Cut at="translate(120 172)" d={plank(-41, -118, 82, 118, 9)} className="con-white" />
+      <Cut at="translate(120 118)" d="M-2-56C6-38 28-24 26 4 25 22 13 32 0 32S-26 21-26 3C-26-9-19-15-15-26-9-20-8-14-8-8 0-20 1-38-2-56Z" step={3} />
+      <Cut at="translate(120 118)" d="M1-14C5-4 14 2 13 14 12 23 6 28 0 28S-13 22-12 13C-12 5-7 3-6-4-3-2-2 0-1 2 2-4 2-9 1-14Z" className="con-hot" />
+    </>
+  ),
+  overhang: Slabs,
+  wrap: Bubbles,
+};
+
+/** One that nobody has drawn yet has the first letter of its name, as large as it goes. */
+const Letter = ({ name }: { name: string }) => <>{[["con-cast", 6], ["con-lit", 0], ["con-slab", 2.4]].map(([className, down]) => <text key={className} x="120" y={176 + Number(down)} textAnchor="middle" style={{ "--step": 1 } as CSSProperties} className={`${className} con-letter`}>{[...name][0]}</text>)}</>;
+
+export function Cover({ game }: { game: Game }) {
+  const Scene = scenes[game.slug];
+  return (
+    <>
+      {/* Kept once, for all of the shelf. */}
+      <style href="con-cover" precedence="default">{css}</style>
+      <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" className="con-picture con-cover">
+        <rect width="240" height="180" className="con-paper" />
+        {Scene ? <Scene /> : <Letter name={game.name} />}
+      </svg>
+    </>
+  );
+}
+
+/** Slabs on slabs, seen from the front, each a little off. */
+function Slabs() {
+  const slabs = [[120, 150], [120, 150], [126, 138], [126, 138], [118, 122], [122, 114], [122, 114]];
+  return (
+    <>
+      {slabs.map(([x, width], index) => (
+        <g key={index} transform={`translate(${x - width / 2} ${160 - index * 21})`}>
+          <rect y="1.5" width={width} height="21" rx="5" className="con-cast" />
+          <rect width={width} height="19.5" rx="5" style={{ "--step": index } as React.CSSProperties} className="con-slab" />
+          <rect x="4" y="1.2" width={width - 8} height="1.6" rx="0.8" className="con-shine" />
+        </g>
+      ))}
+      <g transform="translate(166 13) rotate(4)"><rect width="114" height="19.5" rx="5" style={{ "--step": 7 } as React.CSSProperties} className="con-slab" /><rect x="4" y="1.2" width="106" height="1.6" rx="0.8" className="con-shine" /></g>
+    </>
+  );
+}
+
+function Bubbles() {
+  const popped = new Set([3, 8, 9, 14, 21]);
+  return (
+    <>
+      {Array.from({ length: 35 }, (_, index) => {
+        const [x, y] = [(index % 7) * 37 + (Math.floor(index / 7) % 2) * 18.5 - 1, Math.floor(index / 7) * 33 + 24];
+        return popped.has(index) ? (
+          <g key={index}><circle cx={x} cy={y} r="14" className="con-popped" /><path d={`M${x - 7} ${y - 3}q5 4 3 9M${x + 1} ${y - 7}q-1 7 7 9`} className="con-crease" /></g>
+        ) : (
+          <g key={index}><circle cx={x} cy={y + 1.5} r="14.5" className="con-cast" /><circle cx={x} cy={y} r="14.5" style={{ "--step": 3 } as React.CSSProperties} className="con-slab" /><path d={`M${x - 8} ${y - 4}a9.5 9.5 0 0 1 9-5.4`} className="con-shine-line" /></g>
+        );
+      })}
+    </>
+  );
+}

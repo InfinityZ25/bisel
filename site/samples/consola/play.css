@@ -1,0 +1,58 @@
+/* ---- Played on the machine itself ---- */
+.con-game { position: absolute; inset: 0; z-index: 8; }
+.con-score { position: absolute; inset: 60px 0 auto; z-index: 3; display: flex; align-items: start; justify-content: space-between; gap: 16px; padding: 0 max(20px, calc(48 * var(--u)), env(safe-area-inset-right)) 0 max(20px, calc(48 * var(--u)), env(safe-area-inset-left)); pointer-events: none; & > :last-child { pointer-events: auto; } }
+.con-high { font-size: calc(110 * var(--u)); line-height: 0.95; font-weight: 600; letter-spacing: -0.06em; color: var(--bisel-ink); }
+.con-of { font-size: var(--bisel-text-body); line-height: 1.5; color: var(--bisel-ink-2); text-shadow: 0 0 6px var(--bisel-canvas); }
+.con-tall { position: absolute; inset: 0; width: 100%; height: 100%; color: light-dark(#000000, #ffffff); }
+.con-drop { position: absolute; inset: 0; z-index: 2; cursor: pointer; touch-action: manipulation; outline: none; -webkit-tap-highlight-color: transparent; }
+.con-how { position: absolute; inset-inline: 0; bottom: 20px; display: flex; justify-content: center; font-size: var(--bisel-text-body); color: var(--bisel-ink-2); pointer-events: none; }
+.con-over-card {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(var(--front) / 2 + 20px);
+  width: min(340px, calc(100% - 32px));
+  padding: 24px;
+  border-radius: 32px;
+  transform: translate(-50%, -50%);
+  animation: con-card 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) 0.35s backwards;
+  & h2 { font-size: var(--bisel-text-title); line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance; }
+  & p { margin-top: 6px; font-size: var(--bisel-text-body); line-height: 1.4; color: var(--bisel-ink-2); }
+  & ol { margin: 14px 0 20px; padding: 0; list-style: none; }
+  & li { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--bisel-line); font-size: var(--bisel-text-body); color: var(--bisel-ink-2); }
+  & li[data-me] { font-weight: 600; color: var(--bisel-ink); }
+  /* Side by side the two are as high as each other, also where the large one is a thumb's. */
+  & button, & .con-big.con-big { height: 52px; } & .con-big { flex: 1; min-width: 0; font-size: inherit; }
+}
+@keyframes con-card { from { opacity: 0; transform: translate(-50%, calc(-50% + 40px)) scale(0.94); } }
+
+.consola[data-kind="tall"] :is(.con-score, .con-sheet-room) { padding-inline: 0; left: 16px; right: 16px; }
+.consola[data-kind="low"] { & .con-score { top: 48px; } & .con-high { font-size: 64px; } & .con-sheet-room { top: 94px; bottom: 80px; } & .con-over-card { padding: 14px 18px; & li { padding: 3px 0; } & ol { margin: 6px 0 10px; } & button { height: 44px; } } }
+
+/* ---- A sheet of bubbles ---- */
+.con-sheet-room { position: absolute; inset: 124px max(16px, calc(48 * var(--u))) 84px; display: grid; place-items: center; touch-action: none; }
+.con-sheet { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); width: 100%; max-height: 100%; padding-inline-end: calc(100% / (var(--across) * 2 + 1)); animation: con-roll 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
+/* With hardly any height it lies between what's to be said and the way out. */
+@media (max-height: 340px) { .consola[data-kind="low"] .con-sheet-room { inset: 50px calc(66px + max(24px, env(safe-area-inset-right))) 60px calc(150px + max(24px, env(safe-area-inset-left))); } }
+@keyframes con-roll { from { opacity: 0; transform: translateX(60px) rotate(1.5deg); } }
+.con-bubble { aspect-ratio: 1 / 0.9; min-width: 0; padding: 0; cursor: pointer; outline: none; border-radius: 50%; touch-action: none; }
+.con-odd { transform: translateX(50%); }
+.con-bubble > i {
+  display: block;
+  position: relative;
+  margin: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* Clear, and full of air: the lamp in its upper side, and what comes through it in the lower one, where glass is bright and paper would be dark. */
+  background:
+    radial-gradient(19% 12% at 34% 23%, #ffffff 45%, rgb(255 255 255 / 0.35) 72%, transparent),
+    radial-gradient(9% 7% at 66% 78%, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(66% 52% at 55% 92%, light-dark(rgb(255 255 255 / 0.98), rgb(255 255 255 / 0.22)), transparent),
+    linear-gradient(light-dark(oklch(0.74 0.045 var(--bisel-hue) / 0.8), oklch(0.5 0.035 var(--bisel-hue) / 0.75)), light-dark(oklch(0.91 0.025 var(--bisel-hue) / 0.6), oklch(0.34 0.03 var(--bisel-hue) / 0.75)));
+  box-shadow: inset 0 0 0 1px light-dark(oklch(0.5 0.04 var(--bisel-hue) / 0.34), rgb(255 255 255 / 0.16)), inset 0 3px 5px light-dark(oklch(0.45 0.05 var(--bisel-hue) / 0.3), rgb(0 0 0 / 0.3)), 0 5px 9px -2px light-dark(rgb(48 44 38 / 0.34), rgb(0 0 0 / 0.65));
+}
+.con-bubble > i > svg { position: absolute; inset: 14%; width: 72%; height: 72%; opacity: 0; fill: none; stroke: light-dark(rgb(27 26 24 / 0.3), rgb(255 255 255 / 0.26)); stroke-width: 1.4; stroke-linecap: round; transform: rotate(var(--turn)); }
+/* Gone: what's left of it is flat, and creased. */
+.con-bubble > i[data-gone] { background: light-dark(rgb(27 26 24 / 0.045), rgb(255 255 255 / 0.05)); box-shadow: inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.09), rgb(255 255 255 / 0.09)); animation: con-pop 0.26s var(--bisel-ease-out); & > svg { opacity: 1; } }
+@keyframes con-pop { from { transform: scale(1.16); } 40% { transform: scale(0.9); } }
+@media (hover: hover) { .con-bubble:hover > i:not([data-gone]) { transform: scale(1.04); } }

@@ -1,4 +1,4 @@
-import { addDays, type DateString, formatAmount, formatDate, useBisel } from "bisel";
+import { addDays, type DateString, formatAmount, formatDate, useSettings } from "bisel";
 import { useMemo } from "react";
 
 import { TODAY } from "./data.js";
@@ -9,7 +9,7 @@ const write = (cents: number, locale: string, decimals = 2) => `${cents < 0 ? "â
 
 /** Amounts, from cents, in the reader's own notation. */
 export function useMoney() {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   return useMemo(
     () =>
       Object.assign((cents: number) => write(cents, locale), {
@@ -25,7 +25,7 @@ export function useMoney() {
 
 /** Days, as someone would say them. */
 export function useDay() {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   return useMemo(() => {
     const long = (date: DateString) => formatDate(date, locale, { weekday: "long", day: "numeric", month: "long", ...(date.slice(0, 4) !== TODAY.slice(0, 4) && { year: "numeric" }) });
     return {

@@ -1,0 +1,222 @@
+/* ---- The hangar ---- */
+.apogee-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border-radius: var(--bisel-radius-card);
+}
+.apogee-hall {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: clip;
+  min-height: 29rem;
+  padding: 1rem 0.75rem 0.75rem;
+  --floor: 6.75rem;
+  /* A wall in panels, darker towards the roof, and a floor that has seen some wheels. */
+  background:
+    linear-gradient(to top, light-dark(oklch(0.87 0.01 100), oklch(0.235 0.007 100)), light-dark(oklch(0.77 0.012 100), oklch(0.165 0.006 100)) calc(var(--floor) - 2px), light-dark(oklch(0.62 0.012 100), oklch(0.09 0.004 100)) 0 var(--floor), transparent 0),
+    repeating-linear-gradient(90deg, light-dark(rgb(40 45 35 / 0.09), rgb(0 0 0 / 0.32)) 0 1px, light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.03)) 0 2px, transparent 0 4.5rem),
+    linear-gradient(to top, light-dark(oklch(0.88 0.01 100), oklch(0.205 0.007 100)), light-dark(oklch(0.75 0.014 100), oklch(0.115 0.005 100)));
+}
+.apogee-bay {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.75rem;
+  cursor: pointer;
+}
+/* A lamp under the roof for each of them, a little to the side the light comes from. The one that's lit throws a wide cone with a narrower one in it, both gone before they reach the floor, and a pool where they'd have landed. */
+.apogee-beam {
+  --ray: light-dark(white, color-mix(in oklab, var(--bisel-lamp-warn) 60%, white));
+  --at: calc(50% + var(--bisel-sun) * 24%) -1.75rem;
+  --half: 15deg;
+  position: absolute;
+  inset: -1rem -0.375rem calc(var(--floor) - 4.25rem);
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 380ms ease-out;
+  pointer-events: none;
+  .apogee-bay:has(:checked) > & {
+    opacity: 1;
+  }
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  &::before {
+    --turn: calc(180deg + var(--bisel-sun) * 7deg);
+    --wide: light-dark(rgb(255 255 255 / 0.4), color-mix(in oklab, var(--ray) 13%, transparent));
+    --narrow: light-dark(rgb(255 255 255 / 0.42), color-mix(in oklab, var(--ray) 17%, transparent));
+    background:
+      conic-gradient(from calc(var(--turn) - var(--half)) at var(--at), transparent, var(--wide) calc(var(--half) * 0.5) calc(var(--half) * 1.5), transparent calc(var(--half) * 2)),
+      conic-gradient(from calc(var(--turn) - var(--half) * 0.6) at var(--at), transparent, var(--narrow) calc(var(--half) * 0.6), transparent calc(var(--half) * 1.2));
+    mask: linear-gradient(black, rgb(0 0 0 / 0.5) 50%, transparent 86%);
+  }
+  &::after {
+    inset: auto -6% 0;
+    height: 5.5rem;
+    background: radial-gradient(closest-side, light-dark(rgb(255 255 255 / 0.9), color-mix(in oklab, var(--ray) 46%, transparent)), light-dark(rgb(255 255 255 / 0.42), color-mix(in oklab, var(--ray) 17%, transparent)) 50%, transparent);
+  }
+}
+.apogee-standing {
+  position: relative;
+  /* What it takes from the floor: close by its feet, and the long one away from the lamp. */
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  &::before {
+    inset: auto -0.5rem -0.375rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, light-dark(rgb(25 22 15 / 0.6), rgb(0 0 0 / 0.85)), transparent);
+  }
+  &::after {
+    inset: auto auto -0.625rem 50%;
+    width: 15rem;
+    height: 1.125rem;
+    background: linear-gradient(90deg, light-dark(rgb(25 22 15 / 0.42), rgb(0 0 0 / 0.75)), transparent);
+    border-radius: 0 50% 50% 0;
+    filter: blur(4px);
+    transform: scaleX(calc(var(--bisel-sun) * -1)) rotate(4deg);
+    transform-origin: 0 50%;
+  }
+  /* In the dark, and not half there: whatever's behind it stays behind it. */
+  & [data-gloom] {
+    fill: light-dark(oklch(0.3 0.012 100), black);
+    opacity: 0.62;
+    transition: opacity 320ms ease-out;
+  }
+  .apogee-bay:hover > & [data-gloom] {
+    opacity: 0.42;
+  }
+  .apogee-bay:has(:checked) > & [data-gloom] {
+    opacity: 0;
+  }
+}
+.apogee-someone {
+  position: absolute;
+  inset: auto auto -0.25rem calc(100% + 0.375rem);
+  fill: light-dark(oklch(0.32 0.012 100), oklch(0.09 0.006 100));
+  opacity: 0;
+  transition: opacity 380ms ease-out;
+  .apogee-bay:has(:checked) > .apogee-standing > & {
+    opacity: 1;
+  }
+}
+.apogee-plaque {
+  position: relative;
+  width: calc(100% - 0.75rem);
+  max-width: 11rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--bisel-radius-item);
+  text-align: center;
+  .apogee-bay:has(:checked) > & {
+    background: var(--bisel-card);
+    box-shadow: var(--bisel-shadow-card), inset 0 0 0 1.5px var(--bisel-accent);
+  }
+  .apogee-bay:has(:focus-visible) > & {
+    outline: 2px solid var(--bisel-focus);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .apogee-bay:has(:checked) > & {
+      border: 2px solid Highlight;
+    }
+  }
+}
+@media (width < 40rem) {
+  .apogee-beam {
+    --half: 7deg;
+  }
+}
+
+/* ---- A way up, on paper ---- */
+.apogee-profile {
+  background: linear-gradient(light-dark(oklch(0.93 0.012 235), oklch(0.12 0.01 260)), light-dark(oklch(0.985 0.006 95), oklch(0.175 0.012 250)) 92%);
+  & [data-air] {
+    fill: light-dark(oklch(0.68 0.07 232 / 0.17), oklch(0.72 0.06 235 / 0.11));
+  }
+  & [data-ground] {
+    fill: light-dark(oklch(0.62 0.02 120), oklch(0.27 0.012 120));
+    stroke: light-dark(oklch(0.45 0.02 120), oklch(0.5 0.02 120));
+    stroke-width: 1;
+  }
+  & text {
+    fill: var(--bisel-ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  & circle {
+    fill: var(--bisel-surface);
+    stroke: var(--bisel-accent);
+    stroke-width: 2.5;
+  }
+  & [data-mark="bad"] circle {
+    fill: var(--bisel-bad);
+    stroke: var(--bisel-bad);
+  }
+  & [data-way] {
+    fill: none;
+    stroke: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 1;
+    animation: apogee-flown 1.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+}
+@keyframes apogee-flown {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.apogee-globe {
+  overflow: visible;
+  & [data-ground] {
+    fill: light-dark(oklch(0.8 0.045 225), oklch(0.36 0.04 235));
+  }
+  & [data-night] {
+    fill: light-dark(oklch(0.55 0.05 235 / 0.55), oklch(0.12 0.02 250 / 0.6));
+  }
+  & [data-way] {
+    fill: none;
+    stroke: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+    stroke-width: 1.25;
+  }
+  & [data-ship] {
+    fill: light-dark(var(--bisel-accent), var(--bisel-lamp-accent));
+  }
+}
+.apogee-spark {
+  width: 5.5rem;
+  height: 2rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke-width: 1.5;
+  & [data-ground] {
+    stroke: var(--bisel-line-strong);
+  }
+  & [data-way] {
+    stroke: var(--bisel-accent);
+    stroke-linejoin: round;
+  }
+  &[data-ended="lost"] [data-way] {
+    stroke: var(--bisel-bad);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apogee-profile [data-way] {
+    animation: none;
+  }
+}

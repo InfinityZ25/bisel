@@ -3,7 +3,7 @@
 import { memo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { ChevronRight, Folder, FolderOpen } from "../lib/icons.js";
 import { fold } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
@@ -57,7 +57,7 @@ const same = (node: TreeNode, before: Now, after: Now): boolean => {
   return !open || (childrenOf(node, after.loaded) ?? []).every((child) => same(child, before, after));
 };
 
-const branchWords = { loadFailed: en.loadFailed, retry: en.retry };
+const branchWords = { loadFailed: say.loadFailed, retry: say.retry };
 
 /* The arrows go through hundreds of these: only the ones that change are drawn again. */
 const Branch = memo(function Branch({ node, depth, at, siblings, now, acts }: BranchProps): ReactNode {

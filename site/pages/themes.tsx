@@ -2,9 +2,11 @@ import { Button, Card, CopyButton, Disclosure, Field, IconButton, Input, Notice,
 import { ArrowUpRight, FlipHorizontal2, Link2, Lock, LockOpen, Redo2, Share2, Shuffle, Undo2 } from "lucide-react";
 import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { looks } from "../looks.js";
-import { HarmonyTiles, Tiles, rules } from "../parts/harmony.js";
+import { looks, type Look } from "../looks.js";
+import { HarmonyTiles, Tiles, rules, snug } from "../parts/harmony.js";
+import { CopyPrompt } from "../parts/prompt.js";
 import { ThemePreview, useOuting } from "../parts/theme-preview.js";
+import { CastTiles, MaterialTiles, MotionTiles, Sun, some, sunName } from "../parts/theme-tiles.js";
 import { Wheel, WheelMark, around, hueName, turnOf } from "../parts/wheel.js";
 import { Link, url } from "../router.js";
 import { samples } from "../samples.js";
@@ -16,9 +18,16 @@ const parts = {
   harmony: ["highlight", "third"],
   page: ["paper", "tint", "light", "dark"],
   edge: ["line", "shine", "shadow", "width", "hard"],
+  light: ["cast", "sun", "glow"],
+  material: ["material", "blur"],
   shape: ["shape", "round", "size", "font"],
+  motion: ["motion"],
 } as const satisfies Record<string, (keyof Theme)[]>;
 type Part = keyof typeof parts;
+
+/** How often a shuffle lands on a loud one. */
+const daring = { quiet: 0, mixed: 0.5, loud: 1 };
+type Daring = keyof typeof daring;
 
 const edgeNames: Record<EdgeName, string> = { bevel: "Bevel", fine: "Fine", soft: "Soft", deep: "Deep", ink: "Ink" };
 
@@ -31,6 +40,7 @@ export function Themes() {
   }, []);
   useAddress(theme, sent);
 
+  const [dare, setDare] = useState<Daring>("mixed");
   const [kept, setKept] = useState<ReadonlySet<Part>>(new Set());
   const lock = (part: Part, what: string) => {
     const on = kept.has(part);
@@ -48,8 +58,9 @@ export function Themes() {
   };
   const shuffle = () => {
     const keep = Object.fromEntries([...kept].flatMap((part) => parts[part].map((key) => [key, theme[key]]))) as Partial<Theme>;
-    changeTheme(randomTheme(keep), { melt: true });
+    changeTheme(randomTheme(keep, { bold: daring[dare] }), { melt: true });
   };
+  const how = <Segmented size="sm" full label="How loud a shuffle can be" value={dare} onValueChange={setDare} options={[{ value: "quiet", label: "Quiet" }, { value: "mixed", label: "Mixed" }, { value: "loud", label: "Loud" }]} />;
   useUndoKeys();
   const code = themeCode(theme);
   // What's further down can be a frame behind a drag. What's under the hand can't.
@@ -62,14 +73,16 @@ export function Themes() {
 
       <div className="themes mt-6">
         <div className="themes-bar floating-surface rounded-card p-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-[22.5rem]:gap-1">
             <Button variant="primary" icon={<Shuffle aria-hidden />} onClick={shuffle}>Shuffle</Button>
+            <span className="w-52 max-sm:hidden">{how}</span>
             <IconButton variant="secondary" label="Undo" disabled={!past.length} onClick={() => travel("back")}><Undo2 aria-hidden /></IconButton>
             <IconButton variant="secondary" label="Redo" disabled={!future.length} onClick={() => travel("on")}><Redo2 aria-hidden /></IconButton>
-            <span className="ms-auto flex min-w-0 items-center gap-1 max-sm:hidden">
+            <span className="ms-auto flex min-w-0 items-center gap-1 max-lg:hidden">
               <span data-code className="font-mono text-body font-medium tracking-wide text-ink">{code}</span>
               <CopyButton value={code} label="Copy the code" />
             </span>
+            <CopyPrompt brief id="theme" about="Make my app look like this" fill={(text) => dressed(text, theme)} className="max-lg:ms-auto max-sm:hidden" />
             <Share theme={theme} className="max-sm:ms-auto" />
           </div>
           {sent && (
@@ -80,6 +93,7 @@ export function Themes() {
         </div>
 
         <div className="themes-colour grid content-start gap-4">
+          <Field label="A shuffle can be" className="sm:hidden">{how}</Field>
           <Colour theme={theme} main={lock("main", "the main colour")} harmony={lock("harmony", "the harmony")} />
         </div>
 
@@ -90,7 +104,10 @@ export function Themes() {
         <div className="themes-rest grid content-start gap-4">
           <Page theme={theme} lock={lock("page", "the page")} />
           <Edge theme={theme} lock={lock("edge", "the edge")} />
+          <Light theme={theme} lock={lock("light", "the light")} />
+          <Material theme={theme} lock={lock("material", "the material")} />
           <Shape theme={theme} lock={lock("shape", "the shape")} />
+          <Motion theme={theme} lock={lock("motion", "the motion")} />
         </div>
       </div>
 
@@ -141,12 +158,19 @@ function useUndoKeys() {
 
 const Heading = ({ children, lock }: { children: ReactNode; lock?: ReactNode }) => <div className="flex min-h-7 items-center justify-between gap-2"><h2 className="text-title font-semibold text-ink">{children}</h2>{lock}</div>;
 
+/** A card further down. Out of sight it isn't worked out, and a colour being dragged is dear enough without it. Until then it's taken to be so tall, in rems: the nearer that is, the less the page moves under whoever jumps down it. */
+const Later = ({ tall, children }: { tall: number; children: ReactNode }) => <Card className="[content-visibility:auto]" style={{ containIntrinsicSize: `auto ${tall}rem` }}>{children}</Card>;
+/** The same for a part of the page, which says how tall in its classes, as that goes by how wide it is. What's in it throws its shadow past the edge. */
+const Part = ({ id, className, children }: { id: string; className: string; children: ReactNode }) => (
+  <section aria-labelledby={id} className={cn("[overflow-clip-margin:5rem] supports-[overflow-clip-margin:5rem]:[content-visibility:auto]", className)}>{children}</section>
+);
+
 /** A slider with its name and where it is. */
-function Amount({ label, say, value, onChange, ...props }: { label: string; say: string; value: number; onChange: (value: number) => void; min?: number; max: number; step: number; origin?: number; track?: string }) {
+function Amount({ label, say, value, onChange, ...props }: { label: string; say: string; value: number; onChange: (value: number) => void; min?: number; max: number; step: number; origin?: number; track?: string; disabled?: boolean }) {
   const id = useId();
   return (
     <div>
-      <div className="flex justify-between gap-3 text-small"><label htmlFor={id} className="font-medium text-ink-2">{label}</label><output htmlFor={id} className="text-ink-3 tabular-nums">{say}</output></div>
+      <div className="flex justify-between gap-3 text-small"><label htmlFor={id} className={cn("font-medium", props.disabled ? "text-ink-3" : "text-ink-2")}>{label}</label><output htmlFor={id} className="shrink-0 text-ink-3 tabular-nums">{say}</output></div>
       <Slider id={id} value={value} onValueChange={onChange} aria-valuetext={say} {...props} />
     </div>
   );
@@ -241,27 +265,28 @@ const darkNames = ["Black", "Ink", "Charcoal", "Slate", "Dusk"];
 
 function Page({ theme, lock }: { theme: Theme; lock: ReactNode }) {
   return (
-    <Card>
+    <Later tall={19}>
       <Heading lock={lock}>The page</Heading>
       <div className="mt-2 grid gap-3">
         <Amount label="In light" say={lightNames[Math.round(theme.light)]} max={3} step={0.25} value={theme.light} onChange={(light) => changeTheme({ light }, { step: "light" })} track="linear-gradient(to right, oklch(1 0 0), oklch(0.91 calc(0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)))" />
         <Amount label="In dark" say={darkNames[Math.round(theme.dark * 2)]} max={2} step={0.25} value={theme.dark} onChange={(dark) => changeTheme({ dark }, { step: "dark" })} track="linear-gradient(to right, oklch(0 0 0), oklch(0.27 calc(0.005 * var(--bisel-tint)) var(--bisel-dusk-hue)))" />
         <Field label="Tinted with">
-          <Segmented full size="sm" label="Tinted with" value={theme.paper} onValueChange={(paper) => changeTheme(paper !== "own" && theme.tint < 1.5 ? { paper, tint: 2.5 } : { paper }, { melt: true })} options={[{ value: "own", label: "Paper" }, { value: "main", label: "Main" }, { value: "highlight", label: "Highlight" }, { value: "third", label: "Third" }]} />
+          <Segmented full size="sm" className={snug} label="Tinted with" value={theme.paper} onValueChange={(paper) => changeTheme(paper !== "own" && theme.tint < 1.5 ? { paper, tint: 2.5 } : { paper }, { melt: true })} options={[{ value: "own", label: "Paper" }, { value: "main", label: "Main" }, { value: "highlight", label: "Highlight" }, { value: "third", label: "Third" }]} />
         </Field>
         <Amount label="How much" say={theme.tint === 0 ? "None" : `${theme.tint}×`} max={6} step={0.25} value={theme.tint} onChange={(tint) => changeTheme({ tint }, { step: "tint" })} />
       </div>
-    </Card>
+    </Later>
   );
 }
 
+const cuts = (Object.keys(edges) as EdgeName[]).map((name) => ({ value: name, name: edgeNames[name], face: <span aria-hidden className="bisel-theme grid px-1 py-0.5" style={some(edges[name], "edge")}><span className="raised h-7 w-11 rounded-control bg-control" /></span> }));
+
 function Edge({ theme, lock }: { theme: Theme; lock: ReactNode }) {
-  const face = (name: EdgeName) => <span aria-hidden className="bisel-theme grid px-1 py-0.5" style={themeStyle({ ...theme, ...edges[name], round: 1, size: "normal" })}><span className="raised h-7 w-11 rounded-control bg-control" /></span>;
   return (
-    <Card>
+    <Later tall={14.8}>
       <Heading lock={lock}>The edge</Heading>
       <p className="mt-0.5 text-small text-ink-2">What you can press has one, and nothing else does. This is how it’s cut.</p>
-      <Tiles label="Edge" className="mt-3 grid-cols-5" value={edgeOf(theme)} onChange={(name) => changeTheme(edges[name], { melt: true })} options={(Object.keys(edges) as EdgeName[]).map((name) => ({ value: name, name: edgeNames[name], face: face(name) }))} />
+      <Tiles label="Edge" className="mt-3 grid-cols-5" value={edgeOf(theme)} onChange={(name) => changeTheme(edges[name], { melt: true })} options={cuts} />
       <Disclosure title="Cut your own" className="mt-2 text-small">
         <div className="grid gap-3 pt-1 pb-1">
           <Amount label="Line" say={theme.line > 1 ? `${Math.round((theme.line - 1) * 100)}% ink` : `${Math.round(theme.line * 100)}%`} min={0.4} max={2} step={0.2} value={theme.line} onChange={(line) => changeTheme({ line }, { step: "line" })} />
@@ -271,16 +296,53 @@ function Edge({ theme, lock }: { theme: Theme; lock: ReactNode }) {
           <Switch label="A solid step" description="No blur under what’s pressed, like a stamp." checked={theme.hard} onCheckedChange={(hard) => changeTheme({ hard })} />
         </div>
       </Disclosure>
-    </Card>
+    </Later>
+  );
+}
+
+const glowNames = ["None", "A touch", "Lamps", "Bright", "Blazing"];
+
+function Light({ theme, lock }: { theme: Theme; lock: ReactNode }) {
+  return (
+    <Later tall={37.5}>
+      <Heading lock={lock}>The light</Heading>
+      <p className="mt-0.5 text-small text-ink-2">One light for the whole page. Move it, and every shadow and every bright edge goes with it.</p>
+      <div className="mt-3"><Sun theme={theme} /></div>
+      <p className="mt-2 flex justify-between gap-3 text-small"><span className="font-medium text-ink-2">Where it stands</span><span className="text-ink-3">{sunName(theme.sun)}</span></p>
+      <h3 className="mt-4 text-small font-medium text-ink-2">How shadows fall</h3>
+      <div className="mt-1.5"><CastTiles theme={theme} /></div>
+      <div className="mt-3"><Amount label="Glow from what’s lit" say={theme.glow === 0 ? "None" : `${glowNames[Math.ceil(theme.glow * 2)]}, ${theme.glow}×`} max={2} step={0.25} value={theme.glow} onChange={(glow) => changeTheme({ glow }, { step: "glow" })} /></div>
+    </Later>
+  );
+}
+
+function Material({ theme, lock }: { theme: Theme; lock: ReactNode }) {
+  return (
+    <Later tall={34}>
+      <Heading lock={lock}>The material</Heading>
+      <p className="mt-0.5 text-small text-ink-2">What cards, bars and everything that floats is made of. Words on it stay readable over anything.</p>
+      <div className="mt-3"><MaterialTiles theme={theme} /></div>
+      <div className="mt-3"><Amount label="Blur behind it" disabled={theme.material === "solid"} say={theme.material === "solid" ? "Nothing shows through" : theme.blur === 0 ? "None" : `${Math.round(theme.blur * 100)}%`} max={2} step={0.25} value={theme.blur} onChange={(blur) => changeTheme({ blur }, { step: "blur" })} /></div>
+    </Later>
+  );
+}
+
+function Motion({ theme, lock }: { theme: Theme; lock: ReactNode }) {
+  return (
+    <Later tall={15.5}>
+      <Heading lock={lock}>The motion</Heading>
+      <p className="mt-0.5 text-small text-ink-2">How things arrive, how deep a press goes, and how it comes back.</p>
+      <div className="mt-3"><MotionTiles theme={theme} /></div>
+    </Later>
   );
 }
 
 function Shape({ theme, lock }: { theme: Theme; lock: ReactNode }) {
   return (
-    <Card>
+    <Later tall={22.8}>
       <Heading lock={lock}>Shape and letters</Heading>
       <div className="mt-2 grid gap-3">
-        <Field label="Ends of buttons and fields"><Segmented full size="sm" label="Ends" value={theme.shape} onValueChange={(shape) => changeTheme({ shape })} options={[{ value: "pill", label: "Pill" }, { value: "soft", label: "Soft" }, { value: "square", label: "Square" }, { value: "sharp", label: "Sharp" }]} /></Field>
+        <Field label="Ends of buttons and fields"><Segmented full size="sm" className={snug} label="Ends" value={theme.shape} onValueChange={(shape) => changeTheme({ shape })} options={[{ value: "pill", label: "Pill" }, { value: "soft", label: "Soft" }, { value: "square", label: "Square" }, { value: "sharp", label: "Sharp" }]} /></Field>
         <Amount label="Corners of cards and menus" say={theme.round === 0 ? "Sharp" : `${Math.round(theme.round * 14)} px`} max={1.6} step={0.2} value={theme.round} onChange={(round) => changeTheme({ round }, { step: "round" })} />
         <Field label="Size of controls"><Segmented full size="sm" label="Size" value={theme.size} onValueChange={(size) => changeTheme({ size })} options={[{ value: "compact", label: "Compact" }, { value: "normal", label: "Normal" }, { value: "roomy", label: "Roomy" }]} /></Field>
         <div>
@@ -288,7 +350,7 @@ function Shape({ theme, lock }: { theme: Theme; lock: ReactNode }) {
           <Tiles label="Letters" className="mt-1.5 grid-cols-5" value={theme.font} onChange={(font) => changeTheme({ font })} options={([["geist", "Geist"], ["system", "System"], ["rounded", "Round"], ["serif", "Serif"], ["mono", "Mono"]] as const).map(([value, name]) => ({ value, name, face: <span aria-hidden style={{ fontFamily: value === "geist" ? '"Geist Variable", sans-serif' : themeStyle({ font: value })["--bisel-font" as keyof CSSProperties] as string }} className="block text-heading leading-7 font-medium">Ag</span> }))} />
         </div>
       </div>
-    </Card>
+    </Later>
   );
 }
 
@@ -300,13 +362,13 @@ function Share({ theme, className }: { theme: Theme; className?: string }) {
   const [wrong, setWrong] = useState(false);
   return (
     <span className={cn("flex", className)}>
-      <Popover label="Share" align="end" className="w-80" trigger={<Button icon={<Share2 aria-hidden />}>Share</Button>}>
+      <Popover label="Share" align="end" className="w-80" trigger={<Button aria-label="Share" icon={<Share2 aria-hidden />} className="max-[22.5rem]:w-control-md max-[22.5rem]:px-0"><span className="max-[22.5rem]:hidden">Share</span></Button>}>
         {({ close }) => (
           <div className="grid gap-4">
             <Field label="This theme"><Input readOnly value={code} className="font-mono" suffix={<CopyButton size="xs" value={code} label="Copy the code" />} onFocus={(event) => event.target.select()} /></Field>
             <Button icon={<Link2 aria-hidden />} onClick={() => navigator.clipboard.writeText(linkTo(code)).then(() => (close(), toast("Link copied", { tone: "good" })), () => toast("The browser didn’t allow it", { tone: "bad" }))}>Copy a link to it</Button>
             <div className="border-t border-line pt-4">
-              <Field label="Got a code?" error={wrong ? "That isn’t a whole code. It has fifteen letters and figures." : undefined}>
+              <Field label="Got a code?" error={wrong ? "That isn’t a whole code. It has fifteen letters and figures, or twenty." : undefined}>
                 <Input
                   spellCheck={false}
                   autoComplete="off"
@@ -334,80 +396,92 @@ function Share({ theme, className }: { theme: Theme; className?: string }) {
   );
 }
 
-const Big = ({ id, title, children }: { id: string; title: string; children?: ReactNode }) => (
+/** The prompt that puts a theme on an app, with this one in it. */
+const dressed = (text: string, theme: Theme) => import("../prompts/look.js").then(({ fillTheme }) => fillTheme(text, theme));
+
+const Big = ({ id, title, prompt, children }: { id: string; title: string; prompt?: ReactNode; children?: ReactNode }) => (
   <>
-    <h2 id={id} className="text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] text-balance text-ink">{title}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h2 id={id} className="text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] text-balance text-ink">{title}</h2>{prompt}</div>
     {children && <p className="mt-2 max-w-2xl text-body text-pretty text-ink-2 sm:text-title">{children}</p>}
   </>
 );
 
 /**
  * A picture of a look. Once it's drawn, every part is told the colours it got,
- * and the theme is taken off: eight themes, each worked out again whenever the
+ * and the theme is taken off: fourteen themes, each worked out again whenever the
  * page's own moves, would be most of the work of dragging a colour.
  */
-function Still({ look, children }: { look: Theme; children: ReactNode }) {
+function Still({ look, children }: { look: Theme; children: (mode: "light" | "dark", drawn: boolean) => ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [drawn, setDrawn] = useState(false);
   useLayoutEffect(() => {
     if (drawn) return;
     const all = [...ref.current!.querySelectorAll<HTMLElement>("span")];
     const got = all.map((each) => {
-      const { color, backgroundColor, backgroundImage, boxShadow, borderRadius, fontFamily } = getComputedStyle(each);
-      return { color, backgroundColor, backgroundImage, boxShadow, borderRadius, fontFamily };
+      const { color, colorScheme, backgroundColor, backgroundImage, boxShadow, borderRadius, fontFamily } = getComputedStyle(each);
+      return { color, colorScheme, backgroundColor, backgroundImage, boxShadow, borderRadius, fontFamily };
     });
     all.forEach((each, index) => Object.assign(each.style, got[index]));
     setDrawn(true);
   }, [drawn]);
-  return <span ref={ref} aria-hidden className={cn("grid grid-cols-2", !drawn && "bisel-theme")} style={drawn ? undefined : themeStyle(look)}>{children}</span>;
+  return <span ref={ref} aria-hidden className={cn("grid grid-cols-2", !drawn && "bisel-theme")} style={drawn ? undefined : themeStyle(look)}>{children("light", drawn)}{children("dark", drawn)}</span>;
 }
 
 const Start = memo(function Start({ code }: { code: string }) {
   return (
-    <section aria-labelledby="start" className="mt-20">
+    <Part id="start" className="mt-20 [contain-intrinsic-size:auto_101rem] lg:[contain-intrinsic-size:auto_61rem]">
       <Big id="start" title="Start from one of these">Then drag the main colour. The paper, the highlight and the third come along.</Big>
-      <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {looks.map((look) => {
-          const on = themeCode(look.theme) === code;
-          return (
-            <li key={look.name} className="min-w-0">
-              <button type="button" aria-pressed={on} onClick={() => changeTheme(look.theme, { melt: true })} className={cn("edge press-wide focus-ring block w-full cursor-pointer overflow-clip rounded-card text-start lifted", on && "shadow-[0_0_0_2px_var(--bisel-accent)]")}>
-                <Still look={look.theme}>
-                  {(["light", "dark"] as const).map((mode) => (
-                    <span key={mode} style={{ colorScheme: mode }} className="grid gap-2.5 bg-canvas p-3">
-                      <span className="grid gap-1.5 rounded-card p-2.5 lifted">
-                        <span className="text-small leading-none font-semibold text-ink">Aa</span>
-                        <span className="h-1 w-9 rounded-full bg-line-strong" />
-                        <span className="mt-0.5 flex gap-1"><span className="size-2.5 rounded-full bg-accent" /><span className="size-2.5 rounded-full bg-highlight" /><span className="size-2.5 rounded-full bg-third" /></span>
-                      </span>
-                      <span className="flex gap-1.5"><span className="raised-fill h-5 flex-1 rounded-control" /><span className="raised h-5 flex-1 rounded-control" /></span>
-                    </span>
-                  ))}
-                </Still>
-                <span className="block border-t border-line px-3.5 py-2.5"><span className="block text-body font-semibold text-ink">{look.name}</span><span className="block truncate text-small text-ink-3">{look.about}</span></span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+      <Looks code={code} all={looks.filter(({ loud }) => !loud)} className="lg:grid-cols-4" />
+      <h3 className="mt-10 text-heading font-semibold text-ink">Or from something louder</h3>
+      <p className="mt-1 max-w-2xl text-body text-pretty text-ink-2">Each is one idea taken all the way: a material, a light, a way of moving. Good for one kind of place, and wrong for most.</p>
+      <Looks code={code} all={looks.filter(({ loud }) => loud)} className="lg:grid-cols-3" />
+    </Part>
   );
 });
 
+function Looks({ code, all, className }: { code: string; all: Look[]; className: string }) {
+  return (
+    <ul className={cn("mt-6 grid grid-cols-2 gap-3 sm:gap-4", className)}>
+      {all.map((look) => {
+        const on = themeCode(look.theme) === code;
+        return (
+          <li key={look.name} className="grid min-w-0">
+            <button type="button" aria-pressed={on} onClick={() => changeTheme(look.theme, { melt: true })} className={cn("edge press-wide focus-ring grid w-full cursor-pointer grid-cols-[minmax(0,1fr)] content-start overflow-clip rounded-card text-start lifted", on && "shadow-[0_0_0_2px_var(--bisel-accent),var(--bisel-shadow-card)]")}>
+              <Still look={look.theme}>
+                {(mode, drawn) => (
+                  <span data-appearance={drawn ? undefined : mode} className="scene grid gap-2.5 overflow-clip bg-canvas p-3">
+                    <span className="grid gap-1.5 rounded-card p-2.5 lifted">
+                      <span className="text-small leading-none font-semibold text-ink">Aa</span>
+                      <span className="h-1 w-9 rounded-full bg-line-strong" />
+                      <span className="mt-0.5 flex gap-1"><span className="size-2.5 rounded-full bg-accent" /><span className="size-2.5 rounded-full bg-highlight" /><span className="size-2.5 rounded-full bg-third" /></span>
+                    </span>
+                    <span className="flex gap-1.5"><span className="raised-fill h-5 flex-1 rounded-control" /><span className="raised h-5 flex-1 rounded-control" /></span>
+                  </span>
+                )}
+              </Still>
+              <span className="block border-t border-line px-3.5 py-2.5"><span className="block text-body font-semibold text-ink">{look.name}</span><span className="line-clamp-2 text-small text-balance text-ink-3">{look.about}</span></span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 const OnASite = memo(function OnASite({ code }: { code: string }) {
   return (
-    <section aria-labelledby="whole" className="mt-16">
+    <Part id="whole" className="mt-16 [contain-intrinsic-size:auto_24rem] sm:[contain-intrinsic-size:auto_12rem]">
       <Big id="whole" title="See it on a whole site">The samples have looks of their own. Open one in yours.</Big>
       <ul className="mt-5 flex flex-wrap gap-2">
         {samples.map((sample) => <li key={sample.slug}><Link href={`/samples/${sample.slug}?theme=${code}`} className="press focus-ring raised flex h-control-md items-center gap-1.5 rounded-control ps-3.5 pe-3 text-small font-medium text-ink hover:bg-control-hover">{sample.kind}<ArrowUpRight aria-hidden className="size-3.5 text-ink-3" /></Link></li>)}
       </ul>
-    </section>
+    </Part>
   );
 });
 
 const Rule = memo(function Rule({ theme }: { theme: Theme }) {
   return (
-    <section aria-labelledby="rule" className="mt-20">
+    <Part id="rule" className="mt-20 [contain-intrinsic-size:auto_88rem] sm:[contain-intrinsic-size:auto_53rem] lg:[contain-intrinsic-size:auto_40rem]">
       <Big id="rule" title="The rule: pick a colour, then turn">Designers choose colours by angles. Put them round a wheel, pick one, turn a set number of degrees, and what you land on goes with it. Bisel saves the angles and works out the colours, so any main colour will do.</Big>
       <ul className="mt-7 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
         {(Object.keys(rules) as Harmony[]).map((name) => (
@@ -428,7 +502,7 @@ const Rule = memo(function Rule({ theme }: { theme: Theme }) {
         <p><strong className="font-semibold text-ink">Some things don’t turn.</strong> How light each colour is stays fixed, so words pass 4.5:1 on every page you can make here. Red, amber and green keep their meaning whatever the theme.</p>
         <p><strong className="font-semibold text-ink">It isn’t the painter’s wheel.</strong> There, red faces green. This one is OKLCH, where equal steps look equally far apart, and red faces cyan. Same angles, slightly different pairs. Yours is {hueName(theme.hue)}, facing {hueName(theme.hue + 180)}.</p>
       </div>
-    </section>
+    </Part>
   );
 });
 
@@ -439,9 +513,9 @@ const Use = memo(function Use({ theme }: { theme: Theme }) {
   const [way, setWay] = useState<"css" | "react">("css");
   const block = (text: string) => <div className="flex items-start rounded-card lifted"><pre tabIndex={0} className="focus-ring-inset min-w-0 flex-1 overflow-x-auto rounded-card px-5 py-4 font-mono text-small text-ink-2">{text.trimEnd()}</pre><CopyButton value={text} label="Copy it" size="sm" className="m-2" /></div>;
   return (
-    <section aria-labelledby="use" className="mt-20">
-      <Big id="use" title="Use it in your app">In your stylesheet nothing runs in the browser. In React the code is enough, and it can come from wherever you keep it.</Big>
+    <Part id="use" className="mt-20 [contain-intrinsic-size:auto_56rem]">
+      <Big id="use" title="Use it in your app" prompt={<CopyPrompt id="theme" about="Make my app look like this" fill={(text) => dressed(text, theme)} />}>In your stylesheet nothing runs in the browser. In React the code is enough, and it can come from wherever you keep it.</Big>
       <Tabs label="How" className="mt-5" value={way} onValueChange={setWay} items={[{ value: "css", label: "CSS", content: block(css) }, { value: "react", label: "React", content: block(react) }]} />
-    </section>
+    </Part>
   );
 });

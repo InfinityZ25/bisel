@@ -1,0 +1,565 @@
+/* Things with a front, a back and something behind them: cards that turn, are held in a fan or thrown from a pile, covers on a shelf, and scenes made of layers. */
+@layer components {
+  /* ---- A pile to go through. The one on top lies on the next, which is darker for it. ---- */
+  .bisel-deck-sheet {
+    transform-origin: 50% 50%;
+    /* The shadow of a card that's been picked up: what everything that floats throws, and in a soft light another, further off. Drawn once, and only faded. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      box-shadow: var(--bisel-shadow-float), calc(2rem * var(--bisel-lean)) 2rem 3rem -0.75rem light-dark(rgb(27 26 24 / calc(0.44 * var(--bisel-cast-base))), rgb(0 0 0 / calc(0.9 * var(--bisel-cast-base))));
+      opacity: 0;
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+    &[data-held]::before {
+      opacity: 1;
+    }
+  }
+  /* Thrown up as well, only down is left for the page to scroll. */
+  .bisel-deck-up {
+    touch-action: pan-y;
+    @supports (touch-action: pan-up) {
+      touch-action: pan-up;
+    }
+  }
+  .bisel-deck-face,
+  .bisel-card-front,
+  .bisel-card-back,
+  .bisel-hand-button,
+  .bisel-flip-side,
+  .bisel-flip-card,
+  .bisel-flip-button {
+    border-radius: inherit;
+  }
+  .bisel-deck-sheet:not([inert]) {
+    cursor: grab;
+  }
+  .bisel-deck-shade {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: light-dark(rgb(60 54 46 / 0.4), rgb(0 0 0 / 0.3));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bisel-deck-stamp {
+    opacity: 0;
+    transition: scale var(--bisel-duration-press) var(--bisel-ease-spring);
+  }
+  .bisel-deck-way {
+    transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-armed] {
+        scale: 1.14;
+      }
+      button:active > & {
+        scale: 0.92;
+        transition-duration: var(--bisel-duration-press);
+      }
+    }
+  }
+  /* The bottom of the pile, where the last one lay. */
+  .bisel-deck-floor {
+    border: 1px solid var(--bisel-well-edge);
+    background: var(--bisel-well);
+    box-shadow: var(--bisel-shadow-well);
+  }
+
+  /* ---- A card on its own: in a hand, on a table, in the air. ---- */
+  .bisel-card {
+    -webkit-touch-callout: none;
+    /* Come up it throws what everything that floats does. In the hand it's higher still, and in a soft light there's another shadow, further off. */
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      box-shadow: var(--bisel-shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+    &::after {
+      box-shadow: calc(1.75rem * var(--bisel-lean)) 1.75rem 2.25rem -0.5rem light-dark(rgb(27 26 24 / calc(0.46 * var(--bisel-cast-base))), rgb(0 0 0 / calc(0.95 * var(--bisel-cast-base))));
+    }
+    &:is([data-up], [data-held], [data-flying])::before,
+    &:is([data-held], [data-flying])::after {
+      opacity: 1;
+    }
+    &[data-flying] {
+      z-index: 30;
+    }
+  }
+  .bisel-card-front {
+    /* One that can't be played now: on paper it goes back into the page, by night into the dark. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: light-dark(color-mix(in oklab, var(--bisel-canvas) 52%, transparent), rgb(0 0 0 / 0.42));
+      opacity: 0;
+      transition: opacity var(--bisel-duration-base) var(--bisel-ease-out);
+      pointer-events: none;
+    }
+    [data-dim]:not([data-up], [data-held]) > &::before {
+      opacity: 1;
+    }
+    [data-away] > & {
+      visibility: hidden;
+    }
+  }
+  .bisel-card-back {
+    visibility: hidden;
+    [data-away] > & {
+      visibility: visible;
+    }
+  }
+  .bisel-card-light {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    & > span {
+      position: absolute;
+      inset: -10% -30%;
+      background: linear-gradient(105deg, transparent 25%, rgb(255 255 255 / calc(0.4 + 0.15 * var(--bisel-glow))) 48%, rgb(255 255 255 / calc(0.46 + 0.15 * var(--bisel-glow))) 52%, transparent 75%);
+      opacity: 0;
+    }
+    :is([data-up], [data-held], [data-flying]) > & > span {
+      will-change: translate, opacity;
+    }
+  }
+
+  /* ---- A fan of them. ---- */
+  .bisel-hand {
+    --head: 0.28;
+    /* Under a finger the raised one comes up further, to be clear of it. */
+    @media (pointer: coarse) {
+      --head: 0.6;
+    }
+  }
+  .bisel-hand-button {
+    scroll-margin-block: 5rem;
+  }
+  .bisel-hand-card {
+    top: calc(var(--card) * var(--head));
+    left: calc(50% - var(--card) / 2);
+    width: var(--card);
+    aspect-ratio: 5 / 7;
+    touch-action: none;
+    /* Each lies on the one before it, and is a little above it. */
+    & > .bisel-card-front {
+      box-shadow: var(--bisel-shadow-card), 0 0 0 1px light-dark(rgb(27 26 24 / calc(0.07 * var(--bisel-cast-base))), transparent), 0 0.125rem 0.875rem light-dark(rgb(27 26 24 / calc(0.24 * var(--bisel-cast-base))), rgb(0 0 0 / calc(0.7 * var(--bisel-cast-base))));
+    }
+  }
+  .bisel-hand:has([data-held]) {
+    z-index: 10;
+  }
+  .bisel-hand-target:has([data-flying]) {
+    z-index: 11;
+  }
+  /* Where one can be put: a recess, until a card it would take is in the hand. The colour comes up under what's on it, and only the ring is over that. */
+  .bisel-hand-target {
+    scroll-margin-block: 5rem;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border: 1px solid var(--bisel-well-edge);
+      border-radius: inherit;
+      background: var(--bisel-well);
+      box-shadow: var(--bisel-shadow-well);
+      transition: background-color var(--bisel-duration-base) var(--bisel-ease-out);
+    }
+    &[data-bare]::before {
+      content: none;
+    }
+    &[data-open]::before {
+      background: color-mix(in oklab, var(--bisel-accent) 9%, var(--bisel-well));
+    }
+    &[data-aimed]::before {
+      background: color-mix(in oklab, var(--bisel-accent) 24%, var(--bisel-well));
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.375rem;
+      border: 2px solid var(--bisel-focus);
+      border-radius: calc(var(--bisel-radius-card) + 0.375rem * min(1, var(--bisel-round)));
+      opacity: 0;
+      scale: 1.05;
+      pointer-events: none;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    }
+    &[data-open]::after {
+      opacity: 0.75;
+      scale: 1;
+    }
+    &[data-aimed]::after {
+      opacity: 1;
+      scale: 1.035;
+    }
+  }
+
+  /* ---- A card with a back. Lying still it's flat and nothing about it is in 3D, so its words are sharp; only while it turns does it have a depth. ---- */
+  .bisel-flip {
+    isolation: isolate;
+    -webkit-touch-callout: none;
+    &:has(> .bisel-flip-button:focus-visible) {
+      outline: 2px solid var(--bisel-focus);
+      outline-offset: 3px;
+    }
+    &[data-turning] {
+      cursor: grabbing;
+    }
+  }
+  .bisel-flip-side,
+  .bisel-flip-core {
+    grid-area: 1 / 1;
+  }
+  .bisel-flip:not([data-back]) .bisel-flip-core ~ .bisel-flip-side,
+  .bisel-flip[data-back] .bisel-flip-side:first-child,
+  .bisel-flip:not([data-turning]) .bisel-flip-core {
+    visibility: hidden;
+  }
+  /* What it's made of, seen on its edge. */
+  .bisel-flip-core {
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--bisel-surface) 80%, var(--bisel-ink));
+    pointer-events: none;
+  }
+  .bisel-flip:not([data-back]) .bisel-flip-side:first-child {
+    z-index: 1;
+  }
+  /* The light on each side: the shade as it turns away, and a band that runs across it. */
+  .bisel-flip-light {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    & > span {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    & > span:first-child {
+      background: light-dark(oklch(0.3 0.03 var(--bisel-paper-hue)), #000);
+    }
+    & > span:last-child {
+      inset: -20% -10%;
+      background: linear-gradient(100deg, transparent 22%, light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.3)) 47%, light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.34)) 53%, transparent 78%);
+    }
+  }
+  /* What it throws on the page stays on the page: it gets narrower and never turns. */
+  .bisel-flip-floor {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    & > span {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+    & > span:last-child {
+      translate: calc(var(--bisel-lean) * 1.25rem) 1.5rem;
+      background: light-dark(rgb(27 26 24 / calc(0.44 * var(--bisel-cast-base))), rgb(0 0 0 / calc(0.85 * var(--bisel-cast-base))));
+      filter: blur(1.1rem);
+      opacity: 0;
+    }
+  }
+
+  /* ---- A shelf of covers. The scroller is the eye: its middle is where they're seen from, however far it's scrolled. ---- */
+  .bisel-coverflow-stage {
+    /* As far as the one in the middle is seen to go when the next takes its place. So under a finger, where the scroll is the browser's, it goes exactly with it. */
+    --step: calc(var(--bisel-cover) * 0.668);
+    --tall: calc(var(--bisel-cover) / (var(--bisel-ratio)));
+  }
+  .bisel-coverflow-scroller {
+    perspective: calc(var(--bisel-cover) * 3.2);
+    perspective-origin: 50% 38%;
+    padding-block: calc(var(--tall) * 0.09) calc(var(--tall) * 0.4);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    cursor: grab;
+    &[data-moving] {
+      scroll-snap-type: none;
+    }
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .bisel-coverflow-strip {
+    padding-inline: calc(50cqi - var(--step) / 2);
+    transform-style: preserve-3d;
+    /* It stands in front of the covers that are turned away, and would take their presses. */
+    pointer-events: none;
+  }
+  .bisel-coverflow-place {
+    flex: none;
+    width: var(--step);
+    transform-style: preserve-3d;
+    scroll-snap-align: center;
+    view-timeline: --shelf inline;
+  }
+  .bisel-coverflow-cover {
+    position: relative;
+    pointer-events: auto;
+    width: var(--bisel-cover);
+    aspect-ratio: var(--bisel-ratio);
+    margin-inline-start: calc((var(--step) - var(--bisel-cover)) / 2);
+    animation: bisel-coverflow-turn linear both;
+    animation-timeline: --shelf;
+    animation-range: cover calc(50% - 5 * var(--step)) cover calc(50% + 5 * var(--step));
+    outline: none;
+    isolation: isolate;
+    /* With no reflection in the floor, what's seen on it is the dark right under them. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 100% 0 auto;
+      height: 16%;
+      background: radial-gradient(farthest-side at 50% 0, light-dark(rgb(27 26 24 / 0.34), rgb(0 0 0 / 0.8)), transparent);
+    }
+    /* The floor hides what's behind a reflection too, or they'd all show through one another. */
+    @supports (-webkit-box-reflect: below) {
+      &::before {
+        height: 38%;
+        background: linear-gradient(var(--bisel-shelf, var(--bisel-canvas)), transparent);
+      }
+      /* What it throws on those behind it. Firefox has neither: a shadow makes a cover's plane so much wider that it stands the next one in front of the middle one. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 14% 0 0;
+        z-index: -1;
+        border-radius: var(--bisel-radius-item);
+        box-shadow: var(--bisel-shadow-float), 0 0 1.75rem light-dark(rgb(27 26 24 / calc(0.36 * var(--bisel-cast-base))), rgb(0 0 0 / calc(0.8 * var(--bisel-cast-base))));
+      }
+    }
+  }
+  .bisel-coverflow-face {
+    position: absolute;
+    inset: 0;
+    background: var(--bisel-surface);
+    /* Its edge is drawn inside it: Safari puts a reflection off by as much as a shadow sticks out. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: var(--bisel-cut), inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.07), rgb(255 255 255 / 0.05));
+      pointer-events: none;
+    }
+    /* One pixel in, or a cover whose height isn’t a whole number of them shows a white line there. */
+    -webkit-box-reflect: below -1px linear-gradient(transparent 64%, rgb(0 0 0 / 0.3));
+  }
+  .bisel-coverflow-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: light-dark(rgb(38 34 30), #000);
+    pointer-events: none;
+    animation: bisel-coverflow-shade linear both;
+    animation-timeline: --shelf;
+    animation-range: cover calc(50% - 5 * var(--step)) cover calc(50% + 5 * var(--step));
+  }
+  @supports not (animation-timeline: --shelf) {
+    .bisel-coverflow-cover,
+    .bisel-coverflow-shade {
+      animation-duration: 1s;
+      animation-play-state: paused;
+      animation-delay: calc(var(--bisel-along, 0.5) * -1s);
+    }
+  }
+  /* Chrome counts them from the wrong end where text runs from the right, so there they're told too. */
+  [dir="rtl"] :is(.bisel-coverflow-cover, .bisel-coverflow-shade) {
+    animation-timeline: auto;
+    animation-duration: 1s;
+    animation-play-state: paused;
+    animation-delay: calc(var(--bisel-along, 0.5) * -1s);
+  }
+  .bisel-coverflow-floor {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--tall) * 0.4);
+    background: linear-gradient(transparent, light-dark(rgb(27 26 24 / 0.075), rgb(255 255 255 / 0.05)) 24%, transparent 85%);
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  }
+  /* From the end that's coming to the end that's gone, five covers either side of the middle. The first step is the longest: it clears the one that faces you, and is all the scroll's. Beyond it they're drawn in closer. cover-flow.tsx has the same numbers, to know where a cover is under a hand. */
+  @keyframes bisel-coverflow-turn {
+    0% {
+      transform: translateX(calc(-144% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.75)) rotateY(calc(-64deg * var(--bisel-dir, 1)));
+    }
+    20% {
+      transform: translateX(calc(-64.4% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.58)) rotateY(calc(-62deg * var(--bisel-dir, 1)));
+    }
+    40% {
+      transform: translateX(calc(9.2% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.44)) rotateY(calc(-60deg * var(--bisel-dir, 1)));
+    }
+    45% {
+      transform: translateX(calc(2.6% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.25)) rotateY(calc(-37deg * var(--bisel-dir, 1)));
+    }
+    50% {
+      transform: translateX(0%) translateZ(0px) rotateY(0deg);
+    }
+    55% {
+      transform: translateX(calc(-2.6% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.25)) rotateY(calc(37deg * var(--bisel-dir, 1)));
+    }
+    60% {
+      transform: translateX(calc(-9.2% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.44)) rotateY(calc(60deg * var(--bisel-dir, 1)));
+    }
+    80% {
+      transform: translateX(calc(64.4% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.58)) rotateY(calc(62deg * var(--bisel-dir, 1)));
+    }
+    100% {
+      transform: translateX(calc(144% * var(--bisel-dir, 1))) translateZ(calc(var(--bisel-cover) * -0.75)) rotateY(calc(64deg * var(--bisel-dir, 1)));
+    }
+  }
+  /* Those that face the light are brighter than those that face away from it. */
+  @keyframes bisel-coverflow-shade {
+    0% {
+      opacity: calc(0.62 + 0.16 * var(--bisel-sun) * var(--bisel-dir, 1));
+    }
+    40% {
+      opacity: calc(0.34 + 0.16 * var(--bisel-sun) * var(--bisel-dir, 1));
+    }
+    50% {
+      opacity: 0;
+    }
+    60% {
+      opacity: calc(0.34 - 0.16 * var(--bisel-sun) * var(--bisel-dir, 1));
+    }
+    100% {
+      opacity: calc(0.62 - 0.16 * var(--bisel-sun) * var(--bisel-dir, 1));
+    }
+  }
+
+  /* ---- A picture with distance in it. The layer is what moves, and what's on it is drawn once. ---- */
+  .bisel-scene-layer {
+    --far: max(var(--depth), 0 - var(--depth));
+    /* Larger than the scene by as far as it goes, and by what goes soft at its edge. */
+    --rise: calc(var(--travel) * 1.6);
+    position: absolute;
+    inset: calc(var(--far) * (var(--travel) * 0.6 + var(--rise)) * -1 - 1px) calc(var(--far) * var(--travel) * -1 - 1px);
+    pointer-events: none;
+    /* Firefox holds the page still by what's on it. By something that moves with the page, the page would creep. */
+    overflow-anchor: none;
+  }
+  .bisel-scene-art {
+    position: absolute;
+    inset: 0;
+    [data-shadows] > .bisel-scene-layer > & {
+      /* Cut paper: its edge takes the light, and it throws a shadow on what's behind. */
+      filter: drop-shadow(calc(var(--bisel-sun) * 0.75px) -0.75px 0 light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.14))) drop-shadow(calc(var(--bisel-sun) * -0.375rem) 0 0.625rem light-dark(rgb(30 34 44 / 0.26), rgb(0 0 0 / 0.55)));
+    }
+    [data-focus] > .bisel-scene-layer:not(:has(h1, h2, h3, h4, p, a, button, label)) > & {
+      --off: max(var(--depth) - var(--focus), var(--focus) - var(--depth));
+      inset: -1.5rem;
+      padding: 1.5rem;
+      filter: blur(calc(max(0, var(--off) - 0.06) * max(0.9cqi, 0.3rem)));
+      transition: filter var(--bisel-duration-spring) var(--bisel-ease-out);
+    }
+    /* What there is to read or press is never soft, and has no shadow of its own. */
+    .bisel-scene > .bisel-scene-layer > &:has(h1, h2, h3, h4, p, a, button, label) {
+      filter: none;
+    }
+    & :is(a, button, label, input) {
+      pointer-events: auto;
+    }
+  }
+  /* The air in front of everything that's further than this. It lies low. */
+  .bisel-scene-air {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--air, var(--bisel-canvas)) 40%, transparent 86%);
+    opacity: calc(var(--haze) * max(0, var(--depth)) * 0.6);
+    /* A few layers of it are enough, and each more makes stripes of the gradient. */
+    .bisel-scene-layer:first-child > &,
+    .bisel-scene-layer:has(h1, h2, h3, h4, p, a, button, label) > & {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Each is drawn once and then only moved. Drawing its shadows again on every frame is what would cost. */
+    .bisel-scene[data-moves] > .bisel-scene-layer {
+      will-change: transform;
+    }
+    .bisel-scene[data-scroll] {
+      view-timeline: --scene block;
+      & > .bisel-scene-layer {
+        animation: bisel-scene-pass linear both;
+        animation-timeline: --scene;
+        animation-range: cover;
+      }
+    }
+    @supports not (animation-timeline: --scene) {
+      .bisel-scene[data-scroll] > .bisel-scene-layer {
+        animation-duration: 1s;
+        animation-play-state: paused;
+        animation-delay: calc(var(--bisel-along, 0.5) * -1s);
+      }
+    }
+  }
+  @keyframes bisel-scene-pass {
+    from {
+      translate: 0 calc(var(--depth) * var(--rise) * -1);
+    }
+    to {
+      translate: 0 calc(var(--depth) * var(--rise));
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Cards that turn, lie on a pile or are held in a fan: what's light and shade elsewhere would cover them here */
+    .bisel-card::before,
+    .bisel-card::after,
+    .bisel-card-light,
+    .bisel-card-front::before,
+    .bisel-deck-sheet::before,
+    .bisel-deck-shade,
+    .bisel-flip-light,
+    .bisel-flip-floor,
+    .bisel-coverflow-cover::before,
+    .bisel-coverflow-cover::after,
+    .bisel-coverflow-shade,
+    .bisel-coverflow-floor {
+      display: none;
+    }
+    .bisel-card-front,
+    .bisel-card-back,
+    .bisel-deck-face,
+    .bisel-flip-side,
+    .bisel-coverflow-face {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    .bisel-card[data-dim]:not([data-up], [data-held]) > .bisel-card-front {
+      outline-style: dashed;
+      outline-color: GrayText;
+    }
+    .bisel-hand-target::after {
+      border-color: ButtonBorder;
+    }
+    .bisel-hand-target[data-aimed]::after {
+      border-color: Highlight;
+      border-width: 4px;
+    }
+    :is(.bisel-deck-stamp, .bisel-deck-way)[data-armed] {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+}

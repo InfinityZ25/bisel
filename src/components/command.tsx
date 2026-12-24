@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { useDrawn, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { Search } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
@@ -26,6 +26,7 @@ export type Command = {
   /** More to find it by, not shown. */
   keywords?: string;
   icon?: ReactNode;
+  /** The keys that do it without this, "⌘N", shown at the end of its row. Listening for them is up to you. */
   shortcut?: ReactNode;
   href?: string;
   onSelect?: () => void;
@@ -95,7 +96,7 @@ function stretches(commands: Command[]) {
 /** How many commands are drawn at a time: about five screens of them. */
 const STEP = 60;
 
-const commandPaletteWords = { loading: en.loading, noResults: en.noResults, search: en.search, tryAnother: en.tryAnother };
+const commandPaletteWords = { loading: say.loading, noResults: say.noResults, search: say.search, tryAnother: say.tryAnother };
 
 /** Everything, by name. From the keyboard, where it's called all day, it is simply there. */
 export function CommandPalette({ open, onOpenChange, commands, search, placeholder, hotkey = true }: CommandPaletteProps) {
@@ -107,6 +108,8 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   /** How many are drawn. The rest are as good as there, and come as someone scrolls down to them. */
   const [room, setRoom] = useState(STEP);
   const [found, setFound] = useState<{ text: string; items: Command[] }>({ text: "", items: [] });
+  /** Enter was pressed before the answer was here. */
+  const [early, setEarly] = useState(false);
   const { frame, list } = useFollowingHeight(open);
   const latest = useRef({ open, onOpenChange });
   useEffect(() => {
@@ -120,6 +123,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
       setActive(0);
       setRoom(STEP);
     }
+    setEarly(false);
   }
 
   useEffect(() => {
@@ -170,6 +174,14 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   const none = !ordered.length && (nothing || !waiting);
   if (none !== nothing) setNothing(none);
 
+  /** Whether it's from the answer to something typed before this. With the arrows it can still be chosen: then it's been looked at. */
+  const old = waiting && at === 0 && (!ordered[0] || found.items.includes(ordered[0]));
+  useEffect(() => {
+    if (!early || waiting) return;
+    setEarly(false);
+    document.getElementById(`${id}-${at}`)?.click();
+  }, [early, waiting, at, id]);
+
   useEffect(() => {
     // The pointer is already on something it can see.
     if (open && keyboardInitiated()) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: "nearest" });
@@ -212,14 +224,18 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
             setText(event.target.value);
             setActive(0);
             setRoom(STEP);
+            setEarly(false);
           }}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
+              setEarly(false);
               setActive((at + (event.key === "ArrowDown" ? 1 : -1) + ordered.length) % Math.max(1, ordered.length));
-            } else if (event.key === "Enter" && ordered[at] && !event.nativeEvent.isComposing) {
+            } else if (event.key === "Enter" && (ordered[at] || waiting) && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              document.getElementById(`${id}-${at}`)?.click();
+              // Whoever types and presses Enter in one go means what they typed, not what was still there from before.
+              if (old) setEarly(true);
+              else document.getElementById(`${id}-${at}`)?.click();
             }
           }}
           className="h-full min-w-0 flex-1 bg-transparent text-title text-ink outline-none placeholder:text-ink-3"
@@ -252,8 +268,9 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
                   const face = (
                     <>
                       {command.icon}
-                      <span className="min-w-0 flex-1 truncate">{command.label}</span>
-                      {command.detail && <span className="min-w-0 truncate text-small text-ink-3">{command.detail}</span>}
+                      <span className="min-w-0 grow truncate">{command.label}</span>
+                      {/* Short of room it's this that gives way. */}
+                      {command.detail && <span className="min-w-0 shrink-[8] truncate text-small text-ink-3">{command.detail}</span>}
                       {command.shortcut && <Kbd>{command.shortcut}</Kbd>}
                     </>
                   );

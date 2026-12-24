@@ -31,6 +31,9 @@ export type PopoverProps = Omit<ComponentProps<"div">, "children"> & {
 export function Popover({ trigger, label, side, align = "start", className, children, open: given, defaultOpen = false, onOpenChange, id: ownId, ref, ...props }: PopoverProps) {
   const [own, setOwn] = useState(defaultOpen);
   const open = given ?? own;
+  // What's in it comes the first time it's opened, and stays: what was typed there is there the next time.
+  const [drawn, setDrawn] = useState(open);
+  if (open && !drawn) setDrawn(true);
   const wrapper = useRef<HTMLSpanElement>(null);
   const made = useId();
   const id = ownId ?? made;
@@ -73,9 +76,9 @@ export function Popover({ trigger, label, side, align = "start", className, chil
     >
       {trigger}
       <div role="dialog" aria-label={label} tabIndex={-1} {...props} ref={useMergedRefs(panel, ref)} id={id} popover="manual" className="bisel-floating outline-none">
-        <div className={cn("floating-surface max-h-[inherit] w-72 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-card p-4 text-body", className)}>
+        <div className={cn("bisel-popover floating-surface max-h-[inherit] max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-card text-body", className)}>
           {/* The pixels around it are for a focus ring, which would be clipped while the size changes. */}
-          <AutoSize className="-mx-1 -mt-1 [&>div]:px-1 [&>div]:pt-1">{typeof children === "function" ? children({ close }) : children}</AutoSize>
+          <AutoSize className="-mx-1 -mt-1 [&>div]:px-1 [&>div]:pt-1">{drawn && (typeof children === "function" ? children({ close }) : children)}</AutoSize>
         </div>
       </div>
     </span>

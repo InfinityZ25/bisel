@@ -3,7 +3,7 @@
 import { Fragment, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { MoreHorizontal } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
@@ -59,7 +59,7 @@ function Lit({ on }: { on: boolean }) {
   return <span ref={fill} aria-hidden data-on={on || undefined} className={cn("bisel-tool-on absolute inset-0 -z-1 bg-accent-soft", inside)} />;
 }
 
-const toolbarWords = { more: en.more };
+const toolbarWords = { more: say.more };
 
 /**
  * Tools for what's on screen, in one bar. The arrows move along it and Tab

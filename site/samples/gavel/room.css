@@ -1,0 +1,271 @@
+/* ---- The room ---- */
+.gavel-room { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; --gap: clamp(0.75rem, 2.2cqh, 1.25rem); }
+.gavel-over-all { inset: 0; z-index: 4; overflow: hidden; }
+.gavel-roomtop { position: relative; z-index: 3; display: flex; align-items: center; gap: 0.75rem; flex: none; height: 3.25rem; padding-inline: max(0.625rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right)); border-bottom: 1px solid var(--bisel-line); }
+.gavel-roomname { min-width: 0; font-size: var(--bisel-text-title); font-weight: 600; }
+.gavel-lots { display: flex; gap: 0.3125rem; }
+.gavel-lots li { width: 0.75rem; height: 0.75rem; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--bisel-line-strong); }
+.gavel-lots [data-is="now"] { box-shadow: inset 0 0 0 1.5px var(--bisel-ink); }
+.gavel-lots [data-is="sold"] { background: var(--bisel-ink-3); box-shadow: none; }
+.gavel-lots [data-is="yours"] { background: var(--gavel-stamp); box-shadow: none; rotate: -12deg; }
+
+.gavel-floor { position: relative; flex: 1; min-height: 0; display: grid; grid-template: "stage says" auto "stage slot" auto "stage hand" minmax(0, 1fr) "seats hand" auto / minmax(0, 1.32fr) minmax(23rem, 1fr); gap: var(--gap) clamp(1rem, 2.4cqw, 2rem); width: 100%; max-width: 100rem; margin-inline: auto; padding: var(--gap) clamp(1rem, 2.4cqw, 2rem) 0; outline: none; }
+
+/* What's promised stands next to what's sold, and well away from where the hammer hangs. */
+.gavel-promise { display: grid; gap: 0.25rem; width: 9.5rem; margin-inline: 0.75rem auto; }
+.gavel-promise[data-over] > span { color: var(--bisel-bad); }
+
+/* Evening falls a little each time he raises it. */
+.gavel-dusk { position: absolute; inset: 0 calc(50% - 50cqw); z-index: 1; pointer-events: none; opacity: 0; transition: opacity 700ms var(--bisel-ease-out); background: radial-gradient(80cqw 90cqh at 72% 34%, transparent 22%, light-dark(rgb(38 28 34 / 0.34), rgb(0 0 0 / 0.74)) 100%); }
+.gavel-room[data-slow="1"] .gavel-dusk { opacity: 0.55; }
+.gavel-room[data-slow="2"] .gavel-dusk { opacity: 1; }
+.gavel-room[data-phase="sold"] .gavel-dusk { transition-duration: 60ms; }
+/* What's still to be read in it is written in the strongest ink, and over it. */
+.gavel-condition, .gavel-seat-name, .gavel-hint, .gavel-note, .gavel-with { transition: color 700ms var(--bisel-ease-out); }
+.gavel-room[data-slow] :is(.gavel-condition, .gavel-seat-name, .gavel-hint, .gavel-note, .gavel-with, .gavel-past li) { color: var(--bisel-ink); }
+
+/* By day it's darker than paper. In the evening it's what the lamp makes of it. */
+.gavel-dust { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; color: light-dark(#6e5646, #ffdeae); }
+/* Lifted off the page before it's struck: at the blow itself there's enough to do. */
+.gavel-room .gavel-hammer { visibility: hidden; }
+.gavel-room[data-slow="2"] [data-hop] { will-change: transform; }
+
+/* Its own light, and its own dark: the page's falls round it. */
+.gavel-stage { grid-area: stage; position: relative; z-index: 2; container-type: size; overflow: hidden; min-height: 0; border: var(--bisel-edge-width) solid var(--bisel-well-edge); border-radius: var(--bisel-radius-well); box-shadow: var(--bisel-shadow-well); background: linear-gradient(var(--gavel-wall) 50%, var(--gavel-table) 50%); background-origin: border-box; }
+.gavel-night { position: absolute; inset: 0; opacity: 0; background: light-dark(rgb(52 40 46 / 0.3), rgb(0 0 0 / 0.5)); transition: opacity 700ms var(--bisel-ease-out); }
+.gavel-room[data-slow="1"] .gavel-night { opacity: 0.5; }
+.gavel-room[data-slow="2"] .gavel-night { opacity: 1; }
+/* By day: a window that's somewhere behind you. */
+.gavel-window { fill: light-dark(rgb(255 252 242 / 0.42), transparent); transition: opacity 700ms var(--bisel-ease-out); }
+.gavel-room[data-slow="1"] .gavel-window { opacity: 0.45; }
+.gavel-room[data-slow="2"] .gavel-window { opacity: 0.12; }
+/* In the evening: one lamp, and what it reaches. The less time there is, the less of the room is left. */
+.gavel-pool { fill: light-dark(transparent, rgb(255 205 138 / 0.085)); transform-origin: 49% 79%; transition: transform 900ms var(--bisel-ease-glide); will-change: transform; }
+.gavel-room[data-slow="1"] .gavel-pool { transform: scale(0.84); }
+.gavel-room[data-slow="2"] .gavel-pool { transform: scale(0.68); }
+.gavel-swings { position: absolute; inset: 0; }
+.gavel-swings[data-swing="lamp"] { transform-origin: 82% -60%; }
+.gavel-lamp { --g-flame-0: light-dark(#e9dcc0, #ffe9b8); --gavel-bulb: light-dark(#f6efdf, #fffdf4); }
+.gavel-condition { position: absolute; inset: 0.75rem 1.125rem auto; font-size: var(--bisel-text-small); color: var(--bisel-ink-2); }
+/* It's brought in and put down: the shadow has it first. */
+.gavel-lot-up [data-thing] { transform-box: fill-box; transform-origin: 50% 100%; animation: gavel-put 520ms cubic-bezier(0.5, 0, 0.75, 0.6) both; }
+.gavel-lot-up .gavel-cast { animation: gavel-cast-put 520ms cubic-bezier(0.5, 0, 0.75, 0.6) both; }
+.gavel-lot-up[data-came] :is([data-thing], .gavel-cast) { animation: none; }
+@keyframes gavel-put { 0% { translate: 46px -120px; opacity: 0; } 25% { opacity: 1; } 78% { translate: 0 0; } 88% { translate: 0 -7px; } 100% { translate: 0 0; } }
+@keyframes gavel-cast-put { 0% { translate: -90px 14px; opacity: 0; } 78% { translate: 0 0; opacity: 0.32; } 88% { translate: -7px 1px; } 100% { translate: 0 0; } }
+
+.gavel-says { grid-area: says; position: relative; z-index: 2; display: flex; align-items: flex-end; height: clamp(3.5rem, 13cqh, 5.75rem); }
+.gavel-says p { max-width: 100%; text-wrap: balance; font-weight: 550; line-height: 1.22; letter-spacing: -0.02em; font-size: 1.1875rem; transform-origin: 0 100%; animation: gavel-say 260ms var(--bisel-ease-out) both; }
+.gavel-says [data-weight="1"] { font-size: 1.5rem; }
+.gavel-says [data-weight="2"] { font-size: 2rem; letter-spacing: -0.03em; line-height: 1.08; }
+.gavel-says span { display: block; margin-top: 0.3rem; font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; color: var(--bisel-ink-2); }
+.gavel-says [data-weight="3"] { font-size: 2.5rem; font-weight: 650; letter-spacing: -0.04em; line-height: 1.02; }
+@keyframes gavel-say { from { opacity: 0; translate: 0 0.35em; } }
+
+/* The ticket, and the evening so far underneath: a strip of each still shows, with what it fetched. */
+.gavel-slot { --strip: clamp(0.3125rem, (100cqh - 41rem) * 0.14, 1.5rem); grid-area: slot; position: relative; z-index: 2; margin-bottom: calc(var(--filed) * var(--strip)); }
+.gavel-ticket, .gavel-ticket-old { background: var(--gavel-paper); border-radius: calc(var(--bisel-radius-card) * 0.6); box-shadow: inset 0 0 0 1px var(--bisel-line), inset -1px 1px 0 light-dark(#fff, rgb(255 236 214 / 0.1)), var(--bisel-shadow-card); }
+.gavel-ticket-old { position: absolute; inset: 0; translate: var(--aside) calc(var(--ago) * var(--strip)); rotate: var(--lean); transform-origin: 0 100%; transition: translate 420ms var(--bisel-ease-glide); animation: gavel-filed 420ms var(--bisel-ease-glide) backwards; }
+@keyframes gavel-filed { from { translate: 0 0; rotate: -0.9deg; } }
+.gavel-filed { position: absolute; inset: auto clamp(1rem, 1.8cqw, 1.625rem) 0.1875rem; font-size: var(--bisel-text-caption); line-height: 1.125rem; color: var(--bisel-ink-2); font-variant-numeric: tabular-nums; }
+.gavel-filed b { margin-inline-start: 0.5rem; font-weight: 600; color: var(--bisel-ink); }
+.gavel-ticket-old[data-yours] .gavel-filed b { color: var(--bisel-accent-ink); }
+.gavel-ticket-old > .gavel-stamp { position: absolute; inset: auto 1.5rem 0.5rem auto; width: min(13rem, 44%); }
+.gavel-ticket { position: relative; padding: clamp(0.875rem, 2.4cqh, 1.375rem) clamp(1rem, 1.8cqw, 1.625rem) clamp(0.75rem, 2cqh, 1.125rem); animation: gavel-ticket-in 420ms var(--bisel-ease-out) both; rotate: 0deg; transition: rotate 90ms ease-out; }
+.gavel-ticket[data-sold] { rotate: -0.9deg; }
+@keyframes gavel-ticket-in { from { translate: 40% -18%; rotate: 9deg; opacity: 0; } 40% { opacity: 1; } }
+.gavel-ticket-lot { font-size: var(--bisel-text-small); color: var(--bisel-ink-3); }
+.gavel-ticket-title { font-size: var(--bisel-text-heading); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.gavel-ticket-worth { margin-top: 0.25rem; font-size: var(--bisel-text-small); color: var(--bisel-ink-3); font-variant-numeric: tabular-nums; }
+.gavel-ticket-now { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 13rem); align-items: end; gap: 1rem; margin-top: clamp(0.5rem, 2.4cqh, 1.25rem); }
+.gavel-price { font-size: clamp(3.25rem, min(6.4cqw, 13cqh), 6.5rem); font-weight: 650; line-height: 0.92; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Four figures and a stamp have to share the same card. */
+@container gavel (44rem <= width < 90rem) and (height >= 27rem) {
+  .gavel-ticket[data-long] .gavel-price { font-size: clamp(2.75rem, min(5.7cqw, 11.6cqh), 5.75rem); }
+  .gavel-ticket[data-long] .gavel-pressed { width: 12.5rem; }
+}
+.gavel-with { margin-top: 0.4rem; font-size: var(--bisel-text-title); color: var(--bisel-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gavel-ticket[data-with="you"] .gavel-with { font-weight: 600; color: var(--bisel-accent-ink); }
+.gavel-block { position: relative; display: grid; align-items: end; height: clamp(5rem, 13cqh, 7rem); }
+.gavel-past { display: grid; gap: 0.125rem; font-size: var(--bisel-text-small); color: var(--bisel-ink-3); }
+.gavel-past li { display: flex; justify-content: space-between; gap: 0.75rem; white-space: nowrap; }
+.gavel-past li > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.gavel-past li:nth-child(1) { order: 3; color: var(--bisel-ink-2); }
+.gavel-past li:nth-child(2) { order: 2; }
+.gavel-past li:nth-child(3) { order: 1; }
+
+/* What your arm would bid, where no hand is in the way. */
+.gavel-reach { display: grid; justify-items: end; line-height: 1; animation: gavel-reach 120ms var(--bisel-ease-out); color: var(--bisel-accent-ink); }
+.gavel-reach > span { font-size: var(--bisel-text-body); line-height: 1.4; }
+.gavel-reach b { font-size: clamp(2.25rem, min(4.4cqw, 9cqh), 4rem); font-weight: 650; letter-spacing: -0.045em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gavel-reach[data-way="off"] { color: var(--bisel-ink-3); }
+.gavel-reach[data-way="off"] b { font-size: var(--bisel-text-heading); letter-spacing: -0.02em; }
+@keyframes gavel-reach { from { opacity: 0; translate: 0 0.35rem; } }
+.gavel-with-face { display: none; }
+
+.gavel-inked { position: absolute; inset: 0 auto auto 0; width: 15rem; opacity: 0.004; }
+
+/* What it leaves: pressed into the card for a moment, and then only ink. */
+.gavel-pressed { position: absolute; inset: 50% auto auto 50%; width: 15rem; max-width: 116%; translate: -50% -50%; }
+.gavel-pressed::before { content: ""; position: absolute; inset: -2.5%; rotate: var(--crooked); border-radius: 6px; background: light-dark(rgb(70 52 44 / 0.1), rgb(0 0 0 / 0.3)); box-shadow: inset -5px 6px 6px light-dark(rgb(52 38 40 / 0.4), rgb(0 0 0 / 0.75)), inset 3px -3px 2px light-dark(#fff, rgb(255 236 214 / 0.3)); opacity: 0; animation: gavel-dent 300ms cubic-bezier(0.6, 0, 0.9, 0.5); }
+@keyframes gavel-dent { from { opacity: 1; } }
+
+/* Held for a picture, everything has arrived. */
+.gavel-room[data-posed] :is(.gavel-ticket, .gavel-ticket-old, .gavel-says p, [data-thing], .gavel-cast) { animation: none; }
+.gavel-room[data-posed] .gavel-pressed::before { opacity: 0.6; animation: none; }
+
+/* ---- Somewhere else ---- */
+.gavel-elsewhere { flex: 1; display: grid; align-content: center; justify-items: center; gap: 0.5rem; padding: 2rem 1.5rem; text-align: center; outline: none; }
+
+/* ---- Who's there ---- */
+.gavel-seats { grid-area: seats; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-self: end; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.gavel-seats li { position: relative; display: grid; justify-items: center; }
+/* The backs of the chairs in front. */
+.gavel-seats li::after { content: ""; position: absolute; inset: auto 0 var(--names, 1.3rem); height: 2px; background: var(--gavel-table); }
+.gavel-seat-in { position: relative; display: block; width: 100%; max-width: 7.5rem; aspect-ratio: 1 / 1.16; clip-path: inset(-60% -20% 0); }
+.gavel-seat-face { position: absolute; inset: auto 0 0; width: 100%; translate: 0 8%; transition: translate 380ms var(--bisel-ease-glide), rotate 380ms var(--bisel-ease-glide), opacity 380ms; transform-origin: 50% 100%; }
+.gavel-seat-sign { position: absolute; inset: auto 2% 4% auto; width: 38%; translate: 0 105%; rotate: 14deg; transform-origin: 50% 100%; transition: translate 300ms var(--bisel-ease-out), rotate 300ms var(--bisel-ease-out); }
+.gavel-seat-name { position: relative; z-index: 2; max-width: 100%; margin-top: 0.3rem; overflow: hidden; font-size: var(--bisel-text-caption); text-overflow: ellipsis; white-space: nowrap; color: var(--bisel-ink-3); }
+[data-is="keen"] .gavel-seat-face { translate: 0 0; rotate: 2.5deg; }
+[data-is="leads"] .gavel-seat-face { translate: 0 1%; }
+[data-is="leads"] .gavel-seat-sign { translate: 0 -72%; rotate: 5deg; transition-duration: 200ms; transition-timing-function: var(--bisel-ease-lively); }
+[data-is="leads"] .gavel-seat-name { font-weight: 600; color: var(--bisel-ink); }
+[data-is="out"] .gavel-seat-face { translate: 0 24%; rotate: -4deg; opacity: 0.42; }
+
+/* ---- Your arm ---- */
+.gavel-hand { grid-area: hand; position: relative; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.gavel-note { min-height: 1.25rem; font-size: var(--bisel-text-small); text-align: center; text-wrap: balance; color: var(--bisel-ink-2); opacity: 0; translate: 0 4px; transition: opacity 180ms, translate 180ms var(--bisel-ease-out); }
+.gavel-note[data-shown] { opacity: 1; translate: none; }
+.gavel-arm { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; min-height: 0; }
+.gavel-arm:is([data-status="own"], [data-status="rest"]) .gavel-hint { visibility: hidden; }
+.gavel-hint { display: grid; gap: 0.375rem; justify-items: center; font-size: var(--bisel-text-caption); text-align: center; text-wrap: balance; color: var(--bisel-ink-3); }
+.gavel-grip { position: relative; display: grid; justify-items: center; align-self: stretch; padding: 0 1rem; outline: none; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* The blade, where it rests, and 1.5rem round it. A round thing is pressed round. */
+.gavel-hit { position: absolute; inset: calc(var(--over) - 1.5rem) calc(50% - var(--blade) / 2 - 1.5rem) auto; height: calc(var(--tall, var(--blade)) + 3rem); border-radius: 100rem; pointer-events: auto; touch-action: none; cursor: pointer; }
+.gavel-grip { --blade: min(12.75rem, 25cqh); --over: clamp(0.5rem, 4.4cqh, 2.25rem); }
+.gavel-paddle { position: relative; display: block; align-self: start; margin-top: var(--over); width: var(--blade); will-change: transform; transform-origin: 50% 160%; }
+.gavel-stick { position: absolute; inset: 60% calc(50% - 0.95rem) -20rem; background: linear-gradient(90deg, var(--g-oak-3) 38%, var(--g-oak-2) 38% 76%, var(--g-oak-1) 76%); box-shadow: -14px 10px 14px light-dark(rgb(40 30 36 / 0.2), rgb(0 0 0 / 0.5)); }
+.gavel-blade { position: relative; display: grid; place-content: center; justify-items: center; height: var(--tall, var(--blade)); border-radius: 100rem; color: var(--bisel-on-accent); overflow: hidden; }
+.gavel-blade-no { position: absolute; inset: 0.8rem 0 auto; text-align: center; font-size: var(--bisel-text-small); font-weight: 600; opacity: 0.8; }
+.gavel-blade-word { max-width: 9.5rem; font-size: var(--bisel-text-title); font-weight: 550; line-height: 1.2; text-align: center; text-wrap: balance; }
+.gavel-blade-sum { font-size: 3rem; font-weight: 650; line-height: 1.05; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.gavel-blade-all { font-size: var(--bisel-text-small); font-weight: 500; line-height: 1.3; }
+.gavel-grip:focus-visible .gavel-blade { outline: 3px solid var(--bisel-focus); outline-offset: 4px; }
+/* Wood, when it can't be raised: it's still a paddle, and it isn't an offer. */
+.gavel-arm:is([data-status="with"], [data-status="broke"], [data-status="own"], [data-status="rest"], [data-status="promise"], [data-way="off"]) .gavel-blade { color: var(--bisel-ink); }
+.gavel-arm:is([data-status="with"], [data-won]) .gavel-blade { box-shadow: inset 0 0 0 3px var(--bisel-accent), var(--bisel-shadow-float); }
+.gavel-blade::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--bisel-bad-fill) 30%, transparent); clip-path: inset(100% 0 0 0); }
+[data-meaning] .gavel-blade::before { clip-path: inset(0); transition: clip-path var(--meant) linear; }
+.gavel-on { grid-area: hand; z-index: 3; place-self: end; margin-bottom: max(1rem, env(safe-area-inset-bottom)); }
+
+@container gavel (width >= 44rem) and (width < 62rem) {
+  .gavel-floor { grid-template-columns: minmax(0, 1fr) minmax(20rem, 1fr); }
+  .gavel-seat-name, .gavel-hint { display: none; }
+  .gavel-seats { --names: 0px; }
+  .gavel-arm { grid-template-columns: 1fr; }
+}
+/* On a phone the thing is above, and the thumb has all of the bottom. */
+@container gavel (width < 44rem) or ((width < 62rem) and (aspect-ratio < 1/1)) {
+  .gavel-roomtop { height: 2.75rem; gap: 0.5rem; padding-inline: 0.25rem 0.5rem; }
+  .gavel-roomname { display: none; }
+  .gavel-promise { width: 7.5rem; }
+  .gavel-floor { grid-template: "stage" minmax(3.5rem, 1fr) "says" auto "slot" auto "seats" auto "hand" auto / minmax(0, 1fr); gap: 0.5rem; padding: 0; }
+  .gavel-promise { margin-inline: 0 auto; }
+  .gavel-stage { border-width: 0 0 1px; border-radius: 0; }
+  .gavel-condition { inset: 0.5rem 0.875rem auto; font-size: var(--bisel-text-caption); }
+  .gavel-says { height: 3.75rem; margin-inline: 0.875rem; align-items: center; }
+  .gavel-says p { font-size: 1rem; line-height: 1.25; }
+  .gavel-says [data-weight="1"] { font-size: 1.125rem; }
+  .gavel-says [data-weight="2"] { font-size: 1.375rem; }
+  .gavel-says [data-weight="3"] { font-size: 1.75rem; }
+  .gavel-slot { --strip: clamp(0.1875rem, (100cqh - 38rem) * 0.05, 0.75rem); margin-inline: 0.75rem; }
+  .gavel-filed { display: none; }
+  .gavel-ticket-old > .gavel-stamp { inset: auto 1rem 0.25rem auto; width: 9rem; }
+  .gavel-reach b { font-size: 2.75rem; }
+  .gavel-reach > span { font-size: var(--bisel-text-small); line-height: 1.2; }
+  .gavel-ticket { padding: 0.75rem 0.875rem 0.625rem; }
+  .gavel-ticket-title { font-size: var(--bisel-text-title); }
+  .gavel-ticket-now { grid-template-columns: minmax(max-content, 1fr) minmax(0, 9.5rem); margin-top: 0.375rem; }
+  .gavel-price { font-size: 3rem; }
+  .gavel-with { margin-top: 0.125rem; font-size: var(--bisel-text-body); }
+  .gavel-block { height: 4.25rem; }
+  .gavel-pressed { width: 10rem; }
+  .gavel-seats { --names: 0px; padding: 0 0.5rem; }
+  .gavel-seat-name { display: none; }
+  .gavel-seat-in { aspect-ratio: 1 / 1.12; }
+  .gavel-seat-sign { width: 46%; }
+  .gavel-hand { grid-template-rows: auto auto; padding-bottom: env(safe-area-inset-bottom); }
+  .gavel-arm { grid-template-columns: minmax(0, 1fr); }
+  .gavel-hint { display: none; }
+  .gavel-grip { --blade: min(18rem, 80cqw); --tall: 8.5rem; --over: 1.5rem; height: 11.75rem; clip-path: inset(-14rem -4rem 0); }
+  /* His number is at one end of it, and what matters is in the middle. */
+  .gavel-blade-no { inset: 0 auto 0 1.5rem; display: grid; align-content: center; font-size: var(--bisel-text-title); }
+  .gavel-says span { margin-top: 0; font-size: 0.875rem; line-height: 1.2; }
+  .gavel-on { grid-area: stage; margin: 0 0.75rem 0.75rem; }
+}
+/* Shorter, they're still there: a row of heads in front of the table. */
+@container gavel (width < 44rem) and (height < 40rem) {
+  .gavel-floor { gap: 0.375rem; }
+  .gavel-says { height: 3.25rem; }
+  .gavel-seats { height: 2.5rem; overflow: clip visible; padding-inline: 1.25rem; }
+  .gavel-seat-in { max-width: 2.375rem; }
+  .gavel-hand { margin-top: -0.375rem; }
+  .gavel-note { position: absolute; z-index: 1; inset: 0 0.75rem auto; }
+  .gavel-grip { --tall: 7.25rem; --over: 0.875rem; height: 9.5rem; }
+}
+/* And when there's no room for heads, whoever has it looks out of the ticket. */
+@container gavel (width < 44rem) and (height < 33rem) {
+  .gavel-seats { display: none; }
+  .gavel-with { display: flex; align-items: center; gap: 0.375rem; }
+  .gavel-with-face { display: block; width: 1.5rem; height: 1.5rem; flex: none; overflow: hidden; border-radius: 50%; background: var(--gavel-table); }
+  .gavel-with-face svg { width: 100%; translate: 0 4%; }
+}
+/* A phone on its side: the thing, the figure, and the thumb at the end. */
+@container gavel (width >= 44rem) and (height < 27rem) {
+  .gavel-roomtop { height: 2.5rem; border: 0; }
+  .gavel-floor { grid-template: "stage says hand" 2.5rem "stage slot hand" minmax(0, 1fr) "stage seats hand" auto / minmax(0, 0.8fr) minmax(19rem, 1.3fr) 11.5rem; gap: 0.375rem 1rem; padding: 0 1rem 0 max(1rem, env(safe-area-inset-left)); }
+  .gavel-stage { margin-bottom: 0.75rem; }
+  .gavel-condition { font-size: var(--bisel-text-caption); }
+  .gavel-says { height: auto; align-items: center; }
+  .gavel-says p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.9375rem; line-height: 1.25; }
+  .gavel-says [data-weight="1"] { font-size: 1rem; }
+  .gavel-says [data-weight="2"] { font-size: 1.25rem; }
+  .gavel-says [data-weight="3"] { font-size: 1.375rem; }
+  .gavel-says span { display: inline; margin-inline-start: 0.4em; font-size: 0.875rem; }
+  .gavel-slot { align-self: start; }
+  .gavel-ticket { padding: 0.5rem 0.875rem; }
+  .gavel-ticket-lot { display: none; }
+  .gavel-ticket-title { font-size: var(--bisel-text-title); }
+  .gavel-ticket-worth { margin-top: 0; }
+  .gavel-ticket-now { grid-template-columns: minmax(max-content, 1fr) minmax(0, 9rem); margin-top: 0.25rem; }
+  .gavel-price { font-size: 2.75rem; }
+  .gavel-with { margin-top: 0; font-size: var(--bisel-text-body); }
+  .gavel-block { height: 4rem; }
+  .gavel-pressed { width: 9rem; }
+  .gavel-seats { --names: 0.25rem; padding-bottom: 0.25rem; }
+  .gavel-seat-in { max-width: 3.25rem; }
+  .gavel-hand { grid-template-rows: auto minmax(0, 1fr); }
+  .gavel-note { min-height: 0; font-size: var(--bisel-text-caption); position: absolute; inset: 0 0 auto; }
+  .gavel-grip { --blade: 10.5rem; --over: 2rem; padding: 0; }
+  .gavel-slot { --strip: 0.25rem; }
+  .gavel-filed { display: none; }
+  .gavel-on { grid-area: stage; margin: 0 0.75rem 1.5rem; }
+}
+@container gavel (width < 22rem) {
+  .gavel-roomtop { gap: 0.375rem; padding-inline-end: 0.25rem; }
+  .gavel-lots { gap: 0.1875rem; }
+  .gavel-lots li { width: 0.5rem; height: 0.625rem; }
+  .gavel-promise { width: 6.25rem; }
+}
+@media (forced-colors: active) {
+  .gavel-lots li { border: 1px solid; }
+  .gavel-ticket, .gavel-ticket-old { outline: 1px solid; outline-offset: -1px; }
+  .gavel-lots [data-is="sold"], .gavel-lots [data-is="yours"] { background: CanvasText; }
+  .gavel-lots [data-is="now"] { outline: 2px solid Highlight; }
+  /* Here every line of words has a plate behind it, and the big figure's plate would cut the line below in half. */
+  .gavel-with, .gavel-blade-word, .gavel-blade-all { position: relative; z-index: 1; }
+  .gavel-with, .gavel-blade-all { margin-top: 0.375rem; }
+  /* Whoever chose these colours chose them to be read, and not through a shadow. */
+  .gavel { --g-hammer: rgb(0 0 0 / 0); }
+  .gavel-dusk { display: none; }
+}

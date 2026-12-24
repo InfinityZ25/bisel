@@ -1,4 +1,4 @@
-import { BiselProvider, Button, MobileNav, TabLinks, cn, toast, useBisel } from "bisel";
+import { BiselProvider, Button, MobileNav, TabLinks, cn, toast, useSettings } from "bisel";
 import { ArrowUpRight, ChartNoAxesColumn, CreditCard, Landmark, PiggyBank } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -24,7 +24,7 @@ type Page = "money" | (typeof pages)[number];
 
 /** In English, dates are written the way they are here: Monday 22 February. */
 export default function Tern() {
-  const { locale, Link } = useBisel();
+  const { locale, Link } = useSettings();
   return <BiselProvider locale={/^en/.test(locale) ? "en-GB" : locale} link={Link}><Bank /></BiselProvider>;
 }
 

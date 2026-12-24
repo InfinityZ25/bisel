@@ -1,7 +1,6 @@
-import { SearchInput } from "bisel";
+import { fold, SearchInput } from "bisel";
 import { useState } from "react";
 
-import { fold } from "../../src/lib/names.js";
 import { catalog } from "../catalog.js";
 import { thumbs } from "../parts/thumbs/index.js";
 import { Link } from "../router.js";

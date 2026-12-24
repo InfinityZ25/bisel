@@ -1,0 +1,304 @@
+/* The room, seen from the third row. The picture is on the wall, its light on everything, and the seats are only edges. */
+.noct-room {
+  --below: 12.25rem;
+  --gutter: 6.75rem;
+  --picture: min(100cqw - 2 * var(--gutter), (100cqh - 4rem - var(--below)) * 2);
+  /* Where there's more wall than picture, the wall's above it: the heads are always in front of its lower edge. */
+  --above: calc(100cqh - var(--below) - var(--picture) / 2);
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  outline: none;
+  background: oklch(0.105 0.006 var(--bisel-hue, 270));
+  user-select: none;
+  @starting-style { background: oklch(0.105 0.006 270 / 0); }
+  transition: background-color 420ms;
+  &[data-quiet] { cursor: none; }
+  /* On the way out only the picture is left, going where it goes. */
+  &[data-state="leaving"] { background: oklch(0.105 0.006 270 / 0); }
+}
+.noct-room[data-state="leaving"] > :not(.noct-picture), .noct-room[data-state="leaving"] > .noct-picture > :not(.noct-screen) { opacity: 0; transition: opacity 220ms; }
+.noct-picture {
+  position: absolute;
+  z-index: 2;
+  top: var(--above);
+  left: calc(50% - var(--picture) / 2);
+  width: var(--picture);
+  & .noct-screen { border-radius: 0.25rem; }
+}
+/* What comes and goes with the hand. */
+.noct-goes {
+  transition: opacity 260ms;
+  @starting-style { opacity: 0; }
+  .noct-room[data-quiet] &:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; transition-duration: 700ms; }
+}
+.noct-room-top { position: absolute; inset-inline: 0.875rem; top: 0.875rem; z-index: 5; display: flex; align-items: center; gap: 0.875rem; }
+
+/* The room, and which way up it is. Everything in it goes by the size of what it's in. */
+.noct-hall { position: absolute; inset: 0; z-index: 30; &[data-state="leaving"] { pointer-events: none; } }
+.noct-lies { position: absolute; inset: 0; container: noct / size; }
+/* The lights, up. Three drawings: the wall, and what each lamp makes of its side of it. One comes on a moment before the other, and they go off the other way about. */
+.noct-lit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  & > canvas { position: absolute; top: 0; left: 0; height: 100%; opacity: 0; transition: opacity 300ms ease-out; }
+  & > .noct-lit-wall { width: 100%; transition-delay: 240ms; }
+  & > .noct-lit-lamp { width: 62%; transition-delay: 120ms; }
+  & > .noct-lit-lamp + .noct-lit-lamp { left: auto; right: 0; transition-delay: 0ms; }
+  .noct-room[data-lights="up"] & > canvas { opacity: 1; }
+  .noct-room[data-lights="up"] & > .noct-lit-wall, .noct-room[data-lights="up"] & > .noct-lit-lamp { transition-delay: 0ms; }
+  .noct-room[data-lights="up"] & > .noct-lit-lamp + .noct-lit-lamp { transition-delay: 120ms; }
+}
+/* What the film does to the wall. */
+.noct-wall-light { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+/* A screen goes pale when the lights are on. */
+.noct-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  transition: opacity 260ms 400ms;
+  @starting-style { opacity: 0; }
+  &::before { content: ""; position: absolute; inset: 0; background: rgb(255 226 196); opacity: 0; transition: opacity 800ms; pointer-events: none; }
+  .noct-room[data-lights="up"] &::before { opacity: 0.11; }
+  .noct-room[data-quiet] & { cursor: none; }
+}
+.noct-room > .noct-dark { z-index: 6; }
+
+/* The seats. */
+.noct-stalls {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  height: 14.5rem;
+  pointer-events: none;
+  transition: opacity 420ms 120ms;
+  @starting-style { opacity: 0; }
+  & > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+}
+.noct-air { position: absolute; inset: 0; z-index: 2; }
+.noct-flying { position: absolute; left: 0; top: 0; width: 2.5rem; height: 2.5rem; opacity: 0; will-change: transform, opacity; & svg { display: block; width: 100%; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4)); } }
+.noct-says {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  max-width: 13rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background: var(--bisel-surface);
+  box-shadow: var(--bisel-shadow-float);
+  color: var(--bisel-ink);
+  font-size: var(--bisel-text-small);
+  line-height: 1.25rem;
+  font-weight: 500;
+  translate: 0.75rem calc(-100% - 2.5rem);
+  transform-origin: 0 100%;
+  animation: noct-says 2600ms both;
+  /* Too near the wall to say it that way. */
+  &[data-left] { border-radius: 1rem 1rem 0.25rem 1rem; translate: calc(-100% - 0.75rem) calc(-100% - 2.5rem); transform-origin: 100% 100%; }
+}
+@keyframes noct-says {
+  0% { opacity: 0; transform: scale(0.8); animation-timing-function: var(--bisel-ease-spring); }
+  9%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+/* The controls, in the dark under the picture. */
+.noct-bar-place { position: absolute; inset-inline: 0; bottom: max(0.875rem, env(safe-area-inset-bottom)); z-index: 5; display: grid; justify-items: center; pointer-events: none; }
+.noct-bar { width: min(100% - 1.75rem, 60rem); padding: 0.625rem 0.75rem 0.625rem; border-radius: var(--bisel-radius-dialog); background: var(--bisel-surface); pointer-events: auto; }
+.noct-bar-row { display: flex; align-items: center; gap: 0.75rem; }
+.noct-bar-main, .noct-bar-rest { display: flex; align-items: center; gap: 0.25rem; }
+.noct-bar-rest { margin-inline-start: auto; }
+.noct-loud { display: flex; align-items: center; gap: 0.375rem; & .noct-loud-rail { width: 5.5rem; } }
+.noct-others { display: flex; align-items: center; margin-inline-end: 0.5rem; border-radius: 2rem; cursor: pointer; @media (pointer: coarse) { min-height: 2.75rem; } }
+.noct-throw { display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--bisel-radius-item); cursor: pointer; &:hover { background: var(--bisel-surface-3); } & svg { width: 1.875rem; } }
+
+/* The length of it. */
+.noct-reel {
+  position: relative;
+  height: 1.75rem;
+  margin-inline: 0.375rem;
+  cursor: pointer;
+  touch-action: none;
+  & input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+  &:has(input:focus-visible) .noct-reel-knob { outline: 2px solid var(--bisel-focus); outline-offset: 2px; }
+}
+.noct-reel-track { position: absolute; inset: 0; display: flex; align-items: center; gap: 3px; }
+.noct-reel-part {
+  position: relative;
+  flex: 1 1 0;
+  height: 0.3125rem;
+  overflow: clip;
+  border-radius: 1rem;
+  background: var(--bisel-line-strong);
+  transition: transform 160ms var(--bisel-ease-out);
+  .noct-reel:is(:hover, [data-held]) & { transform: scaleY(1.5); }
+}
+.noct-reel-fill { position: absolute; inset: 0; background: var(--bisel-accent-ink); transform-origin: 0 50%; transform: scaleX(0); }
+.noct-reel-rail { position: absolute; inset: 0; pointer-events: none; }
+.noct-reel-knob { position: absolute; left: -0.5rem; top: calc(50% - 0.5rem); width: 1rem; height: 1rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 4px rgb(0 0 0 / 0.5); transition: scale 160ms var(--bisel-ease-out); .noct-reel[data-held] & { scale: 1.3; } }
+.noct-look {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 13rem;
+  margin-bottom: 0.625rem;
+  padding: 0.3125rem;
+  border-radius: var(--bisel-radius-float);
+  background: var(--bisel-surface);
+  box-shadow: var(--bisel-shadow-float);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+  &[data-on] { opacity: 1; }
+  & canvas { display: block; width: 100%; aspect-ratio: 2; border-radius: calc(var(--bisel-radius-float) - 0.25rem); background: #07080b; }
+  & span { display: block; padding: 0.3125rem 0.375rem 0.125rem; overflow: hidden; font-size: var(--bisel-text-caption); line-height: 1.125rem; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  &[data-snapped] span { color: var(--bisel-accent-ink); }
+}
+
+/* What's written on the picture. */
+.noct-subtitles {
+  position: absolute;
+  inset-inline: 6%;
+  /* Over whoever's head comes up in front of the picture. */
+  bottom: max(6%, var(--noct-taken, 0px) + 0.25rem);
+  transition: bottom 200ms var(--bisel-ease-out);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  & span { box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.1em 0.5em; border-radius: 0.25em; background: rgb(5 6 9 / 0.72); color: #fbf6ea; font-weight: 500; line-height: 1.45; font-size: calc(clamp(0.8125rem, 2.1cqi, 1.5rem) * var(--read, 1)); }
+  &[data-size="small"] { --read: 0.82; }
+  &[data-size="large"] { --read: 1.4; }
+}
+.noct-said {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 4.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 2rem;
+  background: rgb(5 6 9 / 0.72);
+  color: #fff;
+  text-align: center;
+  font-size: var(--bisel-text-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: noct-said 800ms both;
+}
+@keyframes noct-said { 0% { opacity: 0; scale: 0.9; } 14%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+.noct-over { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; background: rgb(5 6 9 / 0.62); animation: noct-up 700ms 300ms both; }
+.noct-over-end { font-size: clamp(1.75rem, 6cqi, 4.5rem); font-weight: 650; letter-spacing: -0.04em; line-height: 1; color: #f6f1e6; }
+.noct-over-next { margin-top: 0.5rem; font-size: var(--bisel-text-title); font-weight: 500; color: rgb(246 241 230 / 0.86); }
+.noct-over-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-top: 1.25rem; }
+.noct-interval { width: 6rem; height: clamp(2.5rem, 9cqi, 6rem); margin-bottom: 0.5rem; }
+.noct-asleep { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; padding: 1.5rem; text-align: center; animation: noct-up 1200ms both; }
+@keyframes noct-up { from { opacity: 0; } }
+
+/* The switch. A plate, a slot, and what sticks out of it, seen from a little below. */
+.noct-switch { position: absolute; z-index: 5; top: calc(var(--above) + (100cqh - var(--above) - var(--below)) / 2 - 3.25rem); right: calc((100cqw - var(--picture)) / 4 - 2.125rem); padding: 0.375rem; border-radius: 0.875rem; cursor: pointer; touch-action: none; }
+.noct-switch-plate {
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  width: 3.5rem;
+  height: 5.75rem;
+  padding: 0.5rem 0;
+  border-radius: 0.5rem;
+  background: linear-gradient(105deg, #4a4c52, #34363b 60%, #2b2d31);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 1px 1px rgb(0 0 0 / 0.5), 0 8px 18px rgb(0 0 0 / 0.45);
+  & > i { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: linear-gradient(125deg, transparent 43%, #17181b 43% 57%, transparent 57%), #63666e; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.5); }
+}
+.noct-switch-slot { position: relative; width: 1.25rem; height: 2.375rem; border-radius: 0.625rem; background: #0c0d0f; box-shadow: inset 0 1px 3px #000, 0 0 0 2px #3c3e44, 0 1px 0 2px rgb(255 255 255 / 0.14); perspective: 9rem; }
+.noct-switch-bat {
+  position: absolute;
+  inset-inline: 0.1875rem;
+  top: 50%;
+  height: 2.25rem;
+  margin-top: -1.125rem;
+  border-radius: 0.4375rem;
+  background: linear-gradient(90deg, #8d9099, #f3f4f6 34%, #b9bcc4 62%, #70737c);
+  box-shadow: 0 0 0 0.5px #1a1b1e, 0 calc(var(--at) * -3px + 5px) 7px rgb(0 0 0 / 0.65);
+  transform: translateY(calc(var(--at) * -0.8125rem)) rotateX(calc(var(--at) * var(--lean))) scaleY(0.74);
+}
+
+/* The whole screen, and a phone on its side: only the picture, and the controls over it. */
+.noct-room[data-full] { --above: 0rem; --picture: min(100cqw, 200cqh); }
+.noct-room[data-full] .noct-picture { top: calc(50% - var(--picture) / 4); & .noct-screen { border-radius: 0; } }
+.noct-room[data-full] :is(.noct-stalls, .noct-lit, .noct-wall-light, .noct-switch) { display: none; }
+@container noct (height < 30rem) and (width > 40rem) {
+  .noct-room { --above: 0rem; --picture: min(100cqw, 200cqh); }
+  .noct-picture { top: calc(50% - var(--picture) / 4); & .noct-screen { border-radius: 0; } }
+  .noct-stalls, .noct-lit, .noct-wall-light, .noct-switch { display: none; }
+  .noct-room .noct-room-top { inset-inline: max(0.875rem, env(safe-area-inset-left)) max(0.875rem, env(safe-area-inset-right)); }
+}
+@container noct (width < 60rem) and (width > 40rem) {
+  .noct-loud .noct-loud-rail, .noct-bar .touch\:hidden { display: none; }
+}
+/* Taller than it's wide: a high wall, and the three of them nearer. */
+@container noct (aspect-ratio < 1) and (width > 40rem) {
+  .noct-room { --below: calc(44cqw - 2.25rem); }
+  .noct-stalls { height: 44cqw; }
+}
+/* Not much wall either side: the switch is among the controls instead. */
+.noct-bar-lights { display: none; }
+@container noct (width < 58rem) {
+  .noct-room { --gutter: 1.5rem; }
+  .noct-switch { display: none; }
+  .noct-bar-lights { display: inline-flex; }
+}
+
+.noct-top-others, .noct-top-sound { display: none; }
+
+/* On a phone the picture is as wide as it is, the others sit right under it, and a thumb has the rest. */
+@container noct (width <= 40rem) {
+  .noct-room { --picture: 100cqw; --bar: 13.75rem; --above: clamp(4rem, (100cqh - var(--bar) - 50cqw - 9.5rem) * 0.66, 13rem); }
+  .noct-picture .noct-screen { border-radius: 0; }
+  /* The seats go on under the controls, all the way to you. Whoever's in them stays above. */
+  .noct-stalls { inset: calc(var(--above) + 50cqw - 1.5rem) 0 0; height: auto; padding-bottom: calc(var(--bar) - 1.25rem); }
+  /* With nothing in a hand's way any more, all of it settles into the room that's left. */
+  .noct-lit { top: -3.25rem; }
+  .noct-picture, .noct-stalls, .noct-lit { transition: translate 760ms var(--bisel-ease-move), opacity 420ms 120ms; }
+  .noct-room[data-quiet] :is(.noct-picture, .noct-stalls, .noct-lit) { translate: 0 3.25rem; transition-duration: 1100ms, 420ms; transition-delay: 160ms, 120ms; transition-timing-function: var(--bisel-ease-spring), ease; }
+  .noct-top-others { display: block; }
+  .noct-top-sound { display: inline-flex; }
+  .noct-bar-others { display: none; }
+  .noct-bar-place { bottom: 0; }
+  .noct-bar { display: grid; align-content: space-between; width: 100%; height: calc(var(--bar) + env(safe-area-inset-bottom)); padding: 0.625rem 0.875rem max(0.75rem, env(safe-area-inset-bottom)); border-radius: var(--bisel-radius-dialog) var(--bisel-radius-dialog) 0 0; }
+  .noct-bar-row { display: contents; }
+  .noct-time { position: absolute; inset-inline-start: 1.25rem; top: 3.125rem; }
+  .noct-loud { display: none; }
+  .noct-bar-main { justify-content: center; gap: 1.75rem; & .noct-play { width: 4rem; height: 4rem; & svg { width: 1.75rem; height: 1.75rem; } } }
+  .noct-bar-rest { justify-content: space-between; margin: 0; }
+  .noct-reel { height: 2.75rem; }
+}
+/* And on the narrowest, one of them stands for all three. */
+@container noct (width < 23rem) { .noct-top-others .noct-others > * > :nth-child(n + 2) { display: none; } .noct-top-others .noct-others > * > * { mask: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .noct-reel-part, .noct-subtitles { transition: none; }
+  .noct-says, .noct-said { animation-name: noct-fades; }
+}
+@keyframes noct-fades { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
+@media (forced-colors: active) {
+  .noct-reel-part { border: 1px solid CanvasText; }
+  .noct-reel-fill { background: Highlight; forced-color-adjust: none; }
+  .noct-reel-knob { background: Highlight; forced-color-adjust: none; border: 1px solid CanvasText; }
+  .noct-switch-plate, .noct-switch-bat, .noct-switch-slot { forced-color-adjust: none; }
+}
+/* Upright, and asked for the whole screen, where the phone itself won't be turned: the room is. */
+@container noct (aspect-ratio < 1) and (width <= 40rem) {
+  .noct-lies[data-full] {
+    inset: 50% auto auto 50%;
+    width: 100cqh;
+    height: 100cqw;
+    margin: -50cqw 0 0 -50cqh;
+    rotate: 90deg;
+    & .noct-room .noct-room-top { inset-inline: max(0.875rem, env(safe-area-inset-top)) max(0.875rem, env(safe-area-inset-bottom)); }
+    /* What opens would open the other way up. */
+    & :is(.noct-bar-rest > :not(:last-child), .noct-top-others) { display: none; }
+  }
+}

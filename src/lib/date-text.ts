@@ -1,4 +1,4 @@
-import { dateOrder, parseDate, typedDate, type DateString } from "./dates.js";
+import { dateOrder, formatDate, parseDate, typedDate, type DateString } from "./dates.js";
 
 /** Puts the separators in while the digits are typed: 0304 → 03/04/. */
 export function maskDate(next: string, previous: string, locale: string): string {
@@ -17,10 +17,20 @@ export function maskDate(next: string, previous: string, locale: string): string
   return out;
 }
 
-/** What to write in an empty field: a date the way the reader writes them. */
-export function sampleDate(locale: string): string {
+/** What an empty field shows: dd/mm/yyyy, in the reader's order. A date there would look like one that's been chosen. The letters are those of day, month and year. */
+export function dateShape(locale: string, letters: string): string {
   const { order, separator } = dateOrder(locale);
-  return order.map((part) => (part === "year" ? "2026" : part === "month" ? "04" : "23")).join(separator);
+  return order.map((part) => (part === "year" ? letters[2].repeat(4) : letters[part === "day" ? 0 : 1].repeat(2))).join(separator);
+}
+
+export type DateLimits = { min?: DateString; max?: DateString; /** Days that can't be chosen: weekends, holidays. */ isDisabled?: (date: DateString) => boolean };
+type DateWords = { dateClosed: string; dateFrom: (date: string) => string; dateUntil: (date: string) => string; invalidDate: string };
+/** What's wrong with a typed date, or nothing. */
+export function dateProblem(day: DateString | null, { min, max, isDisabled }: DateLimits, locale: string, t: DateWords): string {
+  if (!day) return t.invalidDate;
+  if (min && day < min) return t.dateFrom(formatDate(min, locale));
+  if (max && day > max) return t.dateUntil(formatDate(max, locale));
+  return isDisabled?.(day) ? t.dateClosed : "";
 }
 
 /** A field's text once its date, or the reader's language, has changed. What isn't a date yet stays as typed. */

@@ -162,6 +162,6 @@
 }
 /* On a plan this small there's only room for the names of the smallest rooms. */
 @media (width < 40rem), (width < 64rem) and (height < 32rem) {
-  .nido-name > span { font-size: var(--text-micro); line-height: 0.875rem; }
+  .nido-name > span { font-size: var(--bisel-text-micro); line-height: 0.875rem; }
   .nido-room:is([data-room="hall"], [data-room="bath"], [data-room="balcony"]) .nido-degrees { display: none; }
 }

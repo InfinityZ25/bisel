@@ -121,7 +121,8 @@ export function LineChart({ label, series, data, height = 220, format, zero = tr
         {baseline && (
           <span className="bisel-scale absolute inset-x-0 bottom-0 h-0" style={{ "--y": `${-Math.round(up(baseline.value))}px` } as React.CSSProperties}>
             <span className="absolute inset-x-0 h-px bg-[repeating-linear-gradient(90deg,var(--bisel-ink-3)_0_5px,transparent_5px_9px)]" />
-            <span className="absolute start-0 bottom-1 text-micro leading-none text-ink-2">{baseline.label}</span>
+            {/* Over its line, and under it where there's no room over it. */}
+            <span className={cn("absolute start-0 text-micro leading-none text-ink-2", down(baseline.value) < 16 ? "top-1.5" : "bottom-1")}>{baseline.label}</span>
           </span>
         )}
         {/* A little larger than the plot, so a line along its edge keeps its whole width. */}

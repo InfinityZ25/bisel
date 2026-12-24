@@ -5,16 +5,16 @@ import { memo, useMemo, useRef, useState, type ChangeEvent, type ComponentProps,
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
-import * as en from "../lib/en.js";
-import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
+import * as say from "../lib/say.js";
+import { beneath, glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
-import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "../lib/icons.js";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown } from "../lib/icons.js";
 import { collator } from "../lib/intl.js";
 import { followPress } from "../lib/press.js";
 import { springEasing } from "../lib/spring.js";
 import { useSteady } from "../lib/steady.js";
 
-import { GroupButton, ButtonGroup, buttonClass } from "./button.js";
+import { ButtonGroup, GroupButton, QuietIconButton, buttonClass } from "./button.js";
 import { Checkbox } from "./choice.js";
 import { AutoSize, Glide, Rearrange } from "./motion.js";
 import { useSettings, useWords } from "./provider.js";
@@ -28,9 +28,11 @@ export type TableColumn<Row> = {
   cell: (row: Row) => ReactNode;
   /** Figures go to the end and line up by digit. */
   numeric?: boolean;
+  /** For a column that explains itself, such as one of buttons: its name is read aloud, not shown. */
+  hideHeader?: boolean;
   /** Given, the header sorts by it. */
   sortBy?: (row: Row) => string | number | null | undefined;
-  /** Leaves when the table itself, not the window, gets narrower than this: 576, 768 or 1024 pixels. */
+  /** Leaves when the table itself, not the window, gets narrower than this: 576, 768 or 1024 pixels. In a column 720 wide, "md" is never there. */
   hideBelow?: "sm" | "md" | "lg";
   /** Under the column, at the bottom: a total. */
   footer?: ReactNode;
@@ -54,7 +56,11 @@ export type TableProps<Row> = Omit<ComponentProps<"div">, "children"> & {
   sort?: Sort | null;
   defaultSort?: Sort;
   onSortChange?: (sort: Sort) => void;
-  /** How a row looks when the table is narrower than 576 pixels: a small card says more than a squeezed grid. */
+  /** Shows one page of the rows, from 1, once they're sorted. Put a Pagination under it, and go back to 1 in onSortChange. */
+  page?: number;
+  /** How many go on a page. */
+  pageSize?: number;
+  /** What goes under the first column, in place of the others, when the table is narrower than 576 pixels: a small card says more than a squeezed grid. */
   narrow?: (row: Row) => ReactNode;
   /** In place of the rows when there are none. */
   empty?: ReactNode;
@@ -230,17 +236,17 @@ const NarrowRow = memo(function NarrowRow<Row>({ columns, narrow, ...props }: Ro
   );
 }) as <Row>(props: RowProps<Row> & { narrow: (row: Row) => ReactNode }) => ReactNode;
 
-const tableWords = { selectAll: en.selectAll, sort: en.sort };
+const tableWords = { reverseOrder: say.reverseOrder, selectAll: say.selectAll, sort: say.sort, sortRows: say.sortRows };
 
 /** Records to compare. It answers to the room it has, so it works as well in a side panel as across a page. */
-export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, maxHeight, className, ...props }: TableProps<Row>) {
+export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, page, pageSize = 20, narrow, empty, maxHeight, className, ...props }: TableProps<Row>) {
   const { locale } = useSettings();
   const t = useWords(tableWords);
   const [own, setOwn] = useState<Sort | null>(defaultSort ?? null);
   const current = sort === undefined ? own : sort;
   const by = sort === undefined ? columns.find((column) => column.id === current?.column)?.sortBy : undefined;
   const way = current?.direction === "desc" ? -1 : 1;
-  const sorted = useMemo(() => {
+  const inOrder = useMemo(() => {
     if (!by) return rows;
     const order = collator(locale, { numeric: true, sensitivity: "base" });
     return rows
@@ -252,11 +258,14 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
       })
       .map(({ row }) => row);
   }, [rows, by, way, locale]);
+  const sorted = page ? inOrder.slice((page - 1) * pageSize, page * pageSize) : inOrder;
   const change = (column: TableColumn<Row>) => {
     const next: Sort = { column: column.id, direction: current?.column === column.id ? (current.direction === "asc" ? "desc" : "asc") : column.numeric ? "desc" : "asc" };
     setOwn(next);
     onSortChange?.(next);
   };
+  const sorts = columns.filter((column) => column.sortBy);
+  const now = sorts.find((column) => column.id === current?.column);
   const picks = Boolean(selected);
   const chosen = new Set(selected);
   const ids = sorted.map(rowId);
@@ -283,7 +292,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
     let last = id;
     let letGoCursor: (() => void) | null = null;
     const over = (moved: globalThis.PointerEvent) => {
-      const row = document.elementFromPoint(moved.clientX, moved.clientY)?.closest<HTMLElement>("[data-row]");
+      const row = beneath(moved.clientX, moved.clientY)?.closest<HTMLElement>("[data-row]");
       const to = row && body.current?.contains(row) ? row.dataset.row! : last;
       if (to === last) return;
       letGoCursor ??= holdCursor("default");
@@ -318,7 +327,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
     <AutoSize data-instant={quiet || undefined} className={cn("bisel-table-box min-w-0", className)} {...props}>
       {!rows.length && empty ? <div className="bisel-appear">{empty}</div> : (
         <>
-          <div data-wide className={cn("relative overscroll-x-contain", maxHeight ? "overflow-auto [scrollbar-width:thin]" : "overflow-x-auto")} style={{ maxHeight }}>
+          <div data-wide={maxHeight ? "tall" : ""} className={cn("relative overscroll-x-contain", maxHeight ? "overflow-auto [scrollbar-width:thin]" : "overflow-x-auto")} style={{ maxHeight }}>
             <table className="w-full border-separate border-spacing-0 text-body">
               <caption className="sr-only">{label}</caption>
               <thead>
@@ -341,7 +350,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
                               <span data-hidden={on || undefined} className="grid"><ChevronsUpDown className="icon-strong size-3 opacity-0 transition-opacity group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60 touch:opacity-60" /></span>
                             </span>
                           </button>
-                        ) : column.header}
+                        ) : column.hideHeader ? <span className="sr-only">{column.header}</span> : column.header}
                       </th>
                     );
                   })}
@@ -360,6 +369,20 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
               )}
             </table>
           </div>
+          {/* With the headings gone, this is what sorts. */}
+          {narrow && sorts.length > 0 && rows.length > 1 && (
+            <div data-narrow className="border-b border-line py-1 ps-5 pe-2.5 text-end text-small">
+              <span className="relative inline-flex h-8 max-w-[calc(100%-2.25rem)] items-center gap-1 rounded-item px-2 align-middle font-medium text-ink-2 has-focus-visible:outline-2 has-focus-visible:outline-focus touch:h-10">
+                <span aria-hidden className="truncate">{now ? t.sort(now.header) : t.sortRows}</span>
+                <ChevronDown aria-hidden className="size-3.5 shrink-0 text-ink-3" />
+                <select aria-label={t.sortRows} value={now?.id ?? ""} onChange={(event) => change(sorts.find((column) => column.id === event.target.value)!)} className="absolute inset-0 size-full cursor-pointer appearance-none text-field text-ink opacity-0 [&>option]:bg-surface">
+                  {!now && <option value="" disabled>{t.sortRows}</option>}
+                  {sorts.map((column) => <option key={column.id} value={column.id}>{t.sort(column.header)}</option>)}
+                </select>
+              </span>
+              {now && <QuietIconButton size="sm" label={t.reverseOrder} onClick={() => change(now)} className="align-middle"><ArrowUp aria-hidden className={cn("bisel-sort-arrow", current!.direction === "desc" && "rotate-180")} /></QuietIconButton>}
+            </div>
+          )}
           {narrow && (
             <Rearrange as="ul" data-narrow aria-label={label}>
               {sorted.map((row, at) => <NarrowRow key={ids[at]} {...about(row, at)} narrow={narrow} />)}
@@ -392,7 +415,7 @@ function slots(page: number, pages: number): number[] {
   return [1, GAP, page - 1, page, page + 1, GAP, pages];
 }
 
-const paginationWords = { nextPage: en.nextPage, page: en.page, pagination: en.pagination, previousPage: en.previousPage, showing: en.showing };
+const paginationWords = { nextPage: say.nextPage, page: say.page, pagination: say.pagination, previousPage: say.previousPage, showing: say.showing };
 
 /** Which part of a long list this is, and the way to the rest. Where there's little room, only the way back and on. */
 export function Pagination({ page, pageSize, total, onPageChange, hrefFor, className, ...props }: PaginationProps) {

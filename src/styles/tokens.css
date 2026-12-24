@@ -5,6 +5,118 @@
  * from the nearest color-scheme, so any element with data-appearance is an
  * island of the other mode. The knobs come first: change those, not the rest.
  */
+
+/* Worked out once, where the knobs are set. As plain text they'd be sums that every element does again. */
+@property --bisel-duration-leave {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 120ms;
+}
+@property --bisel-duration-press {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 150ms;
+}
+@property --bisel-duration-release {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 150ms;
+}
+@property --bisel-duration-base {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 180ms;
+}
+@property --bisel-duration-enter {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 200ms;
+}
+@property --bisel-duration-drawer {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 260ms;
+}
+@property --bisel-duration-spring-fast {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 300ms;
+}
+@property --bisel-duration-spring {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 440ms;
+}
+@property --bisel-duration-roll {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 520ms;
+}
+@property --bisel-press {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.96;
+}
+@property --bisel-press-wide {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.985;
+}
+@property --bisel-reach {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --bisel-lean {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-see {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-ray {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 180deg;
+}
+@property --bisel-stark {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-lit {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-deep {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-dim {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-edge-faint {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --bisel-flows {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-bounces {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 @layer theme {
   :root {
     /* ---- Knobs: colour. Turns are degrees round the wheel, so turning the hue turns them all ---- */
@@ -35,6 +147,45 @@
     --bisel-font: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
     --bisel-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+    /* ---- Knobs: light, stuff and motion. All of them are 0, or 1 when they multiply, in Bisel's own ---- */
+    /* Where the light stands: -1 on the left, 0 overhead, 1 on the right. Shadows fall the other way. */
+    --bisel-sun: 0;
+    /* How much what's lit shines on what's round it, from 0 to 2. And what makes thin things shine, a chart's lines: initial for nothing, var(--bisel-bloom), or that twice. */
+    --bisel-glow: 0;
+    --bisel-lamps: initial;
+    /* What cards, bars and floating things are made of: 0 is solid, 0.5 is frosted, 1 is as clear as it can be and still be read on. */
+    --bisel-clear: 0;
+    /* Whether it does anything to what's behind it. Not at all: initial. As it is: opacity(1), a filter that changes nothing. Bent at the edge as well: var(--bisel-lens), and 1 for the second. */
+    --bisel-behind: initial;
+    --bisel-bend: 0;
+    /* How much what's behind is blurred, times each surface's own. */
+    --bisel-blur: 1;
+    /* How things arrive: 0 settles, 1 flows, 2 goes past and comes back. The curves go with it: -settled, -fluid or -lively. */
+    --bisel-lively: 0;
+    --bisel-ease-spring: var(--bisel-ease-settled);
+    /* The same for what may not leave its frame, and for a press let go. */
+    --bisel-ease-glide: var(--bisel-ease-settled);
+    --bisel-ease-release: var(--bisel-ease-out);
+
+    /*
+     * ---- Knobs: cast. How a shadow falls. What there always is, how strong and how soft, times its own ----
+     * And two more behind it that are only there when they're asked for: how far they fall for each step of
+     * height, how blurred, how strong the near one and the wide one, and what colour. 1 on own takes the
+     * colour of what casts it, and rim is how much of that colour the outline takes.
+     */
+    --bisel-cast-base: 1;
+    --bisel-cast-soft: 1;
+    --bisel-cast-far: 0;
+    --bisel-cast-blur: 0;
+    --bisel-cast-near: 0;
+    --bisel-cast-wide: 0;
+    --bisel-cast-own: 0;
+    --bisel-cast-rim: 0;
+    --bisel-cast-colour: var(--bisel-cast-shade);
+    /* The light on the page itself: none, or var(--bisel-daylight), and how much of it. */
+    --bisel-scene: none;
+    --bisel-scene-light: 0;
+
     color-scheme: light dark;
 
     /* ---- Type: seven steps ---- */
@@ -52,15 +203,12 @@
     --bisel-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
     --bisel-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     /* A critically damped spring, sampled: no overshoot. */
-    --bisel-ease-spring: linear(0, 0.004 1%, 0.019 2.3%, 0.042 3.5%, 0.079 5%, 0.114 6.3%, 0.161 7.8%, 0.362 13.8%, 0.465 17%, 0.558 20.3%, 0.596 21.8%, 0.638 23.5%, 0.706 26.8%, 0.739 28.5%, 0.768 30.3%, 0.818 33.8%, 0.86 37.5%, 0.899 42%, 0.929 46.8%, 0.953 52.3%, 0.971 58.5%, 0.983 65.5%, 0.991 73.8%, 0.996 83.3%, 1);
-    --bisel-duration-leave: 120ms;
-    --bisel-duration-press: 150ms;
-    --bisel-duration-base: 180ms;
-    --bisel-duration-enter: 200ms;
-    --bisel-duration-drawer: 260ms;
-    --bisel-duration-spring-fast: 300ms;
-    --bisel-duration-spring: 440ms;
-    --bisel-duration-roll: 520ms;
+    --bisel-ease-settled: linear(0, 0.004 1%, 0.019 2.3%, 0.042 3.5%, 0.079 5%, 0.114 6.3%, 0.161 7.8%, 0.362 13.8%, 0.465 17%, 0.558 20.3%, 0.596 21.8%, 0.638 23.5%, 0.706 26.8%, 0.739 28.5%, 0.768 30.3%, 0.818 33.8%, 0.86 37.5%, 0.899 42%, 0.929 46.8%, 0.953 52.3%, 0.971 58.5%, 0.983 65.5%, 0.991 73.8%, 0.996 83.3%, 1);
+    /* Something heavy in water: it sets off gently as well. */
+    --bisel-ease-fluid: linear(0, 0.002 2.5%, 0.014 4.8%, 0.039 7%, 0.075 9.3%, 0.171 13.5%, 0.481 24.8%, 0.631 31%, 0.701 34.5%, 0.764 38.3%, 0.816 42%, 0.858 45.8%, 0.895 50%, 0.924 54.5%, 0.948 59.5%, 0.967 65.3%, 0.988 78.3%, 1);
+    /* A tenth too far, and back. The second only just: a hair too far. */
+    --bisel-ease-lively: linear(0, 0.008 1.3%, 0.031 2.5%, 0.066 3.8%, 0.12 5.3%, 0.245 8%, 0.529 13.5%, 0.651 16%, 0.761 18.5%, 0.855 21%, 0.925 23.3%, 0.987 25.8%, 1.033 28.2%, 1.065 30.8%, 1.089 34.3%, 1.094 38.3%, 1.081 43.3%, 1.019 57%, 0.997 65.3%, 0.991 75.5%, 1);
+    --bisel-ease-hair: linear(0, 0.006 1.3%, 0.027 2.8%, 0.06 4.3%, 0.101 5.8%, 0.203 8.8%, 0.536 17.8%, 0.64 21%, 0.724 24%, 0.794 27%, 0.852 30%, 0.902 33.3%, 0.939 36.5%, 0.969 40%, 0.99 43.8%, 1.013 52.8%, 1.015 60.8%, 1);
   }
 
   :root,
@@ -77,50 +225,83 @@
     --bisel-edge-tone: light-dark(var(--bisel-ink), oklch(calc(0.5415 + 0.03 * var(--bisel-dim)) min(0.035, 0.0115 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-highlight-hue: calc(var(--bisel-hue) + var(--bisel-highlight-turn));
     --bisel-third-hue: calc(var(--bisel-hue) + var(--bisel-third-turn));
+    /* How far a shadow leans for each pixel it falls, and whether anything can be seen through at all. */
+    --bisel-lean: calc(-1 * var(--bisel-sun));
+    /* The way the light goes across a face, from the side it comes from. */
+    --bisel-ray: calc(180deg + 40deg * var(--bisel-sun));
+    --bisel-see: min(1, 2 * var(--bisel-clear));
+    /* How much stronger that asks the ink to be. The light on the page asks for a little of it too. */
+    --bisel-stark: max(var(--bisel-see), 0.4 * var(--bisel-scene-light));
+
+    /* ---- How long things take, and how far they come from ---- */
+    --bisel-flows: min(1, var(--bisel-lively));
+    --bisel-bounces: max(0, var(--bisel-lively) - 1);
+    --bisel-duration-leave: calc(120ms + 40ms * (var(--bisel-flows) - var(--bisel-bounces)));
+    --bisel-duration-press: calc(150ms + 30ms * var(--bisel-flows) - 60ms * var(--bisel-bounces));
+    --bisel-duration-release: calc(150ms + 270ms * var(--bisel-flows) + 100ms * var(--bisel-bounces));
+    --bisel-duration-base: calc(180ms + 60ms * var(--bisel-flows) - 40ms * var(--bisel-bounces));
+    --bisel-duration-enter: calc(200ms + 60ms * var(--bisel-flows) - 60ms * var(--bisel-bounces));
+    --bisel-duration-drawer: calc(260ms + 160ms * var(--bisel-flows) - 100ms * var(--bisel-bounces));
+    --bisel-duration-spring-fast: calc(300ms + 240ms * var(--bisel-flows) - 20ms * var(--bisel-bounces));
+    --bisel-duration-spring: calc(440ms + 340ms * var(--bisel-flows) - 60ms * var(--bisel-bounces));
+    --bisel-duration-roll: calc(520ms + 380ms * var(--bisel-flows) - 160ms * var(--bisel-bounces));
+    --bisel-press: calc(0.96 - 0.01 * var(--bisel-flows) - 0.035 * var(--bisel-bounces));
+    --bisel-press-wide: calc(0.985 - 0.005 * var(--bisel-flows) - 0.01 * var(--bisel-bounces));
+    /* Times the few pixels and per cents something arrives from. */
+    --bisel-reach: calc(1 + 1.5 * var(--bisel-flows));
 
     /* ---- Surfaces: warm paper in light, near-black in dark, unless the knobs say otherwise ---- */
     --bisel-canvas: light-dark(oklch(calc(0.9701 - 0.0299 * var(--bisel-lit)) calc(0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.1815 - 0.1815 * var(--bisel-deep) + 0.036 * var(--bisel-dim)) calc(0.0026 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-well: light-dark(oklch(calc(0.9458 - 0.0292 * var(--bisel-lit)) calc(0.0054 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.1999 - 0.0699 * var(--bisel-deep) + 0.036 * var(--bisel-dim)) calc(0.0043 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-surface: light-dark(oklch(calc(1 - 0.007 * max(0, var(--bisel-lit))) calc(0.002 * var(--bisel-tint) * max(0, var(--bisel-lit))) var(--bisel-paper-hue)), oklch(calc(0.2219 - 0.0469 * var(--bisel-deep) + 0.0358 * var(--bisel-dim)) calc(0.0042 * var(--bisel-tint)) var(--bisel-dusk-hue)));
-    --bisel-surface-2: light-dark(oklch(calc(0.9823 - 0.0057 * var(--bisel-lit)) calc(0.0029 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.2395 - 0.0445 * var(--bisel-deep) + 0.037 * var(--bisel-dim)) calc(0.0059 * var(--bisel-tint)) var(--bisel-dusk-hue)));
-    --bisel-surface-3: light-dark(oklch(calc(0.9526 - 0.024 * var(--bisel-lit)) calc(0.0058 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.2733 - 0.0383 * var(--bisel-deep) + 0.039 * var(--bisel-dim)) calc(0.0075 * var(--bisel-tint)) var(--bisel-dusk-hue)));
-    --bisel-line: light-dark(oklch(calc(0.9165 - 0.0299 * var(--bisel-lit)) min(0.03, 0.0087 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3008 - 0.0308 * var(--bisel-deep) + 0.041 * var(--bisel-dim)) min(0.03, 0.0077 * var(--bisel-tint)) var(--bisel-dusk-hue)));
-    --bisel-line-strong: light-dark(oklch(calc(0.8554 - 0.0299 * var(--bisel-lit)) min(0.04, 0.0118 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3781 - 0.0281 * var(--bisel-deep) + 0.044 * var(--bisel-dim)) min(0.035, 0.0094 * var(--bisel-tint)) var(--bisel-dusk-hue)));
+    /* On something clear, the greys and the lines are a little ink over whatever is under them. */
+    --bisel-surface-2: color-mix(in oklab, light-dark(rgb(27 26 24 / 0.025), rgb(255 255 255 / 0.03)) calc(100% * var(--bisel-see)), light-dark(oklch(calc(0.9823 - 0.0057 * var(--bisel-lit)) calc(0.0029 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.2395 - 0.0445 * var(--bisel-deep) + 0.037 * var(--bisel-dim)) calc(0.0059 * var(--bisel-tint)) var(--bisel-dusk-hue))));
+    --bisel-surface-3: color-mix(in oklab, light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.055)) calc(100% * var(--bisel-see)), light-dark(oklch(calc(0.9526 - 0.024 * var(--bisel-lit)) calc(0.0058 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.2733 - 0.0383 * var(--bisel-deep) + 0.039 * var(--bisel-dim)) calc(0.0075 * var(--bisel-tint)) var(--bisel-dusk-hue))));
+    --bisel-line: color-mix(in oklab, light-dark(rgb(27 26 24 / 0.13), rgb(255 255 255 / 0.13)) calc(100% * var(--bisel-see)), light-dark(oklch(calc(0.9165 - 0.0299 * var(--bisel-lit)) min(0.03, 0.0087 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3008 - 0.0308 * var(--bisel-deep) + 0.041 * var(--bisel-dim)) min(0.03, 0.0077 * var(--bisel-tint)) var(--bisel-dusk-hue))));
+    --bisel-line-strong: color-mix(in oklab, light-dark(rgb(27 26 24 / 0.24), rgb(255 255 255 / 0.22)) calc(100% * var(--bisel-see)), light-dark(oklch(calc(0.8554 - 0.0299 * var(--bisel-lit)) min(0.04, 0.0118 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3781 - 0.0281 * var(--bisel-deep) + 0.044 * var(--bisel-dim)) min(0.035, 0.0094 * var(--bisel-tint)) var(--bisel-dusk-hue))));
     /* The edge of a text field: 3:1 against the page, as a control's boundary needs. */
     --bisel-line-field: color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(oklch(calc(0.6315 - 0.0185 * var(--bisel-lit)) min(0.045, 0.0158 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.5415 + 0.03 * var(--bisel-dim)) min(0.035, 0.0115 * var(--bisel-tint)) var(--bisel-dusk-hue))));
     /* What a slider or a switch runs in. */
     --bisel-groove: light-dark(oklch(calc(0.8898 - 0.0299 * var(--bisel-lit)) min(0.04, 0.0118 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3337 - 0.02 * var(--bisel-deep) + 0.04 * var(--bisel-dim)) min(0.035, 0.0095 * var(--bisel-tint)) var(--bisel-dusk-hue)));
 
-    /* ---- Ink: every step passes 4.5:1 on every surface above, wherever the knobs are ---- */
-    --bisel-ink: light-dark(oklch(0.2181 min(0.02, 0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.94 + 0.01 * var(--bisel-dim)) min(0.012, 0.0042 * var(--bisel-tint)) var(--bisel-paper-hue)));
-    --bisel-ink-2: light-dark(oklch(calc(0.4441 - 0.018 * var(--bisel-lit)) min(0.035, 0.011 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.7738 + 0.025 * var(--bisel-dim)) min(0.025, 0.0091 * var(--bisel-tint)) var(--bisel-paper-hue)));
-    --bisel-ink-3: light-dark(oklch(calc(0.5197 - 0.021 * max(0, var(--bisel-lit))) min(0.04, 0.0125 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.6706 + 0.041 * var(--bisel-dim)) min(0.028, 0.0094 * var(--bisel-tint)) var(--bisel-paper-hue)));
+    /* ---- Ink: every step passes 4.5:1 on every surface above, wherever the knobs are. On something clear they're stronger, because anything can be behind it ---- */
+    --bisel-ink: light-dark(oklch(calc(0.2181 - 0.03 * var(--bisel-stark)) min(0.02, 0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.94 + 0.01 * var(--bisel-dim) + 0.025 * var(--bisel-stark)) min(0.012, 0.0042 * var(--bisel-tint)) var(--bisel-paper-hue)));
+    --bisel-ink-2: light-dark(oklch(calc(0.4441 - 0.018 * var(--bisel-lit) * (1 - var(--bisel-stark)) - 0.09 * var(--bisel-stark)) min(0.035, 0.011 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.7738 + 0.025 * var(--bisel-dim) + 0.1 * var(--bisel-stark)) min(0.025, 0.0091 * var(--bisel-tint)) var(--bisel-paper-hue)));
+    --bisel-ink-3: light-dark(oklch(calc(0.5197 - 0.021 * max(0, var(--bisel-lit)) * (1 - var(--bisel-stark)) - 0.135 * var(--bisel-stark)) min(0.04, 0.0125 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.6706 + 0.041 * var(--bisel-dim) * (1 - var(--bisel-stark)) + 0.155 * var(--bisel-stark)) min(0.028, 0.0094 * var(--bisel-tint)) var(--bisel-paper-hue)));
 
     /* ---- Accent, built from the hue and chroma knobs: the main colour ---- */
     --bisel-accent: light-dark(oklch(0.52 var(--bisel-chroma) var(--bisel-hue)), oklch(0.533 var(--bisel-chroma) var(--bisel-hue)));
     --bisel-accent-hover: light-dark(oklch(0.48 var(--bisel-chroma) var(--bisel-hue)), oklch(0.49 var(--bisel-chroma) var(--bisel-hue)));
     --bisel-accent-edge: light-dark(oklch(0.4 var(--bisel-chroma) var(--bisel-hue)), oklch(0.34 calc(var(--bisel-chroma) * 0.8) var(--bisel-hue)));
-    --bisel-accent-ink: light-dark(oklch(0.45 var(--bisel-chroma) var(--bisel-hue)), oklch(0.79 calc(var(--bisel-chroma) * 0.8) var(--bisel-hue)));
+    --bisel-accent-ink: light-dark(oklch(calc(0.45 - 0.1 * var(--bisel-stark)) calc(var(--bisel-chroma) * (1 - 0.12 * var(--bisel-stark))) var(--bisel-hue)), oklch(calc(0.79 + 0.055 * var(--bisel-stark)) calc(var(--bisel-chroma) * 0.8) var(--bisel-hue)));
     --bisel-accent-soft: light-dark(oklch(0.955 calc(var(--bisel-chroma) * 0.14) var(--bisel-hue)), oklch(0.285 calc(var(--bisel-chroma) * 0.38) var(--bisel-hue)));
     --bisel-accent-muted: light-dark(oklch(0.85 calc(var(--bisel-chroma) * 0.4) var(--bisel-hue)), oklch(0.42 calc(var(--bisel-chroma) * 0.55) var(--bisel-hue)));
     --bisel-on-accent: #ffffff;
     /* The ring round what has the keyboard: as light as it takes to be seen on any page. */
-    --bisel-focus: light-dark(oklch(0.52 var(--bisel-chroma) var(--bisel-hue)), oklch(0.67 var(--bisel-chroma) var(--bisel-hue)));
+    --bisel-focus: light-dark(oklch(calc(0.52 - 0.075 * var(--bisel-stark)) var(--bisel-chroma) var(--bisel-hue)), oklch(calc(0.67 + 0.055 * var(--bisel-stark)) var(--bisel-chroma) var(--bisel-hue)));
 
     /* ---- Highlight and third: the same colour, turned round the wheel. For what's to be noticed, never for what's pressed ---- */
     --bisel-highlight: light-dark(oklch(0.622 calc(var(--bisel-chroma) * 1.1) var(--bisel-highlight-hue)), oklch(0.79 var(--bisel-chroma) var(--bisel-highlight-hue)));
-    --bisel-highlight-ink: light-dark(oklch(0.45 var(--bisel-chroma) var(--bisel-highlight-hue)), oklch(0.82 calc(var(--bisel-chroma) * 0.85) var(--bisel-highlight-hue)));
+    --bisel-highlight-ink: light-dark(oklch(calc(0.45 - 0.1 * var(--bisel-stark)) calc(var(--bisel-chroma) * (1 - 0.12 * var(--bisel-stark))) var(--bisel-highlight-hue)), oklch(calc(0.82 + 0.03 * var(--bisel-stark)) calc(var(--bisel-chroma) * 0.85) var(--bisel-highlight-hue)));
     --bisel-highlight-soft: light-dark(oklch(0.955 calc(var(--bisel-chroma) * 0.32) var(--bisel-highlight-hue)), oklch(0.293 calc(var(--bisel-chroma) * 0.42) var(--bisel-highlight-hue)));
     --bisel-highlight-muted: light-dark(oklch(0.87 calc(var(--bisel-chroma) * 0.68) var(--bisel-highlight-hue)), oklch(0.42 calc(var(--bisel-chroma) * 0.62) var(--bisel-highlight-hue)));
     --bisel-third: light-dark(oklch(0.4 calc(var(--bisel-chroma) * 0.9) var(--bisel-third-hue)), oklch(0.555 var(--bisel-chroma) var(--bisel-third-hue)));
     --bisel-third-soft: light-dark(oklch(0.95 calc(var(--bisel-chroma) * 0.22) var(--bisel-third-hue)), oklch(0.29 calc(var(--bisel-chroma) * 0.4) var(--bisel-third-hue)));
 
+    /* ---- The same colours as light instead of paint: what a glow, a spark or a lamp is made of. Never under words ---- */
+    --bisel-lamp-accent: light-dark(oklch(0.68 min(0.2, calc(var(--bisel-chroma) * 1.6)) var(--bisel-hue)), oklch(0.76 min(0.19, calc(var(--bisel-chroma) * 1.5)) var(--bisel-hue)));
+    --bisel-lamp-highlight: light-dark(oklch(0.72 min(0.2, calc(var(--bisel-chroma) * 1.6)) var(--bisel-highlight-hue)), oklch(0.8 min(0.19, calc(var(--bisel-chroma) * 1.5)) var(--bisel-highlight-hue)));
+    --bisel-lamp-third: light-dark(oklch(0.66 min(0.2, calc(var(--bisel-chroma) * 1.6)) var(--bisel-third-hue)), oklch(0.74 min(0.19, calc(var(--bisel-chroma) * 1.5)) var(--bisel-third-hue)));
+    --bisel-lamp-good: light-dark(oklch(0.7 0.17 158), oklch(0.8 0.17 158));
+    --bisel-lamp-warn: light-dark(oklch(0.78 0.16 72), oklch(0.83 0.15 78));
+    --bisel-lamp-bad: light-dark(oklch(0.64 0.2 27), oklch(0.7 0.19 25));
+
     /* ---- Meaning. Good and warn go a little darker with the paper ---- */
-    --bisel-good: light-dark(oklch(calc(0.5152 - 0.015 * max(0, var(--bisel-lit))) 0.1099 157.9), #5cc28f);
+    --bisel-good: light-dark(oklch(calc(0.5152 - 0.015 * max(0, var(--bisel-lit)) - 0.13 * var(--bisel-stark)) calc(0.1099 - 0.02 * var(--bisel-stark)) 157.9), color-mix(in oklab, white calc(40% * var(--bisel-stark)), #5cc28f));
     --bisel-good-soft: light-dark(#e8f4ed, #14291e);
-    --bisel-warn: light-dark(oklch(calc(0.5078 - 0.015 * max(0, var(--bisel-lit))) 0.108 72.7), #e0a83a);
+    --bisel-warn: light-dark(oklch(calc(0.5078 - 0.015 * max(0, var(--bisel-lit)) - 0.12 * var(--bisel-stark)) calc(0.108 - 0.02 * var(--bisel-stark)) 72.7), color-mix(in oklab, white calc(35% * var(--bisel-stark)), #e0a83a));
     --bisel-warn-soft: light-dark(#fbf2df, #2d2412);
-    --bisel-bad: light-dark(#b3261e, #f07a72);
+    --bisel-bad: light-dark(color-mix(in oklab, black calc(22% * var(--bisel-stark)), #b3261e), color-mix(in oklab, white calc(45% * var(--bisel-stark)), #f07a72));
     --bisel-bad-soft: light-dark(#fcebea, #321716);
     --bisel-bad-fill: light-dark(#b3261e, #b93a32);
 
@@ -129,45 +310,107 @@
     --bisel-inverse-ink: light-dark(oklch(0.9701 calc(0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(0.2181 min(0.02, 0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)));
     --bisel-inverse-ink-2: light-dark(oklch(0.7738 min(0.025, 0.0091 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(0.4441 min(0.035, 0.011 * var(--bisel-tint)) var(--bisel-paper-hue)));
     --bisel-inverse-line: light-dark(rgb(255 255 255 / 0.14), rgb(27 26 24 / 0.14));
+    /* Their edge. Printed, a dark label on its own solid shadow would be one shape: a line of its ink keeps the two apart. */
+    --bisel-inverse-edge: inset 0 0 0 calc(var(--bisel-edge-width) * (1 - var(--bisel-cast-base))) color-mix(in oklab, var(--bisel-inverse-ink) calc(var(--bisel-edge-ink) * (1 - var(--bisel-cast-base))), transparent);
     --bisel-inverse-good: light-dark(#5cc28f, #1d7a4e);
     --bisel-inverse-warn: light-dark(#e0a83a, #8a5a00);
     --bisel-inverse-bad: light-dark(#f58c85, #b3261e);
 
     /* ---- The bevel: a hairline cut, light on the top edge, an inner rim, a soft drop ---- */
-    --bisel-control: light-dark(oklch(1 0 var(--bisel-paper-hue)), oklch(calc(0.2733 - 0.0383 * var(--bisel-deep) + 0.039 * var(--bisel-dim)) calc(0.0075 * var(--bisel-tint)) var(--bisel-dusk-hue)));
-    --bisel-control-hover: light-dark(oklch(0.9761 calc(0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3092 - 0.0383 * var(--bisel-deep) + 0.039 * var(--bisel-dim)) calc(0.0094 * var(--bisel-tint)) var(--bisel-dusk-hue)));
+    --bisel-control: color-mix(in oklab, light-dark(oklch(1 0 var(--bisel-paper-hue)), oklch(calc(0.2733 - 0.0383 * var(--bisel-deep) + 0.039 * var(--bisel-dim)) calc(0.0075 * var(--bisel-tint)) var(--bisel-dusk-hue))) var(--bisel-lies), transparent);
+    --bisel-control-hover: color-mix(in oklab, light-dark(oklch(0.9761 calc(0.0041 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(calc(0.3092 - 0.0383 * var(--bisel-deep) + 0.039 * var(--bisel-dim)) calc(0.0094 * var(--bisel-tint)) var(--bisel-dusk-hue))) calc(var(--bisel-lies) + 8% * var(--bisel-see)), transparent);
     --bisel-bevel-ring: color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / calc(0.18 * var(--bisel-edge-faint))), rgb(0 0 0 / calc(0.62 * var(--bisel-edge-faint)))));
     --bisel-bevel-light: light-dark(rgb(255 255 255 / calc(0.95 * var(--bisel-edge-light))), rgb(255 255 255 / calc(0.13 * var(--bisel-edge-light))));
     --bisel-bevel-inner: light-dark(rgb(255 255 255 / calc(0.65 * var(--bisel-edge-light))), rgb(255 255 255 / calc(0.055 * var(--bisel-edge-light))));
     --bisel-bevel-shade: light-dark(rgb(27 26 24 / calc(0.055 * var(--bisel-edge-light))), rgb(0 0 0 / calc(0.1 * var(--bisel-edge-light))));
+    /* Past 1 the shine is a polish, and what's raised mirrors the room: pale above, and dark from the horizon down. That's level wherever the sun is, and low enough for words to stand on. */
+    --bisel-polish: max(0, var(--bisel-edge-light) - 1);
+    --bisel-horizon-high: light-dark(rgb(255 255 255 / 0), rgb(255 255 255 / calc(0.15 * var(--bisel-polish))));
+    --bisel-horizon-low: light-dark(oklch(0.38 min(0.1, 0.025 * var(--bisel-tint)) var(--bisel-paper-hue) / calc(0.25 * var(--bisel-polish))), rgb(0 0 0 / calc(0.36 * var(--bisel-polish))));
+    --bisel-horizon: linear-gradient(var(--bisel-horizon-high), color-mix(in oklab, var(--bisel-horizon-high) 10%, transparent) 32%, color-mix(in oklab, var(--bisel-horizon-low) 16%, transparent) 65%, var(--bisel-horizon-low) 69%, transparent);
+    --bisel-horizon-lit: linear-gradient(rgb(255 255 255 / calc(0.14 * var(--bisel-polish))), transparent 30%, transparent 65%, rgb(0 0 0 / calc(0.24 * var(--bisel-polish))) 69%, transparent);
     /* What's pressed stands on this. Hard, it's a solid step of ink instead of a shadow. */
     --bisel-edge-step: calc(1px + 1px * var(--bisel-edge-hard));
+    /* Printed, the step and the shadow are one plate, so they're one ink: 1 when nothing but a hard shadow falls. */
+    --bisel-stamp: max(0, 1 - 2 * (var(--bisel-cast-base) + var(--bisel-cast-soft)));
+    --bisel-edge-plate: color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-stamp)), var(--bisel-edge-tone));
     --bisel-edge-blur: calc(1 - var(--bisel-edge-hard));
-    --bisel-bevel-drop: 0 var(--bisel-edge-step) calc(2px * var(--bisel-edge-blur)) color-mix(in oklab, var(--bisel-edge-tone) calc(100% * var(--bisel-edge-hard)), light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.35 * var(--bisel-edge-shadow))))), 0 2px 3px -1px light-dark(rgb(27 26 24 / calc(0.12 * var(--bisel-edge-shadow) * var(--bisel-edge-blur))), transparent);
+    /* The shadow there always is: as strong as the edge and the cast say, and as soft. */
+    --bisel-edge-strength: calc(var(--bisel-edge-shadow) * var(--bisel-cast-base));
+    --bisel-cast-px: calc(1px * var(--bisel-cast-soft));
+    --bisel-bevel-drop: calc(var(--bisel-lean) * var(--bisel-edge-step)) var(--bisel-edge-step) calc(2 * var(--bisel-cast-px) * var(--bisel-edge-blur)) color-mix(in oklab, var(--bisel-edge-plate) calc(100% * var(--bisel-edge-hard)), light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-strength))), rgb(0 0 0 / calc(0.35 * var(--bisel-edge-strength))))), calc(2px * var(--bisel-lean)) 2px calc(3 * var(--bisel-cast-px)) -1px light-dark(rgb(27 26 24 / calc(0.12 * var(--bisel-edge-strength) * var(--bisel-edge-blur))), transparent), var(--bisel-cast-1);
     /* The grip of a slider or a switch: always light, whatever the page. */
     --bisel-grip: linear-gradient(#ffffff, light-dark(oklch(0.9586 min(0.04, 0.0057 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(0.8796 min(0.04, 0.0059 * var(--bisel-tint)) var(--bisel-paper-hue))));
+    --bisel-grip-light: inset calc(1px * var(--bisel-lean)) 1px 0 rgb(255 255 255 / 0.9);
     --bisel-grip-ring: color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), rgb(27 26 24 / calc(0.2 * var(--bisel-edge-faint))));
-    --bisel-grip-drop: 0 var(--bisel-edge-step) calc(3px * var(--bisel-edge-blur)) color-mix(in oklab, var(--bisel-edge-tone) calc(100% * var(--bisel-edge-hard)), rgb(0 0 0 / calc(0.26 * var(--bisel-edge-shadow))));
+    --bisel-grip-drop: calc(var(--bisel-lean) * var(--bisel-edge-step)) var(--bisel-edge-step) calc(3 * var(--bisel-cast-px) * var(--bisel-edge-blur)) color-mix(in oklab, var(--bisel-edge-plate) calc(100% * var(--bisel-edge-hard)), rgb(0 0 0 / calc(0.26 * var(--bisel-edge-shadow))));
     /* A knob turned on a lathe: its rim from top to bottom, then its face. */
     --bisel-metal-high: light-dark(#ffffff, oklch(0.4781 min(0.04, 0.0118 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-metal: light-dark(oklch(0.9079 min(0.04, 0.0104 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(0.3171 min(0.04, 0.0093 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-metal-low: light-dark(oklch(0.8215 min(0.04, 0.0149 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(0.2175 min(0.04, 0.0042 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-metal-face: light-dark(oklch(0.9771 min(0.04, 0.0034 * var(--bisel-tint)) var(--bisel-paper-hue)), oklch(0.341 min(0.04, 0.0098 * var(--bisel-tint)) var(--bisel-dusk-hue)));
     --bisel-metal-ring: color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / calc(0.24 * var(--bisel-edge-faint))), rgb(0 0 0 / calc(0.7 * var(--bisel-edge-faint)))));
-    --bisel-metal-drop: 0 2px 5px light-dark(rgb(27 26 24 / calc(0.22 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.6 * var(--bisel-edge-shadow)))), 0 6px 10px -4px light-dark(rgb(27 26 24 / calc(0.24 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.6 * var(--bisel-edge-shadow))));
+    --bisel-metal-drop: calc(2px * var(--bisel-lean)) 2px calc(5 * var(--bisel-cast-px)) light-dark(rgb(27 26 24 / calc(0.22 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.6 * var(--bisel-edge-shadow)))), calc(6px * var(--bisel-lean)) 6px calc(10 * var(--bisel-cast-px)) -4px light-dark(rgb(27 26 24 / calc(0.24 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.6 * var(--bisel-edge-shadow)))), var(--bisel-cast-1);
     /* The shade a groove's upper lip throws into it. */
     --bisel-groove-shade: light-dark(rgb(27 26 24 / calc(0.16 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-shadow))));
     --bisel-groove-rim: light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.04));
 
+    /* ---- How it falls. A step for what's pressed, two for a card, three for what floats: one light, three heights. Where it's light that falls instead of shade, the lowest give least ---- */
+    --bisel-cast-shade: light-dark(rgb(27 26 24 / 0.17), rgb(0 0 0 / 0.55));
+    /* At noon only the sky gets into a shadow, so it's deeper, and blue. */
+    --bisel-cast-sky: light-dark(oklch(0.38 0.11 262 / 0.42), oklch(0.05 0.03 262 / 0.85));
+    --bisel-cast-tint: light-dark(oklch(0.45 calc(var(--bisel-chroma) * 1.1) var(--bisel-hue) / 0.34), oklch(0.13 calc(var(--bisel-chroma) * 0.5) var(--bisel-hue) / 0.75));
+    --bisel-cast-ink: light-dark(var(--bisel-ink), oklch(0.4 calc(var(--bisel-chroma) * 0.75) var(--bisel-hue)));
+    --bisel-cast-light: light-dark(color-mix(in oklab, var(--bisel-lamp-accent) 34%, transparent), color-mix(in oklab, var(--bisel-lamp-accent) 52%, transparent));
+    --bisel-cast-1: calc(1px * var(--bisel-cast-far) * var(--bisel-lean)) calc(1px * var(--bisel-cast-far)) calc(1px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-near) * (1 - var(--bisel-cast-rim))), transparent), calc(2.6px * var(--bisel-cast-far) * var(--bisel-lean)) calc(2.6px * var(--bisel-cast-far)) calc(2.8px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-wide) * (1 - var(--bisel-cast-rim))), transparent);
+    --bisel-cast-2: calc(2px * var(--bisel-cast-far) * var(--bisel-lean)) calc(2px * var(--bisel-cast-far)) calc(2px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-near)), transparent), calc(5.2px * var(--bisel-cast-far) * var(--bisel-lean)) calc(5.2px * var(--bisel-cast-far)) calc(5.6px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-wide)), transparent);
+    --bisel-cast-3: calc(3px * var(--bisel-cast-far) * var(--bisel-lean)) calc(3px * var(--bisel-cast-far)) calc(3px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-near)), transparent), calc(7.8px * var(--bisel-cast-far) * var(--bisel-lean)) calc(7.8px * var(--bisel-cast-far)) calc(8.4px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(100% * var(--bisel-cast-wide)), transparent);
+
+    /* ---- What it's made of. What lies on the page is a little clear. What floats is more so, because it does something to what's behind it ---- */
+    --bisel-lies: calc(100% - 15% * var(--bisel-clear));
+    --bisel-floats: calc(100% - 50% * var(--bisel-clear));
+    --bisel-card: color-mix(in oklab, var(--bisel-surface) var(--bisel-lies), transparent);
+    --bisel-hollow: color-mix(in oklab, var(--bisel-well) var(--bisel-lies), transparent);
+    --bisel-pane: color-mix(in oklab, var(--bisel-surface) var(--bisel-floats), transparent);
+    /* A bar that content scrolls under is see-through in every theme. */
+    --bisel-bar: color-mix(in srgb, color-mix(in oklab, var(--bisel-surface) calc(100% * var(--bisel-see)), var(--bisel-canvas)) calc(74% - 24% * max(0, 2 * var(--bisel-clear) - 1)), transparent);
+    /*
+     * Frosted is milky and blurs a lot, glass is clear and blurs little. Both
+     * press what's behind into a narrow band of light, pale by day and dark by
+     * night, so that words on them can be read whatever it is.
+     */
+    --bisel-day: calc(1 - var(--bisel-night));
+    --bisel-tone: saturate(calc(1.2 + var(--bisel-clear))) contrast(calc((0.84 - 0.5 * var(--bisel-clear)) * var(--bisel-day) + 0.6 * var(--bisel-night))) brightness(calc((1.02 + 0.54 * var(--bisel-clear)) * var(--bisel-day) + 0.52 * var(--bisel-night)));
+    --bisel-lens: opacity(1);
+    --bisel-bends: 0;
+    --bisel-haze: calc(1px * var(--bisel-blur) * (1.72 - 1.44 * var(--bisel-clear) - 0.14 * var(--bisel-bend) * var(--bisel-bends)));
+    --bisel-through: var(--bisel-behind) var(--bisel-tone);
+    /* The cut of something clear: bright where it faces the light, a little less where the light comes out again, and between them a glow and a shade inside the edge. */
+    --bisel-cut: inset calc(1.5px * var(--bisel-see) * var(--bisel-lean)) calc(1.5px * var(--bisel-see)) 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.34)), inset calc(-1px * var(--bisel-see) * var(--bisel-lean)) calc(-1px * var(--bisel-see)) 0 light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.13)), inset calc(10px * var(--bisel-clear) * var(--bisel-lean)) calc(10px * var(--bisel-clear)) calc(14px * var(--bisel-clear)) calc(-10px * var(--bisel-clear)) light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.16)), inset calc(-12px * var(--bisel-clear) * var(--bisel-lean)) calc(-12px * var(--bisel-clear)) calc(16px * var(--bisel-clear)) calc(-12px * var(--bisel-clear)) light-dark(oklch(0.5 var(--bisel-chroma) var(--bisel-hue) / 0.2), rgb(0 0 0 / 0.4));
+    /* The light on the page: bright where the sun stands, and the main colour where it doesn't reach. */
+    --bisel-daylight-near: color-mix(in oklab, light-dark(rgb(255 255 255 / 0.9), color-mix(in oklab, var(--bisel-lamp-highlight) 12%, transparent)) calc(100% * var(--bisel-scene-light)), transparent);
+    --bisel-daylight-far: color-mix(in oklab, light-dark(oklch(0.8 calc(var(--bisel-chroma) * 0.9) var(--bisel-hue) / 0.5), oklch(0.36 calc(var(--bisel-chroma) * 0.9) var(--bisel-hue) / 0.55)) calc(100% * var(--bisel-scene-light)), transparent);
+    --bisel-daylight: radial-gradient(75% 60rem at calc(50% + 45% * var(--bisel-sun)) -8rem, var(--bisel-daylight-near), transparent), radial-gradient(70% 44rem at calc(50% - 45% * var(--bisel-sun)) 50%, var(--bisel-daylight-far), transparent);
+
+    /* ---- What's lit gives light: a bright core, and a wide fall over whatever it stands on ---- */
+    --bisel-shed: 0 0 calc(4px * var(--bisel-glow)) color-mix(in oklab, var(--bisel-lamp-accent) 45%, transparent), 0 0 calc(11px * var(--bisel-glow)) color-mix(in oklab, var(--bisel-lamp-accent) 40%, transparent), 0 0 calc(28px * var(--bisel-glow)) color-mix(in oklab, var(--bisel-lamp-accent) 24%, transparent);
+    /* The same across a thin bar, from one side to the other, without anything having to be blurred. It's of the colour of whatever uses it. */
+    --bisel-fall: transparent, color-mix(in oklab, currentColor 3%, transparent) 14%, color-mix(in oklab, currentColor 11%, transparent) 27%, color-mix(in oklab, currentColor 28%, transparent) 38%, color-mix(in oklab, currentColor 55%, transparent) 46% 54%, color-mix(in oklab, currentColor 28%, transparent) 62%, color-mix(in oklab, currentColor 11%, transparent) 73%, color-mix(in oklab, currentColor 3%, transparent) 86%, transparent;
+    /* And round whatever is drawn, in its own colour, only lighter. */
+    --bisel-bloom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='b' x='-10%25' y='-40%25' width='120%25' height='180%25' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='.85 0 0 0 .15 0 .85 0 0 .15 0 0 .85 0 .15 0 0 0 1 0' result='l'/%3E%3CfeGaussianBlur stdDeviation='2'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 .8 0' result='n'/%3E%3CfeGaussianBlur in='l' stdDeviation='8'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1.5 0' result='w'/%3E%3CfeMerge%3E%3CfeMergeNode in='w'/%3E%3CfeMergeNode in='n'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/svg%3E#b");
+    /* Round what has the keyboard. */
+    --bisel-lit-ring: 0 0 calc(10px * var(--bisel-glow)) calc(2px * var(--bisel-glow)) color-mix(in oklab, var(--bisel-lamp-accent) 45%, transparent), 0 0 calc(30px * var(--bisel-glow)) calc(4px * var(--bisel-glow)) color-mix(in oklab, var(--bisel-lamp-accent) 26%, transparent);
+
     /* ---- Depth ---- */
     /* A card is only laid on the page, so its line never turns to ink as far as a button's does. */
-    --bisel-shadow-card: inset 0 1px 0 var(--bisel-bevel-inner), 0 0 0 var(--bisel-edge-width) color-mix(in oklab, var(--bisel-edge-tone) calc(var(--bisel-edge-ink) * 0.3), light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.055 * var(--bisel-edge-faint))))), 0 1px 2px light-dark(rgb(27 26 24 / calc(0.05 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-shadow)))), 0 3px 6px -3px light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-shadow))));
+    --bisel-shadow-card: var(--bisel-cut), inset calc(1px * var(--bisel-lean)) 1px 0 var(--bisel-bevel-inner), 0 0 0 var(--bisel-edge-width) color-mix(in oklab, var(--bisel-cast-light) calc(100% * var(--bisel-cast-rim)), color-mix(in oklab, var(--bisel-edge-tone) calc(var(--bisel-edge-ink) * 0.3), light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-edge-faint))), color-mix(in oklab, var(--bisel-line-strong) calc(100% * var(--bisel-stamp)), rgb(255 255 255 / calc(0.055 * var(--bisel-edge-faint))))))), calc(1px * var(--bisel-lean)) 1px calc(2 * var(--bisel-cast-px)) light-dark(rgb(27 26 24 / calc(0.05 * var(--bisel-edge-strength))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-strength)))), calc(3px * var(--bisel-lean)) 3px calc(6 * var(--bisel-cast-px)) -3px light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-strength))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-strength)))), var(--bisel-cast-2);
     /* The edge of a well is a border, not an inner shadow: whatever the well holds would cover a shadow. */
-    --bisel-well-edge: color-mix(in oklab, var(--bisel-edge-tone) calc(var(--bisel-edge-ink) * 0.3), light-dark(rgb(27 26 24 / calc(0.085 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.065 * var(--bisel-edge-faint)))));
-    --bisel-shadow-well: inset 0 1px 2px light-dark(rgb(27 26 24 / calc(0.05 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-shadow))));
+    --bisel-well-edge: color-mix(in oklab, var(--bisel-cast-light) calc(100% * var(--bisel-cast-rim)), color-mix(in oklab, var(--bisel-edge-tone) calc(var(--bisel-edge-ink) * 0.3), light-dark(rgb(27 26 24 / calc(0.085 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.065 * var(--bisel-edge-faint))))));
+    /* Its near lip throws the shade, so it falls the way every shadow does, and as far as a button's. */
+    --bisel-shadow-well: inset calc(1px * var(--bisel-lean)) 1px calc(2 * var(--bisel-cast-px)) light-dark(rgb(27 26 24 / calc(0.05 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-shadow)))), inset calc(1.2px * var(--bisel-cast-far) * var(--bisel-lean)) calc(1.2px * var(--bisel-cast-far)) calc(1.4px * var(--bisel-cast-blur)) color-mix(in oklab, var(--bisel-cast-colour) calc(50% * var(--bisel-cast-near)), transparent);
     /* What floats keeps a shadow whatever the edge: it's how you know it's above. */
-    --bisel-float-shadow: max(0.6, var(--bisel-edge-shadow));
-    --bisel-shadow-float: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / calc(0.07 * var(--bisel-edge-light)))), 0 0 0 var(--bisel-edge-width) color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.08 * var(--bisel-edge-faint))))), 0 12px 32px -8px light-dark(rgb(27 26 24 / calc(0.2 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.65 * var(--bisel-float-shadow)))), 0 2px 6px light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-float-shadow))));
+    --bisel-float-shadow: max(0.6 * var(--bisel-cast-base), var(--bisel-edge-strength));
+    --bisel-shadow-float: var(--bisel-cut), inset calc(1px * var(--bisel-lean)) 1px 0 light-dark(transparent, rgb(255 255 255 / calc(0.07 * var(--bisel-edge-light)))), 0 0 0 var(--bisel-edge-width) color-mix(in oklab, var(--bisel-cast-light) calc(100% * var(--bisel-cast-rim)), color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / calc(0.1 * var(--bisel-edge-faint))), rgb(255 255 255 / calc(0.08 * var(--bisel-edge-faint)))))), calc(12px * var(--bisel-lean)) 12px calc(32 * var(--bisel-cast-px)) -8px light-dark(rgb(27 26 24 / calc(0.2 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.65 * var(--bisel-float-shadow)))), calc(2px * var(--bisel-lean)) 2px calc(6 * var(--bisel-cast-px)) light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-float-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-float-shadow)))), var(--bisel-cast-3);
     --bisel-scrim: light-dark(rgb(17 18 19 / 0.28), rgb(0 0 0 / 0.55));
 
     /* ---- Radii. Outer = inner + padding: float = item + 4, well = card + 10. Sharp all the way in, sharp all the way out ---- */
@@ -229,14 +472,82 @@
     --bisel-dir: -1;
   }
 
+  /* light-dark() only knows colours. Where a number is another by night, it asks this. */
+  :root {
+    --bisel-night: 0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bisel-night: 1;
+    }
+  }
   [data-appearance="light"] {
     color-scheme: light;
+    --bisel-night: 0;
   }
   [data-appearance="dark"] {
     color-scheme: dark;
+    --bisel-night: 1;
   }
 
-  /* Asked for more contrast: lines and quiet ink step up a level. */
+  /*
+   * Glass bends what's behind it where its edge is round, and nowhere else: a
+   * ray near the edge is turned inwards, the more the steeper the glass. This is
+   * a picture of how much, a strip as wide at any size, and red moves what's
+   * behind along and green up and down. The strips are wider than the edge, so
+   * round a corner it bends both ways, and a flat middle lies over them. The
+   * picture has no x, y, width or height: asked for a size, it has none here,
+   * and its first pixel is stretched over the whole pane. Only Chromium takes
+   * one for what's behind. The others have the glass without it, and so does
+   * whatever is held in a hand.
+   */
+  @supports (app-region: drag) {
+    @media (pointer: fine) and (prefers-reduced-transparency: no-preference) {
+      :root,
+      [data-appearance],
+      .bisel-theme {
+        --bisel-bends: 1;
+        --bisel-lens: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='l' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeImage href=%22data:image/svg+xml,%253Csvg xmlns='http://www.w3.org/2000/svg' width='100%2525' height='100%2525'%253E%253Cstyle%253E.s{mix-blend-mode:screen}.m{mix-blend-mode:multiply}.o{width:calc(100%2525 - 18px);height:calc(100%2525 - 18px)}%253C/style%253E%253ClinearGradient id='a'%253E%253Cstop stop-color='%2523f00'/%253E%253Cstop offset='1' stop-color='%2523f00' stop-opacity='0'/%253E%253C/linearGradient%253E%253ClinearGradient id='b' x2='0' y2='1'%253E%253Cstop stop-color='%25230f0'/%253E%253Cstop offset='1' stop-color='%25230f0' stop-opacity='0'/%253E%253C/linearGradient%253E%253ClinearGradient id='c' x1='1' x2='0'%253E%253Cstop stop-color='%25230ff'/%253E%253Cstop offset='1' stop-color='%25230ff' stop-opacity='0'/%253E%253C/linearGradient%253E%253ClinearGradient id='d' x2='0' y1='1' y2='0'%253E%253Cstop stop-color='%2523f0f'/%253E%253Cstop offset='1' stop-color='%2523f0f' stop-opacity='0'/%253E%253C/linearGradient%253E%253Cfilter id='e'%253E%253CfeGaussianBlur stdDeviation='5'/%253E%253C/filter%253E%253Crect width='100%2525' height='100%2525' fill='%2523808000'/%253E%253Crect class='s' width='48' height='100%2525' fill='url(%2523a)'/%253E%253Crect class='s' width='100%2525' height='48' fill='url(%2523b)'/%253E%253Crect class='m' x='100%2525' width='48' height='100%2525' transform='translate(-48)' fill='url(%2523c)'/%253E%253Crect class='m' y='100%2525' width='100%2525' height='48' transform='translate(0-48)' fill='url(%2523d)'/%253E%253Crect class='o' x='9' y='9' rx='24' fill='%2523808000' filter='url(%2523e)'/%253E%253C/svg%253E%22 preserveAspectRatio='none' result='m'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='m' scale='80' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3C/svg%3E#l");
+      }
+    }
+  }
+
+  /* Less movement wins over any theme, and so does less to see through. A theme is written on the element, so only this gets past it. */
+  @media (prefers-reduced-motion: reduce) {
+    :root,
+    [data-appearance],
+    .bisel-theme {
+      --bisel-lively: 0 !important;
+      --bisel-ease-spring: var(--bisel-ease-settled) !important;
+      --bisel-ease-glide: var(--bisel-ease-settled) !important;
+      --bisel-ease-release: var(--bisel-ease-out) !important;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root,
+    [data-appearance],
+    .bisel-theme {
+      --bisel-clear: 0 !important;
+      --bisel-behind: initial !important;
+      --bisel-scene: none !important;
+    }
+  }
+  /* Somebody's own colours: nothing shines on them, and nothing is seen through them. */
+  @media (forced-colors: active) {
+    :root,
+    [data-appearance],
+    .bisel-theme {
+      --bisel-clear: 0 !important;
+      --bisel-behind: initial !important;
+      --bisel-scene: none !important;
+      --bisel-glow: 0 !important;
+      --bisel-lamps: initial !important;
+      --bisel-horizon: none;
+      --bisel-horizon-lit: none;
+    }
+  }
+
+  /* Asked for more contrast: lines and quiet ink step up a level, and nothing is mirrored behind a word. */
   @media (prefers-contrast: more) {
     :root,
     [data-appearance],
@@ -244,6 +555,8 @@
       --bisel-line: var(--bisel-line-strong);
       --bisel-line-strong: var(--bisel-line-field);
       --bisel-ink-3: var(--bisel-ink-2);
+      --bisel-horizon: none;
+      --bisel-horizon-lit: none;
     }
   }
 }

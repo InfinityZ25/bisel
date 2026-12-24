@@ -1,0 +1,248 @@
+/* What Contango draws round what the library draws. Everything here is said in the library's colours. */
+@layer components {
+  .contango {
+    /* Down, nothing and up, for every chart that colours by a change. The library's own would be two colours of the theme. */
+    --bisel-split-1: color-mix(in oklab, var(--bisel-down) 90%, var(--bisel-surface-3));
+    --bisel-split-2: color-mix(in oklab, var(--bisel-down) 62%, var(--bisel-surface-3));
+    --bisel-split-3: color-mix(in oklab, var(--bisel-down) 32%, var(--bisel-surface-3));
+    --bisel-split-4: var(--bisel-surface-3);
+    --bisel-split-5: color-mix(in oklab, var(--bisel-up) 30%, var(--bisel-surface-3));
+    --bisel-split-6: color-mix(in oklab, var(--bisel-up) 56%, var(--bisel-surface-3));
+    --bisel-split-7: color-mix(in oklab, var(--bisel-up) 82%, var(--bisel-surface-3));
+  }
+
+  /* The day has a little more room where the window has it. */
+  .contango-day {
+    height: 4rem;
+    @media (min-height: 780px) {
+      height: 4.75rem;
+    }
+  }
+
+  /* The ticket. Where there's little room its figures stand two and two, and nothing has to be scrolled to be sent. */
+  .contango-asks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .contango-facts {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.125rem 0.75rem;
+  }
+  .contango-pair {
+    display: grid;
+    gap: 0.625rem 1rem;
+  }
+  .contango-short {
+    width: 9rem;
+  }
+  [data-panel="ticket"] {
+    container: ticket / size;
+  }
+  @container ticket (min-width: 340px) {
+    .contango-pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .contango-short {
+      width: 7.5rem;
+    }
+  }
+  @container ticket (max-height: 340px) {
+    .contango-asks {
+      gap: 0.375rem;
+      padding-block: 0.5rem;
+    }
+    .contango-means {
+      padding-block: 0.375rem 0.5rem;
+    }
+  }
+  @container ticket (max-height: 340px) and (min-width: 340px) {
+    .contango-facts {
+      grid-template-columns: auto 1fr auto auto;
+    }
+  }
+
+  /* The light in the picture of the orders, from an ordinary price to a wall. The same as in book.ts. */
+  .contango-scale {
+    width: 2.5rem;
+    height: 0.375rem;
+    border-radius: 9rem;
+    /* The colours are the system's own by then, and the picture beside it has them too. */
+    forced-color-adjust: none;
+    background: linear-gradient(to right, var(--bisel-surface-3), color-mix(in oklab, var(--bisel-surface), var(--bisel-accent) 50%), color-mix(in oklab, var(--bisel-accent), var(--bisel-accent-ink) 45%), color-mix(in oklab, var(--bisel-accent-ink), var(--bisel-ink) 12%));
+  }
+
+  /* What the box answers comes from the field it hangs under. */
+  .contango-answers {
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), translate var(--bisel-duration-press) var(--bisel-ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: -50% -0.25rem;
+    }
+  }
+
+  /* The line between two panels: nothing until it's come near. */
+  .contango-handle {
+    display: grid;
+    place-items: center;
+  }
+  .contango-grip {
+    border-radius: 9rem;
+    background: var(--bisel-ink-3);
+    opacity: 0;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+  }
+  .contango-handle[aria-orientation="vertical"] .contango-grip {
+    width: 3px;
+    height: 2.25rem;
+  }
+  .contango-handle[aria-orientation="horizontal"] .contango-grip {
+    width: 2.25rem;
+    height: 3px;
+  }
+  .contango-handle:hover .contango-grip {
+    opacity: 0.6;
+  }
+  .contango-handle:active .contango-grip {
+    background: var(--bisel-accent-ink);
+    opacity: 1;
+  }
+  .contango-handle:focus-visible .contango-grip {
+    background: var(--bisel-focus);
+    opacity: 1;
+  }
+
+  /* A panel's name in the hand, and where it would go. */
+  .contango-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    height: 1.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--bisel-radius-item);
+    font-size: var(--bisel-text-small);
+    font-weight: 500;
+    pointer-events: none;
+    cursor: grabbing;
+  }
+  /* What's under it doesn't take it for somebody pointing. */
+  .contango-dock[data-carried] .contango-body {
+    pointer-events: none;
+  }
+  .contango-zone {
+    border: 1.5px solid var(--bisel-accent);
+    background: color-mix(in oklab, var(--bisel-accent) 14%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .contango-zone {
+      transition: transform 160ms var(--bisel-ease-out), width 160ms var(--bisel-ease-out), height 160ms var(--bisel-ease-out);
+    }
+  }
+
+  /* On the narrowest phone their six names need all the room there is. */
+  @container (max-width: 22rem) {
+    .contango-lengths [role="radio"] {
+      padding-inline: 0;
+    }
+  }
+
+  /* Of several charts, the one the desk is about. */
+  .contango-chart[data-active]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--bisel-accent);
+  }
+
+  /* What a line says, and what's worked out, stand on a little of the surface: candles go by behind them and not through them. */
+  .contango-chart .bisel-label[data-kind="note"],
+  .contango-chart .bisel-market-row {
+    border-radius: var(--bisel-radius-item);
+    background: color-mix(in oklab, var(--bisel-surface) 86%, transparent);
+    box-shadow: 0 0 0 0.1875rem color-mix(in oklab, var(--bisel-surface) 86%, transparent);
+  }
+
+  /* The soft light along a line that was hit. */
+  .contango-hit {
+    position: absolute;
+    left: 0;
+    height: 2.5rem;
+    margin-top: -1.25rem;
+    pointer-events: none;
+    background: radial-gradient(60% 50% at 100% 50%, color-mix(in oklab, var(--hit) 62%, transparent), transparent), linear-gradient(transparent calc(50% - 1px), var(--hit) calc(50% - 1px), var(--hit) calc(50% + 1px), transparent calc(50% + 1px));
+    animation: contango-hit 1300ms var(--bisel-ease-out) both;
+  }
+  .contango-hit[data-side="up"] {
+    --hit: var(--bisel-up);
+  }
+  .contango-hit[data-side="down"] {
+    --hit: var(--bisel-down);
+  }
+
+  /* News that has just come in. */
+  .contango-comes {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: color-mix(in oklab, var(--bisel-accent) 26%, transparent);
+      opacity: 0;
+      animation: contango-comes 1600ms var(--bisel-ease-out);
+    }
+  }
+
+  /* Somebody's own few colours: what's drawn is drawn in those, up in the text's and down in the grey. */
+  @media (forced-colors: active) {
+    .contango-drawn {
+      forced-color-adjust: none;
+      --bisel-surface: Canvas;
+      --bisel-surface-2: Canvas;
+      --bisel-surface-3: Canvas;
+      --bisel-line: GrayText;
+      --bisel-line-strong: GrayText;
+      --bisel-ink: CanvasText;
+      --bisel-ink-2: CanvasText;
+      --bisel-ink-3: CanvasText;
+      --bisel-accent: Highlight;
+      --bisel-accent-ink: Highlight;
+      --bisel-on-accent: HighlightText;
+      --bisel-up: CanvasText;
+      --bisel-down: GrayText;
+      --bisel-up-ink: CanvasText;
+      --bisel-down-ink: CanvasText;
+    }
+    .contango [aria-pressed="true"] .contango-word {
+      color: HighlightText !important;
+    }
+  }
+
+  /* On a phone the bar of places is one of the rows, not something over them. */
+  .contango-tabs {
+    position: static;
+  }
+}
+@keyframes contango-hit {
+  from {
+    opacity: 0.9;
+    transform: scaleY(0.4);
+  }
+  30% {
+    opacity: 0.75;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes contango-comes {
+  from {
+    opacity: 1;
+  }
+}

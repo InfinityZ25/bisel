@@ -1,0 +1,272 @@
+/* ---- A fight ---- */
+.embers-fight {
+  /* How large a card is, and from there up everything has its place: the hand, what's written beside the coal, the edge of the table, and what stands behind it. The card that's up reaches as far as the table goes, and no further. */
+  --deal: clamp(8.5rem, min(21cqh, 19cqw), 13rem);
+  --rise: 1.77;
+  --foot: calc(var(--deal) * var(--rise) - 0.25rem);
+  --edge: calc(100cqh - var(--foot) - 2.75rem);
+  --coal-wide: clamp(8rem, 21cqh, 13rem);
+  --tall: min(var(--edge) - var(--bar) + 0.75rem, 36rem, 46cqw);
+  --heap: calc(var(--deal) * 0.5);
+  /* However wide the table is, what belongs to you is within reach of the hand. */
+  --aside: max(1.25rem, 50cqw - 38rem);
+  position: absolute;
+  inset: 0;
+}
+@media (pointer: coarse) {
+  .embers-fight {
+    --rise: 2.09;
+  }
+}
+.embers-target {
+  border-radius: var(--bisel-radius-dialog);
+  /* Four cut corners round it, and nothing over what's in them. */
+  &::after {
+    --cut: 2.25rem;
+    background: none;
+    mask:
+      linear-gradient(#000 0 0) 0 0 / var(--cut) var(--cut) no-repeat,
+      linear-gradient(#000 0 0) 100% 0 / var(--cut) var(--cut) no-repeat,
+      linear-gradient(#000 0 0) 0 100% / var(--cut) var(--cut) no-repeat,
+      linear-gradient(#000 0 0) 100% 100% / var(--cut) var(--cut) no-repeat;
+  }
+  /* A place to put a card is only there while there's a card for it. */
+  &[data-open]::after {
+    opacity: 0.45;
+  }
+  &[data-aimed]::after {
+    opacity: 1;
+  }
+}
+.embers-foes {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.embers-foe {
+  --size: min(var(--tall) * var(--beast) * var(--share), (var(--edge) - var(--over, 4rem)) / (1 - var(--crown)));
+  position: absolute;
+  left: calc(50cqw - var(--size) / 2 + var(--at) * min(17cqw, var(--tall) * 0.62));
+  top: calc(var(--edge) + 0.75rem - var(--size));
+  width: var(--size);
+  height: var(--size);
+}
+.embers-beast {
+  position: absolute;
+  inset: 0;
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+}
+.embers-target-foe {
+  position: absolute;
+  inset: calc(var(--crown) * 100%) 8% 4%;
+  pointer-events: auto;
+}
+.embers-target-room {
+  position: absolute;
+  top: calc(var(--bar) + 0.5rem);
+  left: max(1rem, 50cqw - 26rem);
+  right: max(1rem, 50cqw - 26rem);
+  bottom: calc(100cqh - var(--edge) - 0.5rem);
+  pointer-events: none;
+}
+/* Held over what it's for, a card makes room to see it. */
+.embers-hand [data-held] > * {
+  transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+}
+.embers-fight:has(.embers-target-foe[data-aimed], .embers-hearth[data-aimed]) .embers-hand [data-held] > * {
+  scale: 0.74;
+}
+.embers-hearth {
+  position: absolute;
+  z-index: 1;
+  left: calc(50cqw - var(--coal-wide) / 2);
+  top: calc(var(--edge) - var(--coal-wide) * 0.71);
+}
+
+/* A card in the air: what's left of it, and behind that the line it's burning along. */
+.embers-thrown {
+  position: absolute;
+  z-index: 1;
+  will-change: transform;
+  & > * {
+    border-radius: var(--bisel-radius-card);
+  }
+}
+.embers-thrown-rim {
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(var(--bisel-lamp-accent), light-dark(oklch(0.72 0.18 48), oklch(0.88 0.11 80)));
+}
+
+/* What's written by a head */
+.embers-plate {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + var(--size) * var(--brow) + 0.75rem);
+  top: calc(var(--size) * (var(--crown) + 0.06));
+  display: grid;
+  gap: 0.375rem;
+  width: max-content;
+  min-width: 10.5rem;
+  max-width: 15rem;
+  padding: 0.5rem 0.75rem 0.5625rem;
+  border-radius: var(--bisel-radius-card);
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+[data-foe-at="start"] .embers-plate {
+  left: auto;
+  right: calc(50% + var(--size) * var(--brow) + 0.75rem);
+}
+.embers-means {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.625rem;
+  color: var(--bisel-ink);
+}
+.embers-means-one {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--bisel-text-title);
+  line-height: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  & svg {
+    width: 1.0625rem;
+    height: 1.0625rem;
+    color: var(--bisel-highlight-ink);
+  }
+}
+.embers-means-name {
+  font-size: var(--bisel-text-small);
+  color: var(--bisel-ink-2);
+}
+.embers-life {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--bisel-text-caption);
+  line-height: 1rem;
+  font-weight: 500;
+}
+.embers-life-figure s {
+  color: var(--bisel-ink-3);
+}
+.embers-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.embers-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  font-size: var(--bisel-text-small);
+  line-height: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  & svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  &[data-sign="burn"] svg,
+  &[data-sign="kindling"] svg {
+    color: var(--bisel-lamp-accent);
+  }
+  &[data-sign="shell"] svg {
+    color: var(--bisel-lamp-highlight);
+  }
+  &[data-sign="smoke"] svg,
+  &[data-sign="might"] svg,
+  &[data-sign="shelter"] svg {
+    color: var(--bisel-ink-2);
+  }
+  &[data-new] {
+    opacity: 0.75;
+  }
+}
+.embers-chip-to {
+  color: var(--bisel-ink-3);
+  &::before {
+    content: "→ ";
+  }
+}
+.embers-chip-no {
+  font-size: var(--bisel-text-small);
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--bisel-ink-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .embers-means {
+    animation: embers-turn var(--bisel-duration-enter) var(--bisel-ease-out);
+  }
+}
+@keyframes embers-turn {
+  from {
+    opacity: 0;
+    translate: 0 -0.375rem;
+  }
+}
+
+/* ---- What leaps off ---- */
+.embers-leaps {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  & > span {
+    position: absolute;
+    z-index: 2;
+    font-size: var(--bisel-text-heading);
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--bisel-ink);
+    /* Cut out of whatever is behind it. */
+    paint-order: stroke fill;
+    -webkit-text-stroke: 5px light-dark(#fff, oklch(0.13 0.006 var(--bisel-dusk-hue)));
+    &[data-large] {
+      font-size: 2.75rem;
+    }
+    &[data-sum] {
+      font-size: 4.5rem;
+      letter-spacing: -0.03em;
+      -webkit-text-stroke-width: 9px;
+    }
+    &[data-tone="burn"],
+    &[data-tone="good"] {
+      color: light-dark(var(--bisel-accent-ink), var(--bisel-lamp-accent));
+    }
+    &[data-tone="hurt"] {
+      color: var(--bisel-bad);
+    }
+    &[data-tone="held"] {
+      font-size: var(--bisel-text-body);
+      color: var(--bisel-ink-2);
+    }
+  }
+}
+
+/* When it's over, whatever is written goes with the light. */
+.embers-fight[data-ends] {
+  pointer-events: none;
+  & > :not(.embers-foes, .embers-leaps, .embers-hearth),
+  & .embers-plate {
+    opacity: 0;
+    transition: opacity 220ms var(--bisel-ease-out);
+  }
+}

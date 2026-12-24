@@ -1,0 +1,58 @@
+/* What's behind everything: a still in CSS, and the picture that comes up over it once there is one. */
+@layer components {
+  /* Behind the page is in front of the body's own colour. */
+  html:has(.bisel-backdrop[data-page]) body {
+    isolation: isolate;
+  }
+  .bisel-backdrop {
+    /* Nothing in it can move anything outside, and a card's corners are its corners. */
+    contain: strict;
+    container-type: size;
+    border-radius: inherit;
+    /* The quiet side of the still. The picture has its own. */
+    &[data-quiet]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(var(--way), var(--bisel-canvas) 30%, transparent 75%);
+    }
+    &[data-quiet="start"] {
+      --way: calc(90deg * var(--bisel-dir, 1));
+    }
+    &[data-quiet="end"] {
+      --way: calc(-90deg * var(--bisel-dir, 1));
+    }
+    &[data-quiet="top"] {
+      --way: 180deg;
+    }
+    &[data-quiet="bottom"] {
+      --way: 0deg;
+    }
+    &[data-quiet="middle"]::before {
+      background: radial-gradient(closest-side, var(--bisel-canvas) 40%, transparent);
+    }
+    @container (max-aspect-ratio: 1) {
+      &[data-quiet="start"]::before {
+        --way: 180deg;
+      }
+      &[data-quiet="end"]::before {
+        --way: 0deg;
+      }
+    }
+    > canvas {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.6s linear;
+      &[data-drawn] {
+        opacity: 1;
+      }
+    }
+    @media (prefers-contrast: more) {
+      opacity: 0.35;
+    }
+    @media print, (forced-colors: active) {
+      display: none;
+    }
+  }
+}

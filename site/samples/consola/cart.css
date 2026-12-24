@@ -1,0 +1,268 @@
+/* ---- The shelf ---- */
+.con-shelf {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  touch-action: none;
+  pointer-events: none;
+  isolation: isolate;
+}
+/* Where they're smaller, so is what's printed on them. */
+.con-shelf, .con-held { --u: var(--print); }
+.con-berth {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+}
+/* Its gap stays, and can still be stood in. It says whose it is. */
+.con-berth[data-away] > :not(.con-hit, .con-gap) { visibility: hidden; }
+.con-gap {
+  position: absolute;
+  inset: calc(4 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: calc(16 * var(--u));
+  box-shadow: inset 0 0 0 calc(1.5 * var(--u)) light-dark(rgb(27 26 24 / 0.13), rgb(255 255 255 / 0.13));
+  color: var(--bisel-ink-3);
+  & b { font-size: calc(21 * var(--u)); font-weight: 600; letter-spacing: -0.02em; }
+}
+.con-berth:not([data-away]) > .con-gap { display: none; }
+/* Somebody's head behind it, down to the eyes, and their hands on its edge. Taken off the shelf, they're gone. */
+.con-peeker, .con-hands { position: absolute; inset: 0 0 auto; height: 0; display: grid; justify-items: center; }
+.con-peeker > div { position: absolute; top: calc(-44 * var(--u)); width: calc(66 * var(--u)); transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.4, 1); & > .con-someone { display: block; width: 100%; height: auto; } }
+.con-hands > div { position: absolute; top: calc(-4.5 * var(--u)); width: calc(38 * var(--u)); display: flex; justify-content: space-between; transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.con-hands i { width: calc(11 * var(--u)); height: calc(12 * var(--u)); border-radius: calc(5 * var(--u)); background: light-dark(oklch(0.8 0.1 var(--face)), oklch(0.74 0.11 var(--face))); box-shadow: inset 0 calc(1.5 * var(--u)) 0 rgb(255 255 255 / 0.5), 0 calc(1.5 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / 0.35); }
+.con-hit {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: calc(16 * var(--u));
+  outline: none;
+}
+/* What it throws on the machine: a shade under it, and round the chosen one its own light. */
+.con-under {
+  position: absolute;
+  inset: auto calc(-26 * var(--u)) calc(-13 * var(--u));
+  height: calc(30 * var(--u));
+  background: radial-gradient(closest-side, light-dark(rgb(48 44 38 / 0.42), rgb(0 0 0 / 0.85)), light-dark(rgb(48 44 38 / 0.2), rgb(0 0 0 / 0.5)) 62%, transparent);
+}
+/* The same under one that's on its way: it goes along on the machine while the thing itself is in the air. */
+.con-ground { position: absolute; left: 0; width: 0; height: 0; & > .con-under { inset: calc(-17 * var(--u)) calc(var(--w) * -0.6); } & > .con-pool { inset: calc(-56 * var(--u)) calc(var(--w) * -0.95); } }
+.con-peek { position: absolute; border-radius: calc(17 * var(--u)) calc(17 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)); }
+.con-pool {
+  position: absolute;
+  inset: auto calc(-150 * var(--u)) calc(-52 * var(--u));
+  height: calc(110 * var(--u));
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--own-lamp) 62%, transparent), color-mix(in oklab, var(--own-lamp) 22%, transparent) 50%, transparent);
+}
+
+/* ---- A cartridge ---- */
+.con-berth, .con-cart, .con-gleam > i, .con-opening, .con-ground, .con-edge, .con-ring, .con-own, .con-who, .con-inked {
+  --own: light-dark(oklch(0.52 var(--own-chroma) var(--own-hue)), oklch(0.533 var(--own-chroma) var(--own-hue)));
+  --own-deep: light-dark(oklch(0.45 var(--own-chroma) var(--own-hue)), oklch(0.44 var(--own-chroma) var(--own-hue)));
+  --own-lamp: light-dark(oklch(0.7 min(0.19, calc(var(--own-chroma) * 1.6)) var(--own-hue)), oklch(0.76 min(0.18, calc(var(--own-chroma) * 1.5)) var(--own-hue)));
+}
+/* The main key of whatever is about a cartridge is in the cartridge's colour. As dark as the accent is, so what's written on it reads as well. */
+.con-own {
+  --bisel-accent: var(--own);
+  --bisel-accent-hover: light-dark(oklch(0.48 var(--own-chroma) var(--own-hue)), oklch(0.49 var(--own-chroma) var(--own-hue)));
+  --bisel-accent-edge: light-dark(oklch(0.4 var(--own-chroma) var(--own-hue)), oklch(0.34 calc(var(--own-chroma) * 0.8) var(--own-hue)));
+}
+.con-cart {
+  /* How wide the cut is, and how round the corner it goes about. */
+  --cut: calc(6.5 * var(--u));
+  --round: calc(19 * var(--u));
+  /* The four sides of the cut, each as bright as it's turned to the light. The one below never sees it. */
+  --cut-top: light-dark(#ffffff, oklch(0.67 0.011 var(--bisel-dusk-hue)));
+  --cut-start: light-dark(oklch(calc(0.925 - 0.06 * var(--bisel-sun)) 0.005 var(--bisel-paper-hue)), oklch(calc(0.43 - 0.13 * var(--bisel-sun)) 0.009 var(--bisel-dusk-hue)));
+  --cut-end: light-dark(oklch(calc(0.925 + 0.06 * var(--bisel-sun)) 0.005 var(--bisel-paper-hue)), oklch(calc(0.43 + 0.13 * var(--bisel-sun)) 0.009 var(--bisel-dusk-hue)));
+  --cut-foot: light-dark(oklch(0.8 0.008 var(--bisel-paper-hue)), oklch(0.17 0.005 var(--bisel-dusk-hue)));
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.con-side {
+  position: absolute;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/*
+ * The cut goes all the way round: the whole of the front is the cut, each of
+ * its sides in one tone and turning into the next about the corner, and the
+ * face lies on it. So it can't be any wider at a corner than along a side.
+ */
+.con-front, .con-back {
+  inset: 0;
+  border-radius: var(--round);
+  background: conic-gradient(var(--cut-top) 34.5deg, var(--cut-end) 43.5deg 136.5deg, var(--cut-foot) 145.5deg 214.5deg, var(--cut-start) 223.5deg 316.5deg, var(--cut-top) 325.5deg);
+  box-shadow: inset 0 0 0 calc(0.9 * var(--u)) var(--rim);
+}
+.con-plate {
+  position: absolute;
+  inset: var(--cut);
+  border-radius: calc(var(--round) - var(--cut));
+  background: linear-gradient(var(--bisel-ray), var(--plastic-high), var(--plastic) 34%, var(--plastic-low));
+  /* Where the cut ends there's an edge again, and it catches a little of the light. */
+  box-shadow: 0 0 0 calc(0.7 * var(--u)) light-dark(rgb(27 26 24 / 0.09), rgb(0 0 0 / 0.5)), inset 0 calc(1.3 * var(--u)) 0 light-dark(#ffffff, rgb(255 255 255 / 0.17)), inset 0 calc(-1.3 * var(--u)) 0 light-dark(rgb(27 26 24 / 0.05), rgb(0 0 0 / 0.3));
+}
+.con-front { transform: translateZ(calc(var(--d) / 2)); }
+.con-back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+/* What's between the front and the back. Nobody sees it, but where a corner turns away there would be nothing there. */
+.con-core { position: absolute; inset: 0; border-radius: var(--round); background: linear-gradient(var(--cut-top), var(--plastic) var(--round) calc(100% - var(--round)), var(--cut-foot)); transform: translateZ(calc(var(--d) / -2)); }
+.con-core[data-ahead] { transform: translateZ(calc(var(--d) / 2 - 1px)); }
+.con-spine {
+  left: calc(50% - var(--d) / 2);
+  width: var(--d);
+  top: 0;
+  bottom: 0;
+  /* Over the top and under the foot it goes round the corner. */
+  border-radius: calc(5 * var(--u)) / calc(15 * var(--u));
+  background:
+    linear-gradient(var(--cut-top), transparent calc(13 * var(--u)) calc(100% - 13 * var(--u)), var(--cut-foot)),
+    linear-gradient(to right, var(--plastic-low), var(--plastic) 26%, var(--plastic) 74%, var(--plastic-low));
+  box-shadow: inset 0 0 0 calc(0.75 * var(--u)) var(--rim);
+}
+.con-spine[data-side="start"] { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.con-spine[data-side="end"] { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+/* The same cut from beside: along the edge between the spine and the front, down to where the corners begin, and there it fades into them. */
+.con-cut {
+  position: absolute;
+  top: calc(var(--round) * 0.45);
+  bottom: calc(var(--round) * 0.45);
+  width: calc(var(--cut) * 0.86);
+  background: linear-gradient(light-dark(#ffffff, oklch(0.88 0.01 var(--bisel-dusk-hue))), light-dark(#ffffff, oklch(0.6 0.01 var(--bisel-dusk-hue))) 45%, light-dark(oklch(0.93 0.005 var(--bisel-paper-hue)), oklch(0.36 0.01 var(--bisel-dusk-hue))));
+  box-shadow: 0 0 0 calc(0.7 * var(--u)) light-dark(rgb(27 26 24 / 0.1), rgb(0 0 0 / 0.4));
+  mask: linear-gradient(transparent, #000 calc(10 * var(--u)) calc(100% - 10 * var(--u)), transparent);
+}
+.con-spine[data-side="start"] > .con-cut:not([data-behind]), .con-spine[data-side="end"] > .con-cut[data-behind] { right: 0; }
+.con-spine[data-side="end"] > .con-cut:not([data-behind]), .con-spine[data-side="start"] > .con-cut[data-behind] { left: 0; }
+.con-lid {
+  inset: calc(50% - var(--d) / 2) calc(var(--round) * 0.8);
+  background: var(--cut-top);
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
+}
+.con-lid[data-under] { background: var(--cut-foot); transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
+
+.con-shade { position: absolute; inset: 0; border-radius: inherit; background: var(--dusk); }
+
+.con-grip {
+  position: absolute;
+  inset: calc(9 * var(--u)) 24% auto;
+  display: grid;
+  gap: calc(3.5 * var(--u));
+}
+.con-grip > i {
+  height: calc(3.5 * var(--u));
+  border-radius: 99px;
+  background: light-dark(rgb(27 26 24 / 0.14), rgb(0 0 0 / 0.5));
+  box-shadow: 0 1px 0 light-dark(#ffffff, rgb(255 255 255 / 0.1));
+}
+.con-label {
+  position: absolute;
+  inset: calc(33 * var(--u)) calc(9 * var(--u)) calc(28 * var(--u));
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border-radius: calc(8 * var(--u));
+  background: var(--own);
+  box-shadow: 0 0 0 calc(1.5 * var(--u)) light-dark(rgb(27 26 24 / 0.12), rgb(0 0 0 / 0.45)), 0 calc(2 * var(--u)) 0 calc(1 * var(--u)) light-dark(#ffffff, rgb(255 255 255 / 0.09));
+}
+.con-window { position: relative; flex: 1; min-height: 0; overflow: clip; background: var(--bisel-canvas); }
+.con-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 24% 0; }
+.con-band {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: calc(8 * var(--u));
+  padding: calc(9 * var(--u)) calc(12 * var(--u)) calc(11 * var(--u));
+  color: #ffffff;
+  background: linear-gradient(var(--own), var(--own-deep));
+  box-shadow: inset 0 calc(1 * var(--u)) 0 rgb(255 255 255 / 0.28);
+}
+.con-band > .con-name { grid-column: 1 / -1; }
+.con-name { font-size: calc(21 * var(--u)); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.con-kind { font-size: calc(12.5 * var(--u)); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.con-number { font-size: calc(12.5 * var(--u)); line-height: 1.3; font-variant-numeric: tabular-nums; }
+/* This way in. */
+.con-arrow {
+  position: absolute;
+  bottom: calc(9 * var(--u));
+  left: calc(50% - 9 * var(--u));
+  width: calc(18 * var(--u));
+  height: calc(10 * var(--u));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: light-dark(rgb(27 26 24 / 0.17), rgb(0 0 0 / 0.5));
+}
+/* The label on a spine: a strip of paper with an end of its own colour, and the name along it. */
+.con-strip {
+  position: absolute;
+  inset: calc(19 * var(--u)) calc(7.5 * var(--u)) calc(33 * var(--u));
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border-radius: calc(4 * var(--u));
+  background: light-dark(oklch(0.955 0.004 var(--bisel-paper-hue)), oklch(0.2 0.005 var(--bisel-dusk-hue)));
+  color: var(--bisel-ink);
+  box-shadow: 0 0 0 calc(1 * var(--u)) light-dark(rgb(27 26 24 / 0.1), rgb(0 0 0 / 0.5));
+}
+.con-strip > b { height: calc(30 * var(--u)); flex-shrink: 0; background: linear-gradient(var(--own), var(--own-deep)); }
+/* Over the shade, so that it can be read however far the light is. */
+.con-along {
+  position: absolute;
+  inset: calc(60 * var(--u)) 0 calc(38 * var(--u));
+  display: flex;
+  align-items: center;
+  writing-mode: vertical-rl;
+  /* A long name is smaller, and not cut off. */
+  font-size: min(calc(17 * var(--u)), calc((var(--h) - 98 * var(--u)) / var(--long) * 1.72));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--bisel-ink);
+}
+
+/* Only on the one that's in the hand: a gloss that goes across the label the other way, and the seal. */
+.con-gloss { position: absolute; inset: 0; overflow: clip; border-radius: inherit; }
+.con-gloss > i {
+  position: absolute;
+  inset: -60% 20%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05) 20%, rgb(255 255 255 / 0.34) 46%, rgb(255 255 255 / 0.1) 54%, rgb(255 255 255 / 0.2) 66%, transparent);
+}
+/* A hologram: rings of light that turn as it does, and what's pressed into it. It's painted once and only ever turned. */
+.con-seal {
+  position: absolute;
+  inset-block-start: calc(9 * var(--u));
+  inset-inline-end: calc(9 * var(--u));
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+  border-radius: 50%;
+  overflow: clip;
+  isolation: isolate;
+  box-shadow: 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / 0.28), 0 calc(2 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 0.34);
+}
+.con-foil { position: absolute; inset: -4%; border-radius: inherit; }
+.con-foil:first-child { background: conic-gradient(in oklch, oklch(0.84 0.13 20), oklch(0.91 0.13 95), oklch(0.89 0.15 155), oklch(0.85 0.11 215), oklch(0.76 0.14 285), oklch(0.8 0.15 340), oklch(0.84 0.13 380) 50%, oklch(0.91 0.13 455), oklch(0.89 0.15 515), oklch(0.85 0.11 575), oklch(0.76 0.14 645), oklch(0.8 0.15 700), oklch(0.84 0.13 740)); }
+/* Its bright spokes go the other way, and further. */
+.con-foil:nth-child(2) { background: conic-gradient(rgb(255 255 255 / 0) 0 6%, rgb(255 255 255 / 0.95) 12%, rgb(255 255 255 / 0) 19% 31%, rgb(255 255 255 / 0.5) 36%, rgb(255 255 255 / 0) 42% 56%, rgb(255 255 255 / 0.95) 62%, rgb(255 255 255 / 0) 69% 81%, rgb(255 255 255 / 0.5) 86%, rgb(255 255 255 / 0) 92%); }
+.con-foil:nth-child(3) { background: repeating-radial-gradient(closest-side, rgb(255 255 255 / 0.2) 0 3%, rgb(20 16 40 / 0.1) 4.5% 7.5%, rgb(255 255 255 / 0.2) 9%); }
+.con-mark { position: absolute; inset: 22%; width: 56%; height: 56%; fill: rgb(24 20 34 / 0.82); stroke: rgb(255 255 255 / 0.7); stroke-width: 0.8; paint-order: stroke; }
+/* The light goes round the cut as it's turned, under the face, so that only the cut shows it. */
+.con-glint { position: absolute; inset: 0; overflow: clip; border-radius: inherit; }
+.con-glint > i { position: absolute; inset: -20% 30%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95) 45% 55%, transparent); }
+
+/* ---- Out of the shelf ---- */
+.con-held, .con-clip { position: absolute; inset: 0; pointer-events: none; }
+.con-held { z-index: 2; }
+.con-held:is([data-where="hand"], [data-where="finger"]) { z-index: 5; }
+.con-holder { position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); }
+.con-held .con-cart { pointer-events: auto; cursor: pointer; touch-action: none; }
+.con-held[data-where="hand"] .con-cart { cursor: grab; }
+.con-held[data-where="hand"] .con-cart:active { cursor: grabbing; }

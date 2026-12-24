@@ -1,0 +1,303 @@
+/* What's under the thumb, the sets, and how all of it stands at each size. Goes after forge.css. */
+
+/* ---- What's under the thumb ---- */
+
+.forge-console {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  flex: none;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem 1rem;
+  padding: 0.625rem 1rem 0.5rem;
+}
+.forge-stepper {
+  display: none;
+}
+.forge-effort {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.forge-go {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.625rem;
+}
+.forge-undo {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+/*
+ * A slab of the iron, as hot as the set was hard. Its side is seen under it, and
+ * pressed it goes down until there's none: there it's cold for a moment, and
+ * comes up with what's next on it.
+ */
+.forge-press {
+  --face: var(--of-face);
+  --ink: var(--of-ink);
+  --deep: 4px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 3.5rem;
+  margin-bottom: var(--deep);
+  border-radius: var(--bisel-radius-control);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--face), #120804 58%);
+    transform: translateY(var(--deep));
+    box-shadow: 0 6px 14px -4px color-mix(in oklab, var(--face), transparent 55%);
+  }
+  &[data-down] {
+    --face: light-dark(oklch(0.44 0.008 60), oklch(0.31 0.008 50));
+    --ink: light-dark(white, oklch(0.93 0.01 70));
+    --lit: rgb(255 255 255 / 0.12);
+  }
+}
+.forge-done {
+  --bisel-accent: var(--face, var(--hot));
+  /* Lighter where the words on it are dark and darker where they're light, so that they're read as well as before. */
+  --bisel-accent-hover: var(--of-over);
+  --bisel-on-accent: var(--ink, white);
+  /* What lies on hot iron is its own light. White over red would be pink. */
+  background-image: linear-gradient(var(--bisel-ray), var(--lit, rgb(255 138 62 / 0.2)), transparent 62%, rgb(30 0 0 / 0.14));
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: var(--bisel-text-title);
+  font-weight: 600;
+  opacity: 1;
+  transition: transform var(--bisel-duration-release) var(--bisel-ease-spring, var(--bisel-ease-release)), background-color 220ms var(--bisel-ease-out);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 1;
+  }
+  &:active,
+  .forge-press[data-down] & {
+    transform: translateY(var(--deep, 0));
+    transition-duration: 70ms, 0ms;
+  }
+  /* Cold is cold, with a hand over it or without. */
+  .forge-press[data-down] & {
+    --bisel-accent-hover: var(--face);
+  }
+}
+.forge-press > .forge-warm-edge {
+  .forge-press:has(:active) &,
+  .forge-press[data-down] & {
+    visibility: hidden;
+  }
+}
+/* The numbers over the bar were for lifting it. */
+@media (max-width: 63.99rem) {
+  .forge-today[data-over] .forge-head {
+    display: none;
+  }
+}
+.forge-closed {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  flex: none;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.5rem;
+}
+.forge-finish {
+  display: grid;
+  gap: 0.25rem;
+}
+/* Where the anvil stands. It's drawn in the bar's own picture, as wide as the screen is. */
+.forge-smithy {
+  display: grid;
+  place-items: center;
+  height: 10rem;
+  margin: -0.5rem -1rem 0.5rem;
+}
+
+/* ---- The face ---- */
+
+.forge-face {
+  --lit: light-dark(#fbf9f5, #8d8984);
+  --side: light-dark(#c2beb7, #3d3a37);
+  --dark: light-dark(#8b867e, #121110);
+  /* Near white can't be seen by day, on something that's near white itself. */
+  --glow: light-dark(color-mix(in oklab, var(--hot), #dc3c04 48%), var(--hot));
+}
+.forge-face-lit {
+  stop-color: var(--lit);
+}
+.forge-face-side {
+  stop-color: var(--side);
+}
+.forge-face-dark {
+  stop-color: var(--dark);
+}
+.forge-face-far {
+  stop-color: light-dark(#bcb8b0, #2a2826);
+}
+.forge-face-near {
+  stop-color: light-dark(#dedad4, #42403c);
+}
+.forge-face-cast {
+  transform: rotate(calc(var(--bisel-sun, -0.5) * 62deg));
+  transform-origin: 24px 24px;
+}
+/* A groove: its far edge catches the light, and in it it's dark. */
+.forge-face-lip,
+.forge-face-cut,
+.forge-face-heat,
+.forge-face-glow {
+  fill: none;
+  stroke: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.2));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.forge-face-lip {
+  transform: translate(calc(var(--bisel-sun, -0.5) * -0.8px), 0.9px);
+}
+.forge-face-cut {
+  stroke: light-dark(#2e2824, #080706);
+  & .forge-face-mouth {
+    fill: light-dark(#2e2824, #080706);
+  }
+}
+/* It's in the middle of them, and what's at their edges stays black. */
+.forge-face-heat {
+  stroke: var(--glow);
+  opacity: var(--much);
+  transform: scale(0.985);
+  transform-origin: 24px 24px;
+  & path {
+    stroke-width: 1.3px;
+  }
+  & .forge-face-mouth {
+    stroke: none;
+    fill: var(--glow);
+  }
+}
+.forge-face-glow {
+  stroke: var(--glow);
+  opacity: calc(var(--much) * var(--much) * 0.7);
+  filter: blur(1.6px);
+  & .forge-face-mouth {
+    fill: var(--glow);
+  }
+}
+.forge-face-grate {
+  fill: none;
+  stroke: light-dark(#4a4039, #1d1815);
+  stroke-width: 1.5;
+}
+
+/* ---- Sets ---- */
+
+.forge-dot {
+  display: block;
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--bisel-line-strong);
+  &[data-warm] {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    margin-inline: 0.15625rem;
+  }
+  &[data-done] {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+    background: color-mix(in oklab, var(--bisel-ink-3), transparent 45%);
+  }
+  &[data-now] {
+    box-shadow: inset 0 0 0 2.5px var(--hot);
+  }
+  @media (forced-colors: active) {
+    border: 1.5px solid CanvasText;
+    &[data-done] {
+      forced-color-adjust: none;
+    }
+    &[data-now] {
+      border-width: 3px;
+      border-color: Highlight;
+    }
+  }
+}
+.forge-lift {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: var(--bisel-radius-item);
+  text-align: start;
+  cursor: pointer;
+}
+/* Chosen in their colours where people bring their own, and all of its text with it. */
+@media (forced-colors: active) {
+  .forge-lift[aria-pressed="true"] {
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    width: calc(100% + 1rem);
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+    & > * {
+      color: inherit;
+    }
+  }
+}
+.forge-set {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: var(--bisel-radius-item);
+  text-align: start;
+  & > .forge-dot {
+    margin-inline: 0.125rem;
+  }
+  & > .forge-dot[data-warm] {
+    margin-inline: 0.28125rem;
+  }
+}
+/* Its bin takes the place of the menu that has the same bin in it. */
+.forge-row[data-open] .bisel-swipe-face > :not(:first-child) {
+  visibility: hidden;
+}
+.forge-change {
+  display: grid;
+  grid-template: auto auto / repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.375rem 0.75rem;
+}
+.forge .bisel-swipe-face {
+  min-height: 2.75rem;
+  padding: 0;
+  background: var(--under, var(--bisel-surface));
+  & > :first-child {
+    padding-block: 0;
+  }
+}
+.forge-soon {
+  color: oklch(0.8 0.16 55);
+}
+.forge-ring {
+  fill: none;
+  stroke-width: 3;
+  stroke: currentColor;
+  &[data-hot] {
+    color: oklch(0.8 0.16 55);
+  }
+}
+.forge-ring-room {
+  opacity: 0.22;
+}
+.forge-ring-left {
+  stroke-linecap: round;
+}

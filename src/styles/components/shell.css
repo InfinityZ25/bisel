@@ -18,13 +18,13 @@
     --bisel-beside-duration: var(--bisel-duration-leave);
   }
   .bisel-shell-grid {
-    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-glide);
   }
-  .bisel-shell[data-instant] .bisel-shell-grid,
-  .bisel-shell[data-instant] nav svg {
+  .bisel-shell[data-by-keys] .bisel-shell-grid,
+  .bisel-shell[data-by-keys] nav svg {
     transition: none;
   }
-  .bisel-shell[data-instant] nav {
+  .bisel-shell[data-by-keys] nav {
     --bisel-duration-press: 0ms;
     --bisel-duration-enter: 0ms;
     --bisel-duration-leave: 0ms;

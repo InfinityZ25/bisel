@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import * as en from "../lib/en.js";
+import * as say from "../lib/say.js";
 import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
 import { tabbedOut, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
@@ -48,7 +48,7 @@ function headingFor(panel: DOMRect, from: Point, at: Point) {
   return at.x >= from.x + (panel.left - from.x) * along - 2 && at.x <= from.x + (panel.right - from.x) * along + 2;
 }
 
-const navMenuWords = { expandSidebar: en.expandSidebar };
+const navMenuWords = { expandSidebar: say.expandSidebar };
 
 /**
  * The navigation at the top of a site. Its entries share one panel: from one to
