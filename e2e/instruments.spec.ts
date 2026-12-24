@@ -30,8 +30,11 @@ test("a knob follows a hand that goes up, and one that goes round", async ({ pag
   for (let turn = 0; turn <= 90; turn += 6) await page.mouse.move(cx + 36 * Math.sin((turn * Math.PI) / 180), cy - 36 * Math.cos((turn * Math.PI) / 180));
   await page.mouse.up();
   expect(Math.abs((await value()) - 50 - 100 / 3)).toBeLessThan(4);
-  await page.mouse.dblclick(cx, cy);
-  expect(await value()).toBe(64);
+  // Back to where it began, on as slow a double click as someone may have set their computer to take.
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(450);
+  await page.mouse.click(cx, cy, { clickCount: 2 });
+  await expect.poll(value).toBe(64);
   await page.keyboard.press("ArrowUp");
   expect(await value()).toBe(65);
 });

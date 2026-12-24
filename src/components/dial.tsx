@@ -192,7 +192,8 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
   useEffect(() => () => release.current?.(), []);
   /** Ends what the wheel is doing, for a hand to take over. */
   const unwheel = useRef<(() => void) | null>(null);
-  const lastTap = useRef(Number.NEGATIVE_INFINITY);
+  /** The last tap that held still on the thumb: what with, and when. */
+  const tapped = useRef({ by: "", at: Number.NEGATIVE_INFINITY });
   const home = defaultValue ?? origin;
   useFormReset(input, () => {
     // A value that the page keeps is the page's to put back, unless it says what to.
@@ -202,6 +203,11 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
     onValueChange?.(back);
   });
 
+  const goHome = () => {
+    if (home === undefined) return;
+    say(snap(home, min, max, step));
+    latest.current.onValueCommit?.(Number(input.current?.value));
+  };
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     const element = root.current;
     if (!element || isOff(element) || event.button !== 0 || release.current || (event.target as Element).closest(".bisel-dial-centre")) return;
@@ -324,11 +330,10 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       end();
       // Twice in one place, on what turns and not beside it, takes it back.
       const still = onThumb && Math.hypot(up.clientX - taken.x, up.clientY - taken.y) < 4;
-      if (still && up.timeStamp - lastTap.current < 350 && home !== undefined) {
-        lastTap.current = Number.NEGATIVE_INFINITY;
-        say(snap(home, min, max, step));
-        latest.current.onValueCommit?.(Number(input.current?.value));
-      } else lastTap.current = still ? up.timeStamp : Number.NEGATIVE_INFINITY;
+      // How quick a mouse's double click has to be is set on the computer, and the browser says when there's been one.
+      const twice = still && up.pointerType !== "mouse" && up.timeStamp - tapped.current.at < 350;
+      tapped.current = { by: still ? up.pointerType : "", at: still && !twice ? up.timeStamp : Number.NEGATIVE_INFINITY };
+      if (twice) goHome();
     };
     const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end();
     addEventListener("pointermove", onMove);
@@ -402,6 +407,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       data-focus={(focused && !held) || undefined}
       data-disabled={field.disabled || undefined}
       onPointerDown={onPointerDown}
+      onDoubleClick={() => tapped.current.by === "mouse" && goHome()}
       // The press must not take the focus away again, nor start a selection.
       onMouseDown={(event) => !(event.target as Element).closest(".bisel-dial-centre") && event.preventDefault()}
       className={cn("bisel-dial", className)}

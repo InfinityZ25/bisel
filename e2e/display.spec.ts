@@ -113,6 +113,61 @@ test("the edge between two pictures follows the hand, and is a number in a form"
   await expect(slider).toHaveValue("26");
 });
 
+test("a picture comes closer on a slow double click and on two quick taps, and not on two presses of a button", async ({ page }) => {
+  await open(page, "/components/lightbox");
+  const thumbs = await demo(page, "Pictures");
+  const view = page.getByRole("dialog", { name: "Photographs of the work" });
+  await thumbs.getByRole("button", { name: "Lamp and sideboard" }).click();
+  await atRest(view.locator('[data-plate="2"]'));
+  const box = await boxOf(view);
+  const [x, y] = [box.width / 2, box.height / 2];
+  // As slow as someone may have set their computer to take.
+  const slowly = async () => {
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(450);
+    await page.mouse.click(x, y, { clickCount: 2 });
+  };
+  await slowly();
+  await expect(view).toHaveAttribute("data-zoomed", "true");
+  await slowly();
+  await expect(view).not.toHaveAttribute("data-zoomed", "true");
+  await atRest(view.locator('[data-plate="2"]'));
+
+  await view.locator('[data-plate="2"]').evaluate((plate, [clientX, clientY]) => {
+    for (const type of ["pointerdown", "pointerup", "pointerdown", "pointerup"]) plate.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX, clientY }));
+  }, [x, y]);
+  await expect(view).toHaveAttribute("data-zoomed", "true");
+  await page.keyboard.press("Escape");
+  await expect(view).toBeHidden();
+
+  await thumbs.getByRole("button", { name: "Lamp and sideboard" }).click();
+  await atRest(view.locator('[data-plate="2"]'));
+  await view.getByRole("button", { name: "Next" }).dblclick();
+  await expect(view.getByRole("status")).toContainText("5 of 7");
+  await expect(view).not.toHaveAttribute("data-zoomed", "true");
+});
+
+test("a double click brings a picture closer, and another takes it back, before it has stopped sliding", async ({ page }) => {
+  await open(page, "/components/lightbox");
+  const thumbs = await demo(page, "Pictures");
+  const view = page.getByRole("dialog", { name: "Photographs of the work" });
+  await thumbs.getByRole("button", { name: "Lamp and sideboard" }).click();
+  await atRest(view.locator('[data-plate="2"]'));
+  const box = await boxOf(view);
+  const zoomed: (string | null)[] = [];
+  const next = await boxOf(view.getByRole("button", { name: "Next" }));
+  await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+  // Under the pointer already, and still on its way.
+  await page.waitForFunction(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-plate="3"]'), [box.width / 2, box.height / 2]);
+  for (let time = 0; time < 2; time++) {
+    await page.mouse.dblclick(box.width / 2, box.height / 2);
+    // React has it by the next frame.
+    zoomed.push(await view.evaluate((dialog) => new Promise<string | null>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(dialog.getAttribute("data-zoomed")))))));
+  }
+  expect(zoomed).toEqual(["true", null]);
+  await expect(view.getByRole("status")).toHaveText("Window seat. 4 of 7");
+});
+
 test("a picture opens from its thumbnail, turns to the next, and goes back when it's thrown", async ({ page }) => {
   await open(page, "/components/lightbox");
   const thumbs = await demo(page, "Pictures");

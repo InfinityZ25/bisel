@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { createContext, use, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { createContext, use, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { holdCursor } from "../lib/flip.js";
@@ -224,7 +224,8 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
     /** Without a speed of its own it keeps the one it has. */
     go(index: number, velocity?: number) {
       const to = clamp(index, 0, latest.current.entries().length - 1);
-      if (zoom.target !== 1) {
+      // Only another picture starts from the whole of it. A press while they're still sliding ends here too, and leaves this one as close as it was.
+      if (zoom.target !== 1 && to !== latest.current.at()) {
         zoom.to(1);
         panX.to(0);
         panY.to(0);
@@ -271,7 +272,11 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
     let base = { x: 0, y: 0, page: 0, index: 0 };
     let pinch: { apart: number; zoom: number; u: number; v: number } | null = null;
     let outside = false;
+    /** Pressed, and not moved since. */
+    let still = false;
     let tapped = { time: 0, x: 0, y: 0 };
+    /** What it was last touched with. */
+    let by = "";
     let letGoCursor: (() => void) | null = null;
     const speed = { x: velocityTracker(), y: velocityTracker() };
 
@@ -320,8 +325,10 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
       speed.x.add(event.timeStamp, now.x);
       speed.y.add(event.timeStamp, now.y);
       const [dx, dy] = [now.x - from.x, now.y - from.y];
+      const moved = Math.hypot(dx, dy) >= 5;
+      if (moved) still = false;
       if (!mode) {
-        if (Math.hypot(dx, dy) < 5) return;
+        if (!moved) return;
         // On its way back from being looked at closer, it's already a picture to turn or throw.
         begin(zoom.target > 1.01 ? "pan" : Math.abs(dx) > Math.abs(dy) ? "swipe" : "throw", now);
       } else if (mode === "swipe") page.jump(within(base.page - dx * way, 0, last(), width));
@@ -337,12 +344,14 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
         });
       }
     };
+    const closer = (x: number, y: number) => zoomTo(latest.current.at(), zoom.target > 1 ? 1 : CLOSER, x, y);
     const tap = (event: globalThis.PointerEvent) => {
       if (outside) return stage.close();
       const [x, y] = [event.clientX, event.clientY];
-      const twice = event.timeStamp - tapped.time < 320 && Math.hypot(x - tapped.x, y - tapped.y) < 28;
+      // How quick a mouse's double click has to be is set on the computer, and the browser says when there's been one.
+      const twice = event.pointerType !== "mouse" && event.timeStamp - tapped.time < 320 && Math.hypot(x - tapped.x, y - tapped.y) < 28;
       tapped = { time: twice ? 0 : event.timeStamp, x, y };
-      if (twice) zoomTo(latest.current.at(), zoom.target > 1 ? 1 : CLOSER, x, y);
+      if (twice) closer(x, y);
     };
     const onEnd = (event: globalThis.PointerEvent) => {
       if (!fingers.delete(event.pointerId)) return;
@@ -377,7 +386,11 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
         speed.y.add(event.timeStamp, event.clientY);
       }
       const [vx, vy] = lost ? [0, 0] : [speed.x.velocity(), speed.y.velocity()];
-      if (was === "swipe") {
+      if (was === "swipe" && still) {
+        // Only a press while they were sliding: they carry on to where they were going, and it counts towards a double one.
+        stage.go(at);
+        if (!outside && !lost) tap(event);
+      } else if (was === "swipe") {
         const landing = Math.round((page.value + project(-vx * sizes.way)) / step());
         stage.go(clamp(landing, base.index - 1, base.index + 1), -vx * sizes.way);
       } else if (was === "throw") {
@@ -400,8 +413,12 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
       change("pointercancel", onEnd as EventListener);
     };
     return {
+      onDoubleClick(event: MouseEvent<HTMLElement>) {
+        if (by === "mouse" && !leaving && (event.target as Element).closest("[data-plate]")) closer(event.clientX, event.clientY);
+      },
       onPointerDown(event: PointerEvent<HTMLElement>) {
         if (event.button !== 0 || (event.target as Element).closest("button, a, [data-words]")) return;
+        by = event.pointerType;
         const at = { x: event.clientX, y: event.clientY };
         const entry = latest.current.entries()[latest.current.at()];
         if (!entry || fingers.size > 1) return;
@@ -424,6 +441,7 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
         }
         from = at;
         outside = !onPicture;
+        still = true;
         mode = null;
         speed.x.reset();
         speed.y.reset();
@@ -573,6 +591,7 @@ export function Lightbox({ label, className, children, ...props }: LightboxProps
         className="bisel-lightbox"
         onKeyDown={onKeyDown}
         onPointerDown={(event) => stage.onPointerDown(event)}
+        onDoubleClick={(event) => stage.onDoubleClick(event)}
         onDragStart={(event) => event.preventDefault()}
         onCancel={(event) => {
           event.preventDefault();

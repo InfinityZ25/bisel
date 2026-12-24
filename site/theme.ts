@@ -3,13 +3,15 @@ import { createSpring, defaultTheme, keyboardInitiated, prefersReducedMotion, re
 import { useMemo, useSyncExternalStore } from "react";
 
 const KEY = "bisel-site-theme";
-type Saved = { code?: string; vars?: Record<string, string>; locale?: string; /** From before themes had codes. */ hue?: number; chroma?: number; radius?: string };
+/** What the samples wear: each its own look, or all of them the visitor's theme. */
+export type Dress = "own" | "mine";
+type Saved = { code?: string; vars?: Record<string, string>; locale?: string; dress?: Dress; /** From before themes had codes. */ hue?: number; chroma?: number; radius?: string };
 
-/** Runs before the first paint, so a saved theme never flashes. A theme in the address takes a moment longer to read: the page waits for it, out of sight. */
-export const earlyScript = `try{var r=document.documentElement,t=JSON.parse(localStorage.getItem("${KEY}")||"{}"),k;for(k in t.vars)r.style.setProperty(k,t.vars[k]);if(/[?&]theme=/.test(location.search))r.dataset.waiting=""}catch(e){}`;
+/** Runs before the first paint, so a saved theme never flashes. A theme in the address, or a sample in the visitor's, takes a moment longer: the page waits for it, out of sight. */
+export const earlyScript = `try{var r=document.documentElement,t=JSON.parse(localStorage.getItem("${KEY}")||"{}"),k;for(k in t.vars)r.style.setProperty(k,t.vars[k]);if(/[?&]theme=/.test(location.search)||t.dress=="mine"&&/\\/samples\\/./.test(location.pathname))r.dataset.waiting=""}catch(e){}`;
 
-type State = { theme: Theme; locale: string; /** From a link someone sent, and not the visitor's yet. */ sent: boolean; past: Theme[]; future: Theme[] };
-const first: State = { theme: defaultTheme, locale: "en-US", sent: false, past: [], future: [] };
+type State = { theme: Theme; locale: string; dress: Dress; /** From a link someone sent, and not the visitor's yet. */ sent: boolean; past: Theme[]; future: Theme[] };
+const first: State = { theme: defaultTheme, locale: "en-US", dress: "own", sent: false, past: [], future: [] };
 let state = first;
 let read = false;
 /** What the page is wearing right now, which is neither one theme nor the other while it turns. */
@@ -19,7 +21,7 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
-const same = (one: Theme, other: Theme) => themeCode(one) === themeCode(other);
+export const same = (one: Theme, other: Theme) => themeCode(one) === themeCode(other);
 
 function get(): State {
   if (!read && typeof window !== "undefined") {
@@ -27,7 +29,7 @@ function get(): State {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Saved;
       const old = saved.hue === undefined ? null : ({ ...defaultTheme, hue: saved.hue, chroma: saved.chroma ?? defaultTheme.chroma, shape: ({ "10px": "soft", "5px": "square" } as const)[saved.radius ?? ""] ?? "pill" } satisfies Theme);
-      state = { ...state, theme: (saved.code && readThemeCode(saved.code)) || old || defaultTheme, locale: saved.locale ?? state.locale };
+      state = { ...state, theme: (saved.code && readThemeCode(saved.code)) || old || defaultTheme, locale: saved.locale ?? state.locale, dress: saved.dress ?? "own" };
     } catch {
       // Nothing saved, or nowhere to save it.
     }
@@ -41,7 +43,7 @@ function set(next: Partial<State>, save = true) {
   state = { ...get(), ...next };
   if (save) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ code: themeCode(state.theme), vars: themeStyle(state.theme), locale: state.locale }));
+      localStorage.setItem(KEY, JSON.stringify({ code: themeCode(state.theme), vars: themeStyle(state.theme), locale: state.locale, dress: state.dress }));
     } catch {
       // It still holds for this visit.
     }
@@ -84,6 +86,8 @@ const put = (values: object) => {
 };
 
 let melting: LiveSpring | null = null;
+/** What it's in, or on its way to. */
+let goal: Theme | null = null;
 
 let still: ReturnType<typeof setTimeout> | undefined;
 /** While the theme moves, no button fades to a colour that's about to change again. See site.css. */
@@ -102,19 +106,21 @@ const turning = () => {
  * round the wheel the short way.
  */
 export function wear(look: Partial<Theme> = get().theme, { melt = false } = {}) {
-  const goal = { ...defaultTheme, ...look };
-  const to = numbersOf(goal);
+  const next = { ...defaultTheme, ...look };
+  if (goal && same(goal, next)) return;
+  goal = next;
+  const to = numbersOf(next);
   const from = worn;
   melting?.stop();
   melting = null;
   turning();
   const arrive = () => {
     worn = to;
-    put(themeStyle(goal));
+    put(themeStyle(next));
   };
   if (!melt || !from || keyboardInitiated() || prefersReducedMotion()) return arrive();
   // Letters, size and the kind of line can't be half way.
-  put(themeStyle(goal));
+  put(themeStyle(next));
   const ahead = { ...to };
   for (const key of hues) ahead[key] = from[key] + (((to[key] - from[key]) % 360) + 540) % 360 - 180;
   const step = (share: number) => {
@@ -163,6 +169,16 @@ export const keepSent = () => set({ sent: false });
 
 export const setLocale = (locale: string) => set({ locale }, !get().sent);
 
+/** What the samples wear from here on. A theme in the address has had its turn. */
+export function setDress(dress: Dress) {
+  set({ dress }, !get().sent);
+  const address = new URL(location.href);
+  if (!address.searchParams.has("theme")) return;
+  address.searchParams.delete("theme");
+  history.replaceState(history.state, "", address);
+  listeners.forEach((listener) => listener());
+}
+
 export const useSite = () => useSyncExternalStore(subscribe, get, () => first);
 export const useTheme = () => useSite().theme;
 
@@ -173,5 +189,9 @@ export function useSentTheme(): Theme | null {
 }
 function onAddress(listener: () => void) {
   addEventListener("popstate", listener);
-  return () => removeEventListener("popstate", listener);
+  const unsubscribe = subscribe(listener);
+  return () => {
+    removeEventListener("popstate", listener);
+    unsubscribe();
+  };
 }

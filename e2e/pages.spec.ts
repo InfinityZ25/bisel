@@ -33,6 +33,19 @@ for (const path of paths) {
   });
 }
 
+test("a page read days after it was built says how long ago as of now, and nothing is drawn twice", async ({ page }) => {
+  const noise: string[] = [];
+  page.on("pageerror", (error) => noise.push(error.message));
+  await page.clock.setFixedTime(Date.now() + 5 * 86_400_000);
+  for (const path of ["/", "/components/activity/"]) {
+    await page.goto(`/bisel${path}`);
+    await page.locator("html[data-ready]").waitFor();
+    await expect(page.locator("time").filter({ hasText: "3 hours ago" }).first()).toBeAttached();
+    await expect(page.locator("time").filter({ hasText: "3 days ago" }).first()).toBeAttached();
+  }
+  expect(noise).toEqual([]);
+});
+
 /** Two themes nobody would choose: everything at its largest, thickest and most tinted, and everything at its smallest and faintest. */
 const awkward = { "the loudest": "40QRW-TTF37-PQ1W7", "the faintest": "4421D-VK1G0-6JJF0" };
 for (const [name, code] of Object.entries(awkward)) {

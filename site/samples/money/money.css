@@ -207,8 +207,9 @@
   border-radius: var(--bisel-radius-card);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background: linear-gradient(118deg, oklch(0.47 0.15 302), oklch(0.36 0.13 292) 52%, oklch(0.27 0.09 278));
-  color: oklch(0.86 0.07 305);
+  /* The main colour, going into the shade on the far side. */
+  background: linear-gradient(118deg, oklch(0.47 calc(var(--bisel-chroma) * 1.15) calc(var(--bisel-hue) + 2)), oklch(0.36 var(--bisel-chroma) calc(var(--bisel-hue) - 8)) 52%, oklch(0.27 calc(var(--bisel-chroma) * 0.7) calc(var(--bisel-hue) - 22)));
+  color: oklch(0.86 calc(var(--bisel-chroma) * 0.55) calc(var(--bisel-hue) + 5));
   box-shadow: 0 1px 2px rgb(20 10 40 / 0.2), 0 14px 28px -14px rgb(40 16 80 / 0.5);
   /* The light on its edge, over all it holds. */
   &::after {
@@ -246,7 +247,7 @@
 }
 /* White on the card, and dark on ice. */
 .tern-card-words {
-  color: color-mix(in oklab, white, oklch(0.2 0.07 292) calc(clamp(0, (var(--frost) - 0.3) * 3, 1) * 100%));
+  color: color-mix(in oklab, white, oklch(0.2 0.07 calc(var(--bisel-hue) - 8)) calc(clamp(0, (var(--frost) - 0.3) * 3, 1) * 100%));
 }
 .tern-rime,
 .tern-ferns {

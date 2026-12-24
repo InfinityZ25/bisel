@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { defaultTheme, themeCode } from "../src/lib/theme.js";
+
 const open = async (page: Page, path = "/themes/") => {
   await page.goto(`/bisel${path}`);
   await page.locator("html[data-ready]").waitFor();
@@ -163,11 +165,57 @@ test("a sample can be opened in a theme, and goes back to its own", async ({ pag
   await page.getByRole("button", { name: /Chicle/ }).click();
   await settled(page);
   await page.getByRole("link", { name: "Bank" }).click();
-  await expect(page.getByText("Your theme")).toBeVisible();
+  await page.getByRole("button", { name: "Your theme" }).click();
   expect(await knob(page, "hue")).toBe("350");
-  await page.getByRole("link", { name: /take it off/ }).click();
-  await expect(page.getByText("Your theme")).toBeHidden();
+  await page.getByRole("radio", { name: "Its own look" }).check({ force: true });
   await expect.poll(() => knob(page, "hue")).toBe("300");
+  // The address says no more than what's true.
+  expect(new URL(page.url()).search).toBe("");
+});
+
+test("the samples wear your theme once you say so, from one to the next and after a reload", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  await open(page);
+  await page.getByRole("button", { name: /Chicle/ }).click();
+  await settled(page);
+  await page.goto("/bisel/samples/");
+  await page.locator("html[data-ready]").waitFor();
+  await page.getByRole("radio", { name: "Your theme" }).check({ force: true });
+  await page.getByRole("link", { name: "Nido" }).click();
+  await expect(page.getByRole("button", { name: "Your theme" })).toBeVisible();
+  await expect.poll(() => knob(page, "hue")).toBe("350");
+  await page.getByRole("navigation", { name: "Samples" }).getByRole("link", { name: "Tern" }).click();
+  await expect(page.getByRole("link", { name: "Tern" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => knob(page, "hue")).toBe("350");
+  await page.reload();
+  await page.locator("html[data-ready]").waitFor();
+  await expect.poll(() => knob(page, "hue")).toBe("350");
+  // Changed from the sample itself, it's the same theme everywhere.
+  await page.getByRole("button", { name: "Your theme" }).click();
+  await page.getByRole("slider", { name: "Main colour" }).fill("120");
+  await expect.poll(() => knob(page, "hue")).toBe("120");
+  await page.getByRole("radio", { name: "Its own look" }).check({ force: true });
+  await expect.poll(() => knob(page, "hue")).toBe("300");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Bisel, all samples" }).click();
+  await expect.poll(() => knob(page, "hue")).toBe("120");
+  await expect(page.getByRole("radio", { name: "Their own look" })).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test("a sample someone sent wears their theme, and it can become yours", async ({ page }) => {
+  await page.goto(`/bisel/samples/shop/?theme=${themeCode({ ...defaultTheme, hue: 10 })}`);
+  await page.locator("html[data-ready]").waitFor();
+  await expect.poll(() => knob(page, "hue")).toBe("10");
+  await page.getByRole("button", { name: "Theme from the link" }).click();
+  await expect(page.getByRole("radiogroup", { name: "What it wears" }).getByRole("radio")).toHaveCount(3);
+  await page.getByRole("button", { name: "Make it yours" }).click();
+  await expect(page.getByRole("button", { name: "Your theme" })).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  await page.reload();
+  await expect.poll(() => knob(page, "hue")).toBe("10");
 });
 
 test("a highlight that would read as wrong says so, and steps aside", async ({ page }) => {

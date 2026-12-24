@@ -32,7 +32,8 @@ export function RelativeTime({ date, className, ...props }: RelativeTimeProps) {
     const size = Math.abs(seconds);
     text = size < 60 ? relative.format(0, "second") : size < 3600 ? relative.format(Math.round(seconds / 60), "minute") : size < 86_400 ? relative.format(Math.round(seconds / 3600), "hour") : relative.format(Math.round(seconds / 86_400), "day");
   }
-  return <time dateTime={instant.toISOString()} title={now === null ? undefined : new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(instant)} className={cn("whitespace-nowrap", className)} {...props}>{text}</time>;
+  // A date worked out from the present is another one by the time the page is read. It's put right as soon as it's there, so it isn't a mistake.
+  return <time suppressHydrationWarning dateTime={instant.toISOString()} title={now === null ? undefined : new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(instant)} className={cn("whitespace-nowrap", className)} {...props}>{text}</time>;
 }
 
 export type ActivityItem = {
