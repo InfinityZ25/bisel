@@ -575,7 +575,7 @@ const page = ({ text }: { text: string }) => `${text.trim()}\n`;
 function samplePages(link: (address: string) => string): Page[] {
   return samples.map(({ slug, name, kind, about }) => ({
     address: `/samples/${slug}`,
-    name: `${name}, a ${kind.toLowerCase()}`,
+    name: `${name}: ${kind.toLowerCase()}`,
     about,
     text: `# ${name}\n\n> ${kind}. ${about}\n\nLook at it: ${origin}/samples/${slug}/\nRead it: ${repository}/tree/main/site/samples/${slug}\n\n## Made of\n\n${madeOf(slug).map((each) => linked(each, link)).join(", ")}\n\n## The prompt for something like it\n\n${fence(samplePrompt(slug), "md")}`,
   }));

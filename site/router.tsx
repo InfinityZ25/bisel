@@ -17,7 +17,7 @@ const demoModules = import.meta.glob<Record<string, ComponentType>>("./demos/*.t
 const sampleModules = import.meta.glob<{ default: ComponentType }>("./samples/*/index.tsx");
 const sampleRoute = ({ slug, name, kind }: (typeof samples)[number], path = `/samples/${slug}`): Route => ({
   path,
-  title: `${name}, a ${kind.toLowerCase()} · Bisel`,
+  title: `${name}: ${kind.toLowerCase()} · Bisel`,
   bare: true,
   canonical: `/samples/${slug}`,
   load: () => (sampleModules[`./samples/${slug}/index.tsx`]?.() ?? import("./pages/missing.js").then((page) => ({ default: page.Missing }))).then((page) => page.default),
