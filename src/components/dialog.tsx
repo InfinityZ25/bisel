@@ -9,6 +9,7 @@ import { keyboardInitiated } from "../lib/modality.js";
 import { useSheetDrag } from "../lib/sheet-drag.js";
 
 import { Button, IconButton, type ButtonVariant } from "./button.js";
+import { AutoSize } from "./motion.js";
 import { useBisel } from "./provider.js";
 
 const FIELD = "input:not([type=hidden], :disabled), select:not(:disabled), textarea:not(:disabled)";
@@ -30,6 +31,8 @@ export type ModalProps = {
   sheet?: boolean;
   /** Full height at the end edge, beside the page. A sheet on a phone. */
   panel?: boolean;
+  /** With `panel`, on a phone: the heights the sheet rests at, as shares of the tallest, like [0.5, 1]. It opens at the first. */
+  detents?: number[];
   /** Whether a press outside closes it. Leave it off for forms: a slip would lose what was typed. */
   dismissible?: boolean;
   /** While work runs, nothing closes it: the result needs somewhere to show. */
@@ -43,7 +46,8 @@ export type ModalProps = {
  * the inert page and the top layer come from the browser. While it leaves it
  * keeps showing what it showed. Use it for a surface with a layout of its own.
  */
-export function Modal({ open, onClose, label, placement = "center", sheet = false, panel = false, dismissible = false, busy = false, className, children }: ModalProps) {
+export function Modal({ open, onClose, label, placement = "center", sheet = false, panel = false, detents, dismissible = false, busy = false, className, children }: ModalProps) {
+  const { t } = useBisel();
   const dialog = useRef<HTMLDialogElement>(null);
   const ownCloses = useRef(0);
   const pressedOutside = useRef(false);
@@ -53,8 +57,9 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
   if (open && shown !== children) setShown(children);
   if (open && leaving) setLeaving(false);
   if (!open && shown !== null && !leaving) setLeaving(true);
-  const drag = useSheetDrag(dialog, { enabled: sheet || panel, dismissible: dismissible && !busy, onDismiss: onClose });
-  useKeyboardFit(dialog, open && (sheet || panel), panel);
+  const heights = panel ? detents : undefined;
+  const drag = useSheetDrag(dialog, { enabled: sheet || panel, dismissible: dismissible && !busy, detents: heights, onDismiss: onClose });
+  useKeyboardFit(dialog, open && (sheet || panel), panel && !heights);
 
   useEffect(() => {
     const element = dialog.current;
@@ -68,6 +73,16 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       const preferred = element.querySelector<HTMLElement>("[data-autofocus]");
       if (preferred) preferred.focus();
       else if (!element.dataset.dismissible && !matchMedia(PHONE).matches && document.activeElement?.closest("[data-dialog-close]")) element.querySelector<HTMLElement>(FIELD)?.focus();
+      else {
+        const first = document.activeElement;
+        const byHand = !keyboardInitiated();
+        const title = element.querySelector("h2");
+        // Nobody opens a sheet to change its height. And Safari puts a ring on the cross of what was opened with a press.
+        if (first?.closest("[data-sheet-grabber]") || (byHand && first?.closest("[data-dialog-close]") && first.matches(":focus-visible"))) {
+          if (title) Object.assign(title, { tabIndex: -1 }).style.outline = "none";
+          (byHand && title ? title : element.querySelector<HTMLElement>("[data-dialog-close]"))?.focus({ preventScroll: true });
+        }
+      }
     }
     const heading = element.querySelector("h2");
     if (heading && !label) {
@@ -108,6 +123,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       inert={leaving && !open}
       data-sheet={sheet || panel || undefined}
       data-panel={panel || undefined}
+      data-detents={heights ? "" : undefined}
       data-dismissible={dismissible || undefined}
       data-placement={placement === "top" ? "top" : undefined}
       onClose={(event) => {
@@ -131,6 +147,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       onPointerUp={drag.onPointerUp}
       onPointerCancel={drag.onPointerUp}
       onLostPointerCapture={drag.onPointerUp}
+      onFocus={drag.onFocus}
       onClick={(event) => {
         if (dismissible && !busy && pressedOutside.current && onBackdrop(event)) return onClose();
         // A link followed from inside leaves the dialog behind.
@@ -146,8 +163,12 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       )}
     >
       {(sheet || panel) && (
-        <div data-sheet-handle aria-hidden className="sticky top-0 z-10 flex h-5 shrink-0 items-end justify-center bg-surface sm:hidden">
-          <span className="h-1 w-9 rounded-full bg-line-strong" />
+        <div data-sheet-handle className="group/handle sticky top-0 z-10 flex h-5 shrink-0 items-end justify-center bg-surface sm:hidden">
+          {heights ? (
+            <button type="button" data-sheet-grabber aria-label={t.changeHeight} onClick={drag.next} className="relative rounded-full focus-ring before:absolute before:-inset-x-8 before:-top-4 before:-bottom-2">
+              <Grabber />
+            </button>
+          ) : <Grabber />}
         </div>
       )}
       {shown}
@@ -155,7 +176,9 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
   );
 }
 
-export type DialogProps = Omit<ModalProps, "label" | "panel" | "placement"> & {
+const Grabber = () => <span aria-hidden className="block h-1 w-9 rounded-full bg-line-strong transition-[background-color,scale] duration-(--bisel-duration-press) group-active/handle:scale-x-125 group-active/handle:bg-ink-3" />;
+
+export type DialogProps = Omit<ModalProps, "label" | "panel" | "placement" | "detents"> & {
   title: ReactNode;
   description?: ReactNode;
   size?: "sm" | "md" | "lg";
@@ -167,22 +190,22 @@ export type DialogProps = Omit<ModalProps, "label" | "panel" | "placement"> & {
 
 const widths = { sm: "w-[min(25rem,calc(100vw-2rem))]", md: "w-[min(30rem,calc(100vw-2rem))]", lg: "w-[min(45rem,calc(100vw-2rem))]" };
 
-/** Stops the page for one short thing: a question, a small form. */
+/** Stops the page for one short thing: a question, a small form, a few steps. When what it holds changes size, so does it, without a jump. */
 export function Dialog({ title, description, size = "md", actions, hideClose, className, children, ...modal }: DialogProps) {
   const { t } = useBisel();
   return (
     <Modal className={cn(widths[size], className)} {...modal}>
-      <div className="p-5 max-sm:in-data-sheet:pt-2">
+      <AutoSize className="[&>div]:p-5 max-sm:in-data-sheet:[&>div]:pt-2">
         <div data-sheet-handle className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-title font-semibold text-ink">{title}</h2>
             {description && <p className="mt-1 text-body text-ink-2">{description}</p>}
           </div>
-          {!hideClose && <IconButton data-dialog-close size="sm" label={t.close} tip={false} disabled={modal.busy} onClick={modal.onClose} className="-me-1.5 -mt-1"><X aria-hidden /></IconButton>}
+          {!hideClose && <IconButton data-dialog-close size="sm" label={t.close} tip={false} disabled={modal.busy} onClick={modal.onClose} className="-me-1.5 -mt-1 touch:-me-3 touch:-mt-2.5"><X aria-hidden /></IconButton>}
         </div>
         {children && <div className="mt-4">{children}</div>}
         {actions && <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>}
-      </div>
+      </AutoSize>
     </Modal>
   );
 }
@@ -264,7 +287,7 @@ export type PanelProps = Omit<ModalProps, "label" | "panel" | "sheet" | "placeme
   form?: (content: ReactNode) => ReactNode;
 };
 
-/** A record or a long form, opened beside the list it came from. Only its body scrolls. */
+/** A record or a long form, opened beside the list it came from. Only its body scrolls. On a phone it's a sheet, which can rest half-way up with `detents`. */
 export function Panel({ title, eyebrow, icon, context, size = "md", actions, supporting, form, className, children, ...modal }: PanelProps) {
   const { t } = useBisel();
   const content = (

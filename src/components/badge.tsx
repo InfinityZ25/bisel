@@ -1,7 +1,15 @@
-import type { ComponentProps, ReactNode } from "react";
+"use client";
+
+import { X } from "lucide-react";
+import { useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { tagColorFor, type TagColor } from "../lib/names.js";
+import { mergeRefs } from "../lib/refs.js";
+
+import { Settle } from "./face.js";
+import { Swap } from "./motion.js";
+import { useBisel } from "./provider.js";
 
 /** What a colour means, the same everywhere: badges, notices, stats and toasts. */
 export type Tone = "neutral" | "accent" | "good" | "warn" | "bad";
@@ -23,22 +31,27 @@ export type BadgeProps = ComponentProps<"span"> & {
   icon?: ReactNode;
 };
 
-/** A state or a kind, said in a word. The text carries the meaning; the colour only repeats it. */
-export function Badge({ tone = "neutral", dot = false, size = "md", icon, className, children, ...props }: BadgeProps) {
+/** A state or a kind, said in a word. The text carries the meaning; the colour only repeats it. When the state changes, the badge turns into the new one where it stands. */
+export function Badge({ tone = "neutral", dot = false, size = "md", icon, className, children, ref, ...props }: BadgeProps) {
+  const root = useRef<HTMLSpanElement>(null);
+  const words = typeof children === "string" || typeof children === "number" ? String(children) : null;
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-full font-medium whitespace-nowrap [&_svg]:size-3.5",
-        size === "sm" ? "h-[1.125rem] gap-1 px-1.5 text-micro" : "h-[1.375rem] gap-1.5 px-2 text-caption",
-        tones[tone],
-        className,
-      )}
-      {...props}
-    >
-      {dot && <span aria-hidden className="size-1.5 rounded-full bg-(--dot)" />}
-      {icon}
-      {children}
-    </span>
+    <Settle watch={words ?? ""} side="width" element={() => root.current}>
+      <span
+        ref={mergeRefs(root, ref)}
+        className={cn(
+          "inline-flex shrink-0 items-center rounded-full font-medium whitespace-nowrap transition-colors duration-(--bisel-duration-base) [&_svg]:size-3.5",
+          size === "sm" ? "h-[1.125rem] gap-1 px-1.5 text-micro" : "h-[1.375rem] gap-1.5 px-2 text-caption",
+          tones[tone],
+          className,
+        )}
+        {...props}
+      >
+        {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--dot) transition-colors duration-(--bisel-duration-base)" />}
+        {icon}
+        {words === null ? children : <Swap as="span" id={words}>{words}</Swap>}
+      </span>
+    </Settle>
   );
 }
 
@@ -89,13 +102,22 @@ export type TagProps = Omit<ComponentProps<"span">, "children" | "color"> & {
   children: string;
   /** Left out, the word picks its own, always the same one. */
   color?: TagColor;
+  /** Gives it a cross. In a Rearrange, the others close up when it goes. */
+  onRemove?: () => void;
+  disabled?: boolean;
 };
 
 /** A word people file things under. Square-ish where a badge is round, so a label never reads as a status. */
-export function Tag({ children, color, className, ...props }: TagProps) {
+export function Tag({ children, color, onRemove, disabled, className, ...props }: TagProps) {
+  const { t } = useBisel();
   return (
-    <span className={cn("inline-flex h-[1.375rem] max-w-full min-w-0 items-center rounded-mark px-1.5 text-caption font-medium", tagTones[color ?? tagColorFor(children)], className)} {...props}>
+    <span className={cn("inline-flex h-[1.375rem] max-w-full min-w-0 items-center rounded-mark ps-1.5 text-caption font-medium", !onRemove && "pe-1.5", tagTones[color ?? tagColorFor(children)], className)} {...props}>
       <span className="truncate">{children}</span>
+      {onRemove && (
+        <button type="button" disabled={disabled} aria-label={t.remove(children)} onClick={onRemove} className="focus-ring-inset relative grid h-full w-5 shrink-0 cursor-pointer place-items-center rounded-mark opacity-60 transition-opacity duration-(--bisel-duration-press) hover:opacity-100 focus-visible:opacity-100 active:opacity-100 disabled:cursor-not-allowed touch:w-7 touch:before:absolute touch:before:-inset-x-1 touch:before:-inset-y-2.75">
+          <X aria-hidden className="icon-strong size-3" />
+        </button>
+      )}
     </span>
   );
 }

@@ -36,12 +36,10 @@
         filter: none;
       }
     }
-    .bisel-check::before,
     .bisel-swap > [data-hidden] {
       scale: none;
       filter: none;
     }
-    .bisel-switch::before,
     .bisel-thumb[data-ready],
     .bisel-chevron {
       transition: none;
@@ -57,9 +55,6 @@
     .bisel-swapped > [data-leave] {
       translate: none;
       filter: none;
-    }
-    .bisel-details::details-content {
-      translate: none;
     }
     .bisel-skeleton,
     .bisel-progress-unknown {

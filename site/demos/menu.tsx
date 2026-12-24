@@ -1,14 +1,34 @@
-import { Avatar, ContextMenu, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator } from "bisel";
-import { Archive, Copy, LogOut, MoreHorizontal, Pencil, Settings, Trash2 } from "lucide-react";
+import { Avatar, ContextMenu, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Submenu, toast } from "bisel";
+import { Archive, ArrowRightLeft, Copy, LogOut, MoreHorizontal, Pencil, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-/** A menu of actions. Open it with the pointer and nothing is chosen yet; open it with ↓ and you start on the first entry. */
+/** A menu of actions. Press the button, drag to an entry and let go, or click twice; both work. Opened with ↓ it starts on its first entry. */
 export function Actions() {
   return (
     <Menu label="Job actions" trigger={<IconButton label="Job actions" variant="secondary"><MoreHorizontal aria-hidden /></IconButton>}>
-      <MenuItem icon={<Pencil aria-hidden />} shortcut="E">Edit</MenuItem>
-      <MenuItem icon={<Copy aria-hidden />} shortcut="⌘D">Duplicate</MenuItem>
+      <MenuItem icon={<Pencil aria-hidden />} shortcut="E" onSelect={() => toast("Edit")}>Edit</MenuItem>
+      <MenuItem icon={<Copy aria-hidden />} shortcut="⌘D" onSelect={() => toast.good("Job duplicated")}>Duplicate</MenuItem>
       <MenuItem icon={<Archive aria-hidden />} disabled>Archive</MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={<Trash2 aria-hidden />} tone="bad" onSelect={() => toast("Job deleted")}>Delete…</MenuItem>
+    </Menu>
+  );
+}
+
+const benches = ["Maren Holt", "Idris Kane", "Noémie Laurent", "Olu Adeyemi"];
+
+/** More entries beside one of them. Cut the corner on the way there: the entries you cross don’t count unless you stop on one. */
+export function Nested() {
+  const [who, setWho] = useState("Maren Holt");
+  return (
+    <Menu label="Oak bookcase" align="start">
+      <MenuItem icon={<Pencil aria-hidden />}>Edit</MenuItem>
+      <Submenu icon={<ArrowRightLeft aria-hidden />} label="Hand over to">
+        <MenuLabel>At the bench</MenuLabel>
+        {benches.map((name) => <MenuItem key={name} checked={name === who} onSelect={() => setWho(name)}>{name}</MenuItem>)}
+      </Submenu>
+      <MenuItem icon={<Copy aria-hidden />}>Duplicate</MenuItem>
+      <MenuItem icon={<Archive aria-hidden />}>Archive</MenuItem>
       <MenuSeparator />
       <MenuItem icon={<Trash2 aria-hidden />} tone="bad">Delete…</MenuItem>
     </Menu>
@@ -34,7 +54,7 @@ export function Account() {
   return (
     <Menu
       label="Account"
-      trigger={<button type="button" aria-label="Account" className="press focus-ring rounded-full"><Avatar name="Maren Holt" decorative /></button>}
+      trigger={<button type="button" aria-label="Account" className="press focus-ring cursor-pointer rounded-full"><Avatar name="Maren Holt" decorative /></button>}
     >
       <MenuItem icon={<Settings aria-hidden />} description="Name, picture, password" href="#account">Settings</MenuItem>
       <MenuSeparator />

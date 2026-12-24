@@ -19,7 +19,7 @@ export type CardProps = ComponentProps<"section"> & {
 export function Card({ title, description, actions, footer, flush = false, level = 2, className, children, ...props }: CardProps) {
   const Heading = `h${level}` as "h2";
   return (
-    <section className={cn("flex min-w-0 flex-col overflow-clip rounded-card lifted", className)} {...props}>
+    <section className={cn("edge flex min-w-0 flex-col overflow-clip rounded-card lifted", className)} {...props}>
       {(title || actions) && (
         <header className={cn("flex items-start gap-3 px-5 pt-4", flush && "border-b border-line pb-3.5")}>
           <div className="min-w-0 flex-1">

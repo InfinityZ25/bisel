@@ -1,37 +1,62 @@
-import { BarChart, Card, ChartHeader, Delta, Sparkline } from "bisel";
+import { BarChart, Card, ChartHeader, Delta, Segmented, Sparkline, Ticker, ToggleButton } from "bisel";
+import { useState } from "react";
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const work = {
+  delivered: { now: [7100, 6600, 7900, 9200, 8100, 9900, 8300, 5100, 9700, 11200, 12400, null], last: [6200, 5400, 7100, 8000, 7600, 9100, 6900, 4200, 8800, 9400, 10100, 8700], expected: 10900 },
+  quoted: { now: [14200, 9800, 16400, 12700, 15900, 11300, 9400, 6200, 17800, 21500, 16900, null], last: [11800, 12100, 13400, 14900, 12200, 10800, 8100, 7300, 14600, 16200, 17400, 9900], expected: 12300 },
+};
+const money = (value: number) => `$${value.toLocaleString("en-US")}`;
+const sum = (values: (number | null)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
 
-/** This year against the last. One series carries the story in colour; what it's compared with is grey; what hasn't happened yet is hatched, so the difference never rests on hue. Point at a month, or use the arrows. */
+/** This year against the last. One series carries the story in colour; what it's compared with is grey; what hasn't happened yet is hatched, so the difference never rests on hue. Point at a month, or use the arrows. Other figures take the bars from where they are. */
 export function Compared() {
-  const last = [6200, 5400, 7100, 8000, 7600, 9100, 6900, 4200, 8800, 9400, 10100, 8700];
-  const now = [7100, 6600, 7900, 9200, 8100, 9900, 8300, 5100, 9700, 11200, 12400];
+  const [of, setOf] = useState<keyof typeof work>("delivered");
+  const [half, setHalf] = useState(false);
+  const { now, last, expected } = work[of];
+  const from = half ? 6 : 0;
+  const total = sum(now.slice(from));
   return (
     <Card className="w-full">
-      <ChartHeader title="Work delivered, 2026" value="$95,500" note={<Delta value={0.153}>on the same months of 2025</Delta>} />
+      <ChartHeader
+        title={half ? "July to November" : "January to November"}
+        value={<Ticker>{money(total)}</Ticker>}
+        note={<Delta value={total / sum(last.slice(from, 11)) - 1}>on 2025</Delta>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <ToggleButton size="sm" pressed={half} onPressedChange={setHalf}>Second half</ToggleButton>
+            <Segmented size="sm" label="What to count" value={of} onValueChange={setOf} options={[{ value: "delivered", label: "Delivered" }, { value: "quoted", label: "Quoted" }]} />
+          </div>
+        }
+      />
       <BarChart
-        label="Work delivered each month: every month of 2026 so far is ahead of 2025, and December is expected at about $10,900."
+        label={`Work ${of} each month of 2026 beside 2025, with December expected at ${money(expected)}.`}
         series={[{ name: "2026" }, { name: "Expected", tone: "estimate" }, { name: "2025", tone: "muted" }]}
-        data={months.map((label, index) => ({ label, values: [now[index] ?? null, index === 11 ? 10900 : null, last[index]] }))}
+        data={months.map((label, index) => ({ label, values: [now[index], index === 11 ? expected : null, last[index]] })).slice(from)}
         height={240}
-        format={(value) => `$${value.toLocaleString("en-US")}`}
+        format={money}
       />
     </Card>
   );
 }
 
-/** Few bars can print their values. Below zero works too. */
+const pieces = { quoted: [-5, 8, 3, -1], again: [4, 2, -3, 6] };
+
+/** Few bars can print their values. Below zero works too, and a bar can go from one side to the other. */
 export function Values() {
+  const [round, setRound] = useState<keyof typeof pieces>("quoted");
   return (
-    <BarChart
-      className="w-full max-w-md"
-      label="Hours over or under what was quoted, by piece."
-      height={160}
-      values
-      series={[{ name: "Hours" }]}
-      data={[{ label: "Table", values: [-5] }, { label: "Bookcase", values: [8] }, { label: "Desk", values: [3] }, { label: "Bench", values: [-1] }]}
-      format={(value) => (value > 0 ? `+${value}` : String(value))}
-    />
+    <div className="grid w-full max-w-md gap-4">
+      <Segmented className="justify-self-start" label="Which year" value={round} onValueChange={setRound} options={[{ value: "again", label: "2025" }, { value: "quoted", label: "2026" }]} />
+      <BarChart
+        label="Hours over or under what was quoted, by piece."
+        height={170}
+        values
+        series={[{ name: "Hours" }]}
+        data={["Table", "Bookcase", "Desk", "Bench"].map((label, index) => ({ label, values: [pieces[round][index]] }))}
+        format={(value) => (value > 0 ? `+${value}` : String(value).replace("-", "−"))}
+      />
+    </div>
   );
 }
 
@@ -49,7 +74,9 @@ export function Stacked() {
   );
 }
 
-/** A figure's recent past, the size of a word. */
+const enquiries = [3, 2, 4, 3, 5, 3, 4, 6, 4, 5, 7, 6];
+
+/** A figure's recent past, the size of a word. Point along it to read each value. */
 export function Line() {
-  return <p className="flex items-center gap-3 text-ink-2">Enquiries this quarter <Sparkline label="Rising since October" values={[3, 2, 4, 3, 5, 3, 4, 6, 4, 5, 7, 6]} /> <span className="font-semibold text-ink">47</span></p>;
+  return <p className="flex items-center gap-3 text-ink-2">Enquiries this quarter <Sparkline label="Rising since October" values={enquiries} labels={enquiries.map((_, index) => `W${39 + index}`)} /> <span className="font-semibold text-ink">52</span></p>;
 }

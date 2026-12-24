@@ -29,7 +29,11 @@
   }
   .bisel-floating[data-side="right"] {
     --shift: -4px 0;
-    transform-origin: left center;
+    transform-origin: left var(--origin-y, 50%);
+  }
+  .bisel-floating[data-side="left"] {
+    --shift: 4px 0;
+    transform-origin: right var(--origin-y, 50%);
   }
   .bisel-floating:not(:popover-open) {
     opacity: 0;
@@ -53,5 +57,102 @@
   .bisel-floating[data-instant],
   .bisel-floating[data-instant]:not(:popover-open) {
     transition: none;
+  }
+
+  .bisel-tip {
+    display: block;
+  }
+  /* What the pointer is on, in a list. It keeps up with the pointer, so it's quicker than a selection. */
+  .bisel-highlight[data-ready] {
+    transition-property: translate, width, height, background-color;
+    transition-duration: 140ms;
+    transition-timing-function: var(--bisel-ease-out);
+  }
+  .bisel-highlight[data-instant] {
+    transition: none;
+  }
+  /* On its way from one control to the next: its size is changing, and its words keep theirs. */
+  .bisel-tip[data-gliding] {
+    position: relative;
+    display: grid;
+    place-content: center;
+    overflow: clip;
+    & > :first-child {
+      width: var(--words);
+    }
+  }
+
+  /* A small bar whose size and corners are springs', in the component. Here it comes and goes. */
+  .bisel-floating-bar {
+    container-type: inline-size;
+  }
+  .bisel-floating-bar-face {
+    position: relative;
+    flex: none;
+    max-width: 100cqw;
+    overflow: clip;
+    border-radius: 26px;
+    transform-origin: center bottom;
+    transition:
+      opacity var(--bisel-duration-enter) var(--bisel-ease-out),
+      translate var(--bisel-duration-spring) var(--bisel-ease-spring),
+      scale var(--bisel-duration-spring) var(--bisel-ease-spring);
+  }
+  .bisel-floating-bar-face[data-gone] {
+    opacity: 0;
+    translate: 0 calc(100% + 1rem);
+    scale: 0.9;
+    transition-duration: var(--bisel-duration-enter);
+    transition-timing-function: var(--bisel-ease-out);
+  }
+  .bisel-floating-bar-face[data-instant] {
+    transition: none;
+  }
+  .bisel-floating-bar-body {
+    width: max-content;
+    max-width: 100cqw;
+  }
+  /* What it shows keeps to the middle while the bar changes around it. */
+  .bisel-floating-bar-face[data-fitted] > .bisel-floating-bar-body {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+  }
+  .bisel-floating-bar-body > .bisel-swapped > * {
+    scale: var(--after, 1);
+    transition-property: opacity, filter;
+    transition-delay: 40ms;
+  }
+  .bisel-floating-bar-body > .bisel-swapped > [data-leave] {
+    inset: 50% auto auto 50%;
+    width: max-content;
+    max-width: 100cqw;
+    translate: -50% -50%;
+    scale: var(--before, 1);
+    filter: blur(5px);
+    transition-duration: var(--bisel-duration-leave);
+    transition-delay: 0s;
+  }
+  @starting-style {
+    .bisel-floating-bar-body > .bisel-swapped > [data-enter] {
+      filter: blur(5px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-floating-bar-face,
+    .bisel-floating-bar-face[data-gone] {
+      translate: none;
+      scale: none;
+    }
+    .bisel-floating-bar-body > .bisel-swapped > [data-leave] {
+      filter: none;
+    }
+    @starting-style {
+      .bisel-floating-bar-body > .bisel-swapped > [data-enter] {
+        filter: none;
+      }
+    }
   }
 }

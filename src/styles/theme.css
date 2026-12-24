@@ -147,6 +147,25 @@
   }
 }
 
+/*
+ * The edge of a card, over whatever the card holds: the light along the top
+ * and, in the dark, a rim all the way round. A card whose header, footer or
+ * picture has a background of its own needs it, or that would cover the one and
+ * be mistaken for the other. It positions the card.
+ */
+@utility edge {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 1px 0 var(--bisel-bevel-inner), inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.04));
+    pointer-events: none;
+  }
+}
+
 /* Anything in the top layer: menus, popovers, dialogs. */
 @utility floating-surface {
   background-color: var(--bisel-surface);
@@ -157,15 +176,21 @@
   }
 }
 
-/* A text field: flat and outlined where a button is raised, so typing and pressing never look alike. */
+/*
+ * A text field: flat and outlined where a button is raised, so typing and
+ * pressing never look alike. On focus the edge turns and the halo comes up together.
+ */
 @utility field-control {
   border: 1px solid var(--bisel-line-field);
   background-color: var(--bisel-surface);
   color: var(--bisel-ink);
   font-size: var(--bisel-text-control);
   line-height: 1.25rem;
-  outline: none;
-  transition: border-color var(--bisel-duration-press) ease;
+  outline: 3px solid transparent;
+  transition: border-color var(--bisel-duration-press) var(--bisel-ease-out), outline-color var(--bisel-duration-press) var(--bisel-ease-out), background-color var(--bisel-duration-press) var(--bisel-ease-out);
+  @media (forced-colors: active) {
+    outline: none;
+  }
   &::placeholder {
     color: var(--bisel-ink-3);
     opacity: 1;
@@ -179,11 +204,12 @@
     border-color: var(--bisel-accent);
     outline: 3px solid color-mix(in oklab, var(--bisel-accent) 24%, transparent);
     outline-offset: 0;
-    transition: none;
   }
   &:is([aria-invalid="true"], :has([aria-invalid="true"])) {
     border-color: var(--bisel-bad);
+    /* Wrong and being put right: the edge stays the colour of its halo. */
     &:is(:focus-visible, :focus-within) {
+      border-color: var(--bisel-bad);
       outline-color: color-mix(in oklab, var(--bisel-bad) 24%, transparent);
     }
   }
@@ -199,14 +225,19 @@
   }
 }
 
-/* The one focus ring. Inset where a neighbour would cover it: rows, cells, tabs. */
+/*
+ * The one focus ring. Inset where a neighbour would cover it: rows, cells, tabs.
+ * Its colour is there before it is, so a control that fades its colours never fades the ring.
+ */
 @utility focus-ring {
+  outline-color: var(--bisel-accent);
   &:focus-visible {
     outline: 2px solid var(--bisel-accent);
     outline-offset: 2px;
   }
 }
 @utility focus-ring-inset {
+  outline-color: var(--bisel-accent);
   &:focus-visible {
     outline: 2px solid var(--bisel-accent);
     outline-offset: -2px;
@@ -290,7 +321,7 @@
 }
 @utility fade-x {
   @supports (animation-timeline: scroll()) {
-    mask-image: linear-gradient(to right, transparent, #000 var(--bisel-fade-start), #000 calc(100% - var(--bisel-fade-end)), transparent);
+    mask-image: linear-gradient(calc(90deg * var(--bisel-dir, 1)), transparent, #000 var(--bisel-fade-start), #000 calc(100% - var(--bisel-fade-end)), transparent);
     animation: bisel-fade-start linear both, bisel-fade-end linear both;
     animation-timeline: scroll(self inline);
     animation-range: 0 2.5rem, calc(100% - 2.5rem) 100%;

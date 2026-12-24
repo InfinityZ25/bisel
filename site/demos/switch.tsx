@@ -1,6 +1,6 @@
 import { Switch } from "bisel";
 
-/** On or off, at once. There is no Save to press after it. The thumb leans toward where it's going while you hold it. */
+/** On or off, at once. There is no Save to press after it. Press it, or take the thumb across: let go on the way and it goes on to the side it was heading for. */
 export function Basic() {
   return <Switch label="Email me when a quote is accepted" defaultChecked />;
 }

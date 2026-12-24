@@ -12,7 +12,7 @@ export function Input() {
   );
 }
 
-/** The month on its own. Arrows move by day and week, Page Up and Page Down by month. Here the weekends are closed. */
+/** The month on its own. Press its name to go out to the months and the years, or swipe from one month to the next. Arrows move by day and week, Page Up and Page Down by month. Here the weekends are closed. */
 export function Month() {
   const [day, setDay] = useState("2027-02-19");
   return (

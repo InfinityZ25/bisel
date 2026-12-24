@@ -1,2 +1,915 @@
 @layer components {
+  /*
+   * A knob or a ring. --turn is the angle drawn, written once a frame by
+   * whatever is moving it. The light stays where it is: only what a hand would
+   * see turning turns.
+   */
+  .bisel-dial {
+    --dial-light: light-dark(var(--bisel-accent), oklch(0.68 var(--bisel-chroma) var(--bisel-hue)));
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    max-width: 100%;
+    aspect-ratio: 1;
+    border-radius: 999px;
+    container-type: inline-size;
+    vertical-align: middle;
+    cursor: ns-resize;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    /* A finger gets its 44 pixels whatever the knob's size. */
+    @media (pointer: coarse) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: min(0px, calc((100cqi - 2.75rem) / 2));
+        border-radius: inherit;
+      }
+    }
+    & svg:not(.bisel-dial-centre *) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+    &[data-disabled] {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    &[data-look="ring"] {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    &[data-look="knob"][data-focus] {
+      outline: 2px solid var(--bisel-accent);
+      outline-offset: 2px;
+    }
+  }
+  .bisel-dial-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The groove, darker where its upper edge shades it. */
+  .bisel-dial-groove {
+    stroke: light-dark(#c6c1b6, #1f2023);
+  }
+  .bisel-dial-track {
+    stroke: light-dark(#dedad2, #34363b);
+  }
+  .bisel-dial-glow {
+    stroke: var(--dial-light);
+    opacity: calc(var(--lit) * 0.5);
+    transition: opacity var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-dial-edge {
+    stroke: color-mix(in oklab, var(--dial-light) 78%, white);
+    opacity: var(--lit);
+  }
+  .bisel-dial-lit {
+    stroke: var(--dial-light);
+    opacity: var(--lit);
+  }
+  .bisel-dial-tick {
+    stroke-width: 1px;
+  }
+  .bisel-dial-ticks {
+    stroke: var(--bisel-line-strong);
+  }
+  .bisel-dial-ticks-lit {
+    stroke: var(--dial-light);
+  }
+
+  /* The knob: a bevelled edge, a flat face, a line to read it by */
+  .bisel-dial-cap {
+    position: absolute;
+    border-radius: 999px;
+    background: linear-gradient(light-dark(#ffffff, #5a5d64), light-dark(#e4e0d9, #303237) 50%, light-dark(#c9c4ba, #191a1c));
+    box-shadow:
+      0 0 0 1px light-dark(rgb(27 26 24 / 0.24), rgb(0 0 0 / 0.7)),
+      0 2px 5px light-dark(rgb(27 26 24 / 0.22), rgb(0 0 0 / 0.6)),
+      0 6px 10px -4px light-dark(rgb(27 26 24 / 0.24), rgb(0 0 0 / 0.6));
+    pointer-events: none;
+    transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: max(1.5px, 7%);
+      border-radius: inherit;
+      background:
+        conic-gradient(from 45deg, transparent, light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.07)) 25%, transparent 50%, light-dark(rgb(27 26 24 / 0.05), rgb(255 255 255 / 0.07)) 75%, transparent),
+        linear-gradient(light-dark(#f4f2ee, #303237), light-dark(#fdfcfb, #3a3c42));
+      box-shadow: 0 0 0 0.5px light-dark(rgb(27 26 24 / 0.08), rgb(0 0 0 / 0.35));
+    }
+  }
+  .bisel-dial-line {
+    position: absolute;
+    inset: 0;
+    rotate: var(--turn);
+    &::before {
+      content: "";
+      position: absolute;
+      top: max(2.5px, 11%);
+      left: 50%;
+      width: max(2px, 3.5cqi);
+      height: 28%;
+      border-radius: 999px;
+      background: var(--dial-light);
+      translate: -50% 0;
+    }
+  }
+  .bisel-dial[data-held] .bisel-dial-glow {
+    opacity: calc(var(--lit) * 0.95);
+    transition-duration: 0ms;
+  }
+  @media (hover: hover) {
+    .bisel-dial:hover:not([data-disabled], [data-held]) .bisel-dial-glow {
+      opacity: calc(var(--lit) * 0.7);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-dial[data-held] .bisel-dial-cap {
+      scale: 1.04;
+    }
+  }
+  .bisel-dial-bubble {
+    position: absolute;
+    bottom: calc(100% + 0.625rem);
+    left: 50%;
+    border-radius: var(--bisel-radius-item);
+    background: var(--bisel-inverse);
+    color: var(--bisel-inverse-ink);
+    padding: 0.1875rem 0.5rem;
+    font-size: var(--bisel-text-caption);
+    line-height: 1.125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform-origin: 50% calc(100% + 0.5rem);
+    translate: -50% 0;
+    opacity: 0;
+    scale: 0.9;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), scale var(--bisel-duration-leave) var(--bisel-ease-out);
+  }
+  .bisel-dial:is([data-held], [data-focus]) .bisel-dial-bubble {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--bisel-duration-press);
+  }
+  .bisel-dial[data-focus]:not([data-held]) .bisel-dial-bubble {
+    transition: none;
+  }
+
+  /* The ring: a thumb on an arm, turned back so its light still falls from above */
+  .bisel-dial-arm,
+  .bisel-dial-second {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .bisel-dial-arm {
+    rotate: var(--turn);
+  }
+  .bisel-dial-thumb {
+    position: absolute;
+    left: 50%;
+    display: grid;
+    translate: -50% 0;
+    rotate: calc(var(--turn) * -1);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    &::before {
+      content: "";
+      border-radius: 999px;
+      background: linear-gradient(#ffffff, light-dark(#f3f1ed, #d9d7d3));
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.2), 0 1px 3px rgb(0 0 0 / 0.26);
+      transition: scale var(--bisel-duration-press) var(--bisel-ease-out), box-shadow var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.5rem;
+    }
+  }
+  .bisel-dial[data-disabled] .bisel-dial-thumb {
+    cursor: not-allowed;
+  }
+  .bisel-dial[data-focus] .bisel-dial-thumb::before {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: 2px;
+  }
+  .bisel-dial[data-held] .bisel-dial-thumb::before {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.2), 0 0 0 6px color-mix(in oklab, var(--bisel-accent) 18%, transparent), 0 2px 6px rgb(0 0 0 / 0.24);
+  }
+  @media (hover: hover) {
+    .bisel-dial:hover:not([data-disabled], [data-held]) .bisel-dial-thumb::before {
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.32), 0 1px 4px rgb(0 0 0 / 0.3);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-dial[data-held] .bisel-dial-thumb::before {
+      scale: 1.1;
+    }
+  }
+  .bisel-dial-second {
+    rotate: var(--second);
+    & > span {
+      position: absolute;
+      left: 50%;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--bisel-ink);
+      box-shadow: 0 0 0 2px var(--bisel-surface);
+      translate: -50% 0;
+    }
+  }
+  .bisel-dial-centre {
+    position: absolute;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    border-radius: 999px;
+    text-align: center;
+    cursor: auto;
+    user-select: auto;
+    touch-action: auto;
+  }
+  @media (forced-colors: active) {
+    .bisel-dial-groove,
+    .bisel-dial-track,
+    .bisel-dial-ticks {
+      stroke: GrayText;
+    }
+    .bisel-dial-edge,
+    .bisel-dial-lit,
+    .bisel-dial-ticks-lit {
+      stroke: Highlight;
+    }
+    .bisel-dial-cap,
+    .bisel-dial-thumb::before {
+      border: 1px solid ButtonText;
+    }
+    .bisel-dial-line::before {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+    .bisel-dial-thumb::before {
+      background: ButtonFace;
+      forced-color-adjust: none;
+    }
+    .bisel-stepper [aria-disabled] {
+      color: GrayText;
+    }
+    /* A colour is what these are for. */
+    .bisel-swatch,
+    .bisel-color-area,
+    .bisel-color-rail,
+    .bisel-color-dot {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* The figure of a stepper: a real field, with its digits drawn over it until it's typed in */
+  .bisel-stepper-figure {
+    position: relative;
+    display: inline-grid;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-items: center;
+    min-width: 2.75rem;
+    padding-inline: 0.625rem;
+    overflow: clip;
+    /* A unit that's too long for its place fades out at the buttons. */
+    mask-image: linear-gradient(to right, transparent, #000 0.625rem, #000 calc(100% - 0.625rem), transparent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    & > * {
+      grid-area: 1 / 1;
+    }
+    & > input {
+      position: absolute;
+      grid-area: auto;
+      inset: 0;
+      width: 100%;
+      min-width: 0;
+      background: transparent;
+      color: transparent;
+      caret-color: transparent;
+      font: inherit;
+      font-variant-numeric: inherit;
+      letter-spacing: inherit;
+      text-align: center;
+      outline: none;
+      cursor: inherit;
+      touch-action: inherit;
+      &::selection {
+        background: transparent;
+      }
+    }
+    &[data-typing] {
+      cursor: text;
+      user-select: auto;
+      & > input {
+        color: inherit;
+        caret-color: auto;
+        &::selection {
+          background: var(--bisel-accent-muted);
+        }
+      }
+      & > .bisel-stepper-face {
+        opacity: 0;
+      }
+    }
+  }
+  .bisel-stepper-face {
+    translate: calc(var(--lean, 0) * var(--bisel-dir, 1) * 1px) 0;
+    pointer-events: none;
+  }
+  .bisel-stepper:has(:disabled) .bisel-stepper-figure {
+    cursor: not-allowed;
+    color: var(--bisel-ink-3);
+  }
+
+  /*
+   * A code. One field, out of sight, over a row of boxes that draw what it
+   * holds. This is typed, so nothing here takes longer than the next key.
+   */
+  .bisel-pin {
+    --box: 2.75rem;
+    --gap: 0.5rem;
+    position: relative;
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
+    vertical-align: middle;
+  }
+  .bisel-pin-measure {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    line-height: 0;
+    & > span {
+      display: inline-block;
+      width: calc(var(--box) + var(--gap));
+      &:first-child {
+        width: var(--box);
+      }
+      &[data-gap] {
+        width: calc(var(--box) + var(--gap) * 2.5);
+      }
+    }
+  }
+  .bisel-pin-row {
+    position: relative;
+    display: flex;
+    column-gap: var(--gap);
+    translate: var(--shake, 0) 0;
+  }
+  .bisel-pin-place {
+    flex: 1 1 0;
+    min-width: 0;
+    &[data-gap] {
+      margin-inline-start: calc(var(--gap) * 1.5);
+    }
+  }
+  .bisel-pin-box {
+    display: grid;
+    place-items: center;
+    height: 3.25rem;
+    border: 1px solid var(--bisel-line-field);
+    border-radius: min(var(--bisel-radius-control), 12px);
+    background: var(--bisel-surface);
+    color: var(--bisel-ink);
+    font-size: var(--bisel-text-heading);
+    line-height: 1.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition:
+      border-color var(--bisel-duration-base) var(--bisel-ease-out),
+      background-color var(--bisel-duration-base) var(--bisel-ease-out),
+      color var(--bisel-duration-base) var(--bisel-ease-out),
+      opacity var(--bisel-duration-leave) var(--bisel-ease-out),
+      translate var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-pin-char {
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    translate: 0 0.25rem;
+    scale: 0.86;
+    transition-property: opacity, translate, scale;
+    transition-duration: 90ms;
+    transition-timing-function: var(--bisel-ease-out);
+    transition-delay: calc(var(--wait) * 24ms);
+    & > span {
+      transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out);
+    }
+  }
+  [data-filled] > .bisel-pin-char {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition-duration: 200ms;
+    transition-delay: calc(var(--wait) * 40ms);
+  }
+  .bisel-pin-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .bisel-pin-frame {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--bisel-accent);
+    border-radius: min(var(--bisel-radius-control), 12px);
+    outline: 3px solid color-mix(in oklab, var(--bisel-accent) 24%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: translate 160ms var(--bisel-ease-out);
+    &[data-shown] {
+      opacity: 1;
+    }
+    &[data-instant] {
+      transition: none;
+    }
+  }
+  .bisel-pin-caret {
+    width: 1.5px;
+    height: 1.375rem;
+    border-radius: 1px;
+    background: var(--bisel-ink);
+    animation: bisel-caret 1.1s step-end infinite;
+  }
+  @keyframes bisel-caret {
+    55% {
+      opacity: 0;
+    }
+  }
+  .bisel-pin-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    font-size: 1rem;
+    opacity: 0;
+    cursor: text;
+  }
+  .bisel-pin[data-disabled] {
+    & .bisel-pin-box {
+      border-color: var(--bisel-line-strong);
+      background: var(--bisel-surface-3);
+      color: var(--bisel-ink-3);
+    }
+    & .bisel-pin-input {
+      cursor: not-allowed;
+    }
+  }
+  /* Being looked up: the light passes along the code, once it has been long enough to wonder. */
+  .bisel-pin[data-state="checking"] [data-filled] > .bisel-pin-char > span {
+    animation: bisel-pin-wait 1.2s calc(300ms + var(--i) * 90ms) ease-in-out infinite;
+  }
+  @keyframes bisel-pin-wait {
+    40% {
+      opacity: 0.25;
+    }
+    80% {
+      opacity: 1;
+    }
+  }
+  .bisel-pin[data-state="wrong"] {
+    & .bisel-pin-box {
+      border-color: var(--bisel-bad);
+      color: var(--bisel-bad);
+    }
+    & .bisel-pin-frame {
+      border-color: var(--bisel-bad);
+      outline-color: color-mix(in oklab, var(--bisel-bad) 24%, transparent);
+    }
+    /* The old digits leave before the caret comes. */
+    & .bisel-pin-caret {
+      animation: bisel-caret 1.1s step-end infinite, bisel-caret-late 220ms step-end;
+    }
+  }
+  @keyframes bisel-caret-late {
+    0% {
+      opacity: 0;
+    }
+  }
+  /* Right: it turns green from box to box, then they meet in the middle as a tick. */
+  .bisel-pin[data-state="right"] {
+    --met: calc(var(--count) * 45ms + 140ms);
+    & .bisel-pin-box {
+      border-color: var(--bisel-good);
+      background: var(--bisel-good-soft);
+      color: var(--bisel-good);
+      opacity: 0;
+      translate: var(--to, 0) 0;
+      transition:
+        border-color 160ms var(--bisel-ease-out) calc(var(--i) * 45ms),
+        background-color 160ms var(--bisel-ease-out) calc(var(--i) * 45ms),
+        color 160ms var(--bisel-ease-out) calc(var(--i) * 45ms),
+        opacity 120ms ease-in calc(var(--met) + 170ms),
+        translate var(--bisel-duration-spring) var(--bisel-ease-spring) var(--met);
+    }
+    & .bisel-pin-char {
+      opacity: 0;
+      transition: opacity 120ms var(--bisel-ease-out) var(--met);
+    }
+    & .bisel-pin-input {
+      cursor: default;
+    }
+  }
+  .bisel-pin-tick {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 999px;
+    background: var(--bisel-good);
+    color: var(--bisel-surface);
+    opacity: 0;
+    scale: 0.7;
+    pointer-events: none;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), scale var(--bisel-duration-leave) var(--bisel-ease-out);
+    & > svg {
+      width: 1.625rem;
+      height: 1.625rem;
+      stroke-width: 2.5;
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  .bisel-pin[data-state="right"] .bisel-pin-tick {
+    opacity: 1;
+    scale: 1;
+    transition: opacity 140ms var(--bisel-ease-out) calc(var(--met) + 130ms), scale var(--bisel-duration-spring) var(--bisel-ease-spring) calc(var(--met) + 130ms);
+    & > svg {
+      clip-path: inset(0);
+      transition: clip-path 260ms var(--bisel-ease-out) calc(var(--met) + 260ms);
+    }
+  }
+
+  /* A colour under the hand. Each thumb is filled with what's under it, inside a white rim with a dark edge on both sides, so no colour hides it. */
+  .bisel-color {
+    --checks: repeating-conic-gradient(rgb(128 128 128 / 0.32) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+    --rim: inset 0 0 0 2.5px white, inset 0 0 0 3px rgb(0 0 0 / 0.18), 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 1px 4px rgb(0 0 0 / 0.35);
+    /*
+     * It says how wide it wants to be instead of being measured. Chromium works
+     * out container units while it measures, and can keep them: the thumbs would
+     * stand where they'd be in a wider picker.
+     */
+    contain: inline-size;
+    contain-intrinsic-inline-size: 17rem;
+    &[data-disabled] :is(.bisel-color-area, .bisel-color-dot) {
+      opacity: 0.5;
+    }
+  }
+  .bisel-color-area {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: min(var(--bisel-radius-control), var(--bisel-radius-card));
+    container-type: size;
+    /* Nearly the same square, until there's a script to paint the exact one. */
+    background: linear-gradient(to top, black, transparent), linear-gradient(to right, white, var(--pure));
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    & > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px light-dark(rgb(27 26 24 / 0.14), rgb(255 255 255 / 0.12));
+      pointer-events: none;
+    }
+    &:has(:disabled) {
+      cursor: not-allowed;
+    }
+  }
+  .bisel-color-axis {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bisel-color-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: linear-gradient(var(--colour), var(--colour)), var(--checks), white;
+    box-shadow: var(--rim);
+    translate: calc(var(--x) * 100cqw - 50%) calc((1 - var(--y)) * 100cqh - 50%);
+    transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
+    pointer-events: none;
+  }
+  .bisel-color-area[data-focus] .bisel-color-thumb {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: 2px;
+  }
+  .bisel-color-rail.bisel-slider:not([data-vertical]) {
+    & .bisel-slider-track {
+      top: 0.375rem;
+      height: 0.75rem;
+    }
+    & .bisel-slider-thumb {
+      top: 0.125rem;
+      &::before {
+        background: var(--under);
+        box-shadow: var(--rim);
+      }
+    }
+  }
+  .bisel-color-dot {
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: -0.25rem;
+    border-radius: 999px;
+    background: linear-gradient(var(--colour), var(--colour)), var(--checks), white;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-color-area[data-held] .bisel-color-thumb {
+      scale: 1.25;
+    }
+    .bisel-color-rail.bisel-slider[data-held]:not([data-vertical]) .bisel-slider-track {
+      top: 0.3125rem;
+      height: 0.875rem;
+    }
+  }
+  /* Ink, not the accent: beside a colour the accent would be one more of them. */
+  .bisel-swatch-ring {
+    outline: 2px solid var(--bisel-ink);
+    outline-offset: 2px;
+  }
+  .bisel-swatch:has(:focus-visible) {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: 6px;
+  }
+
+  /*
+   * A drum. Its rows are drawn twice: quiet everywhere but the band, and strong
+   * inside it, each cut where the other begins, so a row changes as it crosses
+   * the band's edge and not all at once.
+   */
+  .bisel-wheels {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    max-width: 100%;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+  .bisel-wheel {
+    --row: 36px;
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    justify-content: center;
+    min-width: 4rem;
+    max-width: 100%;
+    color: var(--bisel-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    &[data-disabled] {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+  .bisel-wheels > .bisel-wheel {
+    min-width: 3.25rem;
+  }
+  .bisel-wheel-band {
+    position: absolute;
+    z-index: -1;
+    inset: calc(50% - 18px) 0 auto;
+    height: 36px;
+    border-radius: min(var(--bisel-radius-control), 12px);
+  }
+  .bisel-wheel-select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bisel-wheel-column {
+    position: relative;
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .bisel-wheel-far,
+  .bisel-wheel-near {
+    position: absolute;
+    perspective: 520px;
+  }
+  .bisel-wheel-far {
+    inset: 0;
+    color: var(--bisel-ink-2);
+    mask-image: linear-gradient(transparent, #000 26%, #000 calc(50% - var(--row) / 2), transparent 0, transparent calc(50% + var(--row) / 2), #000 0, #000 74%, transparent);
+  }
+  .bisel-wheel-near {
+    inset: calc(50% - var(--row) / 2) 0 auto;
+    height: var(--row);
+    overflow: clip;
+    font-weight: 600;
+  }
+  .bisel-wheel-rows > span {
+    position: absolute;
+    inset: calc(50% - var(--row) / 2) 0 auto;
+    height: var(--row);
+    padding-inline: 0.75rem;
+    overflow: hidden;
+    line-height: var(--row);
+    text-align: center;
+    text-overflow: ellipsis;
+    backface-visibility: hidden;
+    &[data-row]::before {
+      content: attr(data-row);
+    }
+  }
+  .bisel-wheel-unit {
+    align-self: center;
+    margin-inline-start: -0.5rem;
+    padding-inline-end: 0.75rem;
+    font-size: var(--bisel-text-small);
+    font-weight: 500;
+    color: var(--bisel-ink-2);
+  }
+  .bisel-wheel[data-focus]::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - var(--row) / 2) 0 auto;
+    height: var(--row);
+    border-radius: min(var(--bisel-radius-control), 12px);
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: 2px;
+    pointer-events: none;
+  }
+  .bisel-wheels > .bisel-wheel[data-focus]::after {
+    outline-offset: -4px;
+  }
+
+  /* Two rows of icons in one place, the lit one uncovered as far as --reach */
+  .bisel-rating {
+    --icon: 1.5rem;
+    --gap: 0.25rem;
+    /* As wide as an icon turns out: where there's no room for them all, they're smaller. */
+    --one: ((100% - (var(--count) - 1) * var(--gap)) / var(--count));
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: fit-content;
+    max-width: 100%;
+    border-radius: var(--bisel-radius-item);
+    vertical-align: middle;
+    &[data-size="sm"] {
+      --icon: 1rem;
+      --gap: 0.125rem;
+    }
+    &[data-size="lg"] {
+      --icon: 2.25rem;
+      --gap: 0.375rem;
+    }
+    &[data-live] {
+      cursor: pointer;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    &[data-disabled] {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    &[data-focus] {
+      outline: 2px solid var(--bisel-accent);
+      outline-offset: 4px;
+    }
+    @media (pointer: coarse) {
+      &[data-live] {
+        --icon: 1.75rem;
+        --gap: 0.5rem;
+      }
+      &[data-live][data-size="lg"] {
+        --icon: 2.25rem;
+      }
+      &[data-live]::before {
+        content: "";
+        position: absolute;
+        inset: calc((100% - 2.75rem) / 2) -0.25rem;
+      }
+    }
+  }
+  .bisel-rating-empty,
+  .bisel-rating-full {
+    grid-area: 1 / 1;
+    display: flex;
+    gap: var(--gap);
+    & > span {
+      display: grid;
+      width: var(--icon);
+      min-width: 0;
+      aspect-ratio: 1;
+      transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    }
+    & svg {
+      width: 100%;
+      height: 100%;
+      stroke-width: 1.5;
+    }
+  }
+  .bisel-rating-empty svg {
+    fill: light-dark(#e9e6df, #2a2c30);
+    stroke: light-dark(#c9c4ba, #4a4d53);
+  }
+  .bisel-rating-full {
+    clip-path: inset(-2px calc(100% - var(--reach)) -2px -2px);
+    & svg {
+      fill: light-dark(var(--bisel-accent), oklch(0.68 var(--bisel-chroma) var(--bisel-hue)));
+      stroke: light-dark(var(--bisel-accent), oklch(0.68 var(--bisel-chroma) var(--bisel-hue)));
+    }
+  }
+  [dir="rtl"] .bisel-rating-full {
+    clip-path: inset(-2px -2px -2px calc(100% - var(--reach)));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-rating [data-pressed] {
+      scale: 0.84;
+      transition: scale var(--bisel-duration-leave) var(--bisel-ease-out);
+    }
+  }
+  .bisel-rating-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* With less motion things fade where they are. */
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-dial-bubble,
+    .bisel-pin-char,
+    .bisel-pin-tick {
+      scale: none;
+    }
+    .bisel-pin-char {
+      translate: none;
+      transition-delay: 0ms;
+    }
+    .bisel-pin-frame {
+      transition: none;
+    }
+    .bisel-pin[data-state="right"] {
+      --met: 120ms;
+      & .bisel-pin-box {
+        translate: none;
+        transition-delay: 0ms, 0ms, 0ms, 200ms, 0ms;
+      }
+      & .bisel-pin-tick > svg {
+        transition: none;
+      }
+    }
+  }
 }

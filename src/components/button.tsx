@@ -4,10 +4,11 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { still } from "../lib/flip.js";
 import { mergeRefs } from "../lib/refs.js";
 
+import { Face, iconSide } from "./face.js";
 import { useBisel } from "./provider.js";
-import { Spinner } from "./spinner.js";
 import { TipBubble } from "./tooltip.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -26,7 +27,7 @@ const sizes: Record<ButtonSize, string> = {
   lg: "h-control-lg gap-2 px-5 text-title [&_svg]:size-4.5",
 };
 
-const base = "press focus-ring relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed [&_svg]:shrink-0";
+const base = "press focus-ring relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed [&_svg]:shrink-0";
 
 /** The classes of a button, for the rare element that must look like one without being one. */
 export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string): string {
@@ -42,15 +43,16 @@ type Shared = {
 };
 
 export type ButtonProps = ComponentProps<"button"> & Shared & {
-  /** Keeps its width and its focus, and ignores presses, while the work runs. */
+  /** Turns a spinner in the icon's place, keeps the focus and ignores presses, while the work runs. */
   loading?: boolean;
 };
 
-/** An icon carries less weight than a word, so its side gets 2px less. */
-const iconSide: Record<ButtonSize, string> = { sm: "ps-2.5", md: "ps-3.5", lg: "ps-4.5" };
-
-/** Does something. To go somewhere, use ButtonLink. */
-export function Button({ variant, size, icon, loading = false, className, children, onClick, type = "button", ...props }: ButtonProps) {
+/**
+ * Does something. To go somewhere, use ButtonLink. When its words or its icon
+ * change, "Send" to "Sending…" to "Sent", one takes the other's place and the
+ * width follows.
+ */
+export function Button({ variant, size = "md", icon, loading = false, className, children, onClick, type = "button", ...props }: ButtonProps) {
   return (
     <button
       type={type}
@@ -60,17 +62,10 @@ export function Button({ variant, size, icon, loading = false, className, childr
         if (loading) event.preventDefault();
         else onClick?.(event);
       }}
-      className={buttonClass(variant, size, cn(Boolean(icon) && iconSide[size ?? "md"], className))}
+      className={buttonClass(variant, size, cn((Boolean(icon) || loading) && iconSide[size], className))}
       {...props}
     >
-      {loading ? (
-        <>
-          <span className="absolute inset-0 grid place-items-center"><Spinner /></span>
-          <span className="inline-flex items-center gap-[inherit] opacity-0">{icon}{children}</span>
-        </>
-      ) : (
-        <>{icon}{children}</>
-      )}
+      <Face icon={icon} loading={loading} size={size}>{children}</Face>
     </button>
   );
 }
@@ -123,7 +118,7 @@ export function ButtonGroup({ label, className, ...props }: ButtonGroupProps) {
     <div
       role="group"
       aria-label={label}
-      className={cn("raised inline-flex shrink-0 rounded-control [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-y-2 [&>*+*]:before:-start-px [&>*+*]:before:w-px [&>*+*]:before:bg-line-strong", className)}
+      className={cn("bisel-group raised inline-flex shrink-0 rounded-control [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-y-2 [&>*+*]:before:-start-px [&>*+*]:before:w-px [&>*+*]:before:bg-line-strong", className)}
       {...props}
     />
   );
@@ -137,7 +132,7 @@ export function GroupButton({ size = "md", className, type = "button", children,
     <button
       type={type}
       className={cn(
-        "focus-ring-inset group/part inline-flex cursor-pointer items-center justify-center font-medium text-ink-2 transition-colors duration-(--bisel-duration-press) select-none first:rounded-s-control last:rounded-e-control hover:bg-control-hover hover:text-ink active:bg-surface-3 active:duration-0 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent [&_svg]:shrink-0",
+        "focus-ring-inset group/part inline-flex cursor-pointer items-center justify-center font-medium text-ink-2 transition-[color,background-color] duration-(--bisel-duration-press) select-none first:rounded-s-control last:rounded-e-control hover:bg-control-hover hover:text-ink active:bg-surface-3 active:duration-0 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent [&_svg]:shrink-0",
         sizes[size],
         "px-3",
         className,
@@ -164,7 +159,7 @@ export function ToggleButton({ pressed, onPressedChange, count, icon, size, clas
       onClick={() => onPressedChange(!pressed)}
       size={size}
       icon={icon}
-      className={cn(pressed ? "bg-accent-soft bg-none text-accent-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_var(--bisel-accent)] hover:bg-accent-soft" : "text-ink-2 hover:text-ink", className)}
+      className={cn(pressed ? "bisel-pressed bg-accent-soft text-accent-ink [box-shadow:var(--bisel-pressed)] hover:bg-accent-soft active:bg-accent-soft" : "text-ink-2 hover:text-ink", className)}
       {...props}
     >
       {children}
@@ -184,6 +179,7 @@ export type CopyButtonProps = Omit<IconButtonProps, "label" | "children" | "valu
 export function CopyButton({ value, label, ...props }: CopyButtonProps) {
   const { t } = useBisel();
   const [copied, setCopied] = useState(false);
+  const [instant, setInstant] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 1600);
@@ -192,10 +188,13 @@ export function CopyButton({ value, label, ...props }: CopyButtonProps) {
   return (
     <IconButton
       label={copied ? t.copied : (label ?? t.copy)}
-      onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true), () => {})}
+      onClick={() => {
+        setInstant(still());
+        navigator.clipboard.writeText(value).then(() => setCopied(true), () => {});
+      }}
       {...props}
     >
-      <span className="bisel-swap [&_svg]:size-4">
+      <span data-instant={instant || undefined} className="bisel-swap [&_svg]:size-4">
         <Copy aria-hidden data-hidden={copied || undefined} />
         <Check aria-hidden data-hidden={!copied || undefined} className="icon-strong text-good" />
       </span>

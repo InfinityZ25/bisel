@@ -1,88 +1,179 @@
 "use client";
 
-import { useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useState, type FocusEvent, type PointerEvent, type RefObject } from "react";
 
+import { holdCursor } from "./flip.js";
 import { useIsomorphicLayoutEffect } from "./floating.js";
 import { PHONE } from "./keyboard-fit.js";
-import { animateSpring, prefersReducedMotion, project, rubberband, velocityTracker, type SpringAnimation } from "./spring.js";
+import { createSpring, project, rubberband, velocityTracker } from "./spring.js";
 
-type Options = { enabled: boolean; dismissible: boolean; onDismiss: () => void };
+type Options = {
+  enabled: boolean;
+  dismissible: boolean;
+  /** The heights it rests at, as shares of the tallest, lowest first. Without them, its own. */
+  detents?: number[];
+  onDismiss: () => void;
+};
+
+const FIELD = "input, select, textarea, [contenteditable=true]";
+const CONTROL = `a, button, [role=button], ${FIELD}`;
+const between = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
 
 /**
- * Dragging a sheet by its top ([data-sheet-handle]). It follows the finger one
- * to one, resists being pulled up, and on release settles back or, thrown far
- * enough, leaves. Where it would land comes from the release speed, and the
- * spring starts at that speed, so the throw and what follows are one motion.
- * Grabbed again mid-flight, it is caught.
+ * Moving a sheet by its top ([data-sheet-handle]), or by any part of it that
+ * the finger finds in motion. It follows the finger one to one, gives a little
+ * when pulled past its height, and the page behind lightens in step with it.
+ * Let go, it goes to the nearest place to rest, or away, whichever the throw
+ * was heading for, starting at the speed the finger had. It can be caught
+ * again on the way.
  */
 export function useSheetDrag(dialog: RefObject<HTMLDialogElement | null>, options: Options) {
   const [drag] = useState(() => {
     let latest = options;
-    let gesture: { pointer: number; startY: number; base: number; height: number } | null = null;
-    let offset = 0;
-    let animation: SpringAnimation | null = null;
-    const tracker = velocityTracker();
-    const apply = (value: number) => {
-      offset = value;
-      if (dialog.current) dialog.current.style.transform = `translateY(${value}px)`;
+    let gesture: { pointer: number; startY: number; base: number; held: boolean; letGo?: () => void } | null = null;
+    /** Its heights at rest, in pixels, lowest first. */
+    let stops = [1];
+    /** What to do once it gets where it's going. */
+    let arrive: (() => void) | null = null;
+    let leaving = false;
+    const speed = velocityTracker();
+
+    /** The one thing that moves: how much of the sheet shows, in pixels. */
+    const shown = createSpring(0, (height, velocity) => {
+      const element = dialog.current;
+      if (!element) return;
+      const [low, high] = [stops[0], stops[stops.length - 1]];
+      if (latest.detents) element.style.height = `${between(height, low, high)}px`;
+      element.style.transform = `translateY(${height < low ? low - height : Math.min(0, high - height)}px)`;
+      element.style.setProperty("--dim", String(between(height / low, 0, 1)));
+      // The last few pixels of a spring take as long as the rest, and the page is waiting.
+      if (leaving && arrive && height > 0 && height < 8) return shown.jump(0);
+      if (velocity || height !== shown.target || !arrive) return;
+      const done = arrive;
+      arrive = null;
+      done();
+    });
+
+    const measure = (element: HTMLElement) => {
+      const tallest = parseFloat(getComputedStyle(element).maxHeight) || element.offsetHeight;
+      stops = latest.detents ? latest.detents.map((share) => tallest * share) : [element.offsetHeight];
+      return element.offsetHeight - new DOMMatrixReadOnly(getComputedStyle(element).transform).m42;
     };
-    const release = () => {
-      if (!dialog.current) return;
-      dialog.current.style.transform = "";
-      dialog.current.style.transition = "";
+    /** Hands the sheet back to the stylesheet, at one of its heights. */
+    const rest = (index: number) => {
+      const element = dialog.current;
+      if (!element) return;
+      for (const property of ["transform", "transition", "height", "--dim"]) element.style.removeProperty(property);
+      if (!latest.detents) return;
+      element.style.setProperty("--detent", String(latest.detents[index]));
+      element.toggleAttribute("data-full", index === latest.detents.length - 1);
     };
+    const goTo = (index: number, velocity = 0) => {
+      leaving = false;
+      arrive = () => rest(index);
+      shown.to(stops[index], { response: 0.34, damping: Math.abs(velocity) > 500 ? 0.86 : 1, velocity });
+    };
+    const leave = (velocity: number) => {
+      leaving = true;
+      arrive = () => {
+        latest.onDismiss();
+        // Whoever holds it open may have kept it so.
+        setTimeout(() => dialog.current?.open && !gesture && shown.value === 0 && goTo(0), 60);
+      };
+      shown.to(0, { response: 0.26, velocity });
+    };
+    /** Goes to one of its heights by itself. */
+    const snap = (index: number) => {
+      const element = dialog.current;
+      if (!element || !latest.detents || !matchMedia(PHONE).matches) return;
+      arrive = null;
+      shown.jump(measure(element));
+      element.style.transition = "none";
+      goTo(index);
+    };
+    /** From here on the sheet is the hand's, wherever it was going. */
+    const take = (element: HTMLElement) => {
+      if (!gesture || gesture.held) return;
+      arrive = null;
+      gesture.held = true;
+      gesture.base = measure(element);
+      shown.jump(gesture.base);
+      element.style.transition = "none";
+      element.setPointerCapture(gesture.pointer);
+      gesture.letGo = holdCursor("grabbing");
+    };
+
     return {
       update(next: Options) {
         latest = next;
       },
+      /** Before it opens: at its first height, with nothing left over from the last time. */
       reset() {
-        animation?.stop();
-        animation = gesture = null;
-        offset = 0;
-        release();
+        arrive = null;
+        shown.stop();
+        gesture?.letGo?.();
+        gesture = null;
+        rest(0);
+      },
+      stop() {
+        shown.stop();
+        gesture?.letGo?.();
+      },
+      /** A press on its handle: the next height up, and from the top back to the first. */
+      next() {
+        const element = dialog.current;
+        if (!element || !latest.detents) return;
+        const now = latest.detents.indexOf(Number(element.style.getPropertyValue("--detent")));
+        snap((now + 1) % latest.detents.length);
+      },
+      onFocus(event: FocusEvent<HTMLDialogElement>) {
+        // The keyboard is about to take half the screen.
+        if (latest.detents && (event.target as Element).matches(FIELD)) snap(latest.detents.length - 1);
       },
       onPointerDown(event: PointerEvent<HTMLDialogElement>) {
+        const element = event.currentTarget;
         const target = event.target as Element;
         if (gesture || !latest.enabled || event.button !== 0 || !matchMedia(PHONE).matches) return;
-        if (!target.closest("[data-sheet-handle]") || target.closest("a, button, input, select, textarea, [role=button]")) return;
-        const element = event.currentTarget;
-        animation?.stop();
-        animation = null;
-        element.style.transition = "none";
-        gesture = { pointer: event.pointerId, startY: event.clientY, base: offset, height: element.offsetHeight };
-        tracker.reset();
-        tracker.add(event.timeStamp, event.clientY);
-        element.setPointerCapture(event.pointerId);
+        const moving = shown.velocity !== 0 || element.getAnimations().some((animation) => animation.playState === "running");
+        if (moving && event.clientY < element.getBoundingClientRect().top) return;
+        const control = target.closest(CONTROL);
+        const byHandle = target.closest("[data-sheet-handle]") && (!control || control.hasAttribute("data-sheet-grabber"));
+        // Below its full height there's nothing to scroll yet: a finger anywhere moves the sheet.
+        const byBody = latest.detents && event.pointerType === "touch" && !element.hasAttribute("data-full") && target.closest("[data-panel-body]") && !target.closest(FIELD);
+        if (!moving && !byHandle && !byBody) return;
+        speed.reset();
+        speed.add(event.timeStamp, event.clientY);
+        gesture = { pointer: event.pointerId, startY: event.clientY, base: 0, held: false };
+        // On something that can be pressed, it waits to see whether it's a press.
+        if (!control || moving) take(element);
       },
       onPointerMove(event: PointerEvent<HTMLDialogElement>) {
         if (event.pointerId !== gesture?.pointer) return;
-        tracker.add(event.timeStamp, event.clientY);
-        const raw = gesture.base + event.clientY - gesture.startY;
-        apply(raw < 0 || !latest.dismissible ? rubberband(raw, gesture.height) : raw);
+        speed.add(event.timeStamp, event.clientY);
+        const moved = gesture.startY - event.clientY;
+        if (!gesture.held && Math.abs(moved) < 6) return;
+        take(event.currentTarget);
+        const raw = gesture.base + moved;
+        const [low, high] = [stops[0], stops[stops.length - 1]];
+        shown.jump(raw > high ? high + rubberband(raw - high, 48) : raw < low && !latest.dismissible ? low - rubberband(low - raw, 160) : Math.max(0, raw));
       },
       onPointerUp(event: PointerEvent<HTMLDialogElement>) {
         if (event.pointerId !== gesture?.pointer) return;
-        const { height } = gesture;
+        const { held, letGo } = gesture;
         gesture = null;
-        const velocity = event.type === "pointerup" ? tracker.velocity() : 0;
-        const leaves = latest.dismissible && offset + project(velocity) > height / 2;
-        if (prefersReducedMotion()) {
-          if (leaves) latest.onDismiss();
-          else release();
-          offset = 0;
-          return;
-        }
-        const running = animateSpring(offset, leaves ? height : 0, apply, { damping: 1, response: leaves ? 0.25 : 0.3, velocity });
-        animation = running;
-        running.finished.then((completed) => {
-          if (!completed) return;
-          animation = null;
-          if (leaves) latest.onDismiss();
-          else release();
-        });
+        letGo?.();
+        if (!held) return;
+        // Held still before letting go is not a throw.
+        if (event.type === "pointerup") speed.add(event.timeStamp, event.clientY);
+        const velocity = event.type === "pointerup" ? -speed.velocity() : 0;
+        const landing = shown.value + project(velocity);
+        const nearest = stops.reduce((best, stop, index) => (Math.abs(stop - landing) < Math.abs(stops[best] - landing) ? index : best), 0);
+        if (latest.dismissible && landing < stops[0] / 2) leave(velocity);
+        else goTo(nearest, velocity);
       },
     };
   });
   useIsomorphicLayoutEffect(() => drag.update(options));
+  useEffect(() => () => drag.stop(), [drag]);
   return drag;
 }

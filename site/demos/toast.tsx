@@ -1,6 +1,6 @@
 import { Button, toast } from "bisel";
 
-/** Says that something happened. Call it from anywhere; one Toaster in the page shows it. It waits while you point at it, and while the tab is hidden. */
+/** Says that something happened. Call it from anywhere; one Toaster in the page shows it. Send one away with a flick, sideways or down. */
 export function Tones() {
   return (
     <>
@@ -12,24 +12,30 @@ export function Tones() {
   );
 }
 
+/** Work that takes a moment: one toast that waits, then says how it went. It fits itself to the new words. */
+export function Work() {
+  const upload = (works: boolean) =>
+    toast.promise(new Promise<number>((resolve, reject) => setTimeout(() => (works ? resolve(4) : reject(new Error())), 1800)), {
+      loading: "Uploading…",
+      good: (count) => `${count} drawings uploaded to the oak bookcase`,
+      bad: "The upload stopped half-way",
+    }).catch(() => {});
+  return (
+    <>
+      <Button onClick={() => upload(true)}>Upload</Button>
+      <Button variant="ghost" onClick={() => upload(false)}>Upload, and fail</Button>
+    </>
+  );
+}
+
+const news = ["Pilar accepted the quote", "The oak is in: twelve boards", "Idris moved Friday’s delivery", "Café Tramuntana paid the deposit"];
+
+/** Several stand behind the newest one. Point at them, or tap them, and they spread out and wait while you read; so they do while the tab is hidden. */
+export function Several() {
+  return <Button onClick={() => news.forEach((each, index) => setTimeout(() => toast(each, { tone: index % 2 ? "good" : "neutral" }), index * 260))}>Come back from lunch</Button>;
+}
+
 /** One thing to do about it. A toast with something to press stays longer. */
 export function Undo() {
   return <Button onClick={() => toast("Ash bench archived", { action: { label: "Undo", onSelect: () => toast.good("It’s back") } })}>Archive</Button>;
-}
-
-/** Work that takes a moment: one toast that waits, then says how it went. */
-export function Work() {
-  return (
-    <Button
-      onClick={() =>
-        toast.promise(new Promise<number>((resolve) => setTimeout(() => resolve(4), 1800)), {
-          loading: "Uploading drawings…",
-          good: (count) => `${count} drawings uploaded`,
-          bad: "The upload stopped",
-        })
-      }
-    >
-      Upload
-    </Button>
-  );
 }

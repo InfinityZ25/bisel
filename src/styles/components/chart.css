@@ -1,18 +1,277 @@
+/* How much is left of a line outside the stretch being read. */
+@property --bisel-aside {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 @layer components {
-  .bisel-bar {
-    transform-origin: bottom;
-    transition: opacity var(--bisel-duration-leave) ease;
+  /*
+   * Everything on a chart that has a value moves on the same curve for the same
+   * time, so the bars, the lines behind them and the figures at the side stay
+   * together all the way. Positions along the chart are in per cent of it: a
+   * window being resized moves them, but isn't a change.
+   */
+  .bisel-plot {
+    --glide: var(--bisel-duration-spring) var(--bisel-ease-spring);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .bisel-bars[data-grow] .bisel-bar {
-      animation: bisel-grow 500ms var(--bisel-ease-out) both;
-      animation-delay: calc(var(--i, 0) * 24ms);
+  .bisel-plot:not([data-quiet]) {
+    transition: grid-template-columns var(--glide);
+  }
+
+  /* A bar is as large as the plot, and what shows of it is cut out: one property to move, wherever it goes. */
+  .bisel-bar {
+    --cut-end: calc(100% - var(--at) - var(--wide));
+    position: absolute;
+    inset: 0;
+    background: var(--bisel-chart-1);
+    clip-path: inset(calc(100% - var(--high)) var(--cut-end) var(--low) var(--at) round var(--ends, 0px));
+    transition: clip-path var(--glide), opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    &[data-end="up"] {
+      --ends: 4px 4px 0 0;
+    }
+    &[data-end="down"] {
+      --ends: 0 0 4px 4px;
+    }
+    &[data-ink="muted"],
+    &[data-ink="echo"] {
+      background: var(--bisel-chart-2);
+    }
+    /* What hasn't happened yet: hatched inside its own outline, which goes all the way round. */
+    &:is([data-ink="estimate"], [data-ink="echo"])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(135deg, var(--hatch, var(--bisel-chart-1)) 0 1.5px, transparent 1.5px 5px) var(--hatch-ground, var(--bisel-chart-3));
+      clip-path: inset(calc(100% - var(--high) + 1px) calc(var(--cut-end) + 1px) calc(var(--low) + 1px) calc(var(--at) + 1px) round var(--ends-in, 0px));
+      transition: clip-path var(--glide);
+    }
+    &[data-end="up"] {
+      --ends-in: 3px 3px 0 0;
+    }
+    &[data-end="down"] {
+      --ends-in: 0 0 3px 3px;
+    }
+    &[data-ink="echo"] {
+      --hatch: var(--bisel-chart-2);
+      --hatch-ground: var(--bisel-surface-3);
+    }
+    /* Shut: nothing but a line where zero is. */
+    &[data-leave],
+    [data-unseen] > & {
+      clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at) round var(--ends, 0px));
+      &::after {
+        clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at));
+      }
+    }
+    &[data-leave] {
+      opacity: 0;
+      transition-duration: 220ms, var(--bisel-duration-base);
+    }
+    /* The others make room first. */
+    &[data-enter],
+    &[data-enter]::after {
+      transition-delay: 130ms;
+    }
+    [data-reading] > &:not([data-on]) {
+      opacity: 0.42;
+      transition-delay: 0ms;
+    }
+    [data-arriving] > &,
+    [data-arriving] > &::after {
+      transition-delay: calc(var(--i) * 18ms);
     }
   }
-  @keyframes bisel-grow {
-    from {
-      scale: 1 0.6;
+  @starting-style {
+    .bisel-bar[data-enter] {
+      clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at) round var(--ends, 0px));
+      &::after {
+        clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at));
+      }
+    }
+  }
+  .bisel-hatch {
+    background: repeating-linear-gradient(135deg, var(--hatch, var(--bisel-chart-1)) 0 1.5px, transparent 1.5px 4px) var(--bisel-chart-3);
+    box-shadow: inset 0 0 0 1px var(--hatch, var(--bisel-chart-1));
+  }
+
+  /* The lines of the scale and their figures; the names along the bottom; the figures over the bars */
+  .bisel-scale {
+    translate: 0 var(--y);
+  }
+  /* Figures on their way out of the scale are gone before they reach what's over it. */
+  .bisel-figures {
+    position: absolute;
+    inset-block: -0.875rem;
+    inset-inline: -1.5rem 0;
+    mask-image: linear-gradient(transparent, #000 0.375rem, #000 calc(100% - 0.375rem), transparent);
+  }
+  .bisel-place {
+    translate: calc(var(--x) * var(--bisel-dir, 1)) 0;
+  }
+  .bisel-print {
+    translate: calc(var(--x) * var(--bisel-dir, 1)) var(--y);
+  }
+  .bisel-scale,
+  .bisel-place,
+  .bisel-print {
+    transition: translate var(--glide), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    &[data-leave] {
       opacity: 0;
+      transition-duration: var(--bisel-duration-spring), var(--bisel-duration-leave);
+    }
+  }
+  @starting-style {
+    .bisel-scale[data-enter] {
+      translate: 0 var(--was);
+      opacity: 0;
+    }
+    .bisel-place[data-enter],
+    .bisel-print[data-enter] {
+      opacity: 0;
+    }
+  }
+  .bisel-place[data-enter] {
+    transition-delay: 0ms, 90ms;
+  }
+
+  /*
+   * Lines are drawn by hand, on the same curve as the scale. The first time
+   * they're seen they come in from the start, and what stands at their end
+   * waits for them.
+   */
+  .bisel-lines {
+    clip-path: inset(0);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / var(--bisel-aside)) var(--start), #000 var(--start), #000 var(--stop), rgb(0 0 0 / var(--bisel-aside)) var(--stop));
+    --start: calc(0.375rem + (100% - 0.75rem) * var(--from, 0));
+    --stop: calc(0.375rem + (100% - 0.75rem) * var(--to, 1));
+    transition: --bisel-aside var(--bisel-duration-press) var(--bisel-ease-out);
+    &[data-stretch] {
+      --bisel-aside: 0.3;
+    }
+    &[data-unseen] {
+      clip-path: inset(0 100% 0 0);
+    }
+    &[data-arriving] {
+      transition: clip-path 900ms var(--bisel-ease-spring);
+    }
+  }
+  .bisel-line {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    &[data-leave] {
+      opacity: 0;
+      transition-duration: var(--bisel-duration-leave);
+    }
+  }
+  .bisel-point {
+    position: absolute;
+    top: 0;
+    width: var(--size, 8px);
+    height: var(--size, 8px);
+    margin: calc(var(--size, 8px) / -2);
+    border-radius: 50%;
+    background: var(--ink);
+    translate: 0 var(--y);
+    /* The one being read is a bead on the line. */
+    &[data-open] {
+      --size: 11px;
+      border: 2px solid var(--ink);
+      background: var(--bisel-surface);
+    }
+  }
+  .bisel-spark-value {
+    translate: calc(-50% * var(--bisel-dir, 1)) 0;
+    animation: bisel-spark-value var(--bisel-duration-leave) var(--bisel-ease-out);
+  }
+  @keyframes bisel-spark-value {
+    from {
+      opacity: 0;
+    }
+  }
+  .bisel-name {
+    translate: 0 calc(var(--y) - 50%);
+  }
+  .bisel-point:not([data-open]),
+  .bisel-name {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    &[data-leave] {
+      opacity: 0;
+      transition-duration: var(--bisel-duration-leave);
+    }
+    :has(> [data-unseen]) > & {
+      opacity: 0;
+    }
+    :has(> [data-arriving]) > & {
+      transition-delay: 420ms;
+    }
+  }
+  @starting-style {
+    .bisel-line[data-enter],
+    .bisel-point[data-enter],
+    .bisel-name[data-enter] {
+      opacity: 0;
+    }
+  }
+
+  /* What's being read. The card is the page's opposite, so its marks sit between the two. */
+  .bisel-reading {
+    --mark: oklch(0.62 var(--bisel-chroma) var(--bisel-hue));
+    translate: calc(var(--x, 0px) * var(--bisel-dir, 1)) 0;
+    opacity: 0;
+    scale: 0.97;
+    transform-origin: 50% 100%;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), scale var(--bisel-duration-leave) var(--bisel-ease-out);
+    &[data-open] {
+      opacity: 1;
+      scale: 1;
+      transition-duration: var(--bisel-duration-press), var(--bisel-duration-spring-fast);
+      transition-timing-function: var(--bisel-ease-out), var(--bisel-ease-spring);
+    }
+    &[data-instant] {
+      transition: none;
+    }
+  }
+
+  .bisel-plot[data-quiet] :is(.bisel-bar, .bisel-scale, .bisel-place, .bisel-print) {
+    transition-property: opacity;
+  }
+  .bisel-plot[data-quiet] .bisel-bar::after {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-plot:not([data-quiet]) {
+      transition: none;
+    }
+    .bisel-bar,
+    .bisel-scale,
+    .bisel-place,
+    .bisel-print {
+      transition-property: opacity;
+    }
+    .bisel-bar::after {
+      transition: none;
+    }
+    .bisel-reading {
+      scale: none;
+    }
+  }
+  /* Someone who has chosen their own colours gets a chart in those, not in ours: the two for data become the text and the grey. */
+  @media (forced-colors: active) {
+    .bisel-chart {
+      forced-color-adjust: none;
+      color: CanvasText;
+      --bisel-chart-1: CanvasText;
+      --bisel-chart-2: GrayText;
+      --bisel-chart-3: Canvas;
+      --bisel-accent: Highlight;
+      --bisel-surface: Canvas;
+      --bisel-ink: CanvasText;
+      --bisel-ink-2: CanvasText;
+      --bisel-ink-3: CanvasText;
+      --bisel-line: GrayText;
+      --bisel-line-strong: CanvasText;
+      --bisel-inverse: CanvasText;
+      --bisel-inverse-ink: Canvas;
+      --bisel-inverse-ink-2: Canvas;
     }
   }
 }

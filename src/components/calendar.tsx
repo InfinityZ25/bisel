@@ -1,20 +1,25 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { cn } from "../lib/cn.js";
-import { addDays, addMonths, dateOrder, formatDate, monthGrid, parseDate, splitISO, today, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
-import { useFloating } from "../lib/floating.js";
+import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
+import { addDays, addMonths, clampDate, formatDate, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
+import { glideMoved, still } from "../lib/flip.js";
+import { useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { keyboardInitiated } from "../lib/modality.js";
+import { springEasing } from "../lib/spring.js";
 
-import { Button, IconButton, type ButtonSize } from "./button.js";
+import { IconButton, type ButtonSize } from "./button.js";
 import { useField } from "./field.js";
 import { Input } from "./input.js";
+import { DayMark, Days, placeOf, useToday, Weekdays } from "./month.js";
+import { Swap } from "./motion.js";
+import { Pager } from "./pager.js";
 import { useBisel } from "./provider.js";
 
-const never = () => () => {};
-/** Today where the reader is. Null on the server, which can't know. */
-export const useToday = (): DateString | null => useSyncExternalStore(never, today, () => null);
+export { useToday } from "./month.js";
 
 export type CalendarProps = {
   value?: DateString | null;
@@ -32,7 +37,47 @@ export type CalendarProps = {
   className?: string;
 };
 
-/** A month of days to pick one from. Arrows move by day and week, Page Up and Down by month. */
+type View = "days" | "months" | "years";
+
+/** Where a cell of a grid stays put while the whole grid grows to that one cell, or the cell to the whole. */
+const fixedPoint = (at: number) => `${((at % 3) / 2) * 100}% ${(Math.floor(at / 3) / 3) * 100}%`;
+
+/** Twelve of something, months or years, three to a row. */
+function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: number; at: number; chosen: number | null; now: number | null; name: (index: number) => string; text: (index: number) => string; isOff: (index: number) => boolean; onPick: (index: number) => void }) {
+  return (
+    <div className="grid h-full grid-cols-3 grid-rows-4">
+      {Array.from({ length: 12 }, (_, each) => from + each).map((index) => (
+        <button
+          key={index}
+          type="button"
+          aria-label={name(index)}
+          aria-pressed={index === chosen}
+          aria-current={index === now ? "date" : undefined}
+          tabIndex={index === at ? 0 : -1}
+          disabled={isOff(index)}
+          onClick={() => onPick(index)}
+          className="press group/day grid cursor-pointer place-items-center p-0.5 outline-none disabled:cursor-not-allowed"
+        >
+          <span
+            className={cn(
+              "relative grid h-9 w-full max-w-20 place-items-center rounded-control text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-accent group-disabled/day:text-ink-3/45 touch:h-10",
+              index === chosen ? "raised-fill font-semibold text-on-accent" : "text-ink group-hover/day:not-group-disabled/day:bg-surface-3 group-active/day:bg-line",
+              index === now && index !== chosen && "font-semibold text-accent-ink after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-accent",
+            )}
+          >
+            {text(index)}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A month of days to pick one from. Press the month's name to step back and see
+ * the year, and again for the years. A finger swipes to the next. Arrows move by
+ * day and week, Page Up and Page Down by month.
+ */
 export function Calendar({ value, onSelect, month, min, max, isDisabled, weekStartsOn, autoFocus, className }: CalendarProps) {
   const { locale, t } = useBisel();
   const now = useToday();
@@ -43,110 +88,165 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
     setSeen(value);
     if (value) setCursor(value);
   }
-  const grid = useRef<HTMLDivElement>(null);
+  const [{ view, last, entries }, setLook] = useState<{ view: View; last: View; entries: number }>({ view: "days", last: "days", entries: 0 });
+  const root = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  const chevron = useRef<HTMLSpanElement>(null);
   const moved = useRef(Boolean(autoFocus));
-  const { year, month: shown } = splitISO(at);
   const starts = weekStartsOn ?? weekStart(locale);
-  const days = monthGrid(year, shown, starts);
-  const off = (date: DateString) => Boolean((min && date < min) || (max && date > max) || isDisabled?.(date));
+  const index = monthIndex(at);
+  const year = Math.floor(index / 12);
+  const page = view === "days" ? index : view === "months" ? year : Math.floor(year / 12);
+  const months = { min: min ? monthIndex(min) : undefined, max: max ? monthIndex(max) : undefined };
+  const over = (unit: number) => ({ min: months.min === undefined ? undefined : Math.floor(months.min / unit), max: months.max === undefined ? undefined : Math.floor(months.max / unit) });
+  const limits = over(view === "days" ? 1 : view === "months" ? 12 : 144);
+  const isOff = (date: DateString) => Boolean((min && date < min) || (max && date > max) || isDisabled?.(date));
+
+  const span = { days: 1, months: 12, years: 144 }[view];
+  const turn = (pages: number) => setCursor(clampDate(addMonths(at, pages * span), min, max));
+  const title = (of: View, which: number) =>
+    of === "days" ? formatDate(monthStart(which), locale, { month: "long", year: "numeric" }) : of === "months" ? String(which) : `${which * 12} – ${which * 12 + 11}`;
+  const [shown, setShown] = useState({ view, page, way: 0 as 1 | 0 | -1 });
+  if (shown.view !== view || shown.page !== page) setShown({ view, page, way: shown.view !== view ? 0 : page > shown.page ? 1 : -1 });
 
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    grid.current?.querySelector<HTMLElement>("[tabindex='0']")?.focus({ preventScroll: true });
-  }, [at]);
+    root.current?.querySelector<HTMLElement>("[data-layer]:not([inert]) .bisel-pager-page:not([inert]) [tabindex='0']")?.focus({ preventScroll: true });
+  }, [at, view]);
+
+  // After a shorter or a longer name, it goes to its new place with it.
+  useIsomorphicLayoutEffect(() => void glideMoved([chevron.current!], { duration: 220 }), [shown]);
+  // While one view grows out of another it fades at the sides, and the box takes the new month's height.
+  useIsomorphicLayoutEffect(() => {
+    const element = frame.current!;
+    if (!tall.current || still()) return;
+    element.animate([{ "--bisel-pager-edge": 1 }, { "--bisel-pager-edge": 0, offset: 0.15 }, { "--bisel-pager-edge": 0, offset: 0.6 }, { "--bisel-pager-edge": 1 }], 380);
+    if (element.offsetHeight !== tall.current) element.animate([{ height: `${tall.current}px` }, { height: `${element.offsetHeight}px` }], { duration: 380, easing: springEasing });
+  }, [view]);
 
   const go = (date: DateString) => {
     moved.current = true;
-    setCursor(min && date < min ? min : max && date > max ? max : date);
+    setCursor(clampDate(date, min, max));
   };
-  const keys: Record<string, () => DateString> = {
-    ArrowLeft: () => addDays(at, -1),
-    ArrowRight: () => addDays(at, 1),
-    ArrowUp: () => addDays(at, -7),
-    ArrowDown: () => addDays(at, 7),
-    Home: () => addDays(at, -((weekday(at) - starts + 7) % 7)),
-    End: () => addDays(at, 6 - ((weekday(at) - starts + 7) % 7)),
-    PageUp: () => addMonths(at, -1),
-    PageDown: () => addMonths(at, 1),
+  const zoom = (next: View) => {
+    moved.current = true;
+    tall.current = frame.current!.offsetHeight;
+    // Going in, the month is already there: a new strip, not one that slides from where the last was left.
+    setLook((look) => ({ view: next, last: look.view, entries: look.entries + (order.indexOf(next) < order.indexOf(look.view) ? 1 : 0) }));
   };
+  const day = (weekday(at) - starts + 7) % 7;
+  const keys: Record<View, Record<string, () => DateString>> = {
+    days: {
+      ArrowLeft: () => addDays(at, -1),
+      ArrowRight: () => addDays(at, 1),
+      ArrowUp: () => addDays(at, -7),
+      ArrowDown: () => addDays(at, 7),
+      Home: () => addDays(at, -day),
+      End: () => addDays(at, 6 - day),
+      PageUp: () => addMonths(at, -1),
+      PageDown: () => addMonths(at, 1),
+    },
+    months: twelfths(at, 1),
+    years: twelfths(at, 12),
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const mirrored = getComputedStyle(event.currentTarget).direction === "rtl";
+    const key = mirrored ? ({ ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" }[event.key] ?? event.key) : event.key;
+    const move = keys[view][key];
+    if (!move) return;
+    event.preventDefault();
+    go(move());
+  };
+  // Each view grows out of its own place in the one behind it.
+  const inYear = fixedPoint(index - year * 12);
+  const inYears = fixedPoint(((year % 12) + 12) % 12);
+  const layer = (of: View, origin: string) => ({
+    "data-layer": of,
+    "data-away": of === view ? undefined : order.indexOf(of) < order.indexOf(view) ? "small" : "large",
+    "data-instant": keyboardInitiated() || undefined,
+    inert: of !== view,
+    className: "bisel-zoom",
+    style: { transformOrigin: origin },
+  });
 
   return (
-    <div className={cn("w-[17.5rem] max-w-full touch:w-[19.25rem]", className)}>
-      <div className="flex items-center gap-1 pb-2 ps-2.5">
-        <p aria-live="polite" className="flex-1 text-body font-semibold text-ink first-letter:uppercase">{formatDate(at, locale, { month: "long", year: "numeric" })}</p>
-        <IconButton size="sm" label={t.previousMonth} disabled={Boolean(min && addMonths(at, -1).slice(0, 7) < min.slice(0, 7))} onClick={() => setCursor(addMonths(at, -1))}><ChevronLeft aria-hidden /></IconButton>
-        <IconButton size="sm" label={t.nextMonth} disabled={Boolean(max && addMonths(at, 1).slice(0, 7) > max.slice(0, 7))} onClick={() => setCursor(addMonths(at, 1))}><ChevronRight aria-hidden /></IconButton>
-      </div>
-      <div
-        ref={grid}
-        role="grid"
-        aria-label={formatDate(at, locale, { month: "long", year: "numeric" })}
-        onKeyDown={(event) => {
-          const move = keys[event.key];
-          if (!move) return;
-          event.preventDefault();
-          go(move());
-        }}
-      >
-        <div role="row" className="grid grid-cols-7">
-          {days.slice(0, 7).map((day) => (
-            <span key={day} role="columnheader" aria-label={formatDate(day, locale, { weekday: "long" })} className="grid h-7 place-items-center text-micro font-medium text-ink-3 uppercase">
-              {formatDate(day, locale, { weekday: "narrow" })}
-            </span>
-          ))}
+    <div ref={root} className={cn("w-[17.5rem] max-w-full touch:w-[19.25rem]", className)}>
+      <div className="flex items-center gap-1 pb-1.5">
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-label={view === "years" ? undefined : `${title(view, page)}, ${view === "days" ? t.chooseMonth : t.chooseYear}`}
+            disabled={view === "years"}
+            onClick={() => zoom(view === "days" ? "months" : "years")}
+            className="press focus-ring group/title relative inline-flex h-control-sm max-w-full cursor-pointer items-center gap-1 rounded-control ps-2.5 pe-2 text-body font-semibold text-ink hover:bg-surface-3 active:bg-line disabled:cursor-default disabled:hover:bg-transparent"
+          >
+            <Swap id={title(view, page)} direction={shown.way} className="min-w-0 text-start whitespace-nowrap tabular-nums">
+              <span className="block first-letter:uppercase">{title(view, page)}</span>
+            </Swap>
+            <span ref={chevron} aria-hidden className="shrink-0 text-ink-3 transition-opacity duration-(--bisel-duration-press) group-disabled/title:opacity-0"><ChevronDown className="icon-strong size-3.5" /></span>
+          </button>
+          <span aria-live="polite" className="sr-only">{title(view, page)}</span>
         </div>
-        {[0, 7, 14, 21, 28, 35].map((from) => (
-          <div key={from} role="row" className="grid grid-cols-7">
-            {days.slice(from, from + 7).map((day) => {
-              const chosen = day === value;
-              const outside = splitISO(day).month !== shown;
-              return (
-                <span key={day} role="gridcell" aria-selected={chosen} className="grid place-items-center p-0.5">
-                  <button
-                    type="button"
-                    tabIndex={day === at ? 0 : -1}
-                    disabled={off(day)}
-                    aria-label={formatDate(day, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-                    aria-current={day === now ? "date" : undefined}
-                    onClick={() => {
-                      setCursor(day);
-                      onSelect?.(day);
-                    }}
-                    className={cn(
-                      "press focus-ring relative grid aspect-square w-full max-w-9 cursor-pointer place-items-center rounded-full text-small tabular-nums disabled:cursor-not-allowed disabled:text-ink-3/40 disabled:line-through touch:max-w-10",
-                      chosen ? "raised-fill font-semibold text-on-accent" : outside ? "text-ink-3 hover:bg-surface-3" : "text-ink hover:bg-surface-3 active:bg-line",
-                      day === now && !chosen && "font-semibold text-accent-ink after:absolute after:bottom-1.5 after:size-1 after:rounded-full after:bg-accent",
-                    )}
-                  >
-                    {splitISO(day).day}
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-        ))}
+        <IconButton size="sm" label={view === "days" ? t.previousMonth : t.earlier} disabled={limits.min !== undefined && page <= limits.min} onClick={() => turn(-1)}><ChevronLeft aria-hidden className="rtl:-scale-x-100" /></IconButton>
+        <IconButton size="sm" label={view === "days" ? t.nextMonth : t.later} disabled={limits.max !== undefined && page >= limits.max} onClick={() => turn(1)}><ChevronRight aria-hidden className="rtl:-scale-x-100" /></IconButton>
+      </div>
+      <div ref={frame} className="bisel-zoom-frame" onKeyDown={onKeyDown}>
+        <div role="grid" aria-label={title("days", index)} {...layer("days", inYear)}>
+          <Weekdays starts={starts} />
+          <Pager key={entries} index={index} onIndexChange={(next) => setCursor(clampDate(addMonths(at, next - index), min, max))} {...over(1)} gap={16} room={4}>
+            {(shownMonth) => (
+              <Days index={shownMonth} starts={starts} at={at} isOff={isOff} selected={(date) => date === value} face={(date) => (date === value ? "chosen" : "plain")} onPick={(date) => { setCursor(date); onSelect?.(date); }}>
+                {value && placeOf(value, shownMonth, starts).here && <DayMark day={value} index={shownMonth} starts={starts} />}
+              </Days>
+            )}
+          </Pager>
+        </div>
+        <div role="group" aria-label={t.chooseMonth} {...layer("months", view === "years" || (view === "months" && last === "years") ? inYears : inYear)}>
+          <Pager key={entries} index={year} onIndexChange={(next) => setCursor(clampDate(addMonths(at, (next - year) * 12), min, max))} {...over(12)} gap={16} room={4} className="h-full">
+            {(shownYear) => (
+              <Twelve
+                from={shownYear * 12}
+                at={index}
+                chosen={value ? monthIndex(value) : null}
+                now={now ? monthIndex(now) : null}
+                name={(each) => title("days", each)}
+                text={(each) => formatDate(monthStart(each), locale, { month: "short" }).replace(".", "")}
+                isOff={(each) => (months.min !== undefined && each < months.min) || (months.max !== undefined && each > months.max)}
+                onPick={(each) => { setCursor(clampDate(addMonths(at, each - index), min, max)); zoom("days"); }}
+              />
+            )}
+          </Pager>
+        </div>
+        <div role="group" aria-label={t.chooseYear} {...layer("years", inYears)}>
+          <Pager index={Math.floor(year / 12)} onIndexChange={(next) => setCursor(clampDate(addMonths(at, (next - Math.floor(year / 12)) * 144), min, max))} {...over(144)} gap={16} room={4} className="h-full">
+            {(dozen) => (
+              <Twelve
+                from={dozen * 12}
+                at={year}
+                chosen={value ? Math.floor(monthIndex(value) / 12) : null}
+                now={now ? Math.floor(monthIndex(now) / 12) : null}
+                name={String}
+                text={String}
+                isOff={(each) => (months.min !== undefined && each * 12 + 11 < months.min) || (months.max !== undefined && each * 12 > months.max)}
+                onPick={(each) => { setCursor(clampDate(addMonths(at, (each - year) * 12), min, max)); zoom("months"); }}
+              />
+            )}
+          </Pager>
+        </div>
       </div>
     </div>
   );
 }
 
-/** Puts the separators in while the digits are typed: 0304 → 03/04/. */
-function mask(next: string, previous: string, locale: string): string {
-  const { order, separator } = dateOrder(locale);
-  if (next.length < previous.length || /[^\d]/.test(next.replaceAll(separator, "")) || (next.includes(separator) && !next.startsWith(previous))) return next;
-  if (next.includes(separator) && next.split(separator).slice(0, -1).some((part, index) => part.length !== (order[index] === "year" ? 4 : 2))) return next;
-  let digits = next.replace(/\D/g, "").slice(0, 8);
-  let out = "";
-  for (const [index, part] of order.entries()) {
-    const size = part === "year" ? 4 : 2;
-    out += digits.slice(0, size);
-    if (digits.length >= size && index < 2) out += separator;
-    digits = digits.slice(size);
-    if (!digits) break;
-  }
-  return out;
-}
+const order: View[] = ["days", "months", "years"];
+/** The arrows over twelve months, or twelve years, three to a row. */
+const twelfths = (at: DateString, unit: number): Record<string, () => DateString> => {
+  const by = (steps: number) => () => addMonths(at, steps * unit);
+  const place = (((Math.floor(monthIndex(at) / unit)) % 12) + 12) % 12;
+  return { ArrowLeft: by(-1), ArrowRight: by(1), ArrowUp: by(-3), ArrowDown: by(3), Home: by(-(place % 3)), End: by(2 - (place % 3)), PageUp: by(-12), PageDown: by(12) };
+};
 
 export type DateInputProps = Omit<CalendarProps, "value" | "onSelect" | "className" | "autoFocus"> & {
   /** "YYYY-MM-DD", whatever the locale shows. */
@@ -169,16 +269,10 @@ export function DateInput({ value, defaultValue = null, onValueChange, name, siz
   const [own, setOwn] = useState<DateString | null>(defaultValue);
   const date = value === undefined ? own : value;
   const [text, setText] = useState(show(date));
-  const [shown, setShown] = useState(date);
-  if (shown !== date) {
-    setShown(date);
-    if (parseDate(text, locale) !== date) setText(show(date));
-  }
-  // In another language the same date is written another way. What isn't a date yet stays as typed.
-  const [written, setWritten] = useState(locale);
-  if (written !== locale) {
-    setWritten(locale);
-    if (date && parseDate(text, written) === date) setText(show(date));
+  const [shown, setShown] = useState({ date, locale });
+  if (shown.date !== date || shown.locale !== locale) {
+    setShown({ date, locale });
+    setText(rewriteDate(text, date, shown.date, locale, shown.locale));
   }
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
@@ -197,11 +291,8 @@ export function DateInput({ value, defaultValue = null, onValueChange, name, siz
   const commit = (next: DateString | null) => {
     if (next === date) return;
     setOwn(next);
-    setShown(next);
     onValueChange?.(next);
   };
-  const { order, separator } = dateOrder(locale);
-  const sample = order.map((part) => (part === "year" ? "2026" : part === "month" ? "04" : "23")).join(separator);
 
   return (
     <div
@@ -219,10 +310,10 @@ export function DateInput({ value, defaultValue = null, onValueChange, name, siz
         autoComplete="off"
         required={required}
         disabled={disabled}
-        placeholder={sample}
+        placeholder={sampleDate(locale)}
         value={text}
         onChange={(event) => {
-          const next = mask(event.target.value, text, locale);
+          const next = maskDate(event.target.value, text, locale);
           setText(next);
           const read = parseDate(next, locale);
           if (!next.trim()) commit(null);
@@ -250,7 +341,7 @@ export function DateInput({ value, defaultValue = null, onValueChange, name, siz
       {field.name && <input type="hidden" name={field.name} value={date ?? ""} />}
       <div ref={panel} id={id} popover="manual" role="dialog" aria-label={t.openDate} className="bisel-floating">
         {open && (
-          <div className="floating-surface rounded-card p-3">
+          <div className="floating-surface max-h-[inherit] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-card p-3">
             <Calendar
               autoFocus
               value={date}
@@ -270,96 +361,5 @@ export function DateInput({ value, defaultValue = null, onValueChange, name, siz
         )}
       </div>
     </div>
-  );
-}
-
-export type CalendarEvent = {
-  id: string;
-  date: DateString;
-  title: string;
-  /** Colours the mark. The title says the rest. */
-  tone?: "neutral" | "accent" | "good" | "warn" | "bad";
-  detail?: ReactNode;
-  onSelect?: () => void;
-};
-
-export type EventCalendarProps = {
-  events: CalendarEvent[];
-  month?: DateString;
-  weekStartsOn?: number;
-  /** Before the arrows: a filter, a button to add one. */
-  actions?: ReactNode;
-  className?: string;
-};
-
-const marks = { neutral: "bg-ink-3", accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
-
-/** A month with what happens in it. In a narrow column it becomes a list of the days that have something. */
-export function EventCalendar({ events, month, weekStartsOn, actions, className }: EventCalendarProps) {
-  const { locale, t } = useBisel();
-  const now = useToday();
-  const [cursor, setCursor] = useState<DateString | null>(month ?? null);
-  const at = cursor ?? now ?? "2000-01-01";
-  const { year, month: shown } = splitISO(at);
-  const starts = weekStartsOn ?? weekStart(locale);
-  const all = monthGrid(year, shown, starts);
-  // A sixth week only when the month reaches it.
-  const days = splitISO(all[35]).month === shown ? all : all.slice(0, 35);
-  const on = (day: DateString) => events.filter((event) => event.date === day);
-  const inMonth = days.filter((day) => splitISO(day).month === shown && on(day).length);
-  const entry = (event: CalendarEvent) => {
-    const face = (
-      <>
-        <span aria-hidden className={cn("mt-[0.3125rem] size-1.5 shrink-0 rounded-full", marks[event.tone ?? "neutral"])} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-ink">{event.title}</span>
-          {event.detail && <span className="block truncate text-ink-3">{event.detail}</span>}
-        </span>
-      </>
-    );
-    const shape = "flex w-full min-w-0 items-start gap-1.5 rounded-mark px-1.5 py-0.5 text-start text-caption";
-    return event.onSelect ? (
-      <button key={event.id} type="button" onClick={event.onSelect} className={cn(shape, "focus-ring-inset cursor-pointer transition-colors duration-(--bisel-duration-press) hover:bg-surface-3 active:bg-line active:duration-0")}>{face}</button>
-    ) : (
-      <div key={event.id} className={shape}>{face}</div>
-    );
-  };
-  return (
-    <section aria-label={formatDate(at, locale, { month: "long", year: "numeric" })} className={cn("@container min-w-0", className)}>
-      <div className="flex flex-wrap items-center gap-2 pb-3">
-        <h3 aria-live="polite" className="flex-1 text-title font-semibold text-ink first-letter:uppercase">{formatDate(at, locale, { month: "long", year: "numeric" })}</h3>
-        {actions}
-        <Button size="sm" onClick={() => setCursor(null)}>{t.today}</Button>
-        <IconButton size="sm" variant="secondary" label={t.previousMonth} onClick={() => setCursor(addMonths(at, -1))}><ChevronLeft aria-hidden /></IconButton>
-        <IconButton size="sm" variant="secondary" label={t.nextMonth} onClick={() => setCursor(addMonths(at, 1))}><ChevronRight aria-hidden /></IconButton>
-      </div>
-      <div className="hidden overflow-hidden rounded-card lifted @2xl:block">
-        <div className="grid grid-cols-7 border-b border-line bg-surface-2">
-          {days.slice(0, 7).map((day) => <div key={day} className="px-2.5 py-1.5 text-caption font-medium text-ink-3 first-letter:uppercase">{formatDate(day, locale, { weekday: "short" })}</div>)}
-        </div>
-        <ol className="-me-px -mb-px grid grid-cols-7">
-          {days.map((day) => (
-            <li key={day} className={cn("min-h-24 min-w-0 border-e border-b border-line p-1", splitISO(day).month !== shown && "bg-surface-2")}>
-              <time dateTime={day} aria-current={day === now ? "date" : undefined} className={cn("mb-0.5 grid size-6 place-items-center rounded-full text-caption tabular-nums", day === now ? "bg-accent font-semibold text-on-accent" : splitISO(day).month === shown ? "text-ink-2" : "text-ink-3")}>
-                {splitISO(day).day}
-              </time>
-              {on(day).map(entry)}
-            </li>
-          ))}
-        </ol>
-      </div>
-      <ol className="divide-y divide-line overflow-hidden rounded-card lifted @2xl:hidden">
-        {inMonth.length === 0 && <li className="p-6 text-center text-small text-ink-3">{t.noResults}</li>}
-        {inMonth.map((day) => (
-          <li key={day} className="flex gap-3 p-3">
-            <time dateTime={day} className="w-11 shrink-0 pt-0.5 text-center">
-              <span className="block text-title font-semibold text-ink tabular-nums">{splitISO(day).day}</span>
-              <span className="block text-micro text-ink-3">{formatDate(day, locale, { weekday: "short" })}</span>
-            </time>
-            <div className="min-w-0 flex-1 self-center">{on(day).map(entry)}</div>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }

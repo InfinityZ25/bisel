@@ -1,21 +1,117 @@
 @layer components {
+  .bisel-toasts {
+    position: relative;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    pointer-events: auto;
+  }
+  /* Where it stands: behind the newest, or over it. */
   .bisel-toast {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: var(--w, max-content);
+    height: var(--h, auto);
+    translate: -50% var(--y, 0px);
+    scale: var(--s, 1);
+    transform-origin: center bottom;
     transition:
       opacity var(--bisel-duration-enter) var(--bisel-ease-out),
       translate var(--bisel-duration-spring) var(--bisel-ease-spring),
-      scale var(--bisel-duration-spring) var(--bisel-ease-spring);
+      scale var(--bisel-duration-spring) var(--bisel-ease-spring),
+      width var(--bisel-duration-spring) var(--bisel-ease-spring),
+      height var(--bisel-duration-spring) var(--bisel-ease-spring);
   }
+  /*
+   * What it's made of. Those behind take some of the page's colour, and each
+   * has a hairline of its own, or a stack would be one dark shape.
+   */
+  .bisel-toast-face {
+    height: 100%;
+    overflow: clip;
+    background-color: color-mix(in oklab, var(--bisel-canvas) calc(var(--depth, 0) * 13%), var(--bisel-inverse));
+    box-shadow: inset 0 0 0 1px var(--bisel-inverse-line), var(--bisel-shadow-float);
+    touch-action: none;
+    transition: background-color var(--bisel-duration-spring) var(--bisel-ease-spring);
+  }
+  .bisel-toast-face > [data-body] {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+  }
+  .bisel-toast[data-behind] [data-body] {
+    opacity: 0;
+    transition-duration: var(--bisel-duration-leave);
+  }
+  .bisel-toast[data-out] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* It comes up from the edge, and goes back down to it. */
   @starting-style {
     .bisel-toast:not([data-instant]) {
       opacity: 0;
-      translate: 0 12px;
-      scale: 0.97;
+      translate: -50% calc(100% + 1rem);
     }
   }
-  .bisel-toast[data-leaving] {
+  .bisel-toast[data-leaving="timed"] {
     opacity: 0;
-    translate: 0 4px;
+    translate: -50% calc(var(--y) + 1rem);
     pointer-events: none;
-    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), translate var(--bisel-duration-leave) var(--bisel-ease-out);
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), translate var(--bisel-duration-enter) var(--bisel-ease-out);
+  }
+  .bisel-toasts[data-still] :is(.bisel-toast, .bisel-toast-face, [data-body]) {
+    transition: none;
+  }
+
+  /* "Saving" turning into "Saved": the words blur into each other and keep their own width, the icon grows into the next. */
+  .bisel-toast [data-words] {
+    padding-inline-end: 12px;
+    margin-inline-end: -12px;
+    mask-image: linear-gradient(calc(var(--bisel-dir, 1) * 90deg), #000 calc(100% - 12px), transparent);
+  }
+  .bisel-toast .bisel-swapped > [data-leave] {
+    width: max-content;
+    max-width: 22rem;
+  }
+  .bisel-toast-icon .bisel-swapped > * {
+    transition-property: opacity, translate, scale, filter;
+  }
+  .bisel-toast-icon .bisel-swapped > [data-leave] {
+    scale: 0.5;
+  }
+  @starting-style {
+    .bisel-toast-icon .bisel-swapped > [data-enter] {
+      scale: 0.5;
+    }
+  }
+  @media (forced-colors: active) {
+    .bisel-toast-face {
+      border: 1px solid CanvasText;
+    }
+  }
+  /* Where one stands isn't movement: only the way there goes. */
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-toasts > .bisel-toast,
+    .bisel-toasts > .bisel-toast[data-leaving] {
+      translate: -50% var(--y, 0px);
+      scale: var(--s, 1);
+      transition: opacity var(--bisel-duration-enter);
+    }
+    .bisel-toast-face {
+      transition: none;
+    }
+    .bisel-toast-icon .bisel-swapped > [data-leave] {
+      scale: none;
+    }
+    @starting-style {
+      .bisel-toasts > .bisel-toast:not([data-instant]) {
+        opacity: 0;
+        translate: -50% var(--y, 0px);
+        scale: var(--s, 1);
+      }
+      .bisel-toast-icon .bisel-swapped > [data-enter] {
+        scale: none;
+      }
+    }
   }
 }

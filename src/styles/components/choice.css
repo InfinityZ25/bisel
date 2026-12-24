@@ -1,7 +1,25 @@
+/* A switch: where its thumb is, from 0 to 1, and how much longer it is than at rest. Known to the browser as numbers, so both can be animated. */
+@property --bisel-at {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --bisel-stretch {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer components {
   /* Checkbox, radio */
+  .bisel-box {
+    position: relative;
+    display: inline-grid;
+    flex-shrink: 0;
+  }
   .bisel-check {
     appearance: none;
+    position: relative;
     flex-shrink: 0;
     display: inline-grid;
     place-content: center;
@@ -23,14 +41,23 @@
       border-color: var(--bisel-ink-3);
     }
   }
+  /* It answers the press before it's decided. */
+  .bisel-check:active:not(:disabled) {
+    border-color: var(--bisel-ink-3);
+    background-color: var(--bisel-surface-3);
+    transition-duration: 0s;
+  }
   .bisel-check:focus-visible {
     outline: 2px solid var(--bisel-accent);
     outline-offset: 2px;
   }
-  .bisel-check:is(:checked, :indeterminate) {
+  .bisel-check:is(:checked, :indeterminate):not([type="radio"]:indeterminate) {
     border-color: var(--bisel-accent-edge);
     background: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0)) var(--bisel-accent);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 1px rgb(0 0 0 / 0.1);
+    &:active:not(:disabled) {
+      background-color: var(--bisel-accent-hover);
+    }
   }
   .bisel-check[aria-invalid="true"]:not(:checked) {
     border-color: var(--bisel-bad);
@@ -39,43 +66,138 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
-  /* The mark answers the press: it settles in from a little smaller, never from nothing. */
-  .bisel-check::before {
-    content: "";
-    width: 0.6875rem;
-    height: 0.6875rem;
-    background: var(--bisel-on-accent);
-    clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 37% 70%);
-    opacity: 0;
-    scale: 0.8;
-    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), scale var(--bisel-duration-press) var(--bisel-ease-out);
+  /* A finger gets 44 pixels, whatever the box measures. */
+  @media (pointer: coarse) {
+    .bisel-check::after {
+      content: "";
+      position: absolute;
+      inset: -0.8125rem;
+    }
   }
+
+  /* The dot grows from its centre. */
   .bisel-check[type="radio"]::before {
+    content: "";
     width: 0.4375rem;
     height: 0.4375rem;
     border-radius: 999px;
-    clip-path: none;
+    background: var(--bisel-on-accent);
+    opacity: 0;
+    scale: 0.2;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), scale var(--bisel-duration-leave) var(--bisel-ease-out);
   }
-  .bisel-check:indeterminate::before {
-    clip-path: inset(41% 8% round 1px);
-  }
-  .bisel-check:is(:checked, :indeterminate)::before {
+  .bisel-check[type="radio"]:checked::before {
     opacity: 1;
     scale: none;
+    transition-duration: var(--bisel-duration-leave), var(--bisel-duration-spring-fast);
+    transition-timing-function: var(--bisel-ease-out), var(--bisel-ease-spring);
   }
-  .bisel-check:focus-visible,
-  .bisel-check:focus-visible::before {
-    transition: none;
+
+  /*
+   * The tick: a short stroke and a long one, from the corner where they meet.
+   * Checked, they are drawn one after the other, as a pen would. Between some
+   * and all they swing about the corner, from a line to a tick and back.
+   */
+  .bisel-tick {
+    position: absolute;
+    inset: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: auto;
+    overflow: visible;
+    fill: none;
+    stroke: var(--bisel-on-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    pointer-events: none;
+    display: none;
+    opacity: 0;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), display var(--bisel-duration-leave) allow-discrete;
+    /* What it was stays until it has faded. */
+    & :is(g, path) {
+      transition: translate 0s var(--bisel-duration-leave), rotate 0s var(--bisel-duration-leave), stroke-dashoffset 0s var(--bisel-duration-leave);
+    }
+    & g {
+      translate: 9px 17px;
+    }
+    & path:first-child {
+      rotate: 45deg;
+      stroke-dasharray: 7.07 60;
+    }
+    & path:last-child {
+      rotate: -45deg;
+      stroke-dasharray: 15.56 60;
+    }
+  }
+  .bisel-check:is(:checked, :indeterminate) + .bisel-tick {
+    display: block;
+    opacity: 1;
+    transition: opacity 60ms;
+    & g {
+      transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    }
+    & path:first-child {
+      transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), stroke-dashoffset 90ms ease-in;
+    }
+    & path:last-child {
+      transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), stroke-dashoffset 220ms var(--bisel-ease-out) 80ms;
+    }
+  }
+  .bisel-check:indeterminate + .bisel-tick {
+    & g {
+      translate: 12px 12px;
+    }
+    & path {
+      rotate: 0deg;
+    }
+    & path:first-child {
+      transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), stroke-dashoffset 160ms var(--bisel-ease-out);
+    }
+    & path:last-child {
+      stroke-dashoffset: 8.49;
+      transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), stroke-dashoffset 160ms var(--bisel-ease-out);
+    }
+  }
+  @starting-style {
+    .bisel-check:is(:checked, :indeterminate) + .bisel-tick {
+      opacity: 0;
+      & path:first-child {
+        stroke-dashoffset: 8;
+      }
+      & path:last-child {
+        stroke-dashoffset: 17;
+      }
+    }
+    /* A line grows both ways from its middle. */
+    .bisel-check:indeterminate + .bisel-tick path:first-child {
+      stroke-dashoffset: -8;
+    }
+  }
+
+  /* From the keyboard, or set by something that was. */
+  .bisel-check:is([data-instant], :focus-visible),
+  .bisel-check:is([data-instant], :focus-visible)::before,
+  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick,
+  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick :is(g, path) {
+    transition: none !important;
   }
   @media (forced-colors: active) {
     .bisel-check:is(:checked, :indeterminate) {
       background: Highlight;
       forced-color-adjust: none;
     }
+    .bisel-tick {
+      stroke: HighlightText;
+      forced-color-adjust: none;
+    }
   }
 
-  /* Switch */
+  /*
+   * Switch. Everything about it follows --bisel-at, so the track takes its
+   * colour as the thumb crosses, whether a hand is taking it or it goes alone.
+   */
   .bisel-switch {
+    --bisel-on: calc(var(--bisel-at) * 100%);
     appearance: none;
     position: relative;
     flex-shrink: 0;
@@ -83,45 +205,49 @@
     height: 1.375rem;
     margin: 0;
     border-radius: 999px;
-    background: light-dark(#dedad2, #34363b);
-    box-shadow: inset 0 1px 2px light-dark(rgb(27 26 24 / 0.14), rgb(0 0 0 / 0.4)), inset 0 0 0 1px var(--bisel-line-field);
+    background: color-mix(in oklab, var(--bisel-accent) var(--bisel-on), light-dark(#dedad2, #34363b));
+    box-shadow:
+      inset 0 1px 2px light-dark(rgb(27 26 24 / 0.16), rgb(0 0 0 / 0.4)),
+      inset 0 0 0 1px color-mix(in oklab, var(--bisel-accent-edge) var(--bisel-on), var(--bisel-line-field));
     cursor: pointer;
-    transition: background-color var(--bisel-duration-base) var(--bisel-ease-out), box-shadow var(--bisel-duration-base) var(--bisel-ease-out);
+    /* Along is the switch's, up and down is still the page's. */
+    touch-action: pan-y;
+    transition: --bisel-at var(--bisel-duration-spring-fast) var(--bisel-ease-spring), --bisel-stretch var(--bisel-duration-press) var(--bisel-ease-out);
+  }
+  .bisel-switch:checked {
+    --bisel-at: 1;
+  }
+  /* The thumb stretches toward where it's going while it's held. */
+  .bisel-switch:active:not(:disabled, :focus-visible) {
+    --bisel-stretch: 4px;
+  }
+  .bisel-switch[data-held] {
+    transition: --bisel-stretch var(--bisel-duration-press) var(--bisel-ease-out);
   }
   .bisel-switch::before {
     content: "";
     position: absolute;
     top: 2px;
-    left: 2px;
-    width: 1.125rem;
+    inset-inline-start: 2px;
+    width: calc(1.125rem + var(--bisel-stretch));
     height: 1.125rem;
     border-radius: 999px;
     background: linear-gradient(#ffffff, light-dark(#f3f1ed, #d9d7d3));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.26);
-    transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring), width var(--bisel-duration-press) var(--bisel-ease-out);
+    translate: calc(var(--bisel-at) * (14px - var(--bisel-stretch)) * var(--bisel-dir, 1)) 0;
   }
-  .bisel-switch:checked {
-    background: var(--bisel-accent);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2), inset 0 0 0 1px var(--bisel-accent-edge);
-  }
-  .bisel-switch:checked::before {
-    translate: 0.875rem 0;
-  }
-  /* The thumb stretches toward where it's going while it's held. */
-  @media (prefers-reduced-motion: no-preference) {
-    .bisel-switch:active:not(:disabled)::before {
-      width: 1.375rem;
-    }
-    .bisel-switch:checked:active:not(:disabled)::before {
-      translate: 0.625rem 0;
+  @media (pointer: coarse) {
+    .bisel-switch::after {
+      content: "";
+      position: absolute;
+      inset: -0.6875rem -0.25rem;
     }
   }
   .bisel-switch:focus-visible {
     outline: 2px solid var(--bisel-accent);
     outline-offset: 2px;
   }
-  .bisel-switch:focus-visible,
-  .bisel-switch:focus-visible::before {
+  .bisel-switch:is([data-instant], :focus-visible):not([data-held]) {
     transition: none;
   }
   .bisel-switch:disabled {
@@ -138,6 +264,66 @@
     .bisel-switch:checked {
       background: Highlight;
       forced-color-adjust: none;
+    }
+  }
+
+  /*
+   * Segmented. A groove with the selection running in it. In dark the selection
+   * is hardly lighter than a card, so there the groove is cut below the page.
+   */
+  .bisel-segmented {
+    background-color: light-dark(var(--bisel-surface-3), color-mix(in oklab, var(--bisel-canvas), black 25%));
+    box-shadow:
+      inset 0 1px 2px light-dark(rgb(27 26 24 / 0.06), rgb(0 0 0 / 0.4)),
+      inset 0 0 0 1px var(--bisel-well-edge);
+    & .bisel-thumb[data-ready] {
+      transition:
+        translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+        width var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+        height var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+        scale var(--bisel-duration-press) var(--bisel-ease-out);
+      &[data-instant] {
+        transition: none;
+      }
+    }
+    /* In a hand, or loose from one, it's drawn frame by frame. */
+    & [data-held]:not([data-held="press"]) > .bisel-thumb[data-ready] {
+      transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
+    }
+  }
+
+  /* A panel that was only hidden comes in the way Swap brings a new one. */
+  .bisel-tab-panel {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+  @starting-style {
+    .bisel-tab-panel[data-enter] {
+      opacity: 0;
+      translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem) 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-segmented :is([data-held="press"], [data-held="drag"]) > .bisel-thumb {
+      scale: 0.96;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-segmented .bisel-thumb[data-ready] {
+      transition: none;
+    }
+    .bisel-check[type="radio"]::before {
+      scale: none;
+      transition: opacity var(--bisel-duration-leave);
+    }
+    .bisel-tick :is(g, path) {
+      transition: none !important;
+    }
+    .bisel-switch {
+      transition: none;
+      &:active {
+        --bisel-stretch: 0px;
+      }
     }
   }
 }

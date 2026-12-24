@@ -18,7 +18,7 @@ async function findJobs(text: string): Promise<Command[]> {
     .map((name) => ({ id: name, label: name, group: "Jobs", detail: "In the shop", icon: <Hammer aria-hidden />, onSelect: () => toast(name) }));
 }
 
-/** Everything, by name. What you know comes at once; what the server finds joins it. It never animates: it's called from the keyboard all day. */
+/** Everything, by name. What you know comes at once; what the server finds joins it, and the panel follows the results without holding up your typing. Opened from the keyboard, it's simply there. */
 export function Palette() {
   const [open, setOpen] = useState(false);
   return (

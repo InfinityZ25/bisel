@@ -78,12 +78,17 @@ async function readDemos(file: string): Promise<DemoInfo[]> {
 
 function readApi(names: string[]): ApiInfo[] {
   const folder = resolve(root, "src/components");
-  const types = new Map<string, { node: ts.TypeAliasDeclaration; source: ts.SourceFile }>();
+  const types = new Map<string, { node: ts.TypeAliasDeclaration; source: ts.SourceFile }[]>();
+  /** The type a file means by a name: its own, or else the one that's exported. */
+  const typeOf = (name: string, from?: ts.SourceFile) => {
+    const all = types.get(name) ?? [];
+    return all.find((each) => each.source === from) ?? all.find((each) => exported(each.node)) ?? all[0];
+  };
   const functions = new Map<string, { node: ts.Node; source: ts.SourceFile; fn?: ts.FunctionDeclaration }>();
   for (const name of readdirSync(folder)) {
     const source = parse(resolve(folder, name));
     for (const statement of source.statements) {
-      if (ts.isTypeAliasDeclaration(statement)) types.set(statement.name.text, { node: statement, source });
+      if (ts.isTypeAliasDeclaration(statement)) types.set(statement.name.text, [...(types.get(statement.name.text) ?? []), { node: statement, source }]);
       else if (ts.isFunctionDeclaration(statement) && exported(statement)) functions.set(statement.name!.text, { node: statement, source, fn: statement });
       else if (ts.isVariableStatement(statement) && exported(statement)) for (const each of statement.declarationList.declarations) functions.set(each.name.getText(), { node: statement, source });
     }
@@ -98,7 +103,7 @@ function readApi(names: string[]): ApiInfo[] {
     } else if (ts.isIntersectionTypeNode(node)) node.types.forEach((each) => gather(each, props, also));
     else if (ts.isTypeReferenceNode(node)) {
       const name = node.typeName.getText();
-      const target = types.get(name);
+      const target = typeOf(name, node.getSourceFile());
       if (target) gather(target.node.type, props, also);
       else if (name === "ComponentProps") also.add(`every prop of <${node.typeArguments![0].getText().replace(/"/g, "")}>`);
       else if ((name === "Omit" || name === "Pick") && node.typeArguments) {
@@ -114,7 +119,7 @@ function readApi(names: string[]): ApiInfo[] {
     if (!component) throw new Error(`No exported ${name} in src/components`);
     const props: PropInfo[] = [];
     const also = new Set<string>();
-    const named = types.get(`${name}Props`);
+    const named = typeOf(`${name}Props`, component.source);
     if (named) gather(named.node.type, props, also);
     else {
       const type = component.fn?.parameters[0]?.type;

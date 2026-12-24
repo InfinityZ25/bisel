@@ -18,7 +18,7 @@ export const tipIsWarm = () => openTips > 0 || performance.now() - tipClosedAt <
 /* Only the panel opened last answers Escape. */
 const stack: HTMLElement[] = [];
 
-export type Side = "bottom" | "top" | "right";
+export type Side = "bottom" | "top" | "right" | "left";
 export type Align = "start" | "center" | "end";
 /** What a panel is placed against: an element, or a point such as where the pointer was. */
 export type Anchor = Element | { x: number; y: number } | null;
@@ -65,6 +65,8 @@ export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options:
       return;
     }
     if (!element.matches(":popover-open")) {
+      delete element.dataset.side;
+      element.style.maxHeight = "";
       element.toggleAttribute("data-instant", keyboardInitiated() || (tip && tipIsWarm()));
       element.showPopover();
     }
@@ -104,6 +106,8 @@ export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options:
     document.addEventListener("keydown", onKeyDown, true);
     const observer = new ResizeObserver(place);
     observer.observe(element);
+    const holder = latest.current.anchor();
+    if (holder instanceof Element) observer.observe(holder);
     return () => {
       if (tip) {
         openTips = Math.max(0, openTips - 1);
@@ -125,8 +129,18 @@ export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options:
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
+/** Where an element is at rest. The press that opens something may still be shrinking the button it opens from. */
+function atRest(anchor: NonNullable<Anchor>) {
+  if (!(anchor instanceof Element)) return new DOMRect(anchor.x, anchor.y, 0, 0);
+  const box = anchor.getBoundingClientRect();
+  if (!(anchor instanceof HTMLElement) || !box.width) return box;
+  const { offsetWidth: width, offsetHeight: height } = anchor;
+  if (Math.abs(width - box.width) > width * 0.05) return box;
+  return new DOMRect(box.x + (box.width - width) / 2, box.y + (box.height - height) / 2, width, height);
+}
+
 function position(anchor: NonNullable<Anchor>, element: HTMLElement, { side, align, matchWidth, gap }: { side: Side; align: Align; matchWidth: boolean; gap: number }) {
-  const rect = anchor instanceof Element ? anchor.getBoundingClientRect() : new DOMRect(anchor.x, anchor.y, 0, 0);
+  const rect = atRest(anchor);
   if (matchWidth) element.style.width = `${rect.width}px`;
   const width = element.offsetWidth;
   const height = element.scrollHeight;
@@ -138,27 +152,44 @@ function position(anchor: NonNullable<Anchor>, element: HTMLElement, { side, ali
     height: viewport?.height ?? window.innerHeight,
     width: viewport?.width ?? window.innerWidth,
   };
+  // It grows out of its anchor's middle, wherever it had to sit.
+  const put = (to: Side, left: number, top: number, shown: number) => {
+    element.style.left = `${left}px`;
+    element.style.top = `${top}px`;
+    element.style.setProperty("--origin-x", `${clamp(rect.left + rect.width / 2 - left, 0, width)}px`);
+    element.style.setProperty("--origin-y", `${clamp(rect.top + rect.height / 2 - top, 0, shown)}px`);
+    element.dataset.side = to;
+  };
+  // Once open it stays on its side for as long as it fits there: the page scrolling under it shouldn't make it jump.
+  const now = element.dataset.side as Side | undefined;
 
-  if (side === "right" && rect.right + gap + width + MARGIN <= view.left + view.width) {
-    element.style.maxHeight = `${view.height - MARGIN * 2}px`;
-    element.style.left = `${rect.right + gap}px`;
-    element.style.top = `${clamp(rect.top + rect.height / 2 - height / 2, view.top + MARGIN, view.top + view.height - height - MARGIN)}px`;
-    element.dataset.side = "right";
-    return;
+  if (side === "right" || side === "left") {
+    const room = { right: view.left + view.width - rect.right - gap - MARGIN, left: rect.left - view.left - gap - MARGIN };
+    const other = side === "right" ? "left" : "right";
+    const order = [now, side, other].filter((each) => each === "right" || each === "left");
+    const to = order.find((each) => width <= room[each]);
+    if (to) {
+      const most = view.height - MARGIN * 2;
+      const shown = Math.min(height, most);
+      const wanted = align === "start" ? rect.top : align === "end" ? rect.bottom - shown : rect.top + rect.height / 2 - shown / 2;
+      element.style.maxHeight = `${most}px`;
+      return put(to, to === "right" ? rect.right + gap : rect.left - gap - width, clamp(wanted, view.top + MARGIN, view.top + view.height - shown - MARGIN), shown);
+    }
   }
 
   const below = view.top + view.height - rect.bottom - gap - MARGIN;
   const above = rect.top - view.top - gap - MARGIN;
-  const top = side === "top" ? height <= above || above > below : height > below && above > below;
+  const first = now === "top" || now === "bottom" ? now : side;
+  const top = first === "top" ? height <= above || above > below : height > below && above > below;
   const room = Math.min(Math.max(top ? above : below, 120), Math.max(0, view.height - MARGIN * 2));
   const shown = Math.min(height, room);
   element.style.maxHeight = `${room}px`;
-  // In a short viewport the smallest usable height may cover the field: the whole panel stays on screen.
-  element.style.top = `${clamp(top ? rect.top - gap - shown : rect.bottom + gap, view.top + MARGIN, view.top + view.height - shown - MARGIN)}px`;
   const wanted = align === "end" ? rect.right - width : align === "center" ? rect.left + rect.width / 2 - width / 2 : rect.left;
-  const left = clamp(wanted, view.left + MARGIN, view.left + view.width - width - MARGIN);
-  element.style.left = `${left}px`;
-  // It grows out of its anchor's centre, wherever it had to sit.
-  element.style.setProperty("--origin-x", `${clamp(rect.left + rect.width / 2 - left, 0, width)}px`);
-  element.dataset.side = top ? "top" : "bottom";
+  put(
+    top ? "top" : "bottom",
+    clamp(wanted, view.left + MARGIN, view.left + view.width - width - MARGIN),
+    // In a short viewport the smallest usable height may cover the field: the whole panel stays on screen.
+    clamp(top ? rect.top - gap - shown : rect.bottom + gap, view.top + MARGIN, view.top + view.height - shown - MARGIN),
+    shown,
+  );
 }

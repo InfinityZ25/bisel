@@ -2,13 +2,96 @@
   .bisel-spinner {
     animation: bisel-spin 700ms linear infinite;
   }
+  /* One light passes over all of them, as if they were cut from the same sheet. */
   .bisel-skeleton {
-    background: linear-gradient(100deg, transparent 30%, var(--bisel-skeleton-light, light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.05))) 50%, transparent 70%) 0 0 / 250% 100% var(--bisel-surface-3);
-    animation: bisel-shimmer 1.8s linear infinite;
+    background: linear-gradient(100deg, transparent 42%, var(--bisel-skeleton-light, light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.05))) 50%, transparent 58%) 0 0 / 200vw 100% fixed var(--bisel-surface-3);
+    animation: bisel-shimmer 2.4s linear infinite;
+  }
+  /* Cut out of a full bar, so both its ends are round at any length, and one per cent is still a dot. */
+  .bisel-progress-bar {
+    clip-path: inset(0 calc(100% - max(var(--to) * 100%, min(var(--to) * 1000%, 6px))) 0 calc(var(--from) * 100%) round 999px);
+    [dir="rtl"] & {
+      clip-path: inset(0 calc(var(--from) * 100%) 0 calc(100% - max(var(--to) * 100%, min(var(--to) * 1000%, 6px))) round 999px);
+    }
   }
   .bisel-progress-unknown {
-    animation: bisel-slide 1.4s var(--bisel-ease-move) infinite;
+    width: 40%;
+    animation: bisel-slide 1.5s var(--bisel-ease-move) infinite;
   }
+  .bisel-progress:not([data-unknown]) > .bisel-progress-unknown {
+    visibility: hidden;
+    animation-play-state: paused;
+  }
+  /* A meter's rail is a groove, and what fills it lies inside with the same space all round. */
+  .bisel-meter-rail {
+    box-shadow: inset 0 0 0 1px var(--bisel-well-edge), inset 0 1px 1.5px rgb(0 0 0 / 0.06);
+  }
+  .bisel-meter-edge {
+    stroke: var(--bisel-well-edge);
+    stroke-width: 1px;
+  }
+  .bisel-meter :is(.bisel-meter-part, .bisel-meter-key) {
+    --ink: var(--bisel-chart-1);
+    &:is([data-ink="muted"], [data-ink="echo"]) {
+      --ink: var(--bisel-chart-2);
+    }
+    &[data-ink="good"] {
+      --ink: var(--bisel-good);
+    }
+    &[data-ink="warn"] {
+      --ink: var(--bisel-warn);
+    }
+    &[data-ink="bad"] {
+      --ink: var(--bisel-bad);
+    }
+  }
+  .bisel-meter-key {
+    background: var(--ink);
+  }
+  .bisel-meter-part {
+    fill: var(--ink);
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), background-color var(--bisel-duration-enter), fill var(--bisel-duration-enter);
+    [data-at] &:not([data-on]) {
+      opacity: 0.35;
+    }
+    &:is([data-ink="estimate"], [data-ink="echo"]) {
+      stroke: var(--ink);
+      stroke-width: 1px;
+    }
+  }
+  span.bisel-meter-part {
+    background-color: var(--ink);
+    clip-path: inset(0 calc(100% - var(--to)) 0 var(--from) round var(--start, 4px) var(--end, 4px) var(--end, 4px) var(--start, 4px));
+  }
+  span.bisel-meter-part:is([data-ink="estimate"], [data-ink="echo"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(135deg, var(--ink) 0 1.5px, transparent 1.5px 4.5px) var(--bisel-surface);
+    clip-path: inset(1px calc(100% - var(--to) + 1px) 1px calc(var(--from) + 1px) round calc(var(--start, 4px) - 1px) calc(var(--end, 4px) - 1px) calc(var(--end, 4px) - 1px) calc(var(--start, 4px) - 1px));
+  }
+  .bisel-meter-key:is([data-ink="estimate"], [data-ink="echo"]) {
+    background: repeating-linear-gradient(135deg, var(--ink) 0 1.5px, transparent 1.5px 4px) var(--bisel-surface);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .bisel-meter-limit {
+    stroke: var(--bisel-ink);
+    stroke-width: 2px;
+    stroke-linecap: round;
+  }
+  @media (forced-colors: active) {
+    .bisel-meter :is(.bisel-meter-part, .bisel-meter-key) {
+      forced-color-adjust: none;
+      --ink: Highlight;
+      &:is([data-ink="muted"], [data-ink="echo"]) {
+        --ink: GrayText;
+      }
+    }
+    .bisel-meter-rail {
+      border: 1px solid CanvasText;
+    }
+  }
+
   @keyframes bisel-spin {
     to {
       rotate: 1turn;
@@ -16,18 +99,18 @@
   }
   @keyframes bisel-shimmer {
     from {
-      background-position: 150% 0;
+      background-position: 100vw 0;
     }
     to {
-      background-position: -100% 0;
+      background-position: -100vw 0;
     }
   }
   @keyframes bisel-slide {
     from {
-      translate: -100% 0;
+      translate: calc(-100% * var(--bisel-dir, 1)) 0;
     }
     to {
-      translate: 250% 0;
+      translate: calc(250% * var(--bisel-dir, 1)) 0;
     }
   }
   @keyframes bisel-breathe {

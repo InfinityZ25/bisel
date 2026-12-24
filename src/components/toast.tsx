@@ -1,11 +1,15 @@
 "use client";
 
 import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "../lib/cn.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { keyboardInitiated } from "../lib/modality.js";
+import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
+import { Swap } from "./motion.js";
 import { useBisel } from "./provider.js";
 import { Spinner } from "./spinner.js";
 
@@ -19,10 +23,23 @@ export type ToastOptions = {
   /** How long it stays, in milliseconds. Infinity keeps it until it is dismissed. */
   duration?: number;
 };
-type Item = ToastOptions & { id: number; message: ReactNode; born: number; leaving?: boolean };
+type Item = ToastOptions & {
+  id: number;
+  message: ReactNode;
+  born: number;
+  /** Goes up each time it says something else. */
+  turn: number;
+  /** "thrown" by a hand, which takes it away itself. */
+  leaving?: "timed" | "thrown";
+};
 
 const SHOWN = 3;
-const EXIT = 160;
+const EXIT = 200;
+/** How much of each one shows behind the one in front, and the space between them once they're spread out. */
+const PEEK = 9;
+const GAP = 8;
+/** Where the words fade out while the toast is still growing to fit them. The same length as in toast.css. */
+const FADE = 12;
 let items: Item[] = [];
 let next = 1;
 const empty: Item[] = [];
@@ -34,13 +51,15 @@ const publish = (changed: Item[]) => {
 
 function dismiss(id?: number) {
   const going = (item: Item) => id === undefined || item.id === id;
-  publish(items.map((item) => (going(item) ? { ...item, leaving: true } : item)));
-  setTimeout(() => publish(items.filter((item) => !(item.leaving && going(item)))), EXIT);
+  publish(items.map((item) => (going(item) ? { ...item, leaving: item.leaving ?? "timed" } : item)));
+  setTimeout(() => publish(items.filter((item) => !(item.leaving === "timed" && going(item)))), EXIT);
 }
+const letFly = (id: number) => publish(items.map((item) => (item.id === id ? { ...item, leaving: "thrown" } : item)));
+const remove = (id: number) => publish(items.filter((item) => item.id !== id));
 
 function add(message: ReactNode, options: ToastOptions = {}): number {
   const id = next++;
-  publish([...items, { id, message, born: Date.now(), ...options }]);
+  publish([...items, { id, message, born: Date.now(), turn: 0, ...options }]);
   return id;
 }
 
@@ -53,7 +72,7 @@ export const toast = Object.assign(add, {
   dismiss,
   /** Changes one that is showing, in place. */
   update(id: number, message: ReactNode, options: ToastOptions = {}) {
-    publish(items.map((item) => (item.id === id ? { ...item, action: undefined, description: undefined, duration: undefined, ...options, message, born: Date.now() } : item)));
+    publish(items.map((item) => (item.id === id ? { ...item, action: undefined, description: undefined, duration: undefined, ...options, message, born: Date.now(), turn: item.turn + 1 } : item)));
   },
   /** One toast for work that takes a moment: waiting, then how it went. Gives back the same promise. */
   promise<T>(work: Promise<T>, says: { loading: ReactNode; good: ReactNode | ((value: T) => ReactNode); bad: ReactNode | ((error: unknown) => ReactNode) }): Promise<T> {
@@ -74,7 +93,76 @@ const icons: Record<ToastTone, ReactNode> = {
   loading: <Spinner className="text-inverse-ink-2" />,
 };
 
-function ToastCard({ item, paused }: { item: Item; paused: boolean }) {
+/**
+ * Sending one away by hand: sideways, or down. It follows the finger, and what
+ * decides is where the throw was heading, not how far it got.
+ */
+function useSwipe(id: number, face: React.RefObject<HTMLDivElement | null>, onHold: (held: boolean) => void) {
+  const springs = useRef<{ x: LiveSpring; y: LiveSpring } | null>(null);
+  const gesture = useRef<{ pointer: number; x: number; y: number; from: { x: number; y: number }; along: "x" | "y" | null; speed: ReturnType<typeof velocityTracker> } | null>(null);
+  useEffect(() => {
+    const draw = () => {
+      const element = face.current;
+      if (!element || !springs.current) return;
+      const [x, y] = [springs.current.x.value, springs.current.y.value];
+      element.style.transform = x || y ? `translate(${x}px, ${y}px)` : "";
+      element.style.opacity = x || y > 0 ? String(Math.max(0, 1 - Math.max(Math.abs(x) / (element.offsetWidth * 0.9), y / (element.offsetHeight * 1.6)))) : "";
+    };
+    springs.current = { x: createSpring(0, draw), y: createSpring(0, draw) };
+    const made = springs.current;
+    return () => [made.x, made.y].forEach((spring) => spring.stop());
+  }, [face]);
+  return {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      if (event.button !== 0 || gesture.current || !springs.current) return;
+      const { x, y } = springs.current;
+      gesture.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, from: { x: x.value, y: y.value }, along: null, speed: velocityTracker() };
+      // Caught on its way back.
+      x.jump(x.value);
+      y.jump(y.value);
+    },
+    onPointerMove(event: PointerEvent<HTMLElement>) {
+      const held = gesture.current;
+      if (event.pointerId !== held?.pointer || !springs.current) return;
+      const [across, down] = [event.clientX - held.x, event.clientY - held.y];
+      if (!held.along) {
+        if (Math.hypot(across, down) < 5) return;
+        held.along = Math.abs(across) > Math.abs(down) ? "x" : "y";
+        event.currentTarget.setPointerCapture(event.pointerId);
+        onHold(true);
+      }
+      held.speed.add(event.timeStamp, held.along === "x" ? event.clientX : event.clientY);
+      if (held.along === "x") springs.current.x.jump(held.from.x + across);
+      else {
+        const to = held.from.y + down;
+        springs.current.y.jump(to < 0 ? rubberband(to, 40) : to);
+      }
+    },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      const held = gesture.current;
+      if (event.pointerId !== held?.pointer || !springs.current || !face.current) return;
+      gesture.current = null;
+      if (!held.along) return;
+      onHold(false);
+      // The click of a drag that began on a button isn't a press of it.
+      const stop = (click: Event) => click.stopPropagation();
+      addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => removeEventListener("click", stop, true));
+      const spring = springs.current[held.along];
+      if (event.type === "pointerup") held.speed.add(event.timeStamp, held.along === "x" ? event.clientX : event.clientY);
+      const velocity = event.type === "pointerup" ? held.speed.velocity() : 0;
+      const landing = spring.value + project(velocity);
+      const { offsetWidth: width, offsetHeight: height } = face.current;
+      const goes = held.along === "x" ? Math.abs(landing) > width * 0.5 : landing > height * 0.8;
+      if (!goes) return spring.to(0, { response: 0.34, damping: 0.86, velocity });
+      letFly(id);
+      spring.to(held.along === "x" ? Math.sign(landing) * width * 1.2 : height * 2, { response: 0.3, velocity });
+      setTimeout(() => remove(id), 260);
+    },
+  };
+}
+
+function ToastCard({ item, paused, hidden, onHold }: { item: Item; paused: boolean; /** Further back than can be seen. */ hidden: boolean; onHold: (held: boolean) => void }) {
   const { t } = useBisel();
   // Longer words and something to press both ask for more time.
   const duration = item.duration ?? (item.action || item.description ? 7000 : item.tone === "bad" ? 6000 : 4000);
@@ -93,34 +181,93 @@ function ToastCard({ item, paused }: { item: Item; paused: boolean }) {
   }, [paused, duration, item.id, item.leaving, item.born]);
   // Moved to another layer as a dialog opens or closes, one already read doesn't make its entrance again.
   const [settled] = useState(() => Date.now() - item.born > 400);
+  const root = useRef<HTMLLIElement>(null);
+  const face = useRef<HTMLDivElement>(null);
+  const swipe = useSwipe(item.id, face, onHold);
+  const close = () => {
+    // From the keyboard, the next one along gets the focus instead of the page.
+    const next = keyboardInitiated() ? (root.current?.previousElementSibling ?? root.current?.nextElementSibling) : null;
+    dismiss(item.id);
+    next?.querySelector<HTMLElement>("[data-toast-close]")?.focus();
+  };
   return (
     <li
-      data-leaving={item.leaving || undefined}
+      ref={root}
+      data-toast={item.id}
+      data-leaving={item.leaving}
       data-instant={settled || undefined}
-      className="bisel-toast pointer-events-auto flex w-max max-w-[min(26rem,calc(100vw-2rem))] items-start gap-2.5 rounded-card bg-inverse py-2.5 ps-3.5 pe-2 text-small text-inverse-ink shadow-float"
+      inert={hidden || undefined}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+      className="bisel-toast"
     >
-      <span className="flex h-5 shrink-0 items-center [&_svg]:size-4">{icons[item.tone ?? "neutral"]}</span>
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{item.message}</p>
-        {item.description && <p className="text-inverse-ink-2">{item.description}</p>}
+      <div ref={face} onPointerDown={swipe.onPointerDown} onPointerMove={swipe.onPointerMove} onPointerUp={swipe.onPointerUp} onPointerCancel={swipe.onPointerUp} className="bisel-toast-face rounded-card text-small text-inverse-ink select-none">
+        <div data-body className="flex w-full max-w-[min(26rem,calc(100vw-2rem))] items-start gap-2.5 py-2.5 ps-3.5 pe-2">
+          <span className="bisel-toast-icon flex h-5 shrink-0 items-center [&_svg]:size-4"><Swap id={item.tone ?? "neutral"}>{icons[item.tone ?? "neutral"]}</Swap></span>
+          <div data-words className="min-w-0 flex-1 overflow-clip">
+            <Swap id={item.turn} className="w-(--words)">
+              <p className="font-medium wrap-anywhere">{item.message}</p>
+              {item.description && <p className="wrap-anywhere text-inverse-ink-2">{item.description}</p>}
+            </Swap>
+          </div>
+          {item.action && (
+            <button
+              type="button"
+              onClick={() => {
+                item.action?.onSelect();
+                dismiss(item.id);
+              }}
+              className="press bisel-appear -my-1 ms-1 inline-flex h-7 shrink-0 cursor-pointer items-center rounded-control border border-inverse-line px-2.5 font-medium outline-inverse-ink hover:bg-inverse-line focus-visible:outline-2 touch:h-9"
+            >
+              {item.action.label}
+            </button>
+          )}
+          <button type="button" data-toast-close aria-label={t.close} onClick={close} className="press relative -my-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-inverse-ink-2 outline-inverse-ink before:absolute before:-inset-2 hover:bg-inverse-line hover:text-inverse-ink focus-visible:outline-2">
+            <X aria-hidden className="size-3.5" />
+          </button>
+        </div>
       </div>
-      {item.action && (
-        <button
-          type="button"
-          onClick={() => {
-            item.action?.onSelect();
-            dismiss(item.id);
-          }}
-          className="press -my-1 ms-1 inline-flex h-7 shrink-0 cursor-pointer items-center rounded-control border border-inverse-line px-2.5 font-medium outline-inverse-ink hover:bg-inverse-line focus-visible:outline-2 touch:h-9"
-        >
-          {item.action.label}
-        </button>
-      )}
-      <button type="button" aria-label={t.close} onClick={() => dismiss(item.id)} className="press relative -my-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-inverse-ink-2 outline-inverse-ink before:absolute before:-inset-2 hover:bg-inverse-line hover:text-inverse-ink focus-visible:outline-2">
-        <X aria-hidden className="size-3.5" />
-      </button>
     </li>
   );
+}
+
+/** Says where each toast goes: behind the newest, or one over another when they're spread out. */
+function arrange(list: HTMLElement, spread: boolean) {
+  const cards = [...list.children].filter((card): card is HTMLElement => card instanceof HTMLElement && !card.dataset.leaving).reverse();
+  const bodies = cards.map((card) => card.querySelector<HTMLElement>("[data-body]")!);
+  // Their own size, whatever size they're being drawn at. All writes, all reads, then all writes.
+  for (const body of bodies) {
+    body.style.width = "max-content";
+    body.style.setProperty("--words", "auto");
+  }
+  // The spare pixel is for the fraction these leave out, or the last word would wrap.
+  const sizes = bodies.map((body) => ({ width: body.offsetWidth + 1, height: body.offsetHeight, words: body.querySelector<HTMLElement>("[data-words]")!.offsetWidth - FADE + 1 }));
+  const front = sizes[0];
+  let over = 0;
+  cards.forEach((card, index) => {
+    const own = sizes[index];
+    const { width, height } = spread ? own : front;
+    const depth = Math.min(index, SHOWN - 1);
+    const scale = spread ? 1 : 1 - depth * 0.05;
+    const put = (name: string, value: string | number) => card.style.setProperty(name, String(value));
+    put("--w", `${width}px`);
+    put("--h", `${height}px`);
+    put("--y", `${spread ? -over : -(depth * PEEK + height * (1 - scale))}px`);
+    put("--s", scale);
+    put("--depth", spread ? 0 : depth);
+    card.toggleAttribute("data-behind", !spread && index > 0);
+    card.toggleAttribute("data-out", index >= SHOWN);
+    bodies[index].style.width = "";
+    bodies[index].style.setProperty("--words", `${own.words}px`);
+    if (index < SHOWN) over += own.height + GAP;
+  });
+  const seen = sizes.slice(0, SHOWN);
+  list.style.width = front ? `${spread ? Math.max(...seen.map((size) => size.width)) : front.width}px` : "";
+  list.style.height = front ? `${spread ? over - GAP : front.height + (seen.length - 1) * PEEK}px` : "";
 }
 
 const subscribe = (listener: () => void) => {
@@ -130,14 +277,22 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Where toasts show. Put one near the root of the app. They wait while pointed at, and while the tab is hidden. */
+/**
+ * Where toasts show. Put one near the root of the app. Several stand behind
+ * each other and spread out when they're pointed at. They wait while someone
+ * reads them, and while the tab is hidden, and can be thrown away.
+ */
 export function Toaster({ label = "Notifications", className }: { /** Names the region for screen readers. */ label?: string; className?: string }) {
   const { t } = useBisel();
   const all = useSyncExternalStore(subscribe, () => items, () => empty);
-  const [hovered, setHovered] = useState(false);
+  const [over, setOver] = useState(false);
+  const [held, setHeld] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [host, setHost] = useState<Element | null>(null);
   const layer = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const staying = all.filter((item) => !item.leaving);
+  const spread = over && staying.length > 1;
 
   // Everything outside an open modal dialog is inert, so the toasts move into the topmost one.
   useEffect(() => {
@@ -152,27 +307,68 @@ export function Toaster({ label = "Notifications", className }: { /** Names the 
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  // In the top layer, above anything that opened before it.
+
+  // Something else has opened in the top layer since, and would cover them.
+  const covered = useRef(false);
   useEffect(() => {
-    const element = layer.current;
-    if (!element) return;
-    if (element.matches(":popover-open")) element.hidePopover();
-    if (all.length) element.showPopover();
-  }, [all.length, host]);
+    const onToggle = (event: Event) => {
+      if (event.target !== layer.current && (event as ToggleEvent).newState === "open") covered.current = true;
+    };
+    document.addEventListener("toggle", onToggle, true);
+    return () => document.removeEventListener("toggle", onToggle, true);
+  }, []);
+  const [newest, had] = [all.at(-1)?.id ?? 0, useRef<{ newest: number; host: Element | null }>({ newest: 0, host: null })];
+  useIsomorphicLayoutEffect(() => {
+    const [element, cards] = [layer.current, list.current];
+    if (!element || !cards) return;
+    const open = element.matches(":popover-open");
+    const moved = had.current.host !== host;
+    // Coming back to the top, or into a dialog, those already there are simply there.
+    const still = moved || (open && covered.current && newest > had.current.newest);
+    if (still) cards.setAttribute("data-still", "");
+    if (all.length && still && open) element.hidePopover();
+    if (all.length && !element.matches(":popover-open")) element.showPopover();
+    if (!all.length && open) element.hidePopover();
+    if (still) covered.current = false;
+    had.current = { newest, host };
+    arrange(cards, spread);
+    if (!still) return;
+    void cards.offsetHeight;
+    cards.removeAttribute("data-still");
+  }, [all, host, spread, newest]);
+  useEffect(() => {
+    const onResize = () => list.current && arrange(list.current, spread);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [spread]);
+  // With a finger, a tap spreads them and a tap elsewhere puts them back.
+  useEffect(() => {
+    if (!over) return;
+    const onPointerDown = (event: globalThis.PointerEvent) => !list.current?.contains(event.target as Node) && setOver(false);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [over]);
+  // The last one went with the pointer, or the focus, still on it.
+  if (over && !staying.length) setOver(false);
 
   if (!host) return null;
-  const shown = all.slice(-SHOWN);
   return createPortal(
-    <div ref={layer} popover="manual" role="region" aria-label={label === "Notifications" ? t.notifications : label} className={cn("pointer-events-none fixed inset-x-0 top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] m-0 h-auto w-full overflow-visible border-0 bg-transparent p-0", className)}>
+    <div ref={layer} popover="manual" role="region" aria-label={label === "Notifications" ? t.notifications : label} className={cn("pointer-events-none fixed inset-x-0 top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] translate-y-[calc(-1*(var(--bisel-nav-space,0px)+var(--bisel-bar-space,0px)))] transition-[translate] duration-(--bisel-duration-spring-fast) ease-spring motion-reduce:transition-none m-0 h-auto w-full overflow-visible border-0 bg-transparent p-0", className)}>
       <ol
+        ref={list}
         aria-live="polite"
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
-        className="flex flex-col items-center gap-2 px-4"
+        onPointerEnter={(event) => event.pointerType === "mouse" && setOver(true)}
+        onPointerLeave={(event) => event.pointerType === "mouse" && setOver(false)}
+        onClick={(event) => !(event.target as Element).closest("button") && setOver(true)}
+        onFocus={(event) => event.target.matches(":focus-visible") && setOver(true)}
+        onBlur={(event) => event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && setOver(false)}
+        className="bisel-toasts"
       >
-        {shown.map((item) => <ToastCard key={item.id} item={item} paused={hovered || hidden} />)}
+        {all.map((item) => {
+          const back = staying.length - 1 - staying.indexOf(item);
+          const beyond = !item.leaving && back >= SHOWN;
+          return <ToastCard key={item.id} item={item} paused={over || held || hidden || beyond} hidden={beyond} onHold={setHeld} />;
+        })}
       </ol>
     </div>,
     host,

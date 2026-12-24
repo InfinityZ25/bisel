@@ -357,7 +357,10 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       setHolding(true);
       frame = requestAnimationFrame(paint);
     };
-    const onUp = () => {
+    const onUp = (up: globalThis.PointerEvent) => {
+      // Held still before it was let go, it isn't thrown.
+      speeds.x.add(up.timeStamp, up.clientX);
+      speeds.y.add(up.timeStamp, up.clientY);
       // Where the pointer is now, which the last frame may not have seen.
       const to = flight && target();
       stop();

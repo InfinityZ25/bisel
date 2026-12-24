@@ -44,6 +44,8 @@
       overlay var(--bisel-duration-base) allow-discrete;
   }
   .bisel-modal[open]::backdrop {
+    /* A sheet being dragged lets the page through as it goes down. */
+    opacity: var(--dim, 1);
     background-color: var(--bisel-scrim);
     backdrop-filter: blur(3px);
     transition-duration: var(--bisel-duration-drawer);
@@ -80,12 +82,14 @@
   }
   @media (width >= 40rem) {
     .bisel-modal[data-panel] {
-      margin: 0 0 0 auto;
+      margin: 0;
+      margin-inline-start: auto;
       height: 100dvh;
       max-height: none;
-      border-radius: var(--bisel-radius-dialog) 0 0 var(--bisel-radius-dialog);
+      border-start-start-radius: var(--bisel-radius-dialog);
+      border-end-start-radius: var(--bisel-radius-dialog);
       opacity: 1;
-      transform: translateX(100%);
+      transform: translateX(calc(100% * var(--bisel-dir, 1)));
       transition:
         transform var(--bisel-duration-base) var(--bisel-ease-drawer),
         display var(--bisel-duration-base) allow-discrete,
@@ -97,7 +101,7 @@
     }
     @starting-style {
       .bisel-modal[data-panel][open] {
-        transform: translateX(100%);
+        transform: translateX(calc(100% * var(--bisel-dir, 1)));
       }
     }
   }
@@ -131,6 +135,13 @@
       --gutter: 1.25rem;
       height: calc(100dvh - max(env(safe-area-inset-top), 0.75rem) - 0.5rem);
     }
+    .bisel-modal[data-detents] {
+      height: calc((100dvh - max(env(safe-area-inset-top), 0.75rem) - 0.5rem) * var(--detent, 1));
+    }
+    /* Not at its full height yet: a finger on it moves it instead of scrolling it. */
+    .bisel-modal[data-detents]:not([data-full]) [data-panel-body] {
+      touch-action: none;
+    }
     .bisel-modal[data-panel][data-keyboard] {
       padding-bottom: 0;
     }
@@ -140,12 +151,12 @@
       }
     }
   }
-  /* With the keyboard up, a short sheet gives its room to the fields. */
+  /* With the keyboard up, a short sheet gives its room to the fields. One that rests half-way is short by choice, and would jump as it's pulled up. */
   @container panel (height < 28rem) {
     [data-panel-header] {
       padding-block: 0.375rem;
     }
-    [data-panel-context] {
+    .bisel-modal:is(:not([data-detents]), [data-keyboard]) [data-panel-context] {
       display: none;
     }
     [data-panel-footer] {
@@ -154,10 +165,7 @@
   }
   .bisel-modal[data-instant],
   .bisel-modal[data-instant][open],
-  .bisel-modal[data-instant]::backdrop,
-  .bisel-modal[data-placement="top"],
-  .bisel-modal[data-placement="top"][open],
-  .bisel-modal[data-placement="top"]::backdrop {
+  .bisel-modal[data-instant]::backdrop {
     transition: none;
   }
   @media (prefers-reduced-transparency: reduce) {

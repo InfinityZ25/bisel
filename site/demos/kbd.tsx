@@ -8,3 +8,14 @@ export function Keys() {
     </p>
   );
 }
+
+/** Press them. With listen, the drawn key goes down with the real one: for a page of shortcuts, or for showing someone which one to press. */
+export function Listening() {
+  return (
+    <div className="grid gap-3 text-ink-2">
+      <p className="flex items-center gap-1.5"><Kbd listen>↑</Kbd><Kbd listen>↓</Kbd> move along the list</p>
+      <p className="flex items-center gap-1.5"><Kbd listen>⇧</Kbd><Kbd listen>N</Kbd> starts a new job</p>
+      <p className="flex items-center gap-1.5"><Kbd listen>Esc</Kbd> lets go</p>
+    </div>
+  );
+}

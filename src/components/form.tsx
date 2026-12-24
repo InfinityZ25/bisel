@@ -6,6 +6,7 @@ import { cn } from "../lib/cn.js";
 
 import { Button, type ButtonProps } from "./button.js";
 import { FormState, type FormErrors } from "./field.js";
+import { Reveal } from "./motion.js";
 import { Notice } from "./notice.js";
 import { useBisel } from "./provider.js";
 
@@ -20,7 +21,7 @@ export type FormProps = Omit<ComponentProps<"form">, "onSubmit" | "action"> & {
    * Answer with errors by field name to show them where they belong.
    */
   onSubmit: (data: FormData, form: HTMLFormElement) => void | FormErrors | undefined | Promise<void | FormErrors | undefined>;
-  /** Shown above the buttons when onSubmit throws. Left out, the error's own message. */
+  /** Shown at the end of the form when onSubmit throws. Left out, the error's own message. */
   failure?: ReactNode;
 };
 
@@ -32,7 +33,10 @@ export type FormProps = Omit<ComponentProps<"form">, "onSubmit" | "action"> & {
 export function Form({ onSubmit, failure, className, children, ...props }: FormProps) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState<ReactNode>(null);
+  const [failed, setFailed] = useState(false);
+  const [reason, setReason] = useState<ReactNode>(null);
+  // The space the form puts between its parts. The notice opens it with itself, so nothing jumps by that much first.
+  const [gap, setGap] = useState("0px");
   const { t } = useBisel();
   // The browser speaks its own language, which may not be the page's. The common ones are said in ours.
   const wrong = ({ validity, type, validationMessage }: Control) =>
@@ -63,7 +67,7 @@ export function Form({ onSubmit, failure, className, children, ...props }: FormP
         const element = event.currentTarget;
         const found: FormErrors = {};
         for (const control of controls(element)) if (!control.validity.valid && nameOf(control)) found[nameOf(control)] ??= wrong(control);
-        setFailed(null);
+        setFailed(false);
         if (Object.keys(found).length) return reveal(found);
         setErrors({});
         setPending(true);
@@ -71,7 +75,9 @@ export function Form({ onSubmit, failure, className, children, ...props }: FormP
           const answer = await onSubmit(new FormData(element), element);
           if (answer && Object.keys(answer).length) reveal(answer);
         } catch (error) {
-          setFailed(failure ?? (error instanceof Error ? error.message : t.loadFailed));
+          setReason(failure ?? (error instanceof Error ? error.message : t.loadFailed));
+          setGap(getComputedStyle(element).rowGap);
+          setFailed(true);
         } finally {
           setPending(false);
         }
@@ -81,7 +87,9 @@ export function Form({ onSubmit, failure, className, children, ...props }: FormP
     >
       <FormState value={{ errors, pending }}>
         {children}
-        {failed && <Notice id={id} tone="bad">{failed}</Notice>}
+        <div className="empty:hidden" style={{ marginTop: `calc(-1 * ${gap})` }}>
+          <Reveal open={failed}><div style={{ paddingTop: gap }}><Notice id={id} tone="bad">{reason}</Notice></div></Reveal>
+        </div>
         <p role="status" className="sr-only">{Object.keys(errors).length ? t.fieldErrors(Object.keys(errors).length) : ""}</p>
       </FormState>
     </form>

@@ -1,12 +1,17 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 
+import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import { glideMoved, holdCursor, still } from "../lib/flip.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { springEasing } from "../lib/spring.js";
 
 import { GroupButton, ButtonGroup, buttonClass } from "./button.js";
 import { Checkbox } from "./choice.js";
+import { AutoSize, Glide, Rearrange, Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
 
 export type Sort = { column: string; direction: "asc" | "desc" };
@@ -47,11 +52,98 @@ export type TableProps<Row> = {
   narrow?: (row: Row) => ReactNode;
   /** In place of the rows when there are none. */
   empty?: ReactNode;
+  /** The most room the rows take: "24rem". Past it they scroll, and the headings and totals stay. */
+  maxHeight?: string;
   className?: string;
 };
 
+/** More rows than this and a change is simply made: nobody can follow them all. */
+const FOLLOWED = 60;
+/** A few rows coming or going open and close. More of them are another list. */
+const FEW = 8;
+
+type Place = { top: number; height: number; widths: number[] };
+
+/** What the table lies on. */
+function groundOf(element: HTMLElement) {
+  for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+    const { backgroundColor } = getComputedStyle(at);
+    if (!/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor)) return backgroundColor;
+  }
+  return "transparent";
+}
+
+/**
+ * After every change: rows still here glide to their new places, new ones open
+ * where they belong, and the ones that left close up as pictures of themselves.
+ */
+function useRowMotion(body: RefObject<HTMLTableSectionElement | null>) {
+  const seen = useRef<Map<HTMLTableRowElement, Place> | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const element = body.current;
+    if (!element) {
+      seen.current = null;
+      return;
+    }
+    const rows = [...element.rows];
+    const before = seen.current ?? new Map<HTMLTableRowElement, Place>();
+    const now = new Map(rows.map((row) => [row, { top: row.offsetTop, height: row.offsetHeight, widths: [] as number[] }]));
+    seen.current = now;
+    const quiet = still() || rows.length > FOLLOWED || before.size > FOLLOWED;
+    const came = rows.filter((row) => !before.has(row));
+    const went = [...before.keys()].filter((row) => !now.has(row));
+    const another = came.length === rows.length || went.length === before.size || came.length + went.length > FEW;
+    // Rows that make room do it in step with the table, which grows and shrinks with them.
+    const options = { duration: came.length || went.length ? 360 : 440, easing: springEasing };
+    glideMoved(rows, { instant: quiet || another, duration: options.duration });
+    if (!quiet && !another) {
+      // On the way each is a sheet of its own, the ones going up over the ones going down, so no words cross.
+      const ground = groundOf(element);
+      for (const [row, { top }] of now) {
+        const was = before.get(row)?.top ?? top;
+        const sheet = { backgroundColor: ground, zIndex: was > top ? 1 : 0 };
+        if (was !== top) row.animate([sheet, sheet], options.duration);
+      }
+      // The table is already as short as it will be, and the ones closing up are still below its edge.
+      const scroller = element.closest<HTMLElement>("[data-wide]")!;
+      if (went.length && scroller.scrollWidth <= scroller.clientWidth) scroller.animate([{ overflow: "visible" }, { overflow: "visible" }], options.duration);
+      const end = (places: Map<HTMLTableRowElement, Place>) => Math.max(0, ...[...places.values()].map((place) => place.top + place.height));
+      /** Where a row is while it takes no room: against the next one that's in both. */
+      const closed = (row: HTMLTableRowElement, order: HTMLTableRowElement[], there: Map<HTMLTableRowElement, Place>) => there.get(order.slice(order.indexOf(row)).find((each) => there.has(each))!)?.top ?? end(there);
+      for (const row of came) {
+        const from = closed(row, rows, before) - now.get(row)!.top;
+        row.animate([{ clipPath: "inset(0 0 100% 0)", translate: `0 ${from}px`, opacity: 0 }, { clipPath: "inset(0 0 0% 0)", translate: "0 0", opacity: 1 }], options);
+      }
+      const order = [...before.keys()];
+      for (const row of went) {
+        const place = before.get(row)!;
+        shut(element, row, place, closed(row, order, now) - place.top, options);
+      }
+    }
+    // Read last, and only for as many rows as could be drawn again.
+    if (rows.length <= FOLLOWED) for (const [row, place] of now) place.widths = [...row.cells].map((cell) => cell.offsetWidth);
+  });
+}
+
+/** A row that's gone, drawn once more in a table of its own while the ones below come up over it. */
+function shut(body: HTMLTableSectionElement, row: HTMLTableRowElement, { top, height, widths }: Place, by: number, options: KeyframeAnimationOptions) {
+  const table = body.parentElement!;
+  const copy = table.cloneNode(false) as HTMLTableElement;
+  const picture = row.cloneNode(true) as HTMLTableRowElement;
+  picture.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  [...picture.cells].forEach((cell, index) => Object.assign(cell.style, { width: `${widths[index]}px`, height: `${height}px` }));
+  copy.append(document.createElement("tbody"));
+  copy.tBodies[0].append(picture);
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  Object.assign(copy.style, { position: "absolute", top: `${table.offsetTop + top}px`, insetInlineStart: "0", width: `${table.offsetWidth}px`, tableLayout: "fixed", pointerEvents: "none" });
+  table.after(copy);
+  const done = () => copy.remove();
+  copy.animate([{ clipPath: "inset(0 0 0% 0)", translate: "0 0", opacity: 1 }, { clipPath: "inset(0 0 100% 0)", translate: `0 ${by}px`, opacity: 0 }], { ...options, fill: "forwards" }).finished.then(done, done);
+}
+
 /** Records to compare. It answers to the room it has, so it works as well in a side panel as across a page. */
-export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, className }: TableProps<Row>) {
+export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, maxHeight, className }: TableProps<Row>) {
   const { t, locale, Link } = useBisel();
   const [own, setOwn] = useState<Sort | null>(defaultSort ?? null);
   const current = sort === undefined ? own : sort;
@@ -72,90 +164,152 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
     onSortChange?.(next);
   };
   const picks = Boolean(selected);
-  const ids = rows.map(rowId);
-  const all = picks && ids.length > 0 && ids.every((id) => selected!.includes(id));
-  const some = picks && !all && ids.some((id) => selected!.includes(id));
-  const toggle = (id: string) => onSelectedChange?.(selected!.includes(id) ? selected!.filter((each) => each !== id) : [...selected!, id]);
-  const opens = Boolean(href || onOpen);
-  const pad = "px-3 first:ps-5 last:pe-5";
-  const main = (row: Row, content: ReactNode) => {
-    const stretched = "cursor-pointer rounded-mark text-start font-medium text-ink outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent";
-    return href ? <Link href={href(row)} className={stretched}>{content}</Link> : onOpen ? <button type="button" onClick={() => onOpen(row)} className={stretched}>{content}</button> : <span className="font-medium text-ink">{content}</span>;
+  const chosen = new Set(selected);
+  const ids = sorted.map(rowId);
+  const all = ids.length > 0 && ids.every((id) => chosen.has(id));
+  const some = !all && ids.some((id) => chosen.has(id));
+  const put = (which: string[], on: boolean, from = selected ?? []) => onSelectedChange?.(on ? [...new Set([...from, ...which])] : from.filter((id) => !which.includes(id)));
+  const between = (one: string, other: string) => {
+    const [from, to] = [ids.indexOf(one), ids.indexOf(other)].sort((a, b) => a - b);
+    return from < 0 ? [other] : ids.slice(from, to + 1);
+  };
+  /** The last one ticked, where a range with Shift starts. */
+  const anchor = useRef<string | null>(null);
+  const shift = useRef(false);
+  const tick = (id: string, on: boolean) => {
+    put(shift.current && anchor.current ? between(anchor.current, id) : [id], on);
+    anchor.current = id;
+  };
+  /** Pressed on one box and drawn down the others, a mouse ticks them all. */
+  const sweep = (event: PointerEvent, id: string) => {
+    shift.current = event.shiftKey;
+    if (event.pointerType !== "mouse" || event.button !== 0 || event.shiftKey) return;
+    const from = selected ?? [];
+    const on = !chosen.has(id);
+    let last = id;
+    let letGoCursor: (() => void) | null = null;
+    const over = (moved: globalThis.PointerEvent) => {
+      const row = document.elementFromPoint(moved.clientX, moved.clientY)?.closest<HTMLElement>("[data-row]");
+      const to = row && body.current?.contains(row) ? row.dataset.row! : last;
+      if (to === last) return;
+      letGoCursor ??= holdCursor("default");
+      last = to;
+      put(between(id, to), on, from);
+    };
+    const end = () => {
+      removeEventListener("pointermove", over);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+      if (!letGoCursor) return;
+      letGoCursor();
+      anchor.current = last;
+      swallowClick();
+    };
+    addEventListener("pointermove", over);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  };
+  const box = (row: Row, id: string, className: string) => (
+    <label onPointerDown={(event) => sweep(event, id)} onKeyDown={(event) => (shift.current = event.shiftKey)} onMouseDown={(event) => event.shiftKey && event.preventDefault()} className={cn("relative z-1 flex cursor-pointer", className)}>
+      <Checkbox aria-label={rowLabel?.(row) ?? id} checked={chosen.has(id)} onChange={(event: ChangeEvent<HTMLInputElement>) => tick(id, event.target.checked)} />
+    </label>
+  );
+  /** Neighbours that are chosen are one block: where in it a row is. */
+  const run = (index: number) => {
+    if (!picks || !chosen.has(ids[index])) return undefined;
+    const [above, below] = [chosen.has(ids[index - 1]), chosen.has(ids[index + 1])];
+    return above ? (below ? "middle" : "last") : below ? "first" : "only";
   };
 
-  if (!rows.length && empty) return <>{empty}</>;
+  const body = useRef<HTMLTableSectionElement>(null);
+  useRowMotion(body);
+  const opens = Boolean(href || onOpen);
+  const pad = "px-2 first:ps-5 last:pe-5 @md:px-3 @md:first:ps-5 @md:last:pe-5";
+  /** The line under a row. The last has none, and nor do rows inside a block of chosen ones. */
+  const line = "border-b border-line group-last/row:border-0 group-data-[run=first]/row:border-transparent group-data-[run=middle]/row:border-transparent";
+  const stays = maxHeight ? "sticky z-2" : "";
+  const main = (row: Row, content: ReactNode) => {
+    const stretched = "cursor-pointer rounded-mark text-start font-medium text-ink outline-none after:absolute after:inset-0";
+    return href ? <Link data-row-open href={href(row)} className={stretched}>{content}</Link> : onOpen ? <button data-row-open type="button" onClick={() => onOpen(row)} className={stretched}>{content}</button> : <span className="font-medium text-ink">{content}</span>;
+  };
+
   return (
-    <div className={cn("bisel-table-box min-w-0", className)}>
-      <div data-wide className="overflow-x-auto overscroll-x-contain">
-        <table className="w-full border-separate border-spacing-0 text-body">
-          <caption className="sr-only">{label}</caption>
-          <thead>
-            <tr>
-              {picks && (
-                <th scope="col" className="w-10 border-b border-line ps-5">
-                  <Checkbox aria-label={t.selected(selected!.length)} checked={all} indeterminate={some} onCheckedChange={() => onSelectedChange?.(all ? selected!.filter((id) => !ids.includes(id)) : [...new Set([...selected!, ...ids])])} className="grid" />
-                </th>
-              )}
-              {columns.map((column) => {
-                const on = current?.column === column.id;
-                const Arrow = on ? (current.direction === "asc" ? ArrowUp : ArrowDown) : ChevronsUpDown;
-                return (
-                  <th key={column.id} scope="col" data-hide-below={column.hideBelow} aria-sort={on ? (current.direction === "asc" ? "ascending" : "descending") : undefined} style={{ width: column.width }} className={cn("h-10 border-b border-line text-small font-medium whitespace-nowrap text-ink-3", pad, column.numeric ? "text-end" : "text-start")}>
-                    {column.sortBy ? (
-                      <button type="button" onClick={() => change(column)} aria-label={t.sort(column.header)} className={cn("focus-ring group/sort -mx-1.5 inline-flex h-7 cursor-pointer items-center gap-1 rounded-item px-1.5 font-medium transition-colors duration-(--bisel-duration-press) hover:bg-surface-3 hover:text-ink", column.numeric && "flex-row-reverse", on && "text-ink")}>
-                        {column.header}
-                        <Arrow aria-hidden className={cn("icon-strong size-3", !on && "opacity-0 transition-opacity group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60 touch:opacity-60")} />
-                      </button>
-                    ) : column.header}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((row) => {
-              const id = rowId(row);
-              const on = selected?.includes(id);
-              return (
-                <tr key={id} aria-selected={picks ? on : undefined} className={cn("group/row relative", opens && "transition-colors hover:bg-surface-2 has-[a:active,button:active]:bg-surface-3", on && "bg-accent-soft hover:bg-accent-soft")}>
+    <AutoSize className={cn("bisel-table-box min-w-0", className)}>
+      {!rows.length && empty ? <div className="bisel-appear">{empty}</div> : (
+        <>
+          <div data-wide className={cn("relative overscroll-x-contain", maxHeight ? "overflow-auto overscroll-y-contain [scrollbar-width:thin]" : "overflow-x-auto")} style={{ maxHeight }}>
+            <table className="w-full border-separate border-spacing-0 text-body">
+              <caption className="sr-only">{label}</caption>
+              <thead>
+                <tr>
                   {picks && (
-                    <td className="border-b border-line ps-5 group-last/row:border-0">
-                      <Checkbox aria-label={rowLabel?.(row) ?? id} checked={on} onCheckedChange={() => toggle(id)} className="relative z-1 grid" />
-                    </td>
+                    <th scope="col" className={cn("w-10 border-b border-line p-0", stays, stays && "top-0 bg-surface")}>
+                      <label className="flex h-10 cursor-pointer items-center ps-5 touch:h-11"><Checkbox aria-label={t.selectAll} checked={all} indeterminate={some} onCheckedChange={() => put(ids, !all)} /></label>
+                    </th>
                   )}
-                  {columns.map((column, index) => (
-                    <td key={column.id} data-hide-below={column.hideBelow} className={cn("h-12 border-b border-line py-2 text-ink-2 group-last/row:border-0", pad, column.numeric && "text-end tabular-nums")}>
-                      {index === 0 ? main(row, column.cell(row)) : column.cell(row)}
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const on = current?.column === column.id;
+                    return (
+                      <th key={column.id} scope="col" data-hide-below={column.hideBelow} aria-sort={on ? (current.direction === "asc" ? "ascending" : "descending") : undefined} style={{ width: column.width }} className={cn("h-10 border-b border-line text-small font-medium whitespace-nowrap text-ink-3", pad, stays, stays && "top-0 bg-surface", column.numeric ? "text-end" : "text-start")}>
+                        {column.sortBy ? (
+                          <button type="button" onClick={() => change(column)} aria-label={t.sort(column.header)} className={cn("bisel-sort focus-ring group/sort relative -mx-1.5 inline-flex touch:before:absolute touch:before:-inset-y-2 touch:before:inset-x-0 h-7 cursor-pointer items-center gap-1 rounded-item px-1.5 font-medium transition-colors duration-(--bisel-duration-press) hover:bg-surface-3 hover:text-ink active:bg-line active:duration-0", column.numeric && "flex-row-reverse", on && "font-semibold text-ink")}>
+                            {/* Holds the width of the heavier weight, so no column moves when the order does. */}
+                            <span data-text={column.header} className="grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)]">{column.header}</span>
+                            <span aria-hidden className="bisel-swap size-3 place-items-center">
+                              <span data-hidden={!on || undefined} className="grid"><ArrowUp className={cn("bisel-sort-arrow icon-strong size-3", (on ? current.direction === "desc" : column.numeric) && "rotate-180")} /></span>
+                              <span data-hidden={on || undefined} className="grid"><ChevronsUpDown className="icon-strong size-3 opacity-0 transition-opacity group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60 touch:opacity-60" /></span>
+                            </span>
+                          </button>
+                        ) : column.header}
+                      </th>
+                    );
+                  })}
                 </tr>
-              );
-            })}
-          </tbody>
-          {columns.some((column) => column.footer !== undefined) && (
-            <tfoot>
-              <tr>
-                {picks && <td className="border-t border-line-strong bg-surface-2" />}
-                {columns.map((column) => <td key={column.id} data-hide-below={column.hideBelow} className={cn("h-11 border-t border-line-strong bg-surface-2 font-semibold text-ink", pad, column.numeric && "text-end tabular-nums")}>{column.footer}</td>)}
-              </tr>
-            </tfoot>
+              </thead>
+              <tbody ref={body}>
+                {sorted.map((row, at) => {
+                  const id = ids[at];
+                  const face = <span aria-hidden className="bisel-row-face" />;
+                  return (
+                    <tr key={id} data-row={id} data-run={run(at)} data-opens={opens || undefined} aria-selected={picks ? chosen.has(id) : undefined} className="bisel-row group/row relative">
+                      {picks && <td className={cn("p-0", line)}>{face}{box(row, id, "h-full min-h-11 items-center ps-5")}</td>}
+                      {columns.map((column, index) => (
+                        <td key={column.id} data-hide-below={column.hideBelow} className={cn("h-12 py-3 text-ink-2", line, pad, column.numeric && "text-end whitespace-nowrap tabular-nums")}>
+                          {!picks && index === 0 && face}
+                          {index === 0 ? main(row, column.cell(row)) : column.cell(row)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+              {columns.some((column) => column.footer !== undefined) && (
+                <tfoot>
+                  <tr>
+                    {picks && <td className={cn("border-t border-line-strong bg-surface-2", stays, stays && "bottom-0")} />}
+                    {columns.map((column) => <td key={column.id} data-hide-below={column.hideBelow} className={cn("h-11 border-t border-line-strong bg-surface-2 font-semibold text-ink", pad, stays, stays && "bottom-0", "whitespace-nowrap", column.numeric && "text-end tabular-nums")}>{column.footer}</td>)}
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+          {narrow && (
+            <Rearrange as="ul" data-narrow aria-label={label}>
+              {sorted.map((row, at) => (
+                <li key={ids[at]} data-row={ids[at]} data-run={run(at)} data-opens={opens || undefined} className="bisel-row relative flex items-start border-b border-line pe-4 last:border-0 data-[run=first]:border-transparent data-[run=middle]:border-transparent">
+                  <span aria-hidden className="bisel-row-face" />
+                  {picks && box(row, ids[at], "-me-1 items-start self-stretch ps-4 pe-3 pt-3.5")}
+                  <div className={cn("min-w-0 flex-1 py-3", !picks && "ps-4")}>
+                    {main(row, columns[0].cell(row))}
+                    {narrow(row)}
+                  </div>
+                </li>
+              ))}
+            </Rearrange>
           )}
-        </table>
-      </div>
-      {narrow && (
-        <ul data-narrow aria-label={label} className="divide-y divide-line">
-          {sorted.map((row) => (
-            <li key={rowId(row)} className={cn("relative flex items-start gap-3 px-4 py-3", opens && "has-[a:active,button:active]:bg-surface-3", selected?.includes(rowId(row)) && "bg-accent-soft")}>
-              {picks && <Checkbox aria-label={rowLabel?.(row) ?? rowId(row)} checked={selected!.includes(rowId(row))} onCheckedChange={() => toggle(rowId(row))} className="relative z-1 mt-0.5" />}
-              <div className="min-w-0 flex-1">
-                {main(row, columns[0].cell(row))}
-                {narrow(row)}
-              </div>
-            </li>
-          ))}
-        </ul>
+        </>
       )}
-    </div>
+    </AutoSize>
   );
 }
 
@@ -170,7 +324,16 @@ export type PaginationProps = {
   className?: string;
 };
 
-/** Which part of a long list this is, and the way to the rest. */
+const GAP = 0;
+/** Seven places and never more or fewer, so nothing moves as the pages go by: the first, the last, and the ones around this one. */
+function slots(page: number, pages: number): number[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
+  if (page <= 4) return [1, 2, 3, 4, 5, GAP, pages];
+  if (page >= pages - 3) return [1, GAP, pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  return [1, GAP, page - 1, page, page + 1, GAP, pages];
+}
+
+/** Which part of a long list this is, and the way to the rest. Where there's little room, only the way back and on. */
 export function Pagination({ page, pageSize, total, onPageChange, hrefFor, className }: PaginationProps) {
   const { t, Link } = useBisel();
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -182,13 +345,32 @@ export function Pagination({ page, pageSize, total, onPageChange, hrefFor, class
       <GroupButton size="sm" aria-label={name} disabled={off} onClick={() => onPageChange?.(to)}>{icon}</GroupButton>
     );
   };
+  const slot = (to: number, index: number) => {
+    if (to === GAP) return <span key={index} aria-hidden className="grid h-control-sm w-(--slot) place-items-center">…</span>;
+    const on = to === page;
+    const shared = {
+      "aria-label": t.page(to, pages),
+      "aria-current": on ? ("page" as const) : undefined,
+      className: cn("focus-ring relative grid h-control-sm w-(--slot) cursor-pointer place-items-center rounded-control font-medium transition-colors duration-(--bisel-duration-press) select-none active:duration-0", on ? "raised text-ink in-data-thumb:border-0 in-data-thumb:bg-transparent in-data-thumb:bg-none in-data-thumb:shadow-none" : "text-ink-2 hover:bg-surface-3 hover:text-ink active:bg-line"),
+    };
+    const figure = <Ticker>{to}</Ticker>;
+    return hrefFor ? <Link key={index} href={hrefFor(to)} {...shared}>{figure}</Link> : <button key={index} type="button" onClick={() => !on && onPageChange?.(to)} {...shared}>{figure}</button>;
+  };
   return (
-    <nav aria-label={t.pagination} className={cn("flex items-center justify-between gap-3 text-small text-ink-3", className)}>
-      <p role="status" className="tabular-nums">{t.showing(total ? (page - 1) * pageSize + 1 : 0, Math.min(total, page * pageSize), total)}</p>
-      <ButtonGroup label={t.page(page, pages)}>
-        {step(page - 1, t.previousPage, <ChevronLeft aria-hidden />)}
-        {step(page + 1, t.nextPage, <ChevronRight aria-hidden />)}
-      </ButtonGroup>
+    <nav aria-label={t.pagination} className={cn("@container w-full text-small text-ink-3", className)}>
+      <div className="flex items-center gap-3">
+        <p role="status" className="me-auto"><Ticker>{t.showing(total ? (page - 1) * pageSize + 1 : 0, Math.min(total, page * pageSize), total)}</Ticker></p>
+        {pages > 1 && (
+          <div className="relative isolate hidden gap-0.5 @lg:flex touch:@max-xl:hidden" style={{ "--slot": `max(var(--bisel-control-sm), calc(${String(pages).length}ch + 1.125rem))` } as React.CSSProperties}>
+            <Glide watch={page} className="raised -z-1 rounded-control" />
+            {slots(page, pages).map(slot)}
+          </div>
+        )}
+        <ButtonGroup label={t.page(page, pages)}>
+          {step(page - 1, t.previousPage, <ChevronLeft aria-hidden className="rtl:-scale-x-100" />)}
+          {step(page + 1, t.nextPage, <ChevronRight aria-hidden className="rtl:-scale-x-100" />)}
+        </ButtonGroup>
+      </div>
     </nav>
   );
 }

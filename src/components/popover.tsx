@@ -5,6 +5,8 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { cn } from "../lib/cn.js";
 import { useFloating, type Align, type Side } from "../lib/floating.js";
 
+import { AutoSize } from "./motion.js";
+
 const FOCUSABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
 export type PopoverProps = {
@@ -20,7 +22,7 @@ export type PopoverProps = {
   onOpenChange?: (open: boolean) => void;
 };
 
-/** A small panel that belongs to a button: a few fields, a short explanation with a link. The page stays usable behind it. */
+/** A small panel that belongs to a button: a few fields, a short explanation with a link. The page stays usable behind it, and it fits itself to what it holds. */
 export function Popover({ trigger, label, side, align = "start", className, children, onOpenChange }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLSpanElement>(null);
@@ -63,8 +65,9 @@ export function Popover({ trigger, label, side, align = "start", className, chil
     >
       {trigger}
       <div ref={panel} id={id} popover="manual" role="dialog" aria-label={label} tabIndex={-1} className="bisel-floating outline-none">
-        <div className={cn("floating-surface max-h-[inherit] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-card p-4 text-body", className)}>
-          {typeof children === "function" ? children({ close }) : children}
+        <div className={cn("floating-surface max-h-[inherit] w-72 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-card p-4 text-body", className)}>
+          {/* The pixels around it are for a focus ring, which would be clipped while the size changes. */}
+          <AutoSize className="-mx-1 -mt-1 [&>div]:px-1 [&>div]:pt-1">{typeof children === "function" ? children({ close }) : children}</AutoSize>
         </div>
       </div>
     </span>

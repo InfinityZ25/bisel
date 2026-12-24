@@ -1,5 +1,5 @@
-import { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, ToggleButton } from "bisel";
-import { Bell, ChevronLeft, ChevronRight, Clock, Download, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, Ticker, ToggleButton } from "bisel";
+import { Bell, Check, ChevronLeft, ChevronRight, Clock, Download, MoreHorizontal, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 /** Four variants. One primary per view, for the thing most people came to do. Everything else is secondary, or ghost where it repeats. */
@@ -36,20 +36,34 @@ export function WithIcon() {
   );
 }
 
-/** Loading keeps the button's width and its focus, and ignores presses until the work is done. */
-export function Loading() {
+/** Its words can change. The new ones take the place of the old, a spinner takes the place of the icon, and the width follows. While it works it keeps the focus and ignores presses. */
+export function Changing() {
+  const [quote, setQuote] = useState<"draft" | "sending" | "sent">("draft");
   const [busy, setBusy] = useState(false);
   return (
-    <Button
-      variant="primary"
-      loading={busy}
-      onClick={() => {
-        setBusy(true);
-        setTimeout(() => setBusy(false), 1600);
-      }}
-    >
-      Send to the shop
-    </Button>
+    <>
+      <Button
+        variant="primary"
+        loading={quote === "sending"}
+        icon={quote === "sent" ? <Check aria-hidden /> : <Send aria-hidden />}
+        onClick={() => {
+          if (quote === "sent") return setQuote("draft");
+          setQuote("sending");
+          setTimeout(() => setQuote("sent"), 1600);
+        }}
+      >
+        {{ draft: "Send quote", sending: "Sending…", sent: "Sent" }[quote]}
+      </Button>
+      <Button
+        loading={busy}
+        onClick={() => {
+          setBusy(true);
+          setTimeout(() => setBusy(false), 1600);
+        }}
+      >
+        Save draft
+      </Button>
+    </>
   );
 }
 
@@ -72,7 +86,7 @@ export function Group() {
   return (
     <ButtonGroup label="Week">
       <GroupButton aria-label="Previous week" onClick={() => setWeek(week - 1)}><ChevronLeft aria-hidden /></GroupButton>
-      <GroupButton onClick={() => setWeek(48)} className="min-w-24 tabular-nums">Week {week}</GroupButton>
+      <GroupButton onClick={() => setWeek(48)} className="min-w-24"><span>Week <Ticker>{week}</Ticker></span></GroupButton>
       <GroupButton aria-label="Next week" onClick={() => setWeek(week + 1)}><ChevronRight aria-hidden /></GroupButton>
     </ButtonGroup>
   );

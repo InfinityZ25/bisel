@@ -19,7 +19,7 @@ export function Back() {
   return <BackLink href="#jobs">All jobs</BackLink>;
 }
 
-/** Light, dark, or whatever the system says. The switch happens in one frame, without a smear of transitions. */
+/** Light, dark, or whatever the system says. The new one spreads from the button, and the sun turns into the moon. */
 export function Appearance() {
   return (
     <>

@@ -1,10 +1,11 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { createContext, useContext, useId, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 
+import { AutoSize, Reveal, Swap } from "./motion.js";
 import { useBisel } from "./provider.js";
 
 /** Errors by field name: what a Form shows, and what its onSubmit may answer. */
@@ -53,23 +54,38 @@ export function Field({ label, name, hint, error, optional, aside, className, ch
   const { errors } = useContext(FormState);
   const id = useId();
   const problem = error ?? (name ? errors[name] : undefined);
-  const note = `${id}-note`;
+  const kind = problem ? "error" : hint ? "hint" : null;
+  const noted = kind && { kind, text: problem || hint };
+  // What was said last stays while the space for it closes.
+  const [last, setLast] = useState(noted);
+  if (noted && (noted.kind !== last?.kind || noted.text !== last.text)) setLast(noted);
+  const note = noted ?? last;
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <div className="flex min-h-5 items-center gap-1.5">
-        <label htmlFor={id} className={labelClass}>{label}</label>
-        {optional && <span className="text-caption text-ink-3">{t.optional}</span>}
-        {aside && <span className="ms-auto text-caption text-ink-3">{aside}</span>}
+    <div className={cn("min-w-0", className)}>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-h-5 items-center gap-1.5">
+          <label htmlFor={id} className={cn("min-w-0 wrap-break-word", labelClass)}>{label}</label>
+          {optional && <span className="text-caption text-ink-3">{t.optional}</span>}
+          {aside && <span className="ms-auto text-caption text-ink-3">{aside}</span>}
+        </div>
+        <FieldContext value={{ id, name, describedBy: kind ? `${id}-${kind}` : undefined, invalid: Boolean(problem) }}>{children}</FieldContext>
       </div>
-      <FieldContext value={{ id, name, describedBy: problem || hint ? note : undefined, invalid: Boolean(problem) }}>{children}</FieldContext>
-      {problem ? (
-        <p id={note} role="alert" className="bisel-appear flex gap-1.5 text-caption text-bad">
-          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          <span className="min-w-0">{problem}</span>
-        </p>
-      ) : hint ? (
-        <p id={note} className="text-caption text-ink-3">{hint}</p>
-      ) : null}
+      <Reveal open={Boolean(kind)}>
+        {note && (
+          <AutoSize>
+            <Swap id={note.kind}>
+              {note.kind === "error" ? (
+                <p id={`${id}-error`} role="alert" className="flex gap-1.5 pt-1.5 text-caption text-bad">
+                  <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  <span className="min-w-0 wrap-break-word">{note.text}</span>
+                </p>
+              ) : (
+                <p id={`${id}-hint`} className="pt-1.5 text-caption wrap-break-word text-ink-3">{note.text}</p>
+              )}
+            </Swap>
+          </AutoSize>
+        )}
+      </Reveal>
     </div>
   );
 }

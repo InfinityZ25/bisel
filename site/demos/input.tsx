@@ -1,5 +1,5 @@
-import { AmountInput, Field, IconButton, Input, SearchInput, Textarea } from "bisel";
-import { Eye, EyeOff, Mail } from "lucide-react";
+import { AmountInput, Field, Input, PasswordInput, SearchInput, Textarea } from "bisel";
+import { Mail } from "lucide-react";
 import { useState } from "react";
 
 /** One line of text. Fields are flat and outlined where buttons are raised, so typing and pressing never look alike. */
@@ -13,23 +13,19 @@ export function Basic() {
   );
 }
 
-/** Things inside. The whole field is the target, so pressing the icon lands in the text. */
+/** Things inside. The whole field is the target, so pressing the icon or the unit lands in the text. */
 export function Affixes() {
-  const [shown, setShown] = useState(false);
   return (
     <div className="grid w-full max-w-sm gap-4">
       <Field label="Email"><Input type="email" prefix={<Mail aria-hidden />} placeholder="name@example.com" /></Field>
       <Field label="Length"><Input inputMode="decimal" defaultValue="2200" suffix="mm" /></Field>
-      <Field label="Password">
-        <Input
-          type={shown ? "text" : "password"}
-          defaultValue="dovetail"
-          autoComplete="off"
-          suffix={<IconButton size="xs" label={shown ? "Hide the password" : "Show the password"} onClick={() => setShown(!shown)}>{shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}</IconButton>}
-        />
-      </Field>
     </div>
   );
+}
+
+/** A password. Press the eye to read what's been typed; the caret stays where it was. */
+export function Password() {
+  return <div className="w-full max-w-sm"><Field label="Password"><PasswordInput defaultValue="dovetail" autoComplete="off" /></Field></div>;
 }
 
 /** Money, however it's typed. Try 1.250,5 or 1,250.50 or 1250.5: each is read right and rewritten the way the locale does. */

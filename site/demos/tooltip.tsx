@@ -1,13 +1,27 @@
-import { Button, HoverCard, InfoTip, Tooltip } from "bisel";
+import { Button, HoverCard, IconButton, InfoTip, Tooltip } from "bisel";
+import { Archive, Copy, Printer, Send, Undo2 } from "lucide-react";
 
-/** A few words about a control. The first waits half a second; the next along the row opens at once. */
+/** A few words about a control. The first waits half a second. After that it's one bubble, which goes along the row with the pointer and takes the size of what it says. */
 export function Basic() {
   return (
     <>
       <Tooltip content="Sent to the client as a PDF"><Button>Send quote</Button></Tooltip>
       <Tooltip content="Only you can see drafts"><Button>Save draft</Button></Tooltip>
-      <Tooltip content="Keeps the drawings" side="bottom"><Button>Archive</Button></Tooltip>
+      <Tooltip content="Keeps the drawings"><Button>Archive</Button></Tooltip>
     </>
+  );
+}
+
+/** An icon's name. An IconButton brings its own, so a row of them explains itself. */
+export function Names() {
+  return (
+    <div className="flex gap-1">
+      <IconButton label="Undo"><Undo2 aria-hidden /></IconButton>
+      <IconButton label="Copy the measurements"><Copy aria-hidden /></IconButton>
+      <IconButton label="Print"><Printer aria-hidden /></IconButton>
+      <IconButton label="Send to Harbour School"><Send aria-hidden /></IconButton>
+      <IconButton label="Archive"><Archive aria-hidden /></IconButton>
+    </div>
   );
 }
 

@@ -54,8 +54,11 @@
     font-variant-numeric: tabular-nums;
     white-space: pre;
   }
+  /* A figure reads the same way in every language. */
   .bisel-ticker-face {
     display: inline-flex;
+    direction: ltr;
+    unicode-bidi: isolate;
   }
   .bisel-digit,
   .bisel-ticker-text {

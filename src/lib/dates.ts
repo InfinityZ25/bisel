@@ -57,15 +57,48 @@ export function weekStart(locale: string): number {
   return /^(en(-US)?|en-CA|pt-BR|ja|he|ko)$/i.test(locale) ? 0 : 1;
 }
 
-/** Six weeks of days covering a month, so the grid never changes height. */
+/** Months counted one after another, so the next is always one more. */
+export const monthIndex = (iso: DateString): number => {
+  const { year, month } = splitISO(iso);
+  return year * 12 + month - 1;
+};
+/** The first day of a month counted that way. */
+export const monthStart = (index: number): DateString => toISO(Math.floor(index / 12), index - Math.floor(index / 12) * 12 + 1, 1);
+/** How many days on: 1 from today to tomorrow. */
+export const daysBetween = (from: DateString, to: DateString): number => Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000);
+export const clampDate = (iso: DateString, min?: DateString, max?: DateString): DateString => (min && iso < min ? min : max && iso > max ? max : iso);
+
+/** Six weeks of days covering a month. */
 export function monthGrid(year: number, month: number, startsOn: number): DateString[] {
   const first = toISO(year, month, 1);
   const lead = (weekday(first) - startsOn + 7) % 7;
   return Array.from({ length: 42 }, (_, index) => addDays(first, index - lead));
 }
 
+/** The weeks a month is shown in: five, or six when it reaches that far. */
+export function monthWeeks(index: number, startsOn: number): DateString[][] {
+  const { year, month } = splitISO(monthStart(index));
+  const days = monthGrid(year, month, startsOn);
+  const count = splitISO(days[35]).month === month ? 6 : 5;
+  return Array.from({ length: count }, (_, week) => days.slice(week * 7, week * 7 + 7));
+}
+
+// Making one costs far more than using it, and a month asks for a hundred.
+const formats = new Map<string, Intl.DateTimeFormat>();
+function format(locale: string, options: Intl.DateTimeFormatOptions) {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  let made = formats.get(key);
+  if (!made) formats.set(key, (made = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" })));
+  return made;
+}
+
 export function formatDate(iso: DateString, locale: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }): string {
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(utc(iso));
+  return format(locale, options).format(utc(iso));
+}
+
+/** "3 – 7 Feb 2027": what the two have in common is said once. The spaces are ours: a server and a browser may not agree on them. */
+export function formatRange(from: DateString, to: DateString, locale: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }): string {
+  return from === to ? formatDate(from, locale, options) : format(locale, options).formatRange(utc(from), utc(to)).replace(/\s*–\s*/, " – ");
 }
 
 type Part = "day" | "month" | "year";

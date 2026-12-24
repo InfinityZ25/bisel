@@ -53,7 +53,10 @@ export function Glide({ className, watch }: GlideProps) {
       }
       element.hidden = !selected;
       group.toggleAttribute("data-thumb", Boolean(selected));
-      if (!selected) return delete element.dataset.ready;
+      if (!selected) {
+        delete element.dataset.ready;
+        return;
+      }
       const { x, y } = placeWithin(selected, group);
       element.toggleAttribute("data-instant", keyboardInitiated());
       element.style.width = `${selected.offsetWidth}px`;
@@ -72,10 +75,11 @@ export function Glide({ className, watch }: GlideProps) {
   return <span ref={thumb} aria-hidden hidden className={cn("bisel-thumb", className)} />;
 }
 
-/** Arrow keys, Home and End along a group of buttons. Returns the index to go to, or null. */
-export function rove(key: string, at: number, count: number): number | null {
-  if (key === "ArrowRight" || key === "ArrowDown") return (at + 1) % count;
-  if (key === "ArrowLeft" || key === "ArrowUp") return (at - 1 + count) % count;
+/** Arrow keys, Home and End along a group of buttons, whichever way it reads. Returns the index to go to, or null. */
+export function rove(key: string, at: number, count: number, group: Element): number | null {
+  const mirrored = getComputedStyle(group).direction === "rtl";
+  if (key === (mirrored ? "ArrowLeft" : "ArrowRight") || key === "ArrowDown") return (at + 1) % count;
+  if (key === (mirrored ? "ArrowRight" : "ArrowLeft") || key === "ArrowUp") return (at - 1 + count) % count;
   if (key === "Home") return 0;
   if (key === "End") return count - 1;
   return null;

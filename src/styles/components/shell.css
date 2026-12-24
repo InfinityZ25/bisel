@@ -1,15 +1,25 @@
 @layer components {
   .bisel-shell {
-    --bisel-sidebar: 15rem;
+    --bisel-sidebar-open: 15rem;
+    --bisel-sidebar: var(--bisel-sidebar-open);
+    /* A row of it, inside its padding and its border. */
+    --bisel-sidebar-row: calc(var(--bisel-sidebar-open) - 1.25rem - 1px);
   }
   .bisel-shell[data-sidebar="collapsed"] {
     --bisel-sidebar: 3.75rem;
   }
-  @media (prefers-reduced-motion: no-preference) {
+  .bisel-shell-grid {
+    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+  .bisel-shell[data-instant] :is(.bisel-shell-grid, nav *) {
+    transition: none;
+  }
+  /* It slides from link to link, but its width is the sidebar's, at every moment of folding. */
+  .bisel-sidebar-thumb {
+    width: calc(100% - 1.25rem) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
     .bisel-shell-grid {
-      transition: grid-template-columns var(--bisel-duration-enter) var(--bisel-ease-out);
-    }
-    .bisel-shell[data-instant] .bisel-shell-grid {
       transition: none;
     }
   }

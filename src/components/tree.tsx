@@ -7,6 +7,7 @@ import { cn } from "../lib/cn.js";
 import { fold } from "../lib/names.js";
 
 import { FileIcon, FileName } from "./file.js";
+import { Reveal } from "./motion.js";
 import { useBisel } from "./provider.js";
 import { Spinner } from "./spinner.js";
 
@@ -33,7 +34,7 @@ export type TreeProps = {
 
 type Row = { node: TreeNode; depth: number; parent: string | null; index: number; siblings: number };
 
-/** Things inside things. One tab stop: arrows walk it, right opens, left closes, and letters jump. */
+/** Things inside things. One tab stop: arrows walk it, right opens, left closes, and letters jump. A branch opens where it is, and the ones below make room. */
 export function Tree({ label, nodes, load, selected, onSelect, defaultExpanded = [], className }: TreeProps) {
   const { t } = useBisel();
   const [expanded, setExpanded] = useState(() => new Set(defaultExpanded));
@@ -107,49 +108,74 @@ export function Tree({ label, nodes, load, selected, onSelect, defaultExpanded =
     }
   };
 
-  return (
-    <ul ref={root} role="tree" aria-label={label} className={cn("min-w-0 text-body", className)}>
-      {rows.map((row) => {
-        const { node, depth } = row;
-        const open = expanded.has(node.id);
-        const on = node.id === chosen;
-        const branch = Boolean(node.children);
-        return (
-          <li key={node.id} role="none">
-            <div
-              role="treeitem"
-              data-node={node.id}
-              aria-level={depth + 1}
-              aria-posinset={row.index + 1}
-              aria-setsize={row.siblings}
-              aria-expanded={branch ? open : undefined}
-              aria-selected={on}
-              tabIndex={node.id === stop ? 0 : -1}
-              onFocus={() => setFocused(node.id)}
-              onKeyDown={(event) => onKeyDown(event, row)}
-              onClick={(event) => {
-                // The arrow only opens; the row also chooses.
-                if (!(event.target as Element).closest("[data-toggle]")) choose(node);
-                toggle(node);
-              }}
-              style={{ paddingInlineStart: `calc(0.375rem + ${depth} * 1.125rem)` }}
-              className={cn("focus-ring-inset flex h-8 cursor-pointer items-center gap-1.5 rounded-item pe-2.5 text-ink select-none touch:h-11", on ? "bg-accent-soft text-accent-ink" : "hover:bg-surface-3 active:bg-line")}
-            >
-              <span data-toggle={branch || undefined} aria-hidden className="grid size-5 shrink-0 place-items-center text-ink-3">
-                {states[node.id] === "loading" ? <Spinner className="size-3.5" /> : branch && <ChevronRight className={cn("bisel-chevron icon-strong size-3.5", open && "rotate-90")} />}
+  const draw = (node: TreeNode, depth: number, at: number, siblings: number) => {
+    const open = expanded.has(node.id);
+    const on = node.id === chosen;
+    const branch = Boolean(node.children);
+    const children = childrenOf(node);
+    const failed = states[node.id] === "failed";
+    const waiting = states[node.id] === "loading";
+    return (
+      <li key={node.id} role="none">
+        <div
+          role="treeitem"
+          data-node={node.id}
+          aria-level={depth + 1}
+          aria-posinset={at + 1}
+          aria-setsize={siblings}
+          aria-expanded={branch ? open : undefined}
+          aria-selected={on}
+          aria-busy={waiting || undefined}
+          tabIndex={node.id === stop ? 0 : -1}
+          onFocus={() => setFocused(node.id)}
+          onKeyDown={(event) => onKeyDown(event, rows.find((row) => row.node.id === node.id)!)}
+          onClick={(event) => {
+            // The arrow only opens; the row also chooses.
+            if (!(event.target as Element).closest("[data-toggle]")) choose(node);
+            toggle(node);
+          }}
+          style={{ paddingInlineStart: `calc(0.375rem + ${depth} * 1.125rem)` }}
+          className={cn("bisel-tree-row focus-ring-inset flex h-8 cursor-pointer items-center gap-1.5 rounded-item pe-2.5 text-ink select-none touch:h-11", on ? "bg-accent-soft text-accent-ink" : "hover:bg-surface-3 active:bg-line")}
+        >
+          <span data-toggle={branch || undefined} aria-hidden className="grid size-5 shrink-0 place-items-center text-ink-3">
+            {branch && (
+              <span className="bisel-swap place-items-center">
+                <span data-hidden={waiting || undefined} className="grid"><ChevronRight className={cn("bisel-chevron icon-strong size-3.5", open ? "rotate-90" : "rtl:rotate-180")} /></span>
+                <span data-hidden={!waiting || undefined} className="grid">{waiting && <Spinner className="size-3.5" />}</span>
               </span>
-              {node.icon ?? (branch ? (open ? <FolderOpen aria-hidden className="size-4 shrink-0 text-accent-ink" /> : <Folder aria-hidden className="size-4 shrink-0 text-ink-3" />) : <FileIcon name={node.name} />)}
-              <FileName name={node.name} className={cn("flex-1", on && "font-medium")} />
-              {node.aside && <span className="shrink-0 text-caption text-ink-3 tabular-nums">{node.aside}</span>}
-            </div>
-            {open && states[node.id] === "failed" && (
+            )}
+          </span>
+          {node.icon ?? (branch ? (
+            <span aria-hidden className="bisel-tree-folder grid shrink-0">
+              <Folder data-hidden={open || undefined} className="size-4 text-ink-3" />
+              <FolderOpen data-hidden={!open || undefined} className="size-4 text-accent-ink" />
+            </span>
+          ) : <FileIcon name={node.name} />)}
+          <FileName name={node.name} className={cn("flex-1", on && "font-medium")} />
+          {node.aside && <span className="shrink-0 text-caption text-ink-3 tabular-nums">{node.aside}</span>}
+        </div>
+        {branch && (
+          <Reveal open={open && Boolean(failed || children?.length)}>
+            {failed ? (
               <p role="alert" style={{ paddingInlineStart: `calc(2.125rem + ${depth} * 1.125rem)` }} className="py-1 text-small text-ink-3">
                 {t.loadFailed}. <button type="button" onClick={() => fetch(node)} className="focus-ring cursor-pointer rounded-mark font-medium text-accent-ink">{t.retry}</button>
               </p>
+            ) : (
+              <ul role="none" className="relative">
+                {children?.map((child, index) => draw(child, depth + 1, index, children.length))}
+                {/* From under the arrow to the last thing in it, over the rows, so no highlight cuts it. */}
+                <span aria-hidden style={{ insetInlineStart: `calc(1rem + ${depth} * 1.125rem)` }} className="pointer-events-none absolute inset-y-0.5 w-px -translate-x-1/2 bg-ink-3/25 rtl:translate-x-1/2" />
+              </ul>
             )}
-          </li>
-        );
-      })}
+          </Reveal>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <ul ref={root} role="tree" aria-label={label} className={cn("min-w-0 text-body", className)}>
+      {nodes.map((node, index) => draw(node, 0, index, nodes.length))}
     </ul>
   );
 }

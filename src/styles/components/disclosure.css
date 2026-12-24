@@ -1,23 +1,30 @@
 @layer components {
-  .bisel-details::details-content {
-    opacity: 0;
-    translate: 0 -4px;
-    transition: opacity var(--bisel-duration-base) var(--bisel-ease-out), translate var(--bisel-duration-base) var(--bisel-ease-out);
-  }
-  .bisel-details[open]::details-content {
-    opacity: 1;
-    translate: none;
-  }
   .bisel-details > summary {
     list-style: none;
   }
   .bisel-details > summary::-webkit-details-marker {
     display: none;
   }
-  .bisel-details[open] > summary .bisel-chevron {
-    rotate: 90deg;
+  /* Its height is a spring's, in the component. What's inside is clipped on the way, and only then. */
+  .bisel-details[data-moving] {
+    overflow: clip;
+  }
+  .bisel-details > :not(summary) {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+  }
+  .bisel-details:is(:not([open]), [data-closing]) > :not(summary) {
+    opacity: 0;
+    transition-duration: var(--bisel-duration-leave);
+  }
+  @starting-style {
+    .bisel-details[data-moving] > :not(summary) {
+      opacity: 0;
+    }
+  }
+  .bisel-details[open]:not([data-closing]) > summary .bisel-chevron {
+    rotate: calc(90deg * var(--bisel-dir, 1));
   }
   .bisel-chevron {
-    transition: rotate var(--bisel-duration-press) var(--bisel-ease-out);
+    transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
 }

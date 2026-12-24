@@ -1,2 +1,163 @@
-/* Buttons that hold, load and change. */
-@layer components {}
+@layer components {
+  /*
+   * What a button says. The icon and the words each change in their own place,
+   * so a spinner stands where the icon did and the words around it hold still.
+   */
+  .bisel-face-icon {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    /* Nothing there, once the last one has gone. */
+    &[data-empty] {
+      width: 0;
+      &:not(:has([data-leave])) {
+        display: none;
+      }
+    }
+    & > .bisel-swapped > * {
+      display: grid;
+      /* Around the middle, also when the space for it has closed. */
+      align-content: center;
+      place-items: center;
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), scale var(--bisel-duration-enter) var(--bisel-ease-out), filter var(--bisel-duration-enter) var(--bisel-ease-out);
+    }
+    & > .bisel-swapped > [data-leave] {
+      scale: 0.5;
+      filter: blur(2px);
+      transition-duration: var(--bisel-duration-leave);
+    }
+    /* The first one waits until the words are out of its way. */
+    & > .bisel-swapped > [data-leave]:empty + [data-enter] {
+      transition-delay: 70ms;
+    }
+  }
+  .bisel-face-words {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: inherit;
+    & > .bisel-swapped,
+    & > .bisel-swapped > * {
+      min-width: 0;
+      gap: inherit;
+    }
+    & > .bisel-swapped > * {
+      display: flex;
+      align-items: center;
+    }
+    /* The old words start where the new ones do, from the left in any language: that is where the glide is measured from. */
+    & > .bisel-swapped > [data-leave] {
+      justify-content: left;
+      white-space: nowrap;
+    }
+  }
+  .bisel-face-text {
+    min-width: 0;
+    overflow-x: var(--bisel-words, clip);
+    text-overflow: ellipsis;
+    [data-leave] > & {
+      overflow-x: visible;
+    }
+  }
+  /* A button used as a field, its words at one end and an arrow at the other. */
+  .justify-between > .bisel-face-words {
+    flex: 1;
+    & > .bisel-swapped {
+      flex: 1;
+    }
+    & > .bisel-swapped > * {
+      justify-content: space-between;
+    }
+  }
+  @starting-style {
+    .bisel-face-icon > .bisel-swapped > [data-enter]:not(:has(.lucide-check)) {
+      scale: 0.5;
+      filter: blur(2px);
+    }
+  }
+
+  /* A tick is drawn from its short side. Lucide's line begins at the other end, so the dash backs in. */
+  .bisel-face-icon [data-enter] .lucide-check path,
+  .bisel-swap > .lucide-check path {
+    stroke-dasharray: 24;
+    transition: stroke-dashoffset 280ms var(--bisel-ease-out) 50ms;
+  }
+  .bisel-swap > .lucide-check[data-hidden] {
+    scale: none;
+    filter: none;
+    transition-duration: var(--bisel-duration-leave);
+    & path {
+      stroke-dashoffset: -24;
+      transition: stroke-dashoffset 0s var(--bisel-duration-leave);
+    }
+  }
+  @starting-style {
+    .bisel-face-icon [data-enter] .lucide-check path {
+      stroke-dashoffset: -24;
+    }
+  }
+  .bisel-swap[data-instant] :is(*, path) {
+    transition: none;
+  }
+
+  /*
+   * A toggle that's on. The same shadows as a raised one, in the same order,
+   * so that each turns into its own and the edge settles instead of blinking.
+   */
+  .bisel-pressed {
+    --bisel-bevel-shade: transparent;
+    --bisel-pressed:
+      inset 0 1px 2px rgb(0 0 0 / 0.07),
+      inset 0 -1px 0 transparent,
+      inset 0 0 0 1px transparent,
+      0 0 0 1px var(--bisel-accent),
+      0 1px 2px transparent,
+      0 2px 3px -1px transparent;
+  }
+
+  /*
+   * Buttons on one shared face. The light along its edge is drawn over them, or
+   * whichever is pointed at would cover its own stretch of it.
+   */
+  .bisel-group {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        inset 0 1px 0 var(--bisel-bevel-light),
+        inset 0 -1px 0 var(--bisel-bevel-shade),
+        inset 0 0 0 1px var(--bisel-bevel-inner);
+    }
+  }
+
+  /*
+   * The same button in full colour, laid over the plain one and uncovered as
+   * it's held, so the words change exactly where the colour does.
+   */
+  .bisel-hold-fill {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    /* Of the button, so both sets of words are held to the same side while it changes width. */
+    justify-content: inherit;
+    gap: inherit;
+    padding: inherit;
+    border-radius: inherit;
+    clip-path: inset(-3px 102% -3px -3px);
+    pointer-events: none;
+    &:dir(rtl) {
+      clip-path: inset(-3px -3px -3px 102%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-swap > .lucide-check path {
+      transition: none;
+    }
+  }
+}

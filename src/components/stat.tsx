@@ -1,12 +1,16 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { useQuiet } from "../lib/comings.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 
 import type { Tone } from "./badge.js";
+import { Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
+import { Glide } from "./thumb.js";
 
 export type DeltaProps = {
   /** 0.12 for 12% more. */
@@ -17,17 +21,18 @@ export type DeltaProps = {
   children?: ReactNode;
 };
 
-/** How much something changed. The arrow says which way and the colour whether that's good. */
+/** How much something changed. The arrow says which way, and turns when that does; the colour says whether it's good. */
 export function Delta({ value, lowerIsBetter = false, children }: DeltaProps) {
   const { locale } = useBisel();
   const flat = Math.abs(value) < 0.0005;
   const good = lowerIsBetter ? value < 0 : value > 0;
-  const Icon = flat ? ArrowRight : value > 0 ? ArrowUpRight : ArrowDownRight;
+  const way = flat ? 0 : value > 0 ? -45 : 45;
+  const quiet = useQuiet(String(way));
   return (
     <span className="inline-flex items-center gap-1 text-small text-ink-3">
-      <span className={cn("inline-flex items-center gap-0.5 font-medium tabular-nums", flat ? "text-ink-2" : good ? "text-good" : "text-bad")}>
-        <Icon aria-hidden className="icon-strong size-3.5" />
-        {new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(flat ? 0 : value)}
+      <span className={cn("inline-flex items-center gap-0.5 font-medium tabular-nums transition-colors duration-200", flat ? "text-ink-2" : good ? "text-good" : "text-bad")}>
+        <ArrowRight aria-hidden data-instant={quiet || undefined} className="bisel-way icon-strong size-3.5" style={{ "--turn": `${way}deg` } as React.CSSProperties} />
+        <Ticker>{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(flat ? 0 : value)}</Ticker>
       </span>
       {children}
     </span>
@@ -38,7 +43,10 @@ const inks: Record<Tone, string> = { neutral: "text-ink", accent: "text-accent-i
 
 export type StatProps = {
   label: ReactNode;
+  /** Text or a number rolls to its new value when it changes. Anything else is shown as it is. */
   value: ReactNode;
+  /** Turns the rolling off, for a value that's a word or a date. */
+  ticker?: boolean;
   /** Under the figure: a Delta, a period. */
   note?: ReactNode;
   /** At the end: a Sparkline, an icon. */
@@ -47,31 +55,49 @@ export type StatProps = {
   tone?: Tone;
   /** Opens what the figure is made of. */
   href?: string;
-  /** Marks the one the rest of the page is showing. */
+  /** Marks the one the rest of the page is showing. In a StatGrid the mark slides from one to the next. */
   active?: boolean;
   onSelect?: () => void;
+  className?: string;
 };
 
+/* The surface and what it says sink together, with room for the grid's selection to pass between them. */
+const press = "transition-[scale,background-color] duration-(--bisel-duration-press) ease-settle";
+const sinks = "motion-safe:group-active/stat:scale-[0.985]";
+
 /** One figure and its name. */
-export function Stat({ label, value, note, aside, tone = "neutral", href, active, onSelect }: StatProps) {
+export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, className }: StatProps) {
   const { Link } = useBisel();
+  const pressed = Boolean(href || onSelect);
   const face = (
     <>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-small text-ink-3">{label}</span>
-        <span className={cn("mt-0.5 block truncate text-heading font-semibold tabular-nums", inks[tone])}>{value}</span>
-        {note && <span className="mt-0.5 block text-small text-ink-3">{note}</span>}
+      <span aria-hidden className={cn("absolute inset-0 rounded-card lifted", press, active && "not-in-data-thumb:bg-accent-soft not-in-data-thumb:shadow-[0_0_0_2px_var(--bisel-accent)]", pressed && [sinks, !active && "group-hover/stat:bg-surface-2 group-active/stat:bg-surface-3"])} />
+      <span className={cn("relative z-2 flex min-w-0 flex-1 items-start gap-3 p-4", press, pressed && sinks)}>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-small text-ink-3">{label}</span>
+          <span className={cn("mt-0.5 block truncate text-heading font-semibold tabular-nums transition-colors duration-200", inks[tone])}>{ticker && (typeof value === "string" || typeof value === "number") ? <Ticker>{value}</Ticker> : value}</span>
+          {note && <span className="mt-0.5 block text-small text-ink-3">{note}</span>}
+        </span>
+        {aside && <span className="shrink-0 self-center text-ink-3">{aside}</span>}
       </span>
-      {aside && <span className="shrink-0 self-center text-ink-3">{aside}</span>}
     </>
   );
-  const shape = cn("flex min-w-0 items-start gap-3 rounded-card p-4 text-start lifted", (href || onSelect) && "press-wide focus-ring cursor-pointer hover:bg-surface-2 active:bg-surface-3", active && "bg-accent-soft shadow-[0_0_0_1.5px_var(--bisel-accent)] hover:bg-accent-soft");
-  if (href) return <Link href={href} aria-current={active ? "true" : undefined} className={shape}>{face}</Link>;
-  if (onSelect) return <button type="button" aria-pressed={active ?? false} onClick={onSelect} className={shape}>{face}</button>;
-  return <div className={shape}>{face}</div>;
+  const shape = cn("group/stat relative flex min-w-0 rounded-card text-start", pressed && "focus-ring cursor-pointer select-none", className);
+  if (href) return <Link href={href} aria-current={active ? "true" : undefined} data-selected={active || undefined} className={shape}>{face}</Link>;
+  if (onSelect) return <button type="button" aria-pressed={active ?? false} data-selected={active || undefined} onClick={onSelect} className={shape}>{face}</button>;
+  return <div data-selected={active || undefined} className={shape}>{face}</div>;
 }
 
 /** Figures side by side while each keeps a usable width. */
 export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2.5", className)}>{children}</div>;
+  const root = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<Element | null>(null);
+  useIsomorphicLayoutEffect(() => setChosen(root.current?.querySelector("[data-selected]") ?? null));
+  return (
+    <div ref={root} className={cn("relative isolate grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2.5", className)}>
+      {/* It passes over the cards and under what they say. Most grids choose nothing, and have none. */}
+      {chosen && <Glide watch={chosen} className="z-1 rounded-card bg-accent-soft shadow-[0_0_0_2px_var(--bisel-accent)]" />}
+      {children}
+    </div>
+  );
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Upload, X } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { cn } from "../lib/cn.js";
 import { formatBytes } from "../lib/numbers.js";
 
 import { IconButton } from "./button.js";
 import { useField } from "./field.js";
+import { AutoSize, Rearrange, Reveal, Swap, Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
 
 /** Splits before the extension, so what tells files apart is never the part cut off. */
@@ -15,8 +16,9 @@ function halves(name: string): [string, string] {
   const dot = name.lastIndexOf(".");
   const extension = dot > 0 && name.length - dot <= 6 ? name.slice(dot) : "";
   const stem = extension ? name.slice(0, dot) : name;
-  const tail = stem.length > 12 ? stem.slice(-6) : "";
-  return [tail ? stem.slice(0, -6) : stem, tail + extension];
+  const kept = stem.length > 12 ? 6 : stem.length > 6 ? 3 : 0;
+  const cut = stem.length - kept;
+  return [stem.slice(0, cut), stem.slice(cut) + extension];
 }
 
 /** A file's name in one line. Too long, it loses its middle and keeps its end: "Alder table, final dra…ised.pdf". */
@@ -24,8 +26,11 @@ export function FileName({ name, className }: { name: string; className?: string
   const [start, end] = halves(name);
   return (
     <span title={name} className={cn("flex min-w-0", className)}>
-      <span className="truncate whitespace-pre">{start}</span>
-      <span className="shrink-0 whitespace-pre">{end}</span>
+      {/* The two halves stay in the name's own order, whichever way the page reads. */}
+      <span dir="auto" className="flex min-w-0">
+        <span className="truncate whitespace-pre">{start}</span>
+        <span className="shrink-0 whitespace-pre">{end}</span>
+      </span>
     </span>
   );
 }
@@ -50,7 +55,7 @@ export type FileRowProps = {
   /** After the size: who added it, what's wrong with it. */
   note?: ReactNode;
   href?: string;
-  /** How much of it is up, out of 100. */
+  /** How much of it is up, out of 100. At 100 the bar turns into a tick. */
   progress?: number;
   onRemove?: () => void;
   actions?: ReactNode;
@@ -59,27 +64,42 @@ export type FileRowProps = {
 /** One file in a list. */
 export function FileRow({ name, size, note, href, progress, onRemove, actions }: FileRowProps) {
   const { t, locale, Link } = useBisel();
+  const share = progress === undefined ? 0 : Math.min(100, Math.max(0, progress));
+  const done = share === 100;
   return (
     <li className="relative flex min-h-12 items-center gap-3 px-3.5 py-2">
       <FileIcon name={name} />
       <div className="min-w-0 flex-1">
-        {href ? <Link href={href} className="focus-ring block rounded-mark text-body font-medium text-ink hover:text-accent-ink"><FileName name={name} /></Link> : <FileName name={name} className="text-body font-medium text-ink" />}
+        {href ? <Link href={href} className="focus-ring relative block rounded-mark text-body font-medium text-ink hover:text-accent-ink touch:before:absolute touch:before:inset-x-0 touch:before:-top-2 touch:before:-bottom-4"><FileName name={name} /></Link> : <FileName name={name} className="text-body font-medium text-ink" />}
         {(size !== undefined || note) && <p className="text-caption text-ink-3 tabular-nums">{size !== undefined && formatBytes(size, locale)}{size !== undefined && note && " · "}{note}</p>}
       </div>
+      {progress !== undefined && (
+        <span className="grid h-6 min-w-9 shrink-0 items-center justify-items-end text-caption text-ink-3">
+          <span aria-hidden data-hidden={done || undefined} className="bisel-file-share"><Ticker>{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(share / 100)}</Ticker></span>
+          <svg viewBox="0 0 16 16" role="img" aria-label={done ? t.stepDone : undefined} aria-hidden={!done || undefined} data-done={done || undefined} className="bisel-file-tick size-4 text-good">
+            <circle cx="8" cy="8" r="7.5" fill="currentColor" />
+            <path d="M4.8 8.2 7 10.4 11.3 5.8" fill="none" stroke="var(--bisel-surface)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" pathLength={100} />
+          </svg>
+        </span>
+      )}
       {actions}
       {onRemove && <IconButton size="sm" label={t.remove(name)} onClick={onRemove}><X aria-hidden /></IconButton>}
-      {progress !== undefined && progress < 100 && (
-        <span role="progressbar" aria-label={name} aria-valuenow={Math.round(progress)} className="absolute inset-x-3.5 bottom-0 h-0.5 overflow-hidden rounded-full bg-surface-3">
-          <span className="block h-full rounded-full bg-accent transition-[width] duration-(--bisel-duration-base)" style={{ width: `${progress}%` }} />
+      {progress !== undefined && (
+        <span role="progressbar" aria-label={name} aria-valuenow={Math.round(share)} data-done={done || undefined} className="bisel-file-bar absolute inset-x-3.5 bottom-0 h-0.5 overflow-clip rounded-full bg-surface-3">
+          <span className="block size-full rounded-full bg-accent" style={{ "--share": share / 100 } as React.CSSProperties} />
         </span>
       )}
     </li>
   );
 }
 
-/** Files, one under another. */
+/** Files, one under another. A new one opens its place, and the rest close up when one goes. */
 export function FileList({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
-  return <ul aria-label={label} className={cn("divide-y divide-line rounded-card lifted", className)}>{children}</ul>;
+  return (
+    <AutoSize className={cn("rounded-card lifted", className)}>
+      <Rearrange as="ul" aria-label={label} className="divide-y divide-line">{children}</Rearrange>
+    </AutoSize>
+  );
 }
 
 export type FileUploadProps = {
@@ -95,6 +115,8 @@ export type FileUploadProps = {
   disabled?: boolean;
   /** Under the invitation: which files, how big. */
   hint?: ReactNode;
+  /** How much of a file is up, out of 100. Left out, the files wait for the form. */
+  progress?: (file: File) => number | undefined;
   className?: string;
 };
 
@@ -103,16 +125,53 @@ function accepts(file: File, accept?: string): boolean {
   return accept.split(",").map((each) => each.trim().toLowerCase()).some((each) => (each.startsWith(".") ? file.name.toLowerCase().endsWith(each) : each.endsWith("/*") ? file.type.startsWith(each.slice(0, -1)) : file.type === each));
 }
 
+/** Where files being dragged are: over the area, or anywhere else on the page. Dragging says so many times a second for as long as it lasts, and not a word when it's over. */
+function useFilesDragged(area: RefObject<HTMLElement | null>, disabled?: boolean) {
+  const [where, setWhere] = useState<"near" | "over" | null>(null);
+  useEffect(() => {
+    if (disabled) return;
+    let timer = 0;
+    const onOver = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      setWhere(area.current?.contains(event.target as Node) ? "over" : "near");
+      clearTimeout(timer);
+      timer = window.setTimeout(setWhere, 400, null);
+    };
+    const onEnd = () => {
+      clearTimeout(timer);
+      setWhere(null);
+    };
+    addEventListener("dragover", onOver, true);
+    addEventListener("drop", onEnd, true);
+    return () => {
+      onEnd();
+      removeEventListener("dragover", onOver, true);
+      removeEventListener("drop", onEnd, true);
+    };
+  }, [area, disabled]);
+  return where;
+}
+
+/** The last there was of something, to show while it closes. */
+function useLast<Item>(items: Item[]): Item[] {
+  const [last, setLast] = useState(items);
+  if (items.length && items !== last) setLast(items);
+  return items.length ? items : last;
+}
+
 /** Files dropped, pasted or chosen, with what's wrong with the ones that can't be taken. */
-export function FileUpload({ value, onValueChange, accept, multiple = true, maxSize, name, disabled, hint, className }: FileUploadProps) {
+export function FileUpload({ value, onValueChange, accept, multiple = true, maxSize, name, disabled, hint, progress, className }: FileUploadProps) {
   const { t, locale } = useBisel();
   const id = useId();
   const field = useField<{ id?: string; name?: string; "aria-describedby"?: string }>({ name });
   const input = useRef<HTMLInputElement>(null);
   const [own, setOwn] = useState<File[]>([]);
   const files = value ?? own;
-  const [over, setOver] = useState(false);
+  const area = useRef<HTMLLabelElement>(null);
+  const where = useFilesDragged(area, disabled);
+  const over = where === "over";
   const [problems, setProblems] = useState<string[]>([]);
+  const [listed, said] = [useLast(files), useLast(problems)];
   const set = (next: File[]) => {
     setOwn(next);
     onValueChange?.(next);
@@ -137,22 +196,20 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
   return (
     <div className={cn("min-w-0", className)} onPaste={(event) => event.clipboardData.files.length && !disabled && add(event.clipboardData.files)}>
       <label
-        onDragEnter={(event) => event.dataTransfer.types.includes("Files") && setOver(true)}
+        ref={area}
+        data-files={where ?? undefined}
         onDragOver={(event) => event.preventDefault()}
-        onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node) && setOver(false)}
         onDrop={(event) => {
           event.preventDefault();
-          setOver(false);
           if (!disabled) add(event.dataTransfer.files);
         }}
         className={cn(
-          "flex min-h-28 flex-col items-center justify-center gap-1 rounded-card border border-dashed px-6 py-5 text-center transition-colors duration-(--bisel-duration-press) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-          disabled ? "cursor-not-allowed border-line-strong opacity-60" : "cursor-pointer border-line-field hover:border-ink-3 hover:bg-surface-2",
-          over ? "border-accent bg-accent-soft" : "bg-surface",
+          "bisel-drop flex min-h-28 flex-col items-center justify-center gap-1 rounded-card border border-dashed bg-surface px-6 py-5 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
+          disabled ? "cursor-not-allowed border-line-strong opacity-60" : "cursor-pointer border-line-field hover:border-ink-3 hover:bg-surface-2 active:bg-surface-3 data-files:border-accent data-[files=over]:bg-accent-soft",
         )}
       >
-        <span className={cn("mb-1 grid size-9 place-items-center rounded-full raised transition-[translate] duration-(--bisel-duration-base) ease-settle motion-safe:data-over:-translate-y-0.5", over ? "text-accent-ink" : "text-ink-3")} data-over={over || undefined}><Upload aria-hidden className="size-4" /></span>
-        <span className="text-body font-medium text-ink">{over ? t.dropHere : t.dropFiles}</span>
+        <span className={cn("bisel-drop-icon mb-1 grid size-9 place-items-center rounded-full raised", where ? "text-accent-ink" : "text-ink-3")}><Upload aria-hidden className="size-4" /></span>
+        <Swap id={String(over)} className="w-full text-body font-medium text-ink">{over ? t.dropHere : t.dropFiles}</Swap>
         {hint && <span className="text-caption text-ink-3">{hint}</span>}
         <input
           ref={input}
@@ -171,12 +228,15 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
           className="sr-only"
         />
       </label>
-      {problems.length > 0 && <ul id={id} role="alert" className="bisel-appear mt-2 space-y-0.5 text-caption text-bad">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
-      {files.length > 0 && (
-        <FileList label={t.itemCount(files.length)} className="mt-3">
-          {files.map((file) => <FileRow key={`${file.name}-${file.size}-${file.lastModified}`} name={file.name} size={file.size} onRemove={() => set(files.filter((each) => each !== file))} />)}
+      <Reveal open={problems.length > 0} className="pt-2">
+        <ul id={id} role="alert" className="space-y-0.5 text-caption text-bad">{said.map((problem) => <li key={problem}>{problem}</li>)}</ul>
+      </Reveal>
+      {/* Room for the card's shadow, which would be cut while it opens. */}
+      <Reveal open={files.length > 0} className="-mx-4 -mb-6 px-4 pt-3 pb-6">
+        <FileList label={t.itemCount(listed.length)}>
+          {listed.map((file) => <FileRow key={`${file.name}-${file.size}-${file.lastModified}`} name={file.name} size={file.size} progress={progress?.(file)} onRemove={() => set(files.filter((each) => each !== file))} />)}
         </FileList>
-      )}
+      </Reveal>
     </div>
   );
 }

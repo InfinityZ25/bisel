@@ -4,6 +4,9 @@ import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { keyboardInitiated } from "../lib/modality.js";
+import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 import { matches } from "./combobox.js";
 import { Modal } from "./dialog.js";
@@ -11,6 +14,7 @@ import { Kbd } from "./kbd.js";
 import { optionClass } from "./menu.js";
 import { useBisel } from "./provider.js";
 import { Spinner } from "./spinner.js";
+import { Glide } from "./thumb.js";
 
 export type Command = {
   id: string;
@@ -38,14 +42,46 @@ export type CommandPaletteProps = {
   hotkey?: boolean;
 };
 
-/** Everything, by name. It is called from the keyboard all day, so it never animates. */
+/**
+ * As tall as the results, following them as they change. The results are there
+ * at once; only the edge under them takes a moment, so it never holds up
+ * someone who's typing.
+ */
+function useFollowingHeight(open: boolean) {
+  const frame = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const spring = useRef<LiveSpring | null>(null);
+  const known = useRef<number | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    spring.current = createSpring(0, (value, velocity) => {
+      if (!frame.current) return;
+      const resting = velocity === 0 && value === known.current;
+      frame.current.style.height = resting ? "" : `${value}px`;
+    });
+    return () => spring.current?.stop();
+  }, []);
+  // After every render: any of them may have changed the results.
+  useIsomorphicLayoutEffect(() => {
+    const height = open && list.current ? list.current.offsetHeight : null;
+    const before = known.current;
+    known.current = height;
+    if (height === null || height === before || !spring.current) return;
+    if (before === null) return spring.current.jump(height);
+    spring.current.to(height, { response: 0.22 });
+    // Drawn where it was, until the first step.
+    if (spring.current.value !== height) frame.current!.style.height = `${spring.current.value}px`;
+  });
+  return { frame, list };
+}
+
+/** Everything, by name. From the keyboard, where it's called all day, it is simply there. */
 export function CommandPalette({ open, onOpenChange, commands, search, placeholder, hotkey = true }: CommandPaletteProps) {
   const { t, Link } = useBisel();
   const id = useId();
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [found, setFound] = useState<{ text: string; items: Command[] }>({ text: "", items: [] });
-  const list = useRef<HTMLDivElement>(null);
+  const { frame, list } = useFollowingHeight(open);
   const latest = useRef({ open, onOpenChange });
   useEffect(() => {
     latest.current = { open, onOpenChange };
@@ -95,7 +131,8 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   const waiting = Boolean(search) && asked.length >= 2 && found.text !== asked;
 
   useEffect(() => {
-    if (open) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: "nearest" });
+    // The pointer is already on something it can see.
+    if (open && keyboardInitiated()) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: "nearest" });
   }, [at, open, id]);
 
   const run = (command: Command) => {
@@ -106,7 +143,10 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   return (
     <Modal open={open} onClose={() => onOpenChange(false)} label={placeholder ?? t.search} placement="top" dismissible className="flex w-[min(38rem,calc(100vw-2rem))] flex-col overflow-hidden not-open:hidden">
       <div className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-4">
-        {waiting ? <Spinner className="text-ink-3" /> : <Search aria-hidden className="size-4 shrink-0 text-ink-3" />}
+        <span className="bisel-swap shrink-0 text-ink-3 [&_svg]:size-4">
+          <span className="grid" data-hidden={waiting || undefined}><Search aria-hidden /></span>
+          <span className="grid" data-hidden={!waiting || undefined}>{waiting && <Spinner />}</span>
+        </span>
         <input
           data-autofocus
           role="combobox"
@@ -135,40 +175,44 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
         />
         <Kbd className="touch:hidden">esc</Kbd>
       </div>
-      <div ref={list} id={id} role="listbox" aria-label={placeholder ?? t.search} className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-1.5">
-        {groups.map((group) => (
-          <div key={group ?? ""} role="group" aria-label={group}>
-            {group && <p aria-hidden className="px-2.5 pt-2 pb-1 text-caption font-medium text-ink-3">{group}</p>}
-            {ordered.map((command, index) => {
-              if (command.group !== group) return null;
-              const shared = {
-                id: `${id}-${index}`,
-                role: "option",
-                "aria-selected": index === at,
-                "data-active": index === at || undefined,
-                tabIndex: -1,
-                onPointerMove: () => index !== at && setActive(index),
-                onClick: () => run(command),
-                className: cn(optionClass, "rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2"),
-              };
-              const face = (
-                <>
-                  {command.icon}
-                  <span className="min-w-0 flex-1 truncate">{command.label}</span>
-                  {command.detail && <span className="min-w-0 truncate text-small text-ink-3">{command.detail}</span>}
-                  {command.shortcut && <Kbd>{command.shortcut}</Kbd>}
-                </>
-              );
-              return command.href ? <Link key={command.id} href={command.href} {...shared}>{face}</Link> : <div key={command.id} {...shared}>{face}</div>;
-            })}
-          </div>
-        ))}
-        {!ordered.length && !waiting && (
-          <div className="px-4 py-10 text-center">
-            <p className="text-body font-medium text-ink">{t.noResults}</p>
-            <p className="mt-0.5 text-small text-ink-3">{t.tryAnother}</p>
-          </div>
-        )}
+      <div ref={frame} className="min-h-0 overflow-hidden">
+        <div ref={list} id={id} role="listbox" aria-label={placeholder ?? t.search} className="fade-y relative isolate max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-1.5">
+          {ordered.length > 0 && <Glide watch={`${at} ${ordered.map((command) => command.id).join(" ")}`} className="bisel-highlight rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] bg-surface-3" />}
+          {groups.map((group) => (
+            <div key={group ?? ""} role="group" aria-label={group}>
+              {group && <p aria-hidden className="px-3 pt-2 pb-1 text-caption font-medium text-ink-3">{group}</p>}
+              {ordered.map((command, index) => {
+                if (command.group !== group) return null;
+                const shared = {
+                  id: `${id}-${index}`,
+                  role: "option",
+                  "aria-selected": index === at,
+                  "data-active": index === at || undefined,
+                  tabIndex: -1,
+                  onPointerMove: () => index !== at && setActive(index),
+                  onClick: () => run(command),
+                  // The first of a group brings the group's name into view with it.
+                  className: cn(optionClass, "scroll-my-1.5 rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2 in-data-thumb:not-active:data-active:bg-transparent", ordered[index - 1]?.group !== group && "scroll-mt-10"),
+                };
+                const face = (
+                  <>
+                    {command.icon}
+                    <span className="min-w-0 flex-1 truncate">{command.label}</span>
+                    {command.detail && <span className="min-w-0 truncate text-small text-ink-3">{command.detail}</span>}
+                    {command.shortcut && <Kbd>{command.shortcut}</Kbd>}
+                  </>
+                );
+                return command.href ? <Link key={command.id} href={command.href} {...shared}>{face}</Link> : <div key={command.id} {...shared}>{face}</div>;
+              })}
+            </div>
+          ))}
+          {!ordered.length && !waiting && (
+            <div className="px-4 py-10 text-center">
+              <p className="text-body font-medium text-ink">{t.noResults}</p>
+              <p className="mt-0.5 text-small text-ink-3">{t.tryAnother}</p>
+            </div>
+          )}
+        </div>
       </div>
     </Modal>
   );

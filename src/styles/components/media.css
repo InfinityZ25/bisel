@@ -1,2 +1,299 @@
+/* How far apart faces in a group stand, where the bite for the next one is, and how much further they spread while they're pointed at. */
+@property --bisel-near {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bisel-bite {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bisel-spread {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer components {
+  /* Which way a figure went */
+  .bisel-way {
+    rotate: calc(var(--turn) * var(--bisel-dir, 1));
+    transition: rotate var(--bisel-duration-spring) var(--bisel-ease-spring);
+    &[data-instant] {
+      transition: none;
+    }
+    [dir="rtl"] & {
+      scale: -1 1;
+    }
+  }
+
+  /*
+   * Faces in a group. Each has a bite taken out of it where the next one lies,
+   * so what separates them is the surface itself, whatever it is.
+   */
+  .bisel-faces {
+    transition: --bisel-spread var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    @media (hover: hover) {
+      &:hover {
+        --bisel-spread: 3px;
+      }
+    }
+  }
+  .bisel-face {
+    --apart: calc(var(--face) * 0.84);
+    /* How much of its room it has taken. Whoever comes or goes stays put, and the ones after it move. */
+    --bisel-near: var(--apart);
+    --bisel-bite: var(--apart);
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--face);
+    height: var(--face);
+    margin-inline-start: calc(var(--bisel-near) - var(--face));
+    translate: calc((var(--from-middle) * var(--bisel-spread) + var(--apart) - var(--bisel-near)) * var(--bisel-dir, 1)) 0;
+    mask-image: radial-gradient(circle at calc(50% + (var(--bisel-bite) + var(--bisel-spread)) * var(--bisel-dir, 1)) 50%, transparent calc(var(--face) / 2 + 1.75px), #000 calc(var(--face) / 2 + 2.25px));
+    transition: --bisel-near var(--bisel-duration-spring) var(--bisel-ease-spring), --bisel-bite var(--bisel-duration-spring-fast) var(--bisel-ease-spring), scale var(--bisel-duration-spring) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+    &:first-child {
+      margin-inline-start: calc(var(--bisel-near) - var(--apart));
+    }
+    /* Nobody after it: the bite slides away. */
+    &[data-last] {
+      --bisel-bite: calc(var(--face) * 1.1);
+    }
+    &[data-leave] {
+      --bisel-near: 0px;
+      opacity: 0;
+      scale: 0.5;
+      transition-duration: var(--bisel-duration-spring-fast), var(--bisel-duration-spring-fast), var(--bisel-duration-base), var(--bisel-duration-leave);
+    }
+  }
+  .bisel-faces[data-quiet],
+  .bisel-faces[data-quiet] > .bisel-face {
+    transition: none;
+  }
+  @starting-style {
+    .bisel-face[data-enter] {
+      --bisel-near: 0px;
+      opacity: 0;
+      scale: 0.5;
+    }
+  }
+
+  /*
+   * A carousel. The browser scrolls and snaps; while a mouse holds it or it's
+   * on its way somewhere, the snapping waits. What there's more of fades out
+   * towards its edge, by how much more there is.
+   */
+  .bisel-carousel-scroller {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2.25rem;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    --to: right;
+    mask-image: linear-gradient(to var(--to), rgb(0 0 0 / calc(1 - var(--before))), #000 1.5rem, #000 calc(100% - 1.5rem), rgb(0 0 0 / calc(1 - var(--after))));
+    &:dir(rtl) {
+      --to: left;
+    }
+    &[data-moving] {
+      scroll-snap-type: none;
+    }
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  /* Room at the end for the last one's shadow, which the scroll would leave out. */
+  .bisel-carousel-strip > * {
+    scroll-snap-align: start;
+  }
+  .bisel-carousel-strip::after {
+    content: "";
+    flex: none;
+    width: 0.375rem;
+    margin-inline-start: -0.75rem;
+  }
+  /* The front of the mark sets off first, and its back follows. */
+  .bisel-dot-here {
+    --edge: calc((var(--pitch) - var(--dot)) / 2);
+    height: var(--dot);
+    clip-path: inset(0 calc(100% - var(--front) * var(--pitch) - var(--edge) - var(--dot)) 0 calc(var(--back) * var(--pitch) + var(--edge)) round calc(var(--dot) / 2));
+    [data-line] > & {
+      height: 0.25rem;
+      --length: max(100% / var(--count), var(--pitch));
+      --along: calc((100% - var(--length)) / (var(--count) - 1));
+      clip-path: inset(0 calc(100% - var(--length) - var(--front) * var(--along)) 0 calc(var(--back) * var(--along)) round 0.125rem);
+    }
+  }
+  /* The range over the dots answers where they are: its thumb is as wide as the room each one has. */
+  .bisel-dots input {
+    appearance: none;
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: var(--pitch);
+      height: 1rem;
+    }
+    &::-moz-range-thumb {
+      width: var(--pitch);
+      height: 1rem;
+    }
+  }
+  .bisel-dots {
+    @media (pointer: coarse) {
+      height: 2.75rem;
+    }
+  }
+
+  /* One picture over another, cut where the edge between them is. */
+  .bisel-compare {
+    touch-action: pan-y;
+  }
+  .bisel-compare-picture > * {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bisel-compare-before {
+    clip-path: inset(0 calc(100% - var(--at)) 0 0);
+    &:dir(rtl) {
+      clip-path: inset(0 0 0 calc(100% - var(--at)));
+    }
+  }
+  .bisel-compare-edge {
+    translate: calc(var(--at) * var(--bisel-dir, 1)) 0;
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: -1px;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 0 10px rgb(0 0 0 / 0.22);
+    }
+  }
+  .bisel-compare-grip {
+    top: 50%;
+    inset-inline-start: 0;
+    touch-action: none;
+    translate: calc((var(--in, 0px) - 50%) * var(--bisel-dir, 1)) -50%;
+    color: rgb(27 26 24 / 0.72);
+    background: linear-gradient(#ffffff, light-dark(#f3f1ed, #d9d7d3));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.14), 0 2px 8px rgb(0 0 0 / 0.28);
+    transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
+    [data-held] > * > & {
+      scale: 0.92;
+    }
+    [data-focus] > * > & {
+      outline: 2px solid var(--bisel-accent);
+      outline-offset: 2px;
+    }
+  }
+  /* Words over a picture, whatever is in it */
+  .bisel-compare-label {
+    max-width: 45%;
+    overflow: hidden;
+    padding: 0.1875rem 0.5625rem;
+    border-radius: 999px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffffff;
+    background: rgb(20 20 22 / 0.52);
+    backdrop-filter: blur(8px) saturate(1.4);
+    pointer-events: none;
+  }
+
+  /*
+   * Pictures on their own. What moves is drawn in lightbox.tsx; this is what
+   * it's drawn with. Always dark, whatever the page is: a picture is seen best
+   * with nothing bright beside it.
+   */
+  html:has(dialog.bisel-lightbox[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  .bisel-lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color-scheme: dark;
+    --chrome: 0;
+    --dim: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    &::backdrop {
+      background: transparent;
+    }
+  }
+  .bisel-lightbox-dim {
+    position: absolute;
+    inset: 0;
+    background: oklch(0.15 0.004 75);
+    opacity: var(--dim);
+  }
+  .bisel-lightbox-plate {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    cursor: grab;
+    > * {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+  }
+  .bisel-lightbox-thumb {
+    -webkit-tap-highlight-color: transparent;
+    > :is(img, svg, picture) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* Its picture is out. */
+    &[data-away] > * {
+      visibility: hidden;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .bisel-compare-edge,
+    .bisel-compare-label {
+      forced-color-adjust: none;
+    }
+    .bisel-dots {
+      forced-color-adjust: none;
+      --bisel-line: GrayText;
+      --bisel-line-strong: GrayText;
+      --bisel-ink-2: Highlight;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-way {
+      transition: none;
+    }
+    .bisel-faces:hover {
+      --bisel-spread: 0px;
+    }
+    .bisel-face {
+      scale: none !important;
+      transition: opacity var(--bisel-duration-enter);
+    }
+  }
 }

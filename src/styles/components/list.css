@@ -1,2 +1,228 @@
+/* Lists: things put in order by hand, rows with actions behind them, files, activity, trees and what's chosen. */
 @layer components {
+  /* ---- Put in order. The face goes with the hand; a recess keeps its place. ---- */
+  .bisel-sortable-item {
+    z-index: 1;
+    -webkit-touch-callout: none;
+  }
+  /* The recess lies under the ones making way. */
+  .bisel-sortable-item[data-held] {
+    z-index: 0;
+  }
+  .bisel-sortable-face {
+    transition: scale var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-sortable-item[data-lifted] {
+    z-index: 2;
+  }
+  .bisel-sortable-ghost {
+    pointer-events: none;
+    will-change: transform;
+    &[data-landing] {
+      pointer-events: auto;
+      cursor: grab;
+    }
+    & > .bisel-sortable-face {
+      transform-origin: var(--grip);
+      transition: scale var(--bisel-duration-base) var(--bisel-ease-out), box-shadow var(--bisel-duration-base) var(--bisel-ease-out);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Under a finger it gives first, and rises once it's held. A touch that goes on to scroll is over before it shows. */
+    .bisel-sortable-item[data-pressing] > .bisel-sortable-face {
+      scale: 0.985;
+      transition-delay: 40ms;
+    }
+    .bisel-sortable-ghost[data-up] > .bisel-sortable-face {
+      scale: var(--grown);
+    }
+  }
+
+  /* ---- Things to do behind a row: a recess with buttons in it, and the row a card sliding over them. ---- */
+  .bisel-swipe[data-moved] > .bisel-swipe-face {
+    border-radius: var(--round);
+    box-shadow: var(--bisel-shadow-card);
+  }
+  .bisel-swipe-icon {
+    transition: scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-armed] > .bisel-swipe-icon {
+      scale: 1.3;
+    }
+  }
+
+  /* ---- What to do with what's selected. Its place opens as it rises into it. ---- */
+  .bisel-action-bar {
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--bisel-duration-base) var(--bisel-ease-out);
+    & > div {
+      translate: 0 1.25rem;
+      opacity: 0;
+      transition: translate var(--bisel-duration-base) var(--bisel-ease-out), opacity var(--bisel-duration-leave) var(--bisel-ease-out);
+    }
+    & > div > * {
+      scale: 0.97;
+      transition: scale var(--bisel-duration-base) var(--bisel-ease-out);
+    }
+    &[data-open] {
+      grid-template-rows: 1fr;
+      transition: grid-template-rows var(--bisel-duration-spring) var(--bisel-ease-spring);
+      & > div {
+        translate: none;
+        opacity: 1;
+        transition: translate var(--bisel-duration-spring) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+      }
+      & > div > * {
+        scale: none;
+        transition: scale var(--bisel-duration-spring) var(--bisel-ease-spring);
+      }
+    }
+  }
+  @starting-style {
+    .bisel-action-bar[data-open][data-enter] {
+      grid-template-rows: 0fr;
+      & > div {
+        translate: 0 1.25rem;
+        opacity: 0;
+      }
+      & > div > * {
+        scale: 0.97;
+      }
+    }
+  }
+
+  /* ---- Files. The area answers as soon as there's a file over the page, and lifts to take it. ---- */
+  .bisel-drop {
+    outline: 3px solid transparent;
+    transition:
+      background-color var(--bisel-duration-press) var(--bisel-ease-out),
+      border-color var(--bisel-duration-press) var(--bisel-ease-out),
+      outline-color var(--bisel-duration-press) var(--bisel-ease-out),
+      scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    &[data-files="over"] {
+      outline-color: color-mix(in oklab, var(--bisel-accent) 24%, transparent);
+    }
+  }
+  .bisel-drop-icon {
+    transition: color var(--bisel-duration-press) var(--bisel-ease-out), translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-drop[data-files="over"] {
+      scale: 1.012;
+      & > .bisel-drop-icon {
+        translate: 0 -0.25rem;
+      }
+    }
+  }
+  /* Full, the bar drains into the tick at its end. */
+  .bisel-file-bar {
+    clip-path: inset(0 0 0 0% round 999px);
+    transition: clip-path var(--bisel-duration-spring) var(--bisel-ease-spring) var(--bisel-duration-press);
+    & > span {
+      translate: calc((var(--share) - 1) * 100% * var(--bisel-dir, 1)) 0;
+      transition: translate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    }
+    &[data-done] {
+      clip-path: inset(0 0 0 100% round 999px);
+      &:dir(rtl) {
+        clip-path: inset(0 100% 0 0% round 999px);
+      }
+    }
+    &:not([data-done]) {
+      transition: none;
+    }
+  }
+  .bisel-file-share,
+  .bisel-file-tick {
+    grid-area: 1 / 1;
+  }
+  .bisel-file-share {
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out) var(--bisel-duration-spring-fast);
+    &[data-hidden] {
+      opacity: 0;
+    }
+  }
+  .bisel-file-tick {
+    opacity: 0;
+    scale: 0.6;
+    & > path {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+    }
+    &[data-done] {
+      opacity: 1;
+      scale: none;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out) var(--bisel-duration-spring-fast), scale var(--bisel-duration-spring) var(--bisel-ease-spring) var(--bisel-duration-spring-fast);
+      & > path {
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset var(--bisel-duration-spring) var(--bisel-ease-out) calc(var(--bisel-duration-spring-fast) + 80ms);
+      }
+    }
+  }
+
+  /* ---- Activity. The line grows down to whatever comes next. ---- */
+  .bisel-activity-line {
+    translate: calc(-50% * var(--bisel-dir, 1)) 0;
+    transform-origin: top;
+    transition: scale var(--bisel-duration-spring) var(--bisel-ease-spring);
+    [data-last] > & {
+      scale: 1 0;
+    }
+    [data-still] & {
+      transition: none;
+    }
+  }
+
+  /* ---- Trees. A folder opens as its branch does. ---- */
+  .bisel-tree-folder > * {
+    grid-area: 1 / 1;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
+    &[data-hidden] {
+      opacity: 0;
+    }
+  }
+  .bisel-tree-row:focus-visible :is(.bisel-chevron, .bisel-swap > *, .bisel-tree-folder > *) {
+    transition: none;
+  }
+
+  /* ---- The list under a field. From the keyboard its highlight doesn't travel. ---- */
+  [role="listbox"] > .bisel-highlight[data-instant] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-drop,
+    .bisel-drop-icon,
+    .bisel-file-bar,
+    .bisel-file-bar > span,
+    .bisel-file-tick[data-done] > path {
+      transition-property: background-color, border-color, outline-color, color;
+    }
+    .bisel-file-tick {
+      scale: none;
+    }
+    .bisel-activity-line {
+      transition: none;
+    }
+    .bisel-action-bar,
+    .bisel-action-bar[data-open] {
+      transition: none;
+      & > div,
+      & > div > * {
+        translate: none;
+        scale: none;
+        transition-property: opacity;
+      }
+    }
+    @starting-style {
+      .bisel-action-bar[data-open][data-enter] {
+        & > div,
+        & > div > * {
+          translate: none;
+          scale: none;
+        }
+      }
+    }
+  }
 }

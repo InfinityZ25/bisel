@@ -4,11 +4,14 @@ import { Info } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import { tipIsWarm, useFloating, type Align, type Side } from "../lib/floating.js";
+import { tipIsWarm, useFloating, useIsomorphicLayoutEffect, type Align, type Side } from "../lib/floating.js";
+import { showTip } from "../lib/tip-glide.js";
 
 import { useBisel } from "./provider.js";
 
 const DELAY = 450;
+/** Between two controls the bubble waits for the pointer to reach the next one. */
+const LINGER = 90;
 
 /** The bubble itself, opened by pointing at, or tabbing to, whatever `anchor` returns. */
 export function TipBubble({ anchor, children, side = "top", id, lazy = false }: { anchor: () => Element | null; children: ReactNode; side?: Side; id?: string; lazy?: boolean }) {
@@ -20,6 +23,11 @@ export function TipBubble({ anchor, children, side = "top", id, lazy = false }: 
     find.current = anchor;
   });
   const panel = useFloating<HTMLSpanElement>({ open, anchor, side, align: "center", tip: true, onDismiss: () => setOpen(false) });
+  // After the one above has put it in its place.
+  useIsomorphicLayoutEffect(() => {
+    const bubble = panel.current?.firstElementChild;
+    if (open && bubble) return showTip(bubble as HTMLElement, () => setOpen(false));
+  }, [open, panel]);
 
   useEffect(() => {
     const element = find.current();
@@ -34,18 +42,22 @@ export function TipBubble({ anchor, children, side = "top", id, lazy = false }: 
       clearTimeout(timer);
       setOpen(false);
     };
+    const leave = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setOpen(false), LINGER);
+    };
     const onFocus = () => {
       if (element.matches(":focus-visible")) setOpen(true);
     };
     element.addEventListener("pointerenter", show);
-    element.addEventListener("pointerleave", hide);
+    element.addEventListener("pointerleave", leave);
     element.addEventListener("pointerdown", hide);
     element.addEventListener("focus", onFocus);
     element.addEventListener("blur", hide);
     return () => {
       clearTimeout(timer);
       element.removeEventListener("pointerenter", show);
-      element.removeEventListener("pointerleave", hide);
+      element.removeEventListener("pointerleave", leave);
       element.removeEventListener("pointerdown", hide);
       element.removeEventListener("focus", onFocus);
       element.removeEventListener("blur", hide);
@@ -55,7 +67,7 @@ export function TipBubble({ anchor, children, side = "top", id, lazy = false }: 
   if (!seen) return null;
   return (
     <span ref={panel} id={id} popover="manual" role="tooltip" className="bisel-floating pointer-events-none">
-      <span className="block max-w-64 rounded-item bg-inverse px-2 py-1 text-caption font-medium text-pretty text-inverse-ink shadow-float">{children}</span>
+      <span className="bisel-tip max-w-64 rounded-item bg-inverse text-caption font-medium text-inverse-ink shadow-float"><span className="block px-2 py-1 text-pretty">{children}</span></span>
     </span>
   );
 }
@@ -69,8 +81,8 @@ export type TooltipProps = {
 };
 
 /**
- * Names or explains the control under the pointer. Waits before the first one;
- * the next along a row opens at once.
+ * Names or explains the control under the pointer. It waits before the first
+ * one; along a row the same bubble then goes from control to control.
  */
 export function Tooltip({ content, side, children }: TooltipProps) {
   const wrapper = useRef<HTMLSpanElement>(null);

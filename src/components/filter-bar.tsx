@@ -1,10 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { keyboardInitiated } from "../lib/modality.js";
 
+import { AutoSize, Rearrange } from "./motion.js";
 import { useBisel } from "./provider.js";
 
 export type FilterBarProps = {
@@ -15,22 +17,36 @@ export type FilterBarProps = {
   onClear?: () => void;
   /** At the end of the row: how many are left, an export. */
   aside?: ReactNode;
+  /** Says what is being narrowed, for a page with more than one: "Jobs". */
+  label?: string;
   className?: string;
 };
 
-/** What narrows the list below it, in one row that wraps. */
-export function FilterBar({ children, active = false, onClear, aside, className }: FilterBarProps) {
+/** What narrows the list below it, in one row that wraps. A filter that comes or goes opens its place or gives it up, and the others glide. */
+export function FilterBar({ children, active = false, onClear, aside, label, className }: FilterBarProps) {
   const { t } = useBisel();
+  const root = useRef<HTMLDivElement>(null);
+  const clear = () => {
+    // The button goes once there's nothing to clear, and shouldn't take the focus with it.
+    if (keyboardInitiated()) root.current?.querySelector<HTMLElement>("input, select, button")?.focus();
+    onClear?.();
+  };
   return (
-    <div role="search" className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}>
-      {children}
-      {active && onClear && (
-        <button type="button" onClick={onClear} className="press focus-ring bisel-appear inline-flex h-control-md cursor-pointer items-center gap-1 rounded-control px-2.5 text-small font-medium text-ink-3 hover:bg-surface-3 hover:text-ink">
-          <X aria-hidden className="size-3.5" />
-          {t.clearFilters}
-        </button>
-      )}
-      {aside && <div className="ms-auto flex items-center gap-2 text-small text-ink-3">{aside}</div>}
+    <div ref={root} role="search" aria-label={label} className={cn("min-w-0", className)}>
+      {/* It clips while its height changes, so it reaches past the shadows and focus rings at its edges. */}
+      <AutoSize className="-m-1.5">
+        <Rearrange className="flex min-w-0 flex-wrap items-center gap-2 p-1.5">
+          {children}
+          {active && onClear && (
+            <button type="button" onClick={clear} className="press focus-ring inline-flex h-control-md cursor-pointer items-center gap-1 rounded-control px-2.5 text-small font-medium whitespace-nowrap text-ink-3 hover:bg-surface-3 hover:text-ink">
+              <X aria-hidden className="size-3.5" />
+              {t.clearFilters}
+            </button>
+          )}
+          {/* It holds on to the end of the row. Without a box of its own around it, there's nothing here to glide. */}
+          {aside && <div className="contents"><div className="ms-auto flex min-h-control-md items-center gap-2 text-small text-ink-3">{aside}</div></div>}
+        </Rearrange>
+      </AutoSize>
     </div>
   );
 }

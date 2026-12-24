@@ -3,8 +3,10 @@
 import { useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { useComings, useQuiet } from "../lib/comings.js";
 import { initials } from "../lib/names.js";
 
+import { Ticker } from "./motion.js";
 import { HoverCard } from "./tooltip.js";
 
 export type AvatarSize = "sm" | "md" | "lg";
@@ -30,16 +32,35 @@ export function Avatar({ name, src, size = "md", decorative = false, className }
   );
 }
 
-export type AvatarGroupProps = { people: { name: string; src?: string }[]; /** How many to show before counting the rest. */ max?: number; size?: AvatarSize; label?: string };
+export type AvatarGroupProps = {
+  people: { name: string; src?: string }[];
+  /** How many to show before counting the rest. */
+  max?: number;
+  size?: AvatarSize;
+  /** What the group is, when its names aren't enough: "Working on this". */
+  label?: string;
+  className?: string;
+};
 
-/** Who is on something. The rest are counted, and named to screen readers. */
-export function AvatarGroup({ people, max = 4, size = "md", label }: AvatarGroupProps) {
-  const shown = people.length > max ? people.slice(0, max - 1) : people;
-  const rest = people.length - shown.length;
+const faces: Record<AvatarSize, string> = { sm: "1.5rem", md: "2rem", lg: "2.75rem" };
+
+/**
+ * Who is on something. The rest are counted, and named to screen readers.
+ * Someone who joins makes room for themselves, and who leaves is closed up after.
+ */
+export function AvatarGroup({ people, max = 4, size = "md", label, className }: AvatarGroupProps) {
+  const seated = people.length > max ? people.slice(0, max - 1) : people;
+  const rest = people.length - seated.length;
+  const quiet = useQuiet(`${people.map((person) => person.name).join("\n")}|${max}`);
+  const shown = useComings([...seated.map((person) => ({ key: person.name, src: person.src, count: 0 })), ...(rest > 0 ? [{ key: "\n", src: undefined, count: rest }] : [])], quiet, 320);
+  const last = shown.findLastIndex((each) => !each.leaving);
   return (
-    <span role="img" aria-label={label ?? people.map((person) => person.name).join(", ")} className="inline-flex -space-x-1">
-      {shown.map((person) => <Avatar key={person.name} {...person} decorative size={size} className="ring-2 ring-surface" />)}
-      {rest > 0 && <span className={cn("inline-grid shrink-0 place-items-center rounded-full bg-surface-3 font-semibold text-ink-2 tabular-nums ring-2 ring-surface", sizes[size])}>+{rest}</span>}
+    <span role="img" aria-label={label ?? people.map((person) => person.name).join(", ")} data-quiet={quiet || undefined} className={cn("bisel-faces inline-flex", className)} style={{ "--face": faces[size] } as React.CSSProperties}>
+      {shown.map((each, index) => (
+        <span key={each.key} data-enter={each.entering || undefined} data-leave={each.leaving || undefined} data-last={index === last || undefined} className="bisel-face" style={{ "--from-middle": index - (shown.length - 1) / 2 } as React.CSSProperties}>
+          {each.count ? <span className={cn("inline-grid place-items-center rounded-full bg-surface-3 font-semibold text-ink-2 tabular-nums", sizes[size])}><Ticker>{`+${each.count}`}</Ticker></span> : <Avatar name={each.key} src={each.src} decorative size={size} />}
+        </span>
+      ))}
     </span>
   );
 }

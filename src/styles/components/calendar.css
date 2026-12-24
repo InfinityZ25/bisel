@@ -1,2 +1,234 @@
+/* How far along its line a week's part of a range starts and ends, in days, and how round each end is. */
+@property --bisel-from {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --bisel-to {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --bisel-starts {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --bisel-ends {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --bisel-pager-edge {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+/* Only the strip reads it, so a frame of a slide restyles one element. */
+@property --pos {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 @layer components {
+  /*
+   * Pages on a strip. The room round the edge is for focus rings and shadows,
+   * which would otherwise be cut while it moves.
+   */
+  .bisel-pager {
+    display: grid;
+    box-sizing: border-box;
+    min-width: 0;
+    margin: calc(var(--room) * -1);
+    padding: var(--room);
+    touch-action: pan-y pinch-zoom;
+  }
+  .bisel-pager[data-moving] {
+    overflow: clip;
+  }
+  /* Where it goes under nothing but its own end, it fades there instead of being cut. */
+  .bisel-pager[data-fades] {
+    mask-image: linear-gradient(to right, rgb(0 0 0 / var(--bisel-pager-edge)), #000 1.75rem, #000 calc(100% - 1.75rem), rgb(0 0 0 / var(--bisel-pager-edge)));
+    transition: --bisel-pager-edge var(--bisel-duration-press) ease;
+  }
+  .bisel-pager[data-fades][data-moving] {
+    --bisel-pager-edge: 0;
+  }
+  .bisel-pager-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    translate: calc((100% + var(--gap)) / var(--show) * var(--pos) * var(--bisel-dir, 1) * -1) 0;
+  }
+  .bisel-pager[data-moving] > .bisel-pager-strip {
+    will-change: translate;
+  }
+  .bisel-pager-page {
+    grid-area: 1 / 1;
+    align-self: start;
+    box-sizing: border-box;
+    width: calc((100% - var(--gap) * (var(--show) - 1)) / var(--show));
+    translate: calc((100% + var(--gap)) * var(--slot) * var(--bisel-dir, 1)) 0;
+  }
+
+  /* Days, months and years, each inside a place of the next */
+  .bisel-zoom-frame {
+    position: relative;
+    margin: -4px;
+    padding: 4px;
+    overflow: clip;
+    box-sizing: border-box;
+    mask-image:
+      linear-gradient(to right, rgb(0 0 0 / var(--bisel-pager-edge)), #000 1.75rem, #000 calc(100% - 1.75rem), rgb(0 0 0 / var(--bisel-pager-edge))),
+      linear-gradient(rgb(0 0 0 / var(--bisel-pager-edge)), #000 1.75rem, #000 calc(100% - 1.75rem), rgb(0 0 0 / var(--bisel-pager-edge)));
+    mask-composite: intersect;
+  }
+  .bisel-zoom {
+    transition:
+      scale 380ms var(--bisel-ease-spring),
+      opacity 220ms var(--bisel-ease-out) 30ms,
+      visibility 0s;
+  }
+  .bisel-zoom:not([data-layer="days"]) {
+    position: absolute;
+    inset: 4px;
+    display: grid;
+    & .bisel-pager-page {
+      align-self: stretch;
+    }
+  }
+  .bisel-zoom[data-away] {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      scale 380ms var(--bisel-ease-spring),
+      opacity 160ms var(--bisel-ease-out),
+      visibility 0s 380ms;
+  }
+  .bisel-zoom[data-away="small"] {
+    scale: 0.33;
+  }
+  .bisel-zoom[data-away="large"] {
+    scale: 3;
+  }
+  .bisel-zoom[data-instant] {
+    transition: none;
+  }
+
+  /* The chosen day. It is a column wide, so its place is a number of itself. */
+  .bisel-day-mark {
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    z-index: -1;
+    box-sizing: border-box;
+    width: calc(100% / 7);
+    aspect-ratio: 1;
+    pointer-events: none;
+    translate: calc(var(--col) * 100% * var(--bisel-dir, 1)) calc(var(--row) * 100%);
+    transition: translate var(--glide, var(--bisel-duration-spring-fast)) var(--glide-ease, var(--bisel-ease-spring)), opacity var(--bisel-duration-press) var(--bisel-ease-out), scale var(--bisel-duration-base) var(--bisel-ease-out);
+    @starting-style {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+  .bisel-day-mark[data-hidden] {
+    opacity: 0;
+    scale: 0.7;
+  }
+  .bisel-day-mark[data-instant] {
+    transition: none;
+  }
+
+  /*
+   * A range is one band, drawn week by week: each week has its part, cut out
+   * of its whole line, so the ends can go anywhere without a layout. An end of
+   * the range is round. Where it only goes on to the next line, less so.
+   */
+  .bisel-band {
+    --size: calc(100% / 7);
+    --start: calc(5px + 17px * var(--bisel-starts));
+    --end: calc(5px + 17px * var(--bisel-ends));
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-color: var(--bisel-accent-soft);
+    clip-path: inset(2px calc(100% - var(--size) * var(--bisel-to) + 2px) 2px calc(var(--size) * var(--bisel-from) + 2px) round var(--start) var(--end) var(--end) var(--start));
+    transition:
+      --bisel-from var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      --bisel-to var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      --bisel-starts var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      --bisel-ends var(--bisel-duration-spring-fast) var(--bisel-ease-spring),
+      opacity var(--bisel-duration-press) var(--bisel-ease-out);
+  }
+  [dir="rtl"] .bisel-band {
+    scale: -1 1;
+  }
+  .bisel-band[data-hidden] {
+    opacity: 0;
+  }
+  .bisel-band[data-open],
+  .bisel-day-mark[data-live] {
+    --glide: 160ms;
+    --glide-ease: var(--bisel-ease-out);
+  }
+  .bisel-band[data-open] {
+    transition-duration: 160ms;
+    transition-timing-function: var(--bisel-ease-out);
+  }
+  .bisel-band[data-instant] {
+    transition: none;
+  }
+
+  /* A line between two months going by. At rest the card's edge is there instead. */
+  .bisel-event-pages[data-moving] .bisel-pager-page {
+    box-shadow: -1px 0 0 var(--bisel-line), 1px 0 0 var(--bisel-line);
+  }
+  .bisel-event,
+  .bisel-event-bar {
+    transition: background-color var(--bisel-duration-press) ease;
+  }
+  .bisel-event-bar {
+    background-color: color-mix(in oklab, var(--event) 15%, var(--bisel-surface));
+  }
+  .bisel-event[aria-expanded="true"] {
+    background-color: var(--bisel-surface-3);
+  }
+  .bisel-event-bar[aria-expanded="true"] {
+    background-color: color-mix(in oklab, var(--event) 28%, var(--bisel-surface));
+  }
+  @media (hover: hover) {
+    .bisel-event:hover {
+      background-color: var(--bisel-surface-3);
+    }
+    .bisel-event-bar:hover {
+      background-color: color-mix(in oklab, var(--event) 24%, var(--bisel-surface));
+    }
+  }
+  :is(.bisel-event, .bisel-event-bar):active {
+    background-color: color-mix(in oklab, var(--event) 32%, var(--bisel-surface));
+    transition-duration: 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-zoom[data-away] {
+      scale: none;
+    }
+    .bisel-zoom,
+    .bisel-zoom[data-away] {
+      transition-property: opacity, visibility;
+      transition-delay: 0s;
+      transition-duration: var(--bisel-duration-enter);
+    }
+    .bisel-band {
+      transition-property: opacity;
+    }
+    .bisel-day-mark {
+      transition-property: opacity;
+      @starting-style {
+        scale: none;
+      }
+    }
+  }
 }

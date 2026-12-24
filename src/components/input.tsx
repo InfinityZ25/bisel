@@ -4,10 +4,11 @@ import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { formatAmount, parseAmount } from "../lib/numbers.js";
 import { mergeRefs, setNativeValue } from "../lib/refs.js";
 
-import type { ButtonSize } from "./button.js";
+import { IconButton, type ButtonSize } from "./button.js";
 import { useField } from "./field.js";
 import { Kbd } from "./kbd.js";
 import { useBisel } from "./provider.js";
@@ -134,16 +135,66 @@ export function SearchInput({ onValueChange, onChange, shortcut, placeholder, cl
       }}
       prefix={<Search aria-hidden />}
       suffix={
-        text ? (
-          <button type="button" aria-label={t.clear} onClick={clear} className="press focus-ring relative -me-1 grid size-6 cursor-pointer place-items-center rounded-full text-ink-3 before:absolute before:-inset-2 hover:bg-surface-3 hover:text-ink">
-            <X aria-hidden className="size-3.5!" />
-          </button>
-        ) : shortcut ? (
-          <Kbd className="touch:hidden">{shortcut}</Kbd>
-        ) : undefined
+        <span className="bisel-clear">
+          <span inert={!text} data-hidden={!text || undefined} className="-me-1">
+            <button type="button" aria-label={t.clear} onClick={clear} className="press focus-ring relative grid size-6 cursor-pointer place-items-center rounded-full text-ink-3 before:absolute before:-inset-2.5 hover:bg-surface-3 hover:text-ink">
+              <X aria-hidden className="size-3.5!" />
+            </button>
+          </span>
+          {shortcut && <span data-hidden={Boolean(text) || undefined} className="touch:hidden"><Kbd>{shortcut}</Kbd></span>}
+        </span>
       }
       className={className}
       {...props}
+    />
+  );
+}
+
+export type PasswordInputProps = Omit<InputProps, "type" | "suffix">;
+
+/** A password, hidden until it's asked for. The eye at its end is open while it can be read and closed while it can't. */
+export function PasswordInput({ ref, ...props }: PasswordInputProps) {
+  const { t } = useBisel();
+  const input = useRef<HTMLInputElement>(null);
+  const caret = useRef<[number | null, number | null] | null>(null);
+  const [shown, setShown] = useState(false);
+  // Changing what kind of field it is would send the caret to one end.
+  useIsomorphicLayoutEffect(() => {
+    if (caret.current && document.activeElement === input.current) input.current?.setSelectionRange(...caret.current);
+    caret.current = null;
+  }, [shown]);
+  return (
+    <Input
+      ref={mergeRefs(input, ref)}
+      type={shown ? "text" : "password"}
+      autoComplete="current-password"
+      autoCapitalize="none"
+      spellCheck={false}
+      {...props}
+      suffix={
+        <IconButton
+          size="xs"
+          label={shown ? t.hidePassword : t.showPassword}
+          disabled={props.disabled}
+          // The typing goes on where it was.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            caret.current = [input.current?.selectionStart ?? null, input.current?.selectionEnd ?? null];
+            setShown(!shown);
+          }}
+          className="-me-1 touch:before:-inset-2.5 [&>svg]:size-4"
+        >
+          {/* The upper lid comes down onto the lower one, and then there are lashes. */}
+          <svg aria-hidden viewBox="0 0 24 24" data-closed={!shown || undefined} className="bisel-eye">
+            <g>
+              <path d="M2.5 12C4.8 7.6 8.1 5.4 12 5.4S19.2 7.6 21.5 12" />
+              <path d="M2.5 12C4.8 16.4 8.1 18.6 12 18.6S19.2 16.4 21.5 12" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 18.6v3.2M6.4 16.9l-1.7 2.6M17.6 16.9l1.7 2.6" />
+            </g>
+          </svg>
+        </IconButton>
+      }
     />
   );
 }

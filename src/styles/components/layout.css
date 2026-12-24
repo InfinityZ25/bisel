@@ -1,2 +1,346 @@
 @layer components {
+  /*
+   * Steps. Forward, the line fills and the tick draws itself, and then the next
+   * one lights up. Back, the same in the other order. --turn is a step's place
+   * in the queue when several change at once.
+   */
+  .bisel-steps li {
+    --wait: calc(var(--turn, 0) * 70ms);
+  }
+  .bisel-step-line::after {
+    scale: var(--shown, 0) 1;
+    transform-origin: left;
+    transition: scale var(--bisel-duration-spring) var(--bisel-ease-spring) var(--wait);
+  }
+  [dir="rtl"] .bisel-step-line::after {
+    transform-origin: right;
+  }
+  .bisel-step-line[data-down]::after {
+    scale: 1 var(--shown, 0);
+    transform-origin: top;
+  }
+  .bisel-steps li[data-done] .bisel-step-line {
+    --shown: 1;
+  }
+  .bisel-step-done,
+  .bisel-step-now {
+    opacity: 0;
+    scale: 0.5;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out) var(--wait), scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring) var(--wait);
+  }
+  .bisel-steps li[data-done] .bisel-step-done,
+  .bisel-steps li[data-now] .bisel-step-now {
+    opacity: 1;
+    scale: 1;
+  }
+  .bisel-steps:not([data-back]) li[data-now] .bisel-step-now {
+    transition-delay: calc(var(--wait) + 90ms);
+  }
+  .bisel-step-number {
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out) var(--wait), color var(--bisel-duration-base) ease;
+  }
+  .bisel-steps li[data-done] .bisel-step-number {
+    opacity: 0;
+  }
+  .bisel-step-tick {
+    opacity: 0;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out) var(--wait), stroke-dashoffset var(--bisel-duration-base) var(--bisel-ease-out) var(--wait);
+  }
+  .bisel-steps li[data-done] .bisel-step-tick {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transition: opacity 0ms linear calc(var(--wait) + 60ms), stroke-dashoffset var(--bisel-duration-spring-fast) var(--bisel-ease-spring) calc(var(--wait) + 60ms);
+  }
+  .bisel-steps[data-instant] :is(.bisel-step-done, .bisel-step-now, .bisel-step-number, .bisel-step-tick),
+  .bisel-steps[data-instant] .bisel-step-line::after {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-steps li {
+      --wait: 0s;
+    }
+    .bisel-step-line::after,
+    .bisel-step-done,
+    .bisel-step-now,
+    .bisel-step-tick {
+      transition-property: opacity;
+    }
+    .bisel-step-done,
+    .bisel-step-now {
+      scale: none;
+    }
+  }
+
+  /*
+   * A handle between two panes: a line, a grip that shows when it can be taken,
+   * and room round it for a pointer or a finger.
+   */
+  .bisel-splitter-handle {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 1px;
+    background-color: var(--bisel-line);
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+    user-select: none;
+    transition: background-color var(--bisel-duration-press) ease;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 -5px;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 2rem;
+      max-height: 60%;
+      border-radius: 99px;
+      background-color: var(--bisel-control);
+      box-shadow: 0 0 0 1px var(--bisel-bevel-ring), var(--bisel-bevel-drop);
+      translate: -50% -50%;
+      opacity: 0;
+      scale: 1 0.5;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), scale var(--bisel-duration-spring-fast) var(--bisel-ease-spring), background-color var(--bisel-duration-press) ease, translate var(--bisel-duration-base) var(--bisel-ease-out);
+    }
+  }
+  [data-direction="vertical"] > .bisel-splitter-handle {
+    width: auto;
+    height: 1px;
+    cursor: row-resize;
+    &::before {
+      inset: -5px 0;
+    }
+    &::after {
+      width: 2rem;
+      height: 5px;
+      max-height: none;
+      scale: 0.5 1;
+    }
+  }
+  @media (hover: hover) {
+    .bisel-splitter-handle:hover::after {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  .bisel-splitter-handle:is([data-shut], [data-held], :focus-visible)::after {
+    opacity: 1;
+    scale: 1;
+  }
+  .bisel-splitter-handle:is([data-held], :focus-visible) {
+    background-color: var(--bisel-accent);
+    transition-duration: 0ms;
+    &::after {
+      background-color: var(--bisel-accent);
+      box-shadow: 0 0 0 1px var(--bisel-accent-edge);
+    }
+  }
+  .bisel-splitter-handle:focus-visible::after {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: 2px;
+  }
+  /* Shut, the box's own outline is the line: a second one beside it would double the edge. */
+  .bisel-splitter-handle:is([data-edge="start"], [data-edge="end"]) {
+    background-color: transparent;
+  }
+  /* Against the edge, the grip and the room for a finger are on the side that can be reached. */
+  .bisel-splitter-handle[data-edge="start"]::after {
+    translate: calc(-50% + 5px * var(--bisel-dir, 1)) -50%;
+  }
+  .bisel-splitter-handle[data-edge="end"]::after {
+    translate: calc(-50% - 5px * var(--bisel-dir, 1)) -50%;
+  }
+  [data-direction="vertical"] > .bisel-splitter-handle[data-edge="start"]::after {
+    translate: -50% calc(-50% + 5px);
+  }
+  [data-direction="vertical"] > .bisel-splitter-handle[data-edge="end"]::after {
+    translate: -50% calc(-50% - 5px);
+  }
+  @media (pointer: coarse) {
+    .bisel-splitter-handle {
+      &::before {
+        inset: 0 -22px;
+      }
+      &::after {
+        opacity: 1;
+        scale: 1;
+      }
+      &[data-edge="start"]::before {
+        inset-inline: 0 -44px;
+      }
+      &[data-edge="end"]::before {
+        inset-inline: -44px 0;
+      }
+    }
+    [data-direction="vertical"] > .bisel-splitter-handle {
+      &::before {
+        inset: -22px 0;
+      }
+      &::after {
+        scale: 1;
+      }
+      &[data-edge="start"]::before {
+        inset: 0 0 -44px;
+      }
+      &[data-edge="end"]::before {
+        inset: -44px 0 0;
+      }
+    }
+  }
+
+  /* A tool with no room for it closes up, and the rest close ranks. */
+  .bisel-tool-unit {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr;
+  }
+  .bisel-tool-unit[data-away] {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+  .bisel-toolbar[data-ready] .bisel-tool-unit {
+    transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-press) var(--bisel-ease-out);
+  }
+  .bisel-tool-on {
+    opacity: 0;
+    scale: 0.7;
+    transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), scale var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-tool-on[data-on] {
+    opacity: 1;
+    scale: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-toolbar[data-ready] .bisel-tool-unit,
+    .bisel-tool-on {
+      transition-property: opacity;
+    }
+    .bisel-tool-on {
+      scale: none;
+    }
+  }
+
+  /* One panel for a whole navigation. The box it's placed by is as wide as the bar and has no face. */
+  .bisel-nav-panel {
+    pointer-events: none;
+    transform-origin: var(--nav-x, 0) top;
+    &[data-side="top"] {
+      transform-origin: var(--nav-x, 0) bottom;
+    }
+    &:popover-open > .bisel-nav-face {
+      pointer-events: auto;
+    }
+  }
+  .bisel-nav-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    [data-side="top"] > & {
+      top: auto;
+      bottom: 0;
+    }
+  }
+  /* Only its upper half is drawn, over the panel's outline. */
+  .bisel-nav-tip {
+    position: absolute;
+    top: -5px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      rotate: 45deg;
+      border-start-start-radius: 3px;
+      background-color: var(--bisel-surface);
+      box-shadow: inset 1px 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07)), 0 0 0 1px light-dark(rgb(27 26 24 / 0.1), rgb(255 255 255 / 0.08));
+      clip-path: polygon(-2px -2px, 100% -2px, -2px 100%);
+    }
+    [data-side="top"] > * > & {
+      top: auto;
+      bottom: -5px;
+      scale: 1 -1;
+    }
+  }
+  .bisel-nav-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    &:not([data-place="on"]) {
+      opacity: 0;
+      translate: calc(5rem * var(--bisel-dir, 1)) 0;
+    }
+    &[data-place="before"] {
+      translate: calc(-5rem * var(--bisel-dir, 1)) 0;
+    }
+    [data-slides] & {
+      transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out), translate var(--bisel-duration-spring) var(--bisel-ease-spring);
+    }
+    [data-slides] &:not([data-place="on"]) {
+      transition-duration: var(--bisel-duration-leave), var(--bisel-duration-spring);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-nav-content.bisel-nav-content {
+      translate: none;
+    }
+  }
+
+  /* The sun becoming the moon */
+  .bisel-sun :is(circle, path) {
+    transform-origin: 12px 12px;
+    transition: r var(--bisel-duration-spring) var(--bisel-ease-spring), scale var(--bisel-duration-spring) var(--bisel-ease-spring), translate var(--bisel-duration-spring) var(--bisel-ease-spring), rotate var(--bisel-duration-spring) var(--bisel-ease-spring), opacity var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  .bisel-sun-disc {
+    r: 4px;
+  }
+  .bisel-sun-bite {
+    translate: 9px -9px;
+  }
+  .bisel-sun[data-dark] {
+    & .bisel-sun-disc {
+      r: 9px;
+    }
+    & .bisel-sun-bite {
+      translate: 0 0;
+    }
+    & .bisel-sun-rays {
+      opacity: 0;
+      scale: 0.4;
+      rotate: 45deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-sun :is(circle, path) {
+      transition: none;
+    }
+  }
+}
+
+/* setAppearance(): the new one spreads over the old in a circle, which the script draws. */
+[data-bisel-spreading] * {
+  view-transition-name: none !important;
+}
+[data-bisel-spreading]::view-transition-old(root),
+[data-bisel-spreading]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-bisel-spreading]::view-transition-image-pair(root) {
+    isolation: auto;
+  }
+  [data-bisel-spreading]::view-transition-group(root),
+  [data-bisel-spreading]::view-transition-old(root),
+  [data-bisel-spreading]::view-transition-new(root) {
+    animation: none;
+  }
 }

@@ -154,10 +154,16 @@ export function Rearrange<As extends ElementType = "div">({ as, className, child
       const now = new Set(present);
       for (const [child, box] of before) if (!now.has(child)) leave(parent, child, box);
     }
-    seen.current = new Map(present.map((child) => [child, new DOMRect(child.offsetLeft, child.offsetTop, child.offsetWidth, child.offsetHeight)]));
+    seen.current = new Map(present.map((child) => [child, new DOMRect(child.offsetLeft, child.offsetTop, exact(child), child.offsetHeight)]));
   });
   return <Tag ref={root} className={cn("relative", className)} {...props}>{children}</Tag>;
 }
+
+/** Its width to the fraction, unless it's being scaled: a copy that's half a pixel narrower would wrap its words. */
+const exact = (child: HTMLElement) => {
+  const { width } = child.getBoundingClientRect();
+  return Math.abs(width - child.offsetWidth) < 1 ? width : child.offsetWidth;
+};
 
 /** What React has taken away fades where it stood, as a picture of itself. */
 function leave(parent: HTMLElement, child: HTMLElement, box: DOMRect) {
@@ -179,6 +185,8 @@ export type SwapProps = {
   id: Key;
   /** Which way it goes: forward (1) comes in from the end, back (-1) from the start, 0 stays put. */
   direction?: 1 | 0 | -1;
+  /** "span" where only words may go: in a paragraph, a badge, a button. */
+  as?: "div" | "span";
   className?: string;
   children: ReactNode;
 };
@@ -190,7 +198,7 @@ type Shown = { id: Key; children: ReactNode };
  * changes, the panel of a tab. The old one goes as the new one arrives, and
  * can be interrupted by a third. Put it in an AutoSize when they differ in height.
  */
-export function Swap({ id, direction = 0, className, children }: SwapProps) {
+export function Swap({ id, direction = 0, as: Tag = "div", className, children }: SwapProps) {
   const [{ now, old, animated }, setShown] = useState<{ now: Shown; old: Shown | null; animated: boolean }>({ now: { id, children }, old: null, animated: false });
   if (now.id !== id) {
     const quiet = still();
@@ -202,10 +210,10 @@ export function Swap({ id, direction = 0, className, children }: SwapProps) {
     return () => clearTimeout(timer);
   }, [old]);
   return (
-    <div className={cn("bisel-swapped", className)} style={{ "--way": direction } as React.CSSProperties}>
-      {old && <div key={String(old.id)} inert aria-hidden data-leave>{old.children}</div>}
-      <div key={String(now.id)} data-enter={animated || undefined}>{children}</div>
-    </div>
+    <Tag className={cn("bisel-swapped", className)} style={{ "--way": direction } as React.CSSProperties}>
+      {old && <Tag key={String(old.id)} inert aria-hidden data-leave>{old.children}</Tag>}
+      <Tag key={String(now.id)} data-enter={animated || undefined}>{children}</Tag>
+    </Tag>
   );
 }
 

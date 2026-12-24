@@ -29,4 +29,87 @@
       display: block;
     }
   }
+
+  /*
+   * What a row is drawn on: shown under the pointer, and when it's chosen. It
+   * stands 6 pixels in from the row's edges, so in a card's corner the two
+   * curves run parallel, and neighbours that are chosen close the space
+   * between them and become one.
+   */
+  .bisel-row {
+    isolation: isolate;
+  }
+  .bisel-row-face {
+    position: absolute;
+    inset: 0.375rem;
+    z-index: -1;
+    border: 1px solid transparent;
+    border-radius: var(--bisel-radius-item);
+    pointer-events: none;
+    transition:
+      background-color var(--bisel-duration-leave) ease,
+      border-color var(--bisel-duration-leave) ease,
+      inset var(--bisel-duration-base) var(--bisel-ease-out),
+      border-radius var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  @media (hover: hover) {
+    .bisel-row[data-opens]:hover .bisel-row-face {
+      background-color: var(--bisel-surface-3);
+      transition-duration: 0ms;
+    }
+  }
+  .bisel-row:has([data-row-open]:active) .bisel-row-face {
+    background-color: var(--bisel-line);
+    transition-duration: 0ms;
+  }
+  .bisel-row[data-run] .bisel-row-face {
+    border-color: var(--bisel-accent-muted);
+    background-color: color-mix(in oklab, var(--bisel-accent-soft) 62%, transparent);
+  }
+  @media (hover: hover) {
+    .bisel-row[data-run][data-opens]:hover .bisel-row-face {
+      background-color: var(--bisel-accent-soft);
+    }
+  }
+  .bisel-row:is([data-run="first"], [data-run="middle"]) {
+    & .bisel-row-face {
+      bottom: 0;
+      border-bottom-width: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+  }
+  .bisel-row:is([data-run="middle"], [data-run="last"]) .bisel-row-face {
+    top: 0;
+    border-top-width: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  /* In a narrow list the line under a row is the row's own, and the block goes over it. */
+  li.bisel-row:is([data-run="first"], [data-run="middle"]) .bisel-row-face {
+    bottom: -1px;
+  }
+  .bisel-row:has([data-row-open]:focus-visible) .bisel-row-face {
+    outline: 2px solid var(--bisel-accent);
+    outline-offset: -1px;
+  }
+  .bisel-row:has(:focus-visible) .bisel-row-face {
+    transition: none;
+  }
+
+  /* The arrow of the column in order: up, or turned over. */
+  .bisel-sort-arrow {
+    transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+  }
+  .bisel-sort:focus-visible :is(.bisel-sort-arrow, .bisel-swap > *) {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-sort-arrow {
+      transition: none;
+    }
+    .bisel-row-face {
+      transition-property: background-color, border-color;
+    }
+  }
 }
