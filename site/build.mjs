@@ -6,7 +6,8 @@ import { build } from "vite";
 
 const here = import.meta.dirname;
 const configFile = resolve(here, "vite.config.ts");
-const origin = "https://infinityz25.github.io";
+/** Where people find it. A page says this about itself, wherever it was built to stand. */
+const home = "https://component.jcedeno.us";
 const base = process.env.BISEL_BASE ?? "/bisel/";
 
 await build({ configFile, logLevel: "warn" });
@@ -18,7 +19,7 @@ const escape = (text) => text.replace(/[&<>"]/g, (letter) => ({ "&": "&amp;", "<
 
 async function write(path, file) {
   const { html, title, about, canonical } = await render(path);
-  const url = origin + base.replace(/\/$/, "") + (canonical === "/" ? "/" : `${canonical}/`);
+  const url = home + (canonical === "/" ? "/" : `${canonical}/`);
   const head = path === "/404" ? `<title>${escape(title)}</title>\n    <meta name="robots" content="noindex" />` : `<title>${escape(title)}</title>
     <meta name="description" content="${escape(about)}" />
     <link rel="canonical" href="${url}" />
@@ -26,13 +27,13 @@ async function write(path, file) {
     <meta property="og:description" content="${escape(about)}" />
     <meta property="og:url" content="${url}" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="${origin}${base}og.png" />
+    <meta property="og:image" content="${home}/og.png" />
     <meta name="twitter:card" content="summary_large_image" />`;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, template.replace("<!--head-->", () => head).replace("<!--app-->", () => html));
 }
 for (const path of paths) await write(path, resolve(here, "dist", `.${path}`, "index.html"));
 await write("/404", resolve(here, "dist/404.html"));
-writeFileSync(resolve(here, "dist/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${known.map((path) => `<url><loc>${origin}${base.replace(/\/$/, "")}${path === "/" ? "/" : `${path}/`}</loc></url>`).join("\n")}\n</urlset>\n`);
+writeFileSync(resolve(here, "dist/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${known.map((path) => `<url><loc>${home}${path === "/" ? "/" : `${path}/`}</loc></url>`).join("\n")}\n</urlset>\n`);
 rmSync(resolve(here, ".ssr"), { recursive: true });
 console.log(`site/dist: ${paths.length} pages`);
