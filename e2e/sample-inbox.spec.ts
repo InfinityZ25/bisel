@@ -25,6 +25,8 @@ test("from the keyboard three go to the archive, and undo brings back the rows, 
   await expect(link(page, "twice")).toBeFocused();
   await press(page, "x", "Shift+J", "Shift+J");
   await expect(page.locator("[data-list] [data-picked]")).toHaveCount(3);
+  // The focus follows a frame after the key, and the list with it.
+  await expect(link(page, "stools")).toBeFocused();
   const before = await place(page);
   expect(before.scroll).toBeGreaterThan(0);
   await press(page, "e");

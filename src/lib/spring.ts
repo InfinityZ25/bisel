@@ -15,6 +15,29 @@ export type SpringAnimation = {
 
 const STEP = 1 / 240;
 
+/**
+ * The seconds each frame stands for. One long frame is a hitch, and the motion
+ * carries on from where it was last seen. When they're all long it keeps to
+ * the clock: a slow device shows fewer pictures of it, not slow motion.
+ */
+function frameClock() {
+  let last: number | null = null;
+  let before = 0;
+  return {
+    since(now: number) {
+      const took = last === null ? 1 / 60 : (now - last) / 1000;
+      const counts = Math.min(took, Math.max(before, 0.064), 1);
+      last = now;
+      before = took;
+      return counts;
+    },
+    reset() {
+      last = null;
+      before = 0;
+    },
+  };
+}
+
 export function animateSpring(
   from: number,
   to: number,
@@ -25,15 +48,14 @@ export function animateSpring(
   const friction = (4 * Math.PI * damping) / response;
   let offset = from - to;
   let speed = velocity;
-  let last: number | null = null;
+  const clock = frameClock();
   let frame = 0;
   let settle: (completed: boolean) => void = () => {};
   const finished = new Promise<boolean>((resolve) => (settle = resolve));
 
   const tick = (now: number) => {
     // A dropped frame is integrated in small steps, so the spring stays stable.
-    let elapsed = last === null ? 1 / 60 : Math.min((now - last) / 1000, 0.064);
-    last = now;
+    let elapsed = clock.since(now);
     while (elapsed > 0) {
       const step = Math.min(elapsed, STEP);
       speed += (-stiffness * offset - friction * speed) * step;
@@ -130,10 +152,9 @@ export function createSpring(initial: number, onFrame: (value: number, velocity:
   let stiffness = 0;
   let friction = 0;
   let frame = 0;
-  let last: number | null = null;
+  const clock = frameClock();
   const tick = (now: number) => {
-    let elapsed = last === null ? 1 / 60 : Math.min((now - last) / 1000, 0.064);
-    last = now;
+    let elapsed = clock.since(now);
     while (elapsed > 0) {
       const step = Math.min(elapsed, STEP);
       speed += (-stiffness * (value - target) - friction * speed) * step;
@@ -147,7 +168,7 @@ export function createSpring(initial: number, onFrame: (value: number, velocity:
   const rest = (at: number) => {
     cancelAnimationFrame(frame);
     frame = 0;
-    last = null;
+    clock.reset();
     speed = 0;
     value = target = at;
     onFrame(at, 0);
@@ -165,7 +186,7 @@ export function createSpring(initial: number, onFrame: (value: number, velocity:
     stop() {
       cancelAnimationFrame(frame);
       frame = 0;
-      last = null;
+      clock.reset();
     },
     get value() { return value; },
     get target() { return target; },

@@ -83,20 +83,21 @@
   .bisel-ticker-text > span {
     min-width: 0;
   }
-  /* A hidden zero gives the cell its width and its baseline. */
   .bisel-digit > span {
     position: relative;
     min-width: 0;
     overflow: clip;
-    visibility: hidden;
     mask-image: linear-gradient(transparent 4%, #000 26%, #000 74%, transparent 96%);
     margin-block: -0.14em;
     padding-block: 0.14em;
   }
+  /* A hidden zero gives the cell its width and its baseline. Only the zero: Safari draws no mask for what's hidden, and then nothing that moves behind it. */
+  .bisel-digit-room {
+    visibility: hidden;
+  }
   .bisel-digit-strip {
     position: absolute;
     inset: 0.14em 0 auto;
-    visibility: visible;
     translate: 0 calc(var(--roll) * -1lh);
     transition: translate var(--bisel-duration-roll) var(--bisel-ease-spring);
     & > span {

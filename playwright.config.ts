@@ -9,7 +9,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "line",
-  timeout: 20_000,
+  // GitHub's machines draw without a graphics card, where one click in Safari's engine can take seconds.
+  timeout: process.env.CI ? 90_000 : 20_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: { baseURL: running ?? "http://localhost:4174", trace: "retain-on-failure" },
   webServer: running ? undefined : { command: "npx vite preview --config site/vite.config.ts --port 4174 --strictPort", url: "http://localhost:4174/bisel/", reuseExistingServer: !process.env.CI },
   projects: [

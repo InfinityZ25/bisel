@@ -84,6 +84,7 @@ test("the stub comes off in the hand, not before it's pulled far enough, and goe
   await open(page, "#tickets");
   const stub = page.getByText("The conductor keeps this half");
   await stub.scrollIntoViewIfNeeded();
+  const lies = await stub.evaluate((element) => { const box = element.getBoundingClientRect(); return box.y + box.height / 2 + scrollY; });
   const pull = async (by: number) => {
     const { x, y } = await middle(stub);
     await page.mouse.move(x, y);
@@ -95,10 +96,9 @@ test("the stub comes off in the hand, not before it's pulled far enough, and goe
   await page.mouse.up();
   await expect(back).toHaveCount(0);
   await expect(page.getByText("Ready")).toBeVisible();
-  await page.waitForTimeout(700);
-  // On the page, which reaching for the button may scroll.
-  const height = async () => (await middle(stub)).y + (await page.evaluate(() => scrollY));
-  const lies = await height();
+  // On the page, which reaching for the button may scroll. Both asked at once, or a scroll could come between them.
+  const height = () => stub.evaluate((element) => { const box = element.getBoundingClientRect(); return box.y + box.height / 2 + scrollY; });
+  await expect.poll(async () => Math.abs((await height()) - lies)).toBeLessThan(0.5);
   await pull(150);
   // Held: it's in the hand, well below where it was.
   await expect.poll(async () => (await height()) - lies).toBeGreaterThan(110);

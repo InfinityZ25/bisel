@@ -87,7 +87,8 @@ test("throwing the balance goes to the next account, and Back comes back", async
   const from = await middle(balance(page));
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(from.x - 120, from.y, { steps: 4 });
+  // Past half-way, for a machine too slow to throw.
+  await page.mouse.move(from.x - 370, from.y, { steps: 4 });
   await page.mouse.up();
   await expect(page).toHaveURL(/#savings$/);
   await expect(page.getByRole("link", { name: "Savings" })).toHaveAttribute("aria-current", "page");

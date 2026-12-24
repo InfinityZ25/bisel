@@ -108,6 +108,43 @@ test("a ticker reads as its number while the digits turn", async ({ page }) => {
   await expect.poll(() => figure.locator(".bisel-digit-strip").evaluateAll((strips) => strips.map((strip) => strip.textContent).join(""))).toBe("315325");
 });
 
+test("no digit goes missing on the way, as the window shows it", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await open(page, "/components/ticker");
+  const figure = demo(page, "Basic").locator(".bisel-ticker").first();
+  await figure.scrollIntoViewIfNeeded();
+  const frames: string[] = [];
+  // Filmed, because a screenshot is drawn afresh: what a graphics card leaves out is there again.
+  await page.screencast.start({ size: { width: 1000, height: 700 }, quality: 90, onFrame: ({ data }) => { frames.push(data.toString("base64")); } });
+  for (const name of ["Get paid", "Get paid", "Spend"]) {
+    await page.getByRole("button", { name }).click();
+    await page.waitForTimeout(800);
+  }
+  await page.screencast.stop();
+  // Four figures and two decimals, all the way through.
+  const cells = await figure.locator(".bisel-digit").evaluateAll((digits) => digits.map((digit) => { const { x, y, width, height } = digit.getBoundingClientRect(); return { x, y, width, height }; }));
+  expect(cells).toHaveLength(6);
+  const missing = await page.evaluate(async ({ frames, cells }) => {
+    const found: string[] = [];
+    for (const [index, frame] of frames.entries()) {
+      const picture = new Image();
+      picture.src = `data:image/jpeg;base64,${frame}`;
+      await picture.decode();
+      const canvas = Object.assign(document.createElement("canvas"), { width: 1000, height: 700 }).getContext("2d")!;
+      canvas.drawImage(picture, 0, 0, 1000, 700);
+      cells.forEach(({ x, y, width, height }, digit) => {
+        const { data } = canvas.getImageData(x, y, width, height);
+        let dark = 0;
+        for (let at = 0; at < data.length; at += 4) if (data[at] < 110) dark += 1;
+        if (dark < 12) found.push(`digit ${digit} in picture ${index} of ${frames.length}`);
+      });
+    }
+    return found;
+  }, { frames, cells });
+  expect(frames.length).toBeGreaterThan(5);
+  expect(missing).toEqual([]);
+});
+
 test("what's revealed makes room and then isn't there", async ({ page }) => {
   await open(page, "/components/reveal");
   const card = demo(page, "Basic");

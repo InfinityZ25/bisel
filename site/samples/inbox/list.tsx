@@ -9,7 +9,7 @@ import { useDesk, type Desk } from "./desk.js";
 import { AllDone } from "./drawing.js";
 import { go, goBack } from "./place.js";
 import { folders, gist, inFolder, latestOf, lettersOf, whoIs } from "./post.js";
-import { bringBack, focusRow, listScroller } from "./rows.js";
+import { bringBack, focusRow, focusRowSoon, listScroller } from "./rows.js";
 import { finds, Marked, passage, wordsIn } from "./search.js";
 import { back, brief, laterDay, laters } from "./time.js";
 
@@ -146,8 +146,10 @@ export function List({ held, onHold, restore }: { held: string[]; onHold: RowPro
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === "ArrowDown") {
                 event.preventDefault();
-                if (shown[0]) act.open(shown[0].id);
-                requestAnimationFrame(() => shown[0] && focusRow(shown[0].id));
+                const [top] = shown;
+                if (!top) return;
+                act.open(top.id);
+                focusRowSoon(top.id);
               } else if (event.key === "Escape") {
                 event.preventDefault();
                 if (query) setQuery("");

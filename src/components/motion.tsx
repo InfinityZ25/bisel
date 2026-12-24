@@ -36,13 +36,13 @@ export function Ticker({ children, className, ...props }: TickerProps) {
         {state.parts.map((part) => {
           const shown = { "data-enter": part.entering || undefined, "data-leave": part.leaving || undefined };
           if (part.roll === null) return <span key={part.key} className="bisel-ticker-text" {...shown}><span>{part.char}</span></span>;
-          const low = part.low!;
+          const [low, base] = [part.low!, part.base!];
           return (
             <span key={part.key} className="bisel-digit" {...shown}>
               <span>
-                0
-                <span className="bisel-digit-strip" style={{ "--roll": part.roll } as React.CSSProperties}>
-                  {Array.from({ length: part.high! - low + 1 }, (_, index) => <span key={low + index} style={{ "--at": low + index } as React.CSSProperties}>{digitAt(low + index)}</span>)}
+                <span className="bisel-digit-room">0</span>
+                <span className="bisel-digit-strip" style={{ "--roll": part.roll - base } as React.CSSProperties}>
+                  {Array.from({ length: part.high! - low + 1 }, (_, index) => <span key={low + index} style={{ "--at": low + index - base } as React.CSSProperties}>{digitAt(low + index)}</span>)}
                 </span>
               </span>
             </span>

@@ -66,11 +66,17 @@ test("another pattern waits for the bar while one plays, and says so", async ({ 
   await expect(key(page, 1, 4)).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator(".sixteen-led[data-now]")).toHaveCount(1);
-  // Early in the bar. Asked on every frame: it's only there for a tenth of a second.
-  await page.waitForFunction(() => document.querySelector(".sixteen-led[data-now]")?.textContent === "3");
-  await page.getByRole("radio", { name: "D, Swung" }).click();
-  await expect(waiting(page)).toHaveText("Swung from the next bar");
-  await expect(key(page, 1, 4)).toHaveAttribute("aria-pressed", "false");
+  // Pressed early in the bar and read before it's over, from inside the page: a bar lasts two seconds, and a click can take longer than that.
+  const said = await page.getByRole("radio", { name: "D, Swung" }).evaluate(async (radio: HTMLElement) => {
+    const frame = () => new Promise(requestAnimationFrame);
+    const step = () => Number(document.querySelector(".sixteen-led[data-now]")?.textContent ?? 0);
+    while (step() < 1 || step() > 6) await frame();
+    radio.click();
+    const status = document.querySelector(".sixteen [role=status]")!;
+    while (!status.textContent) await frame();
+    return { words: status.textContent, pressed: document.querySelector('[data-key="1-4"]')!.getAttribute("aria-pressed") };
+  });
+  expect(said).toEqual({ words: "Swung from the next bar", pressed: "false" });
   await expect(waiting(page)).toHaveText("");
   await expect(key(page, 1, 4)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("spinbutton", { name: "Tempo" })).toHaveAttribute("aria-valuenow", "130");

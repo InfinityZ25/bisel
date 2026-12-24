@@ -8,6 +8,8 @@ export type TickerPart = {
   char: string;
   /** Which way up its strip of digits is, counted on without wrapping: 9 going up to 0 is 10. Null for anything that isn't a digit. */
   roll: number | null;
+  /** The digit it last stood still on, which its strip is laid out from. Far from its own beginning, Safari takes a strip for out of sight and doesn't draw it. */
+  base?: number;
   /** The stretch of the strip that can be seen on the way. */
   low?: number;
   high?: number;
@@ -47,7 +49,7 @@ const isDigit = (char: string) => char >= "0" && char <= "9" && char.length === 
 /** What digit is at a place on the strip. */
 export const digitAt = (roll: number) => ((roll % 10) + 10) % 10;
 
-const settled = (key: string, char: string): TickerPart => (isDigit(char) ? { key, char, roll: Number(char), low: Number(char), high: Number(char) } : { key, char, roll: null });
+const settled = (key: string, char: string): TickerPart => (isDigit(char) ? { key, char, roll: Number(char), base: Number(char), low: Number(char), high: Number(char) } : { key, char, roll: null });
 
 export function startTicker(text: string): TickerState {
   return { text, at: Number.NEGATIVE_INFINITY, instant: true, parts: tokens(text).list.map(({ key, char }) => settled(key, char)) };
@@ -73,7 +75,7 @@ export function turnTicker(state: TickerState, text: string, at: number, quiet: 
     const from = digitAt(was.roll);
     const up = (sizes[number] ?? 0) >= (before[number] ?? 0);
     const roll = was.roll + (up ? (digit - from + 10) % 10 : -((from - digit + 10) % 10));
-    return { key, char, roll, low: Math.min(was.low!, roll), high: Math.max(was.high!, roll) };
+    return { key, char, roll, base: was.base, low: Math.min(was.low!, roll), high: Math.max(was.high!, roll) };
   });
   // What the number no longer has closes up where it stood.
   const kept = new Set(parts.map((part) => part.key));

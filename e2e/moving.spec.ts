@@ -89,10 +89,23 @@ test("one card after another, without waiting for the first to land", async ({ p
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/components/board");
   const board = await demo(page, "Jobs");
-  for (const name of ["Window seat", "Twelve school stools", "Oak bookcase"]) {
-    await carry(page, board, name, "quoted", 300);
-    await page.mouse.up();
-  }
+  // Each is taken from wherever it has got to: the others are still closing up.
+  await board.evaluate(async (element) => {
+    const frame = () => new Promise(requestAnimationFrame);
+    for (const name of ["Window seat", "Twelve school stools", "Oak bookcase"]) {
+      const card = [...element.querySelectorAll<HTMLElement>("[data-card]")].find((each) => each.textContent?.includes(name))!;
+      const send = (type: string, clientX: number, clientY: number, target: EventTarget = document) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 5, pointerType: "mouse", isPrimary: true, clientX, clientY }));
+      const { x, y } = card.getBoundingClientRect();
+      const quoted = element.querySelector('[data-column="quoted"]')!.getBoundingClientRect();
+      send("pointerdown", x + 40, y + 12, card);
+      for (let step = 1; step <= 8; step += 1) {
+        send("pointermove", x + 40 + ((quoted.x + 40 - x) * step) / 8, y + 12 + ((quoted.y + 288 - y) * step) / 8);
+        await frame();
+      }
+      send("pointerup", quoted.x + 80, quoted.y + 300);
+      await frame();
+    }
+  });
   await expect(column(board, "quoted").locator("[data-card]")).toHaveCount(4);
   await expect(board.locator(".bisel-card-ghost")).toHaveCount(0);
   await expect(board.locator("[data-dragging], [data-flying]")).toHaveCount(0);

@@ -231,7 +231,8 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
         const [x, y] = [Math.abs(moved.clientX - start.x), Math.abs(moved.clientY - start.y)];
         if (y > 8 && y > x) return stop();
         if (x < 6 || x < y) return;
-        take(moved.clientX);
+        // A finger has been held back by the browser for a moment; a mouse takes it from where it began to move.
+        take(event.pointerType === "touch" ? moved.clientX : start.x + Math.sign(moved.clientX - start.x) * 6);
       }
       pointer = moved.clientX;
       speed.add(moved.timeStamp, moved.clientX);

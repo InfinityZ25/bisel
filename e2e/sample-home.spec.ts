@@ -32,7 +32,8 @@ test("a lamp lights its room, dims under the hand and agrees with its slider", a
   await page.goto("/bisel/samples/home/#kitchen");
   const slider = page.getByRole("slider", { name: "Over the table, brightness" });
   await expect(slider).toHaveValue("85");
-  await expect.poll(async () => { const from = await zoom(page); await page.waitForTimeout(60); return from === (await zoom(page)); }).toBe(true);
+  // Gone in, and still: not still because it hasn't begun.
+  await expect.poll(async () => { const from = await zoom(page); await page.waitForTimeout(60); return from > 1.05 && from === (await zoom(page)); }).toBe(true);
   const { x, y } = await place(lamp(page, "table"));
   await page.mouse.move(x, y);
   await page.mouse.down();

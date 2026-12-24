@@ -195,8 +195,10 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
         if (moved.pointerId !== event.pointerId) return;
         speed.add(moved.timeStamp, moved.clientX);
         if (!held) {
-          if (Math.abs(moved.clientX - pressed) < 4) return;
-          take(moved.clientX);
+          const by = moved.clientX - pressed;
+          if (Math.abs(by) < 4) return;
+          // From where it began to move, however far the first step took the hand.
+          take(pressed + Math.sign(by) * 4);
         }
         const raw = base - (moved.clientX - grabbed) * sign;
         const inside = clamp(raw, 0, most);

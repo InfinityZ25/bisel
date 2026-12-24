@@ -6,7 +6,7 @@ import { ME, type Item, type Thread } from "./data.js";
 import { byKeys } from "./hand.js";
 import { address, go, goBack } from "./place.js";
 import { firstName, folderOf, hasWords, inFolder, ownerOf, reduce, type Act, type Draft, type Folder, type Kind, type Post, type View } from "./post.js";
-import { carryOff, focusRow, listScroller, willReturn, type Way } from "./rows.js";
+import { carryOff, focusRowSoon, listScroller, willReturn, type Way } from "./rows.js";
 import { back, clock } from "./time.js";
 
 /** What the actions need to know, as it is at the moment they're called. */
@@ -23,7 +23,7 @@ export function createActions(now: { current: Now }, dispatch: Dispatch<Act>, on
   const view = (): View => ({ address: address(now.current.folder.id, now.current.narrow ? now.current.at : now.current.open?.id), picked: now.current.post.picked, scroll: listScroller()?.scrollTop ?? 0 });
   const named = (ids: string[]) => (ids.length === 1 ? firstName(now.current.post.threads.find((thread) => thread.id === ids[0])!.who) : `${ids.length} conversations`);
   /** After a key, the focus is where the next key is expected. */
-  const follow = (id: string | undefined) => id && byKeys() && requestAnimationFrame(() => focusRow(id));
+  const follow = (id: string | undefined) => id && byKeys() && focusRowSoon(id);
 
   function change(ids: string[], { says, fields, did, way, quiet, keepPicked, gone }: Change) {
     if (!ids.length) return;
@@ -123,7 +123,7 @@ export function createActions(now: { current: Now }, dispatch: Dispatch<Act>, on
         dispatch({ type: "pick", ids: shrinking ? post.picked.filter((id) => id !== here.id) : [...new Set([...post.picked, ...both])] });
       }
       if (!narrow || at) go(address(folder.id, next.id));
-      requestAnimationFrame(() => focusRow(next.id));
+      focusRowSoon(next.id);
     },
     pick(id: string) {
       const { picked } = now.current.post;

@@ -14,6 +14,12 @@ export const focusRow = (id: string) => {
   row?.querySelector<HTMLElement>("[data-open]")?.focus({ preventScroll: true });
   row?.scrollIntoView({ block: "nearest" });
 };
+let next = 0;
+/** Once the list has been drawn with it. Only the last one asked for: an earlier key's row would scroll the list away from it. */
+export const focusRowSoon = (id: string) => {
+  cancelAnimationFrame(next);
+  next = requestAnimationFrame(() => focusRow(id));
+};
 
 const inSight = (row: HTMLElement, scroller: HTMLElement) => {
   const [box, view] = [row.getBoundingClientRect(), scroller.getBoundingClientRect()];
