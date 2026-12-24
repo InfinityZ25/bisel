@@ -66,15 +66,20 @@ test("another pattern waits for the bar while one plays, and says so", async ({ 
   await expect(key(page, 1, 4)).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator(".sixteen-led[data-now]")).toHaveCount(1);
-  // Pressed early in the bar and read before it's over, from inside the page: a bar lasts two seconds, and a click can take longer than that.
+  // Pressed early in the bar, and told what's said as it's said: where frames are slow, the words can come and go between two of them.
   const said = await page.getByRole("radio", { name: "D, Swung" }).evaluate(async (radio: HTMLElement) => {
-    const frame = () => new Promise(requestAnimationFrame);
     const step = () => Number(document.querySelector(".sixteen-led[data-now]")?.textContent ?? 0);
-    while (step() < 1 || step() > 6) await frame();
-    radio.click();
+    while (step() < 1 || step() > 6) await new Promise(requestAnimationFrame);
     const status = document.querySelector(".sixteen [role=status]")!;
-    while (!status.textContent) await frame();
-    return { words: status.textContent, pressed: document.querySelector('[data-key="1-4"]')!.getAttribute("aria-pressed") };
+    return new Promise((done) => {
+      const watch = new MutationObserver(() => {
+        if (!status.textContent) return;
+        watch.disconnect();
+        done({ words: status.textContent, pressed: document.querySelector('[data-key="1-4"]')!.getAttribute("aria-pressed") });
+      });
+      watch.observe(status, { childList: true, characterData: true, subtree: true });
+      radio.click();
+    });
   });
   expect(said).toEqual({ words: "Swung from the next bar", pressed: "false" });
   await expect(waiting(page)).toHaveText("");

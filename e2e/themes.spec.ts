@@ -102,7 +102,8 @@ test("one theme turns into the next instead of jumping", async ({ page }) => {
   await settled(page);
   const hues = await page.evaluate(() => (window as unknown as { hues: number[] }).hues);
   expect(hues.at(-1)).toBe(205);
-  expect(new Set(hues).size).toBeGreaterThan(6);
+  // How many steps there are is up to how fast the machine draws. That there are some isn't.
+  expect(new Set(hues.filter((hue) => hue > 205.5 && hue < 240.5)).size).toBeGreaterThan(1);
   expect(hues.every((hue, index) => !index || hue <= hues[index - 1])).toBe(true);
 });
 
