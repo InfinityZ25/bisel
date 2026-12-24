@@ -13,4 +13,3 @@ const page = await prepare(route, Boolean(root.firstElementChild) && getLocale()
 const app = <App route={route} page={page} />;
 if (root.firstElementChild) hydrateRoot(root, app);
 else createRoot(root).render(app);
-document.documentElement.dataset.ready = "";

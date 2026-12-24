@@ -61,7 +61,8 @@ test("steps are painted, set to a level, wiped and undone with one hand", async 
   await expect(key(page, 1, 0)).toHaveAttribute("aria-pressed", "false");
 });
 
-test("another pattern waits for the bar while one plays, and says so", async ({ page }) => {
+test("another pattern waits for the bar while one plays, and says so", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && process.platform === "linux", "On a machine with no sound card, Firefox's clock for sound stands still.");
   await open(page);
   await expect(key(page, 1, 4)).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Play", exact: true }).click();

@@ -86,9 +86,6 @@
       grid-template-columns: 1fr;
       opacity: 1;
     }
-    .bisel-digit-strip {
-      translate: 0 calc(var(--was) * -1lh);
-    }
   }
   .bisel-ticker-text > span {
     min-width: 0;
@@ -115,6 +112,12 @@
       position: absolute;
       inset: calc(var(--at) * 1lh) 0 auto;
       text-align: center;
+    }
+  }
+  /* After the rule it starts from: of two that weigh the same, Firefox goes by the last. */
+  @starting-style {
+    .bisel-digit-strip {
+      translate: 0 calc(var(--was) * -1lh);
     }
   }
 

@@ -20,8 +20,9 @@ const open = async (page: Page, slug: string) => {
       while (same < 6) {
         await frames(1);
         const { x, y, width, height } = element.getBoundingClientRect();
-        const now = [x, y, width, height].map((each) => each.toFixed(1)).join();
-        same = now === last ? same + 1 : 0;
+        // Before it's drawn for the first time it stands still too.
+        const now = element.getAnimations().length ? "" : [x, y, width, height].map((each) => each.toFixed(1)).join();
+        same = now && now === last ? same + 1 : 0;
         last = now;
       }
     };
@@ -57,7 +58,7 @@ test("a navigation's panel stays when it's pressed", async ({ page }) => {
   await work.click();
   await expect(page.getByRole("link", { name: /Doors/ })).toBeVisible();
   const face = page.locator(".bisel-nav-face");
-  await face.click({ position: { x: 4, y: 4 } });
+  await face.click({ position: { x: 8, y: 8 } });
   await expect(work).toHaveAttribute("aria-expanded", "true");
   await page.mouse.click(5, 5);
   await expect(work).toHaveAttribute("aria-expanded", "false");

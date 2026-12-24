@@ -80,7 +80,8 @@ test("from the keyboard: a train, two seats, paid, and the pass is printed", asy
   await expect(field(page, "From")).toHaveValue("Port Averil");
 });
 
-test("the stub comes off in the hand, not before it's pulled far enough, and goes back", async ({ page }) => {
+test("the stub comes off in the hand, not before it's pulled far enough, and goes back", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox", "When the page changes under the pointer Firefox says again where it is, and with no window it believes that's the corner of the screen.");
   await open(page, "#tickets");
   const stub = page.getByText("The conductor keeps this half");
   await stub.scrollIntoViewIfNeeded();

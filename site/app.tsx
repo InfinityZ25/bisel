@@ -22,7 +22,11 @@ export function App({ route, page }: { route: Route; page: ComponentType }) {
   // Nobody has to ask for the toasts: a screen reader has to know their place before the first one.
   const settled = useSettled();
   // A theme in the address has been read by now, and the page can be shown in it.
-  useEffect(() => document.documentElement.removeAttribute("data-waiting"), []);
+  useEffect(() => {
+    document.documentElement.removeAttribute("data-waiting");
+    // Everything on the page is listening: what's inside comes before what's round it.
+    document.documentElement.dataset.ready = "";
+  }, []);
   return (
     <BiselProvider locale={locale} link={Link}>
       <Router initial={route} page={page} frame={Frame} />

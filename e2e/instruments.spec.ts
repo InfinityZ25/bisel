@@ -72,7 +72,8 @@ test("a wrong code empties itself, and a pasted one fills every box", async ({ p
   await code.evaluate((element) => {
     const data = new DataTransfer();
     data.setData("text", " 246 810 ");
-    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    // Firefox makes one with nothing on it, whatever it's given.
+    element.dispatchEvent(Object.defineProperty(new ClipboardEvent("paste", { bubbles: true, cancelable: true }), "clipboardData", { value: data }));
   });
   await expect(code).toHaveValue("246810");
   await expect(demo(page, "Basic").locator('[data-state="right"]')).toBeVisible();
