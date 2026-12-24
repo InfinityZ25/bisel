@@ -70,7 +70,7 @@ export function FilterSelect<T extends string>({ label, value, onValueChange, op
   const chosen = options.find((option) => option.value === value)?.label ?? all;
   const on = value !== "";
   return (
-    <span className={cn("press relative inline-flex h-control-md max-w-full items-center gap-1.5 rounded-control ps-3.5 pe-8 text-small font-medium has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent", on ? "bg-accent-soft text-accent-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.06),inset_0_0_0_1px_var(--bisel-accent)]" : "raised text-ink has-enabled:hover:bg-control-hover", className)}>
+    <span className={cn("press relative inline-flex h-control-md max-w-full items-center gap-1.5 rounded-control ps-3.5 pe-8 text-small font-medium has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus", on ? "bg-accent-soft text-accent-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.06),inset_0_0_0_1px_var(--bisel-accent)]" : "raised text-ink has-enabled:hover:bg-control-hover", className)}>
       <label htmlFor={id} className={cn("shrink-0", !on && "text-ink-3")}>{label}</label>
       <span aria-hidden className="truncate">{chosen}</span>
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="lucide pointer-events-none absolute end-3 size-3.5 opacity-60"><path d="m6 9 6 6 6-6" /></svg>

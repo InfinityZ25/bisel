@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, Sparkles, TriangleAlert, X } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
@@ -13,6 +13,7 @@ import { useBisel } from "./provider.js";
 const looks: Record<Tone, { box: string; ink: string; Icon: typeof Info }> = {
   neutral: { box: "bg-surface-3", ink: "text-ink-2", Icon: Info },
   accent: { box: "bg-accent-soft", ink: "text-accent-ink", Icon: Info },
+  highlight: { box: "bg-highlight-soft", ink: "text-highlight-ink", Icon: Sparkles },
   good: { box: "bg-good-soft", ink: "text-good", Icon: CircleCheck },
   warn: { box: "bg-warn-soft", ink: "text-warn", Icon: TriangleAlert },
   bad: { box: "bg-bad-soft", ink: "text-bad", Icon: CircleAlert },

@@ -43,7 +43,7 @@ const Row = memo(function Row({ thread, draft, current, picked, choosing, held, 
               if (event.metaKey || event.ctrlKey || (choosing && swipe)) return act.pick(thread.id);
               act.open(thread.id);
             }}
-            className={cn("min-w-0 truncate text-body text-ink outline-none after:absolute after:inset-0 after:rounded-item focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent", thread.unread ? "font-semibold" : "font-medium")}
+            className={cn("min-w-0 truncate text-body text-ink outline-none after:absolute after:inset-0 after:rounded-item focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus", thread.unread ? "font-semibold" : "font-medium")}
           >
             <Marked text={thread.who} words={words} />
           </a>

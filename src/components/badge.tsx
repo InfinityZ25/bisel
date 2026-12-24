@@ -11,12 +11,13 @@ import { Settle } from "./face.js";
 import { Swap } from "./motion.js";
 import { useBisel } from "./provider.js";
 
-/** What a colour means, the same everywhere: badges, notices, stats and toasts. */
-export type Tone = "neutral" | "accent" | "good" | "warn" | "bad";
+/** What a colour means, the same everywhere: badges, notices, stats and toasts. Highlight says look here, and nothing about good or bad. */
+export type Tone = "neutral" | "accent" | "highlight" | "good" | "warn" | "bad";
 
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-3 text-ink-2 [--dot:var(--bisel-ink-3)]",
   accent: "bg-accent-soft text-accent-ink [--dot:var(--bisel-accent)]",
+  highlight: "bg-highlight-soft text-highlight-ink [--dot:var(--bisel-highlight)]",
   good: "bg-good-soft text-good [--dot:var(--bisel-good)]",
   warn: "bg-warn-soft text-warn [--dot:var(--bisel-warn)]",
   bad: "bg-bad-soft text-bad [--dot:var(--bisel-bad)]",
@@ -62,7 +63,7 @@ export function Count({ tone = "neutral", className, ...props }: CountProps) {
   return <span className={cn("inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-full px-1.5 text-micro font-medium tabular-nums", tones[tone], className)} {...props} />;
 }
 
-const inks: Record<Tone, string> = { neutral: "text-ink-3", accent: "text-accent", good: "text-good", warn: "text-warn", bad: "text-bad" };
+const inks: Record<Tone, string> = { neutral: "text-ink-3", accent: "text-accent", highlight: "text-highlight", good: "text-good", warn: "text-warn", bad: "text-bad" };
 
 export type StageProps = {
   /** How far along, from 0 to 1. At 1 it is a check. */

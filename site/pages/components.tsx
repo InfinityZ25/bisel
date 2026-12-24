@@ -27,7 +27,7 @@ export function Components() {
               <li key={entry.slug} className="press-wide relative overflow-clip rounded-card lifted">
                 <div inert aria-hidden data-demo className="grid h-44 place-items-center overflow-hidden border-b border-line bg-canvas p-4 text-body select-none">{thumbs[entry.slug]}</div>
                 <div className="px-4 pt-3 pb-4">
-                  <Link href={`/components/${entry.slug}`} className="text-body font-semibold text-ink outline-none after:absolute after:inset-0 after:rounded-card after:outline-offset-2 focus-visible:after:outline-2 focus-visible:after:outline-accent">{entry.name}</Link>
+                  <Link href={`/components/${entry.slug}`} className="text-body font-semibold text-ink outline-none after:absolute after:inset-0 after:rounded-card after:outline-offset-2 focus-visible:after:outline-2 focus-visible:after:outline-focus">{entry.name}</Link>
                   <p className="mt-0.5 text-small text-pretty text-ink-2">{entry.about}</p>
                 </div>
               </li>

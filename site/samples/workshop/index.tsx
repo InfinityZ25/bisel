@@ -7,7 +7,7 @@ import { Mark } from "../../parts/mark.js";
 import { SampleFrame } from "../../parts/sample.js";
 import { events, jobs as start, stage, stages, tags, timbers, type Job, type Stage } from "./data.js";
 import { Link } from "../../router.js";
-import { useTheme } from "../../theme.js";
+import { useSite } from "../../theme.js";
 
 const places = [
   { id: "today", label: "Today", icon: <LayoutDashboard aria-hidden /> },
@@ -26,7 +26,7 @@ const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 /** The same piece as a card and as a row, so one turns into the other. */
 const Piece = ({ job }: { job: Job }) => <span className="inline-block max-w-full" style={{ viewTransitionName: `piece-${job.id}` }}>{job.piece}</span>;
 const useDay = () => {
-  const { locale } = useTheme();
+  const { locale } = useSite();
   return (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 };
 const place = (jobs: Job[], job: Job, to: BoardMove): Job[] => {

@@ -184,14 +184,14 @@
     touch-action: none;
     translate: calc((var(--in, 0px) - 50%) * var(--bisel-dir, 1)) -50%;
     color: rgb(27 26 24 / 0.72);
-    background: linear-gradient(#ffffff, light-dark(#f3f1ed, #d9d7d3));
+    background: var(--bisel-grip);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(27 26 24 / 0.14), 0 2px 8px rgb(0 0 0 / 0.28);
     transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
     [data-held] > * > & {
       scale: 0.92;
     }
     [data-focus] > * > & {
-      outline: 2px solid var(--bisel-accent);
+      outline: 2px solid var(--bisel-focus);
       outline-offset: 2px;
     }
   }

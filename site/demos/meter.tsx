@@ -18,7 +18,7 @@ const stock = {
   january: [{ label: "Oak", value: 14 }, { label: "Alder", value: 4 }, { label: "Ash", value: 6 }],
 };
 
-/** Several things in the same room. Each keeps its whole outline however little there is of it. */
+/** Several things in the same room, in the theme’s own colours. Each keeps its whole outline however little there is of it. */
 export function Parts() {
   const [month, setMonth] = useState<keyof typeof stock>("november");
   return (

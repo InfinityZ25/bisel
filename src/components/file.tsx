@@ -224,7 +224,7 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
           event.preventDefault();
           if (!isOff(input.current)) add(event.dataTransfer.files);
         }}
-        className="bisel-drop flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-line-field bg-surface px-6 py-5 text-center has-disabled:cursor-not-allowed has-disabled:border-line-strong has-disabled:opacity-60 has-enabled:hover:border-ink-3 has-enabled:hover:bg-surface-2 has-enabled:active:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent data-files:border-accent data-[files=over]:bg-accent-soft"
+        className="bisel-drop flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-line-field bg-surface px-6 py-5 text-center has-disabled:cursor-not-allowed has-disabled:border-line-strong has-disabled:opacity-60 has-enabled:hover:border-ink-3 has-enabled:hover:bg-surface-2 has-enabled:active:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus data-files:border-accent data-[files=over]:bg-accent-soft"
       >
         <span className={cn("bisel-drop-icon mb-1 grid size-9 place-items-center rounded-full raised", where ? "text-accent-ink" : "text-ink-3")}><Upload aria-hidden className="size-4" /></span>
         <Swap id={String(over)} className="w-full text-body font-medium text-ink">{over ? t.dropHere : t.dropFiles}</Swap>

@@ -4,10 +4,12 @@ import { useState } from "react";
 import { ThemePanel } from "../app.js";
 import { CodeCard } from "../parts/code.js";
 import { Plate, Section, Title } from "../parts/prose.js";
-import { setTheme } from "../theme.js";
+import { Link } from "../router.js";
+import { changeTheme } from "../theme.js";
 import island from "../snippets/island.tsx?code";
 import knobs from "../snippets/knobs.css.txt?code";
 import part from "../snippets/part.tsx?code";
+import theme from "../snippets/theme.tsx?code";
 import tokens from "../snippets/tokens.css.txt?code";
 
 const sample = (
@@ -22,9 +24,14 @@ const sample = (
 export function Theming() {
   return (
     <article className="max-w-3xl">
-      <Title name="Theming">Two numbers make the accent and one makes the shape. The lightness is fixed, so white on the accent passes 4.5:1 whatever hue you choose.</Title>
+      <Title name="Theming">One colour, and angles from it for the rest. How light things are is fixed, so words stay readable whatever you choose.</Title>
+      <Section id="make" title="Make one" figure={<CodeCard snippet={theme} />}>
+        <p>The <Link href="/themes" className="focus-ring rounded-mark font-medium text-accent-ink underline underline-offset-2">Themes page</Link> has a colour wheel, the rules designers use on it, and a button that makes one up. What comes out is a code of fifteen letters and figures that holds the whole theme.</p>
+        <p>The same functions are in the library, so your own users can do it too.</p>
+      </Section>
       <Section id="knobs" title="The knobs" figure={<div className="grid grid-cols-[minmax(0,1fr)] gap-4"><Plate className="grid gap-8 sm:grid-cols-2 sm:p-6"><ThemePanel /><div className="self-center">{sample}</div></Plate><CodeCard title="Your stylesheet" snippet={knobs} /></div>}>
         <p>Change them here and this whole site follows. In your app they are CSS variables, so there is nothing to rebuild.</p>
+        <Knobs />
       </Section>
       <Section id="brand" title="From a brand colour" figure={<Brand />}>
         <p><code>accentFromHex</code> takes the hue and the strength from a colour and leaves its lightness behind. Very vivid colours are calmed to what the tokens can carry.</p>
@@ -39,6 +46,40 @@ export function Theming() {
         <p>Every value a component uses has a name that starts with <code>--bisel-</code>. If you change a colour, check its contrast: the library’s own are tested, yours aren’t.</p>
       </Section>
     </article>
+  );
+}
+
+const knobList: [name: string, from: string, what: string][] = [
+  ["hue", "0 to 359", "The main colour’s place on the wheel"],
+  ["chroma", "0 to 0.14", "How strong the colours are"],
+  ["highlight-turn", "degrees", "From the main colour to the highlight"],
+  ["third-turn", "degrees", "From the main colour to the third, for charts"],
+  ["paper-hue, dusk-hue", "0 to 359", "What the page is tinted with, in light and in dark"],
+  ["tint", "0 to 6", "How much of it"],
+  ["shade-light", "0 to 3", "How far the page is from white"],
+  ["shade-dark", "0 to 2", "How far it is from black"],
+  ["edge-line", "0.4 to 2", "The line round what can be pressed. Past 1 it turns to ink"],
+  ["edge-light", "0 to 2", "The light along its top"],
+  ["edge-shadow", "0 to 2", "The shadow under it"],
+  ["edge-width", "1px to 2px", "How wide the line is"],
+  ["edge-hard", "0 or 1", "The shadow as a solid step"],
+  ["radius-control", "a length", "The ends of buttons and fields"],
+  ["round", "0 to 1.6", "The corners of cards, menus and dialogs"],
+  ["size", "0.875 to 1.125", "How large controls are"],
+  ["font, font-mono", "a font", "The letters"],
+];
+
+function Knobs() {
+  return (
+    <dl className="grid text-small sm:grid-cols-[auto_auto_minmax(0,1fr)]">
+      {knobList.map(([name, from, what]) => (
+        <div key={name} className="grid gap-x-6 border-b border-line py-2 last:border-0 sm:col-span-3 sm:grid-cols-subgrid">
+          <dt className="font-mono text-ink">{name.split(", ").map((each) => <span key={each} className="block">--bisel-{each}</span>)}</dt>
+          <dd className="text-ink-3">{from}</dd>
+          <dd>{what}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -64,7 +105,7 @@ function Brand() {
           </div>
         )}
       </div>
-      {accent && <div className="bisel-theme mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5" style={{ "--bisel-hue": accent.hue, "--bisel-chroma": accent.chroma } as React.CSSProperties}><Button variant="primary">On a button</Button><Badge tone="accent" dot>On a badge</Badge><Switch aria-label="On a switch" defaultChecked /><Button className="ms-auto" onClick={() => setTheme({ hue: accent.hue, chroma: accent.chroma })}>Use it on this site</Button></div>}
+      {accent && <div className="bisel-theme mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5" style={{ "--bisel-hue": accent.hue, "--bisel-chroma": accent.chroma } as React.CSSProperties}><Button variant="primary">On a button</Button><Badge tone="accent" dot>On a badge</Badge><Switch aria-label="On a switch" defaultChecked /><Button className="ms-auto" onClick={() => changeTheme({ hue: accent.hue, chroma: accent.chroma }, { melt: true })}>Use it on this site</Button></div>}
     </Card>
   );
 }

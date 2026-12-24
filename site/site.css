@@ -113,3 +113,165 @@
 [data-appearance="dark"] .only-dark {
   display: block;
 }
+
+/* The colour wheel. Hue 0 is at the top and they go round as a clock does; strength is the way out from the middle. */
+@layer components {
+  .wheel {
+    --out: calc((50cqi - 1.25rem) * var(--bisel-chroma) / 0.14);
+    position: relative;
+    aspect-ratio: 1;
+    container-type: inline-size;
+    border-radius: 999px;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background:
+        radial-gradient(closest-side, light-dark(oklch(0.86 0 0), oklch(0.5 0 0)), transparent 92%),
+        conic-gradient(in oklch longer hue, light-dark(oklch(0.77 0.13 0), oklch(0.62 0.13 0)), light-dark(oklch(0.77 0.13 360), oklch(0.62 0.13 360)));
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1), inset 0 1px 3px rgb(0 0 0 / 0.16);
+    }
+  }
+  .wheel-main {
+    --angle: calc(var(--bisel-hue) * 1deg);
+    --paint: var(--bisel-accent);
+  }
+  .wheel-highlight {
+    --angle: calc(var(--bisel-highlight-hue) * 1deg);
+    --paint: var(--bisel-highlight);
+  }
+  .wheel-third {
+    --angle: calc(var(--bisel-third-hue) * 1deg);
+    --paint: var(--bisel-third);
+  }
+  .wheel-spoke {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.5px;
+    height: calc((50cqi - 1.25rem) * var(--bisel-chroma) / 0.14);
+    margin-left: -0.75px;
+    transform-origin: 50% 0;
+    rotate: calc(var(--angle) + 180deg);
+    background: rgb(0 0 0 / 0.42);
+    pointer-events: none;
+  }
+  /* How far the highlight has been turned from the main colour, the short way. */
+  .wheel-arc {
+    --turn: mod(var(--bisel-highlight-turn), 360);
+    --over: round(down, var(--turn) / 180.5, 1);
+    position: absolute;
+    inset: 34%;
+    border-radius: 999px;
+    background: conic-gradient(from calc((var(--bisel-hue) + var(--turn) * var(--over)) * 1deg), rgb(0 0 0 / 0.42) calc(min(var(--turn), 360 - var(--turn)) * 1deg), transparent 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    opacity: min(1, var(--bisel-chroma) / 0.07);
+    pointer-events: none;
+  }
+  .wheel-dot {
+    --far: calc((50cqi - 1.25rem) * var(--bisel-chroma) / 0.14);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 999px;
+    border: 2.5px solid #fff;
+    background: var(--paint);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.32);
+    translate: calc(sin(var(--angle)) * var(--far) - 50%) calc(cos(var(--angle)) * var(--far) * -1 - 50%);
+    transition: scale var(--bisel-duration-press) var(--bisel-ease-out);
+    cursor: grab;
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .wheel[data-held="main"] [data-dot="main"],
+    .wheel[data-held="highlight"] [data-dot="highlight"],
+    .wheel[data-held="third"] [data-dot="third"] {
+      scale: 1.18;
+    }
+  }
+
+  /* The Themes page: the bar over everything, and beside the settings what they do, which stays in view. */
+  .themes {
+    display: grid;
+    grid-template: "bar" "colour" "stage" "rest" / minmax(0, 1fr);
+    gap: 1.25rem;
+    & > .themes-bar {
+      grid-area: bar;
+      position: sticky;
+      top: 4.5rem;
+      z-index: 10;
+    }
+    & > .themes-colour {
+      grid-area: colour;
+    }
+    & > .themes-stage {
+      grid-area: stage;
+      align-self: start;
+    }
+    & > .themes-rest {
+      grid-area: rest;
+    }
+    @media (width >= 64rem) {
+      grid-template: "bar bar" "colour stage" "rest stage" 1fr / 22rem minmax(0, 1fr);
+      gap: 1.25rem 1.75rem;
+      & > .themes-stage {
+        position: sticky;
+        top: 9.25rem;
+      }
+    }
+  }
+
+  .wheel-mark {
+    position: relative;
+    display: block;
+    width: 2.5rem;
+    aspect-ratio: 1;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--bisel-line-strong);
+    & > span {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 999px;
+      background: light-dark(oklch(0.62 max(0.06, var(--bisel-chroma)) var(--degrees)), oklch(0.72 max(0.06, var(--bisel-chroma)) var(--degrees)));
+      box-shadow: 0 0 0 1.5px var(--bisel-surface);
+      translate: calc(sin(var(--degrees) * 1deg) * 0.9375rem - 50%) calc(cos(var(--degrees) * 1deg) * -0.9375rem - 50%);
+      transition: translate var(--bisel-duration-spring) var(--bisel-ease-spring);
+      &:last-child {
+        width: 0.875rem;
+        height: 0.875rem;
+      }
+    }
+  }
+}
+
+/*
+ * While one theme turns into another every colour moves each frame. A fade
+ * towards one of them would start again each time, on everything that has one:
+ * what moves keeps its transition, and colours go straight there.
+ */
+html[data-turning] *,
+html[data-turning] *::before,
+html[data-turning] *::after {
+  transition-property: transform, translate, scale, rotate, opacity, clip-path !important;
+}
+
+/* A theme in the address is read before anything is shown, for as long as that's quick. */
+html[data-waiting] body {
+  visibility: hidden;
+  animation: site-shown 0s 2.5s forwards;
+}
+@keyframes site-shown {
+  to {
+    visibility: visible;
+  }
+}

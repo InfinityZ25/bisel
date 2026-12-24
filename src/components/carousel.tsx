@@ -325,7 +325,7 @@ export function Carousel({ label, value, defaultValue = 0, onValueChange, width 
             ))}
           </div>
         </div>
-        <span aria-hidden className="pointer-events-none absolute inset-0 hidden rounded-card outline-2 -outline-offset-2 outline-accent peer-focus-visible:block" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 hidden rounded-card outline-2 -outline-offset-2 outline-focus peer-focus-visible:block" />
       </div>
       {controls && count > 1 && (
         <div className="flex items-center justify-between gap-4">

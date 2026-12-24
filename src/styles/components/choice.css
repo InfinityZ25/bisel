@@ -29,7 +29,7 @@
     border: 1px solid var(--bisel-line-field);
     border-radius: var(--bisel-radius-mark);
     background: var(--bisel-surface);
-    box-shadow: inset 0 1px 2px light-dark(rgb(27 26 24 / 0.07), rgb(0 0 0 / 0.3));
+    box-shadow: inset 0 1px 2px light-dark(rgb(27 26 24 / calc(0.07 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.3 * var(--bisel-edge-shadow))));
     cursor: pointer;
     transition: background-color var(--bisel-duration-leave) ease, border-color var(--bisel-duration-leave) ease;
   }
@@ -48,13 +48,13 @@
     transition-duration: 0s;
   }
   .bisel-check:focus-visible {
-    outline: 2px solid var(--bisel-accent);
+    outline: 2px solid var(--bisel-focus);
     outline-offset: 2px;
   }
   .bisel-check:is(:checked, :indeterminate):not([type="radio"]:indeterminate) {
     border-color: var(--bisel-accent-edge);
-    background: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0)) var(--bisel-accent);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 1px rgb(0 0 0 / 0.1);
+    background: linear-gradient(rgb(255 255 255 / calc(0.12 * var(--bisel-edge-light))), transparent) var(--bisel-accent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(0.22 * var(--bisel-edge-light))), 0 1px 1px rgb(0 0 0 / calc(0.1 * var(--bisel-edge-shadow)));
     &:active:not(:disabled) {
       background-color: var(--bisel-accent-hover);
     }
@@ -205,9 +205,9 @@
     height: 1.375rem;
     margin: 0;
     border-radius: 999px;
-    background: color-mix(in oklab, var(--bisel-accent) var(--bisel-on), light-dark(#dedad2, #34363b));
+    background: color-mix(in oklab, var(--bisel-accent) var(--bisel-on), var(--bisel-groove));
     box-shadow:
-      inset 0 1px 2px light-dark(rgb(27 26 24 / 0.16), rgb(0 0 0 / 0.4)),
+      inset 0 1px 2px var(--bisel-groove-shade),
       inset 0 0 0 1px color-mix(in oklab, var(--bisel-accent-edge) var(--bisel-on), var(--bisel-line-field));
     cursor: pointer;
     /* Along is the switch's, up and down is still the page's. */
@@ -233,7 +233,7 @@
     width: calc(1.375rem - 4px + var(--bisel-stretch));
     height: calc(1.375rem - 4px);
     border-radius: 999px;
-    background: linear-gradient(#ffffff, light-dark(#f3f1ed, #d9d7d3));
+    background: var(--bisel-grip);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.26);
     translate: calc(var(--bisel-at) * (0.875rem - var(--bisel-stretch)) * var(--bisel-dir, 1)) 0;
   }
@@ -245,7 +245,7 @@
     }
   }
   .bisel-switch:focus-visible {
-    outline: 2px solid var(--bisel-accent);
+    outline: 2px solid var(--bisel-focus);
     outline-offset: 2px;
   }
   .bisel-switch:is([data-instant], :focus-visible):not([data-held]) {
@@ -275,7 +275,7 @@
   .bisel-segmented {
     background-color: light-dark(var(--bisel-surface-3), color-mix(in oklab, var(--bisel-canvas), black 25%));
     box-shadow:
-      inset 0 1px 2px light-dark(rgb(27 26 24 / 0.06), rgb(0 0 0 / 0.4)),
+      inset 0 1px 2px light-dark(rgb(27 26 24 / calc(0.06 * var(--bisel-edge-shadow))), rgb(0 0 0 / calc(0.4 * var(--bisel-edge-shadow)))),
       inset 0 0 0 1px var(--bisel-well-edge);
     & .bisel-thumb[data-ready] {
       transition:

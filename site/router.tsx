@@ -28,9 +28,10 @@ export const routes: Route[] = [
   { path: "/", title: "Bisel: React components with a machined edge", about: "Tactile React components on the browser’s own dialogs and popovers. Light and dark, English and Spanish, MIT.", load: () => import("./pages/home.js").then((page) => page.Home) },
   { path: guides[0].path, title: "Getting started · Bisel", about: "Install Bisel with or without Tailwind CSS.", load: () => import("./pages/start.js").then((page) => page.Start) },
   { path: guides[1].path, title: "The style · Bisel", about: "Depth, corners, type, colour and motion: the rules every component follows.", load: () => import("./pages/style.js").then((page) => page.Style) },
-  { path: guides[2].path, title: "Theming · Bisel", about: "Two numbers for the accent, one for the shape.", load: () => import("./pages/theming.js").then((page) => page.Theming) },
+  { path: guides[2].path, title: "Theming · Bisel", about: "A theme from one colour, a brand colour, a share code, or a few CSS variables.", load: () => import("./pages/theming.js").then((page) => page.Theming) },
   { path: "/components", title: "Components · Bisel", about: "Every component, live.", load: () => import("./pages/components.js").then((page) => page.Components) },
   { path: "/samples", title: "Samples · Bisel", about: "Small finished sites made only of Bisel.", load: () => import("./pages/samples.js").then((page) => page.Samples) },
+  { path: "/themes", title: "Themes · Bisel", about: "Pick a colour and the wheel finds the ones that go with it. Shuffle, tweak, and send the whole theme as a code.", load: () => import("./pages/themes.js").then((page) => page.Themes) },
   ...samples.map((sample) => sampleRoute(sample)),
   // Where the workshop used to be.
   sampleRoute(samples[0], "/example"),

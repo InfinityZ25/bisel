@@ -128,7 +128,7 @@ const Row = memo(function Row({ payment, wanted, open, onOpen, onFile, onSplit, 
       <SwipeRow name={payment.name} actions={actions} className="rounded-card">
         <div className="flex items-center gap-3">
           {payment.person ? <Avatar name={payment.name} decorative className="size-9 text-caption" /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-3 text-ink-2 [&_svg]:size-4.5">{icons[payment.category]}</span>}
-          <button type="button" aria-expanded={open} onClick={() => onOpen(open ? null : payment.id)} className="min-w-0 flex-1 cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
+          <button type="button" aria-expanded={open} onClick={() => onOpen(open ? null : payment.id)} className="min-w-0 flex-1 cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">
             <span className="block truncate text-body font-medium text-ink"><Found wanted={wanted}>{payment.name}</Found></span>
             <span className="block truncate text-small text-ink-3">{noted ? <Found wanted={wanted}>{noted}</Found> : payment.planned ? day.near(payment.date) : payment.person && payment.note ? payment.note : wanted ? <Found wanted={wanted}>{kind.name}</Found> : kind.name}</span>
           </button>

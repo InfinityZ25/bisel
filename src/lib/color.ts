@@ -28,6 +28,15 @@ export function contrast(one: string | [number, number, number], other: string |
   return (high + 0.05) / (low + 0.05);
 }
 
+/** An OKLCH colour as #rrggbb, with what a screen can't show cut off. */
+export function oklchToHex(l: number, c: number, h: number): string {
+  return `#${oklchToLinear(l, c, h)
+    .map((value) => Math.min(1, Math.max(0, value)))
+    .map((value) => Math.round(255 * (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055)))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
 /**
  * The two numbers that theme Bisel, taken from a brand colour. Lightness is left
  * out on purpose: the tokens fix it, so white on the accent stays readable

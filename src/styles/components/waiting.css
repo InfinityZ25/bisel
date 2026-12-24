@@ -35,6 +35,12 @@
     &:is([data-ink="muted"], [data-ink="echo"]) {
       --ink: var(--bisel-chart-2);
     }
+    &[data-ink="highlight"] {
+      --ink: var(--bisel-highlight);
+    }
+    &[data-ink="third"] {
+      --ink: var(--bisel-third);
+    }
     &[data-ink="good"] {
       --ink: var(--bisel-good);
     }

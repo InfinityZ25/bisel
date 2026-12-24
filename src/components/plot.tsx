@@ -23,15 +23,16 @@ export type ChartSeries = {
   name: string;
   /**
    * One series carries the story: accent. What it's compared with is muted, and
-   * what hasn't happened yet is an estimate, hatched or dashed, so the
-   * difference never rests on hue.
+   * what hasn't happened yet is an estimate, hatched or dashed. Where the others
+   * are equals, highlight and third give each a colour of its own; they differ
+   * in lightness too, so the difference never rests on hue.
    */
-  tone?: "accent" | "muted" | "estimate";
+  tone?: "accent" | "muted" | "estimate" | "highlight" | "third";
 };
 export type ChartEntry = { label: string; values: (number | null)[] };
 
-/** What a series is drawn in: the two colours for data, in order, then the same two broken up. */
-export type Ink = "accent" | "muted" | "estimate" | "echo";
+/** What a series is drawn in: the two colours for data, in order, then the same two broken up. The theme's other two are only used when asked for. */
+export type Ink = "accent" | "muted" | "estimate" | "echo" | "highlight" | "third";
 const order: Ink[] = ["accent", "muted", "estimate", "echo"];
 export const inkOf = (series: ChartSeries[], index: number): Ink => series[index].tone ?? order[index] ?? "echo";
 
@@ -136,12 +137,14 @@ export function useReading({ count, slots, stretches = false, onRead }: ReadingO
 }
 
 const keyFaces: Record<"bar" | "line", Record<Ink, string>> = {
-  bar: { accent: "size-2.5 rounded-[3px] bg-chart-1", muted: "size-2.5 rounded-[3px] bg-chart-2", estimate: "bisel-hatch size-2.5 rounded-[3px]", echo: "bisel-hatch size-2.5 rounded-[3px] [--hatch:var(--bisel-chart-2)]" },
+  bar: { accent: "size-2.5 rounded-[3px] bg-chart-1", muted: "size-2.5 rounded-[3px] bg-chart-2", estimate: "bisel-hatch size-2.5 rounded-[3px]", echo: "bisel-hatch size-2.5 rounded-[3px] [--hatch:var(--bisel-chart-2)]", highlight: "size-2.5 rounded-[3px] bg-highlight", third: "size-2.5 rounded-[3px] bg-third" },
   line: {
     accent: "h-0.5 w-3.5 rounded-full bg-chart-1",
     muted: "h-0.5 w-3.5 rounded-full bg-chart-2",
     estimate: "h-0.5 w-3.5 bg-[repeating-linear-gradient(90deg,var(--bisel-chart-1)_0_4px,transparent_4px_7px)]",
     echo: "h-0.5 w-3.5 bg-[repeating-linear-gradient(90deg,var(--bisel-chart-2)_0_2px,transparent_2px_5px)]",
+    highlight: "h-0.5 w-3.5 rounded-full bg-highlight",
+    third: "h-0.5 w-3.5 rounded-full bg-third",
   },
 };
 /** The same marks on the card, which is the page's opposite. */
@@ -150,6 +153,8 @@ export const cardFaces: Record<Ink, string> = {
   muted: "bg-inverse-ink-2",
   estimate: "bg-[repeating-linear-gradient(90deg,var(--mark)_0_3px,transparent_3px_5px)]",
   echo: "bg-[repeating-linear-gradient(90deg,var(--bisel-inverse-ink-2)_0_2px,transparent_2px_4px)]",
+  highlight: "bg-(--mark-highlight)",
+  third: "bg-(--mark-third)",
 };
 
 export type PlotProps = {

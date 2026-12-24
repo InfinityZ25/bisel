@@ -20,7 +20,7 @@ export type CalendarEvent = {
   end?: DateString;
   title: string;
   /** Colours the mark. The title says the rest. */
-  tone?: "neutral" | "accent" | "good" | "warn" | "bad";
+  tone?: "neutral" | "accent" | "highlight" | "good" | "warn" | "bad";
   detail?: ReactNode;
   /** More for its card, under the title and the date: who, where, a button. */
   card?: ReactNode;
@@ -36,7 +36,7 @@ export type EventCalendarProps = Omit<ComponentProps<"section">, "children"> & {
   actions?: ReactNode;
 };
 
-const colours = { neutral: "--bisel-ink-3", accent: "--bisel-accent", good: "--bisel-good", warn: "--bisel-warn", bad: "--bisel-bad" };
+const colours = { neutral: "--bisel-ink-3", accent: "--bisel-accent", highlight: "--bisel-highlight", good: "--bisel-good", warn: "--bisel-warn", bad: "--bisel-bad" };
 const toneOf = (event: CalendarEvent) => ({ "--event": `var(${colours[event.tone ?? "neutral"]})` }) as CSSProperties;
 const lastOf = (event: CalendarEvent) => (event.end && event.end > event.date ? event.end : event.date);
 

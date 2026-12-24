@@ -45,7 +45,7 @@ export function Marked({ text, words }: { text: string; words: string[] }) {
         if (from < last) return null;
         const before = text.slice(last, from);
         last = to;
-        return <Fragment key={from}>{before}<mark className="rounded-[3px] bg-accent-muted text-ink">{text.slice(from, to)}</mark></Fragment>;
+        return <Fragment key={from}>{before}<mark>{text.slice(from, to)}</mark></Fragment>;
       })}
       {text.slice(last)}
     </>

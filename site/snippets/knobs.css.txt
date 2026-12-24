@@ -1,6 +1,16 @@
 :root {
+  /* The main colour, and how far round the wheel the other two are. */
   --bisel-hue: 155;
   --bisel-chroma: 0.1;
+  --bisel-highlight-turn: 150;
+  --bisel-third-turn: 210;
+
+  /* A page tinted with the main colour, a little deeper than usual. */
+  --bisel-paper-hue: var(--bisel-hue);
+  --bisel-dusk-hue: var(--bisel-hue);
+  --bisel-tint: 2.5;
+  --bisel-shade-light: 1.5;
+
   --bisel-radius-control: 10px;
   --bisel-font: "Inter", sans-serif;
 }

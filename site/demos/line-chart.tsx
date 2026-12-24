@@ -36,6 +36,22 @@ export function Balance() {
   );
 }
 
+const weeks = ["5 Oct", "12 Oct", "19 Oct", "26 Oct", "2 Nov", "9 Nov", "16 Nov", "23 Nov", "30 Nov", "7 Dec", "14 Dec"];
+const makers = { Maren: [22, 26, 25, 31, 34, 30, 36, 38, 35, 41, 44], Tomás: [30, 28, 31, 27, 29, 33, 28, 26, 30, 27, 29], Ines: [8, 10, 9, 14, 13, 17, 16, 15, 19, 18, 21] };
+
+/** Three that matter the same. The highlight and the third are the main colour turned round the wheel, so they go together in any theme, and each is lighter or darker than the rest for whoever can’t tell them by hue. */
+export function Three() {
+  return (
+    <LineChart
+      className="w-full"
+      label="Hours each person spent at the bench, week by week since October."
+      series={[{ name: "Maren" }, { name: "Tomás", tone: "highlight" }, { name: "Ines", tone: "third" }]}
+      data={weeks.map((label, index) => ({ label, values: [makers.Maren[index], makers.Tomás[index], makers.Ines[index]] }))}
+      format={(value) => `${value} h`}
+    />
+  );
+}
+
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const work = {
   hours: { bench: [212, 198, 240, 262, 251, 284, 236, 140, 268, 290, 312, null], last: [190, 184, 215, 228, 236, 240, 221, 128, 239, 251, 262, 244], expected: 296 },

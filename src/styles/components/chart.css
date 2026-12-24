@@ -36,6 +36,12 @@
     &[data-ink="echo"] {
       background: var(--bisel-chart-2);
     }
+    &[data-ink="highlight"] {
+      background: var(--bisel-highlight);
+    }
+    &[data-ink="third"] {
+      background: var(--bisel-third);
+    }
     /* What hasn't happened yet: hatched inside its own outline, which goes all the way round. */
     &:is([data-ink="estimate"], [data-ink="echo"])::after {
       content: "";
@@ -215,6 +221,8 @@
   /* What's being read. The card is the page's opposite, so its marks sit between the two. */
   .bisel-reading {
     --mark: oklch(0.62 var(--bisel-chroma) var(--bisel-hue));
+    --mark-highlight: light-dark(oklch(0.79 var(--bisel-chroma) var(--bisel-highlight-hue)), oklch(0.64 var(--bisel-chroma) var(--bisel-highlight-hue)));
+    --mark-third: light-dark(oklch(0.55 var(--bisel-chroma) var(--bisel-third-hue)), oklch(0.4 var(--bisel-chroma) var(--bisel-third-hue)));
     translate: calc(var(--x, 0px) * var(--bisel-dir, 1)) 0;
     opacity: 0;
     scale: 0.97;
@@ -262,6 +270,8 @@
       --bisel-chart-1: CanvasText;
       --bisel-chart-2: GrayText;
       --bisel-chart-3: Canvas;
+      --bisel-highlight: LinkText;
+      --bisel-third: GrayText;
       --bisel-accent: Highlight;
       --bisel-surface: Canvas;
       --bisel-ink: CanvasText;

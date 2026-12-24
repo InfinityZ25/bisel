@@ -32,15 +32,16 @@ export function Changing() {
   );
 }
 
-/** Plain labels, small ones and counts. */
+/** Plain labels, small ones and counts. The highlight is for what’s worth noticing and isn’t a state: something new, something recommended. */
 export function Kinds() {
   return (
     <>
       <Badge>Repair</Badge>
       <Badge tone="good" icon={<Check aria-hidden />}>Paid</Badge>
-      <Badge size="sm" tone="accent">New</Badge>
+      <Badge size="sm" tone="highlight">New</Badge>
       <Count>12</Count>
       <Count tone="accent">3</Count>
+      <Count tone="highlight">1</Count>
     </>
   );
 }

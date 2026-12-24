@@ -1,5 +1,5 @@
-import { AvatarGroup, Badge, Button, ButtonLink, Calendar, Card, Carousel, Checkbox, Delta, IconButton, Menu, MenuItem, MenuSeparator, Progress, Segmented, Stat, StatGrid, Switch, ToggleButton, cn, toast } from "bisel";
-import { Copy, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { AvatarGroup, Badge, Button, ButtonLink, Calendar, Card, Carousel, Checkbox, Delta, IconButton, Menu, MenuItem, MenuSeparator, Progress, Segmented, Stat, StatGrid, Switch, ToggleButton, cn, randomTheme, toast } from "bisel";
+import { Copy, MoreHorizontal, Pencil, Shuffle, Trash2 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { ThemePanel } from "../app.js";
@@ -13,10 +13,14 @@ import { Corners, Depths, Presses, Types } from "../parts/figures.js";
 import { CodeCard } from "../parts/code.js";
 import { Hands } from "../parts/hands.js";
 import { SampleCard } from "../parts/sample-card.js";
+import { HarmonyTiles } from "../parts/harmony.js";
+import { ThemePreview, useOuting } from "../parts/theme-preview.js";
+import { Wheel, hueName } from "../parts/wheel.js";
 import { Link } from "../router.js";
 import { samples } from "../samples.js";
 import install from "../snippets/install.sh?code";
 import first from "../snippets/first.tsx?code";
+import { changeTheme, useTheme } from "../theme.js";
 
 const layers = [
   ["face", "Face", "var(--bisel-control)", "The material."],
@@ -66,6 +70,11 @@ export function Home() {
       <section aria-labelledby="hands" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
         <Heading id="hands" title="Made to be handled">Turn it, throw it, pull it past its end. What you hold stays under your hand, and carries on at the speed you let it go.</Heading>
         <Hands />
+      </section>
+
+      <section aria-labelledby="themes" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
+        <Heading id="themes" title="Pick one colour, and the rest follows">Drag it round the wheel. The other two keep their angles, the paper keeps its shade, and every word stays readable. <Link href="/themes" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">Make a whole theme</Link>.</Heading>
+        <Turned />
       </section>
 
       <section aria-labelledby="samples" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
@@ -139,6 +148,26 @@ function Specimen() {
           {off.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setOff([]); setLast(undefined); }}>Put it back</Button>}
         </div>
       </div>
+    </div>
+  );
+}
+
+function Turned() {
+  const theme = useTheme();
+  const outing = useOuting();
+  return (
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Card className="md:max-lg:col-span-2">
+        <Wheel theme={theme} onChange={(change, step) => changeTheme(change, { step })} className="mx-auto w-full max-w-72 lg:max-w-80" />
+        <p className="mt-4 text-center text-body font-medium text-ink">{hueName(theme.hue)[0].toUpperCase() + hueName(theme.hue).slice(1)}, with {hueName(theme.hue + theme.highlight)} and {hueName(theme.hue + theme.third)}</p>
+        <HarmonyTiles theme={theme} className="mx-auto mt-5 w-full max-w-md" />
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button icon={<Shuffle aria-hidden />} onClick={() => changeTheme(randomTheme(), { melt: true })}>Shuffle</Button>
+          <ButtonLink variant="ghost" href="/themes">All the settings</ButtonLink>
+        </div>
+      </Card>
+      <ThemePreview mode="light" outing={outing} />
+      <ThemePreview mode="dark" outing={outing} />
     </div>
   );
 }

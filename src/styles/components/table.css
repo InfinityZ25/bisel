@@ -90,7 +90,7 @@
     bottom: -1px;
   }
   .bisel-row:has([data-row-open]:focus-visible) .bisel-row-face {
-    outline: 2px solid var(--bisel-accent);
+    outline: 2px solid var(--bisel-focus);
     outline-offset: -1px;
   }
   .bisel-row:has(:focus-visible) .bisel-row-face {

@@ -15,14 +15,14 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 - **Everything moves the way things do.** What you hold stays under your hand and keeps its speed when you let go. Selections slide, figures roll, lists close up, and any of it can be turned round half-way. From the keyboard, nothing makes you wait.
 - **The browser does the hard parts.** Dialogs are `<dialog>`, menus use the popover API, and colours use `light-dark()`. The only dependencies are lucide-react and tailwind-merge.
 - **Works from the keyboard and under a finger.** Every page of the site passes axe in light and dark, controls grow to 44 pixels on touch, and dialogs become sheets you can drag away.
-- **Yours in two numbers.** A hue and a chroma change the accent everywhere, and white on it always stays readable.
+- **A theme is one colour and some angles.** Pick a colour and turn the wheel for the rest: change the colour and everything stays in proportion. Paper, edges, corners and letters have settings too, words stay readable whatever you choose, and the whole theme fits in a code of fifteen characters. [Make one →](https://infinityz25.github.io/bisel/themes/)
 - **English and Spanish**, with dates and amounts written and read as each reader expects.
 
 ## Install
 
 ```sh
 echo "allow-remote=root" >> .npmrc
-npm install https://github.com/InfinityZ25/bisel/releases/download/v0.2.0/bisel-0.2.0.tgz
+npm install https://github.com/InfinityZ25/bisel/releases/download/v0.3.0/bisel-0.3.0.tgz
 ```
 
 The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn't need it.
@@ -54,7 +54,7 @@ export function App() {
 
 ## Whole sites
 
-[Seven samples](https://infinityz25.github.io/bisel/samples/), each a small finished site made only of these components: a joinery workshop, a drum machine you can hear, a lamp shop, a smart home, a bank, train tickets and a shared inbox. Same parts, another accent and another shape.
+[Seven samples](https://infinityz25.github.io/bisel/samples/), each a small finished site made only of these components: a joinery workshop, a drum machine you can hear, a lamp shop, a smart home, a bank, train tickets and a shared inbox. Same parts, another theme.
 
 <p>
 <a href="https://infinityz25.github.io/bisel/samples/studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/studio/picture-dark.webp"><img width="49%" alt="Sixteen, a drum machine with sixteen steps and a mixing desk" src="site/samples/studio/picture-light.webp"></picture></a>
@@ -69,17 +69,29 @@ export function App() {
 
 [STYLE.md](STYLE.md) is the rule book: five depths, one set of corners, seven sizes of type, and when something may move. `npm run check:style` fails when a component breaks a rule a script can see.
 
-To change the accent or the shape, set these anywhere:
+## Themes
+
+[Make one on the site](https://infinityz25.github.io/bisel/themes/): drag the main colour, choose which rule of the wheel gives the other two, shuffle with what you like locked. Then take its code or its CSS.
+
+```tsx
+import { themeStyle } from "bisel";
+
+<html style={themeStyle("46Z0T-0H259-51T2X")}>
+```
+
+Or set the knobs yourself, on the page or on any element with the class `bisel-theme`:
 
 ```css
 :root {
   --bisel-hue: 155;
-  --bisel-chroma: 0.1;
+  --bisel-highlight-turn: 180;
+  --bisel-paper-hue: 155;
+  --bisel-tint: 2.5;
   --bisel-radius-control: 10px;
 }
 ```
 
-[Theming](https://infinityz25.github.io/bisel/docs/theming/) turns a brand colour into those numbers.
+[Theming](https://infinityz25.github.io/bisel/docs/theming/) has all of them, and turns a brand colour into numbers.
 
 ## Working on it
 
@@ -90,7 +102,7 @@ npm run check        # types, style rules and unit tests
 npm run build:site && npm run e2e   # the built site in Chromium and WebKit
 ```
 
-Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.3.0`.
+Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.4.0`.
 
 ## Licence
 

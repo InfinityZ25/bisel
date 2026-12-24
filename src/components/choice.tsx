@@ -276,7 +276,7 @@ export function RadioGroup<T extends string>({ label, options, value, defaultVal
               key={option.value}
               data-selected={chosen === option.value || undefined}
               className={cn(
-                "group/card relative flex min-w-0 rounded-card has-disabled:cursor-not-allowed has-disabled:*:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent [&_input]:outline-none!",
+                "group/card relative flex min-w-0 rounded-card has-disabled:cursor-not-allowed has-disabled:*:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus [&_input]:outline-none!",
                 chosen !== option.value && "cursor-pointer",
               )}
             >

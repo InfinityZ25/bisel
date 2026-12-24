@@ -40,6 +40,8 @@ const strokes: Record<Ink, { color: string; dash?: string }> = {
   muted: { color: "var(--bisel-chart-2)" },
   estimate: { color: "var(--bisel-chart-1)", dash: "5 5" },
   echo: { color: "var(--bisel-chart-2)", dash: "2 5" },
+  highlight: { color: "var(--bisel-highlight)" },
+  third: { color: "var(--bisel-third)" },
 };
 
 /**

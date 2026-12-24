@@ -131,7 +131,7 @@ function Bar({ names, total, cuts, onCuts }: { names: string[]; total: number; c
           onKeyDown={(event) => onKeyDown(event, index)}
           className="tern-edge group/edge absolute inset-y-0 z-1 grid w-6 -translate-x-1/2 cursor-grab touch-none place-items-center outline-none touch:w-9 rtl:translate-x-1/2"
         >
-          <span className="h-9 w-2 rounded-full raised group-focus-visible/edge:outline-2 group-focus-visible/edge:outline-offset-2 group-focus-visible/edge:outline-accent" />
+          <span className="h-9 w-2 rounded-full raised group-focus-visible/edge:outline-2 group-focus-visible/edge:outline-offset-2 group-focus-visible/edge:outline-focus" />
         </span>
       ))}
     </div>

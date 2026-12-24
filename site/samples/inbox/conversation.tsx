@@ -140,7 +140,7 @@ function Letters({ thread }: { thread: Thread }) {
 
   return (
     <div className="@container flex h-full min-h-0">
-      <div className="flex min-w-0 flex-1 flex-col -outline-offset-2 outline-accent has-[>[data-letters]:focus-visible]:outline-2">
+      <div className="flex min-w-0 flex-1 flex-col -outline-offset-2 outline-focus has-[>[data-letters]:focus-visible]:outline-2">
         <header className="mx-auto w-full max-w-[47rem] shrink-0 px-6 pt-5 pb-3 max-[54rem]:px-4 max-[54rem]:pt-4">
           <h2 lang={thread.lang} title={thread.subject.length > 90 ? thread.subject : undefined} className="line-clamp-2 text-heading font-semibold text-balance text-ink"><Marked text={thread.subject} words={words} /></h2>
           <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-small text-ink-3">

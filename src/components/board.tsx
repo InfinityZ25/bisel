@@ -77,7 +77,7 @@ const TAP_MS = 550;
 type Point = { x: number; y: number };
 /** The copy of a card that goes with the hand, and then to wherever the card now is. */
 type Flight = Point & { ghost: HTMLElement; put: (x: number, y: number) => void; stop: () => void };
-const dots: Record<Tone, string> = { neutral: "bg-ink-3", accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
+const dots: Record<Tone, string> = { neutral: "bg-ink-3", accent: "bg-accent", highlight: "bg-highlight", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 const cardSelector = (id: string) => `[data-card="${CSS.escape(id)}"]`;
 
 /** The cards as they'd be if this one were let go there. */
@@ -691,7 +691,7 @@ export type BoardCardProps = {
 /** The usual parts of a card on a Board, in their usual places. */
 export function BoardCard({ title, href, onOpen, subtitle, meta, value, action }: BoardCardProps) {
   const { Link } = useBisel();
-  const stretched = "cursor-[inherit] rounded-mark text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent";
+  const stretched = "cursor-[inherit] rounded-mark text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus";
   return (
     <>
       <h4 className="pe-8 text-body font-medium text-ink">

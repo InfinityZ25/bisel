@@ -13,5 +13,5 @@ export function Found({ children: text, wanted }: { children: string; wanted: st
   const at = word ? [...text].map((letter) => fold(letter) || letter).join("").indexOf(word) : -1;
   if (at < 0) return text;
   const letters = [...text];
-  return <>{letters.slice(0, at).join("")}<mark className="rounded-[2px] bg-accent-muted text-ink">{letters.slice(at, at + word.length).join("")}</mark>{letters.slice(at + word.length).join("")}</>;
+  return <>{letters.slice(0, at).join("")}<mark>{letters.slice(at, at + word.length).join("")}</mark>{letters.slice(at + word.length).join("")}</>;
 }

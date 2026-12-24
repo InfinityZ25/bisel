@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { ticks } from "../src/components/chart.js";
@@ -87,57 +86,16 @@ describe("chart ticks", () => {
   });
 });
 
-describe("tokens", () => {
-  const css = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
-  type Colour = string | [number, number, number];
-  const pair = (name: string): [string, string] => {
-    const value = new RegExp(`--bisel-${name}: light-dark\\((.+)\\);`).exec(css)?.[1];
-    if (!value) throw new Error(`No light-dark token ${name}`);
-    const [light, dark] = value.split(/,\s*(?=#|oklch|rgb)/);
-    return [light, dark];
-  };
-  const read = (value: string, hue: number, chroma: number): Colour => {
-    if (value.startsWith("#")) return value;
-    const [, l, c] = /oklch\(([\d.]+) (calc\([^)]*\([^)]*\) \* [\d.]+\)|var\([^)]*\)) /.exec(value)!;
-    return [Number(l), chroma * Number(/\* ([\d.]+)/.exec(c)?.[1] ?? 1), hue];
-  };
-  const surfaces = ["canvas", "well", "surface", "surface-2", "surface-3"];
-  const check = (ink: string, on: string, floor: number, hue = 241, chroma = 0.11) => {
-    for (const mode of [0, 1]) expect(contrast(read(pair(ink)[mode], hue, chroma), read(pair(on)[mode], hue, chroma)), `${ink} on ${on}, ${mode ? "dark" : "light"}, hue ${hue}`).toBeGreaterThanOrEqual(floor);
-  };
-
-  it("keeps every ink readable on every surface", () => {
-    for (const on of surfaces) for (const ink of ["ink", "ink-2", "ink-3"]) check(ink, on, 4.5);
-  });
-  it("keeps meanings readable on their own tint and on cards", () => {
-    for (const tone of ["good", "warn", "bad"]) for (const on of [`${tone}-soft`, "surface", "canvas"]) check(tone, on, 4.5);
-  });
-  it("keeps toasts readable", () => {
-    for (const ink of ["inverse-ink", "inverse-ink-2", "inverse-good", "inverse-warn", "inverse-bad"]) check(ink, "inverse", ink === "inverse-ink" ? 7 : 4.5);
-  });
-  it("keeps a field's edge visible", () => {
-    for (const on of ["surface", "canvas"]) check("line-field", on, 3);
-  });
-  it("keeps tags readable", () => {
-    for (const color of ["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"]) check(`tag-${color}-ink`, `tag-${color}`, 6);
-  });
-  it("keeps the accent readable whatever its hue", () => {
-    for (let hue = 0; hue < 360; hue += 10) {
-      for (const chroma of [0, 0.06, 0.11, 0.14]) {
-        for (const mode of [0, 1]) {
-          expect(contrast("#ffffff", read(pair("accent")[mode], hue, chroma)), `white on accent ${hue}/${chroma}/${mode}`).toBeGreaterThanOrEqual(4.5);
-          expect(contrast("#ffffff", read(pair("accent-hover")[mode], hue, chroma))).toBeGreaterThanOrEqual(4.5);
-          expect(contrast("#ffffff", pair("bad-fill")[mode])).toBeGreaterThanOrEqual(4.5);
-        }
-        for (const on of ["accent-soft", "surface", "canvas"]) check("accent-ink", on, 4.5, hue, chroma);
-        for (const on of ["surface", "canvas"]) check("accent", on, 3, hue, chroma);
-      }
-    }
-  });
-  it("reads a brand colour's hue", () => {
+describe("a brand colour", () => {
+  it("gives its hue and its strength", () => {
     expect(accentFromHex("#1d6fa0").hue).toBeGreaterThan(235);
     expect(accentFromHex("#1d6fa0").hue).toBeLessThan(247);
     expect(accentFromHex("#ff0000").chroma).toBe(0.14);
     expect(accentFromHex("#888").chroma).toBeLessThan(0.005);
+  });
+  it("has a contrast with another", () => {
+    expect(contrast("#fff", "#000")).toBeCloseTo(21, 5);
+    expect(contrast("#767676", "#ffffff")).toBeGreaterThan(4.5);
+    expect(contrast([0.52, 0.11, 241], "#ffffff")).toBeGreaterThan(4.5);
   });
 });

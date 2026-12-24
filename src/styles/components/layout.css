@@ -149,7 +149,7 @@
     }
   }
   .bisel-splitter-handle:focus-visible::after {
-    outline: 2px solid var(--bisel-accent);
+    outline: 2px solid var(--bisel-focus);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -276,7 +276,7 @@
       rotate: 45deg;
       border-start-start-radius: 3px;
       background-color: var(--bisel-surface);
-      box-shadow: inset 1px 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07)), 0 0 0 1px light-dark(rgb(27 26 24 / 0.1), rgb(255 255 255 / 0.08));
+      box-shadow: inset 1px 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07)), 0 0 0 1px color-mix(in oklab, var(--bisel-edge-tone) var(--bisel-edge-ink), light-dark(rgb(27 26 24 / 0.1), rgb(255 255 255 / 0.08)));
       clip-path: polygon(-2px -2px, 100% -2px, -2px 100%);
     }
     [data-side="top"] > * > & {

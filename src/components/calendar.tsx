@@ -68,7 +68,7 @@ function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: nu
         >
           <span
             className={cn(
-              "relative grid h-9 w-full max-w-20 place-items-center rounded-control text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-accent group-aria-disabled/day:text-ink-3/45 touch:h-10 forced-colors:group-aria-disabled/day:text-[GrayText]",
+              "relative grid h-9 w-full max-w-20 place-items-center rounded-control text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-focus group-aria-disabled/day:text-ink-3/45 touch:h-10 forced-colors:group-aria-disabled/day:text-[GrayText]",
               index === chosen ? "raised-fill font-semibold text-on-accent" : "text-ink group-hover/day:not-group-aria-disabled/day:bg-surface-3 group-active/day:not-group-aria-disabled/day:bg-line",
               index === now && index !== chosen && "font-semibold text-accent-ink after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-accent",
             )}

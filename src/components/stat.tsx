@@ -41,7 +41,7 @@ export function Delta({ value, lowerIsBetter = false, children }: DeltaProps) {
   );
 }
 
-const inks: Record<Tone, string> = { neutral: "text-ink", accent: "text-accent-ink", good: "text-good", warn: "text-warn", bad: "text-bad" };
+const inks: Record<Tone, string> = { neutral: "text-ink", accent: "text-accent-ink", highlight: "text-highlight-ink", good: "text-good", warn: "text-warn", bad: "text-bad" };
 
 export type StatProps = Omit<HTMLAttributes<HTMLElement>, "children" | "onSelect"> & {
   label: ReactNode;

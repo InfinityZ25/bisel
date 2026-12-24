@@ -21,9 +21,22 @@
   [data-appearance] {
     color: var(--bisel-ink);
   }
+  .bisel-theme {
+    font-family: var(--bisel-font);
+  }
   ::selection {
     background: var(--bisel-accent-muted);
     color: var(--bisel-ink);
+  }
+  /* What was searched for, wherever it's found. */
+  mark {
+    border-radius: 3px;
+    background: var(--bisel-highlight-muted);
+    color: var(--bisel-ink);
+    @media (forced-colors: active) {
+      background: Mark;
+      color: MarkText;
+    }
   }
   /* A tap never waits to see whether a second one follows. */
   :is(a, button, label, summary, select, input, textarea, [role="button"]) {

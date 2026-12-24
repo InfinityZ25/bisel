@@ -3,7 +3,7 @@ import { AutoSize, Button, DateInput, EmptyState, Facts, Field, FieldRow, Form, 
 import { ArrowLeft, ShoppingBasket, Store, Truck } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 
-import { useTheme } from "../../theme.js";
+import { useSite } from "../../theme.js";
 import { deliveryOf, Sums, sumOf, travelName, type Line } from "./basket.js";
 import { DELIVERY, describe, FREE_FROM, keyOf, LATEST, money, nameOf, priceOf, SOONEST } from "./data.js";
 import { StillLamp } from "./lamp.js";
@@ -13,7 +13,7 @@ export type Order = { lines: Line[]; details: Details };
 export const blank: Details = { name: "", email: "", street: "", town: "", postcode: "", way: "door", day: SOONEST, payment: "arrival" };
 
 export const useDay = () => {
-  const { locale } = useTheme();
+  const { locale } = useSite();
   return (date: string) => formatDate(date, locale, { weekday: "long", day: "numeric", month: "long" });
 };
 /** Closed on Sundays and Mondays. */

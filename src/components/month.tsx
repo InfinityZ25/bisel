@@ -78,7 +78,7 @@ export function Days({ index, starts, at, isOff, selected, face, onPick, outside
                 >
                   <span
                     className={cn(
-                      "relative grid size-full place-items-center rounded-full text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-accent group-active/day:duration-0",
+                      "relative grid size-full place-items-center rounded-full text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-focus group-active/day:duration-0",
                       look === "chosen" ? "font-semibold text-on-accent" : look === "open" ? "font-semibold text-accent-ink" : cn(off ? "text-ink-3/45 line-through forced-colors:text-[GrayText]" : cn(away ? "text-ink-3" : "text-ink", !behind && "group-hover/day:bg-surface-3 group-active/day:bg-line")),
                       day === now && look === "plain" && "font-semibold text-accent-ink after:absolute after:bottom-[14%] after:size-1 after:rounded-full after:bg-accent",
                     )}

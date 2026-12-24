@@ -410,7 +410,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
   const face = (item: Item, index: number, copy = false) => (
     <div
       className={cn(
-        "bisel-sortable-face relative flex h-full min-w-0 items-center gap-2 rounded-card lifted in-data-held:bg-well in-data-held:shadow-[inset_0_0_0_1px_var(--bisel-well-edge),var(--bisel-shadow-well)] in-data-lifted:shadow-float in-data-up:shadow-float has-[[data-handle]:focus-visible]:outline-2 has-[[data-handle]:focus-visible]:outline-offset-2 has-[[data-handle]:focus-visible]:outline-accent",
+        "bisel-sortable-face relative flex h-full min-w-0 items-center gap-2 rounded-card lifted in-data-held:bg-well in-data-held:shadow-[inset_0_0_0_1px_var(--bisel-well-edge),var(--bisel-shadow-well)] in-data-lifted:shadow-float in-data-up:shadow-float has-[[data-handle]:focus-visible]:outline-2 has-[[data-handle]:focus-visible]:outline-offset-2 has-[[data-handle]:focus-visible]:outline-focus",
         layout === "list" ? "min-h-12 px-3 py-2" : "p-3",
         itemClassName,
       )}

@@ -12,7 +12,7 @@ import { createSpring, type LiveSpring } from "../lib/spring.js";
 import { Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
 
-export type MeterTone = "accent" | "muted" | "estimate" | "good" | "warn" | "bad";
+export type MeterTone = "accent" | "muted" | "estimate" | "highlight" | "third" | "good" | "warn" | "bad";
 export type MeterPart = {
   label: string;
   value: number;

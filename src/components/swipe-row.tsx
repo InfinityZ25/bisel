@@ -46,6 +46,7 @@ const reach = (count: number) => (count ? count * (WIDTH + GAP) + GAP : 0);
 const inks: Record<Tone, string> = {
   neutral: "text-ink-2 data-armed:text-surface data-armed:[--raised-edge:var(--bisel-ink)] data-armed:[--raised-fill:var(--bisel-ink-2)]",
   accent: "text-accent-ink data-armed:text-on-accent",
+  highlight: "text-highlight-ink data-armed:text-surface data-armed:[--raised-edge:var(--bisel-highlight-ink)] data-armed:[--raised-fill:var(--bisel-highlight-ink)]",
   good: "text-good data-armed:text-surface data-armed:[--raised-edge:var(--bisel-good)] data-armed:[--raised-fill:var(--bisel-good)]",
   warn: "text-warn data-armed:text-surface data-armed:[--raised-edge:var(--bisel-warn)] data-armed:[--raised-fill:var(--bisel-warn)]",
   bad: "text-bad data-armed:text-on-accent data-armed:[--raised-edge:var(--bisel-bad-fill)] data-armed:[--raised-fill:var(--bisel-bad-fill)]",

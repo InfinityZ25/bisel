@@ -43,7 +43,7 @@ function WoodPicker({ value, onValueChange }: { value: WoodId; onValueChange: (v
       {woods.map((wood) => {
         const chosen = wood.id === value;
         return (
-          <label key={wood.id} data-selected={chosen || undefined} className={cn("group/wood relative rounded-card has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent", !chosen && "cursor-pointer")}>
+          <label key={wood.id} data-selected={chosen || undefined} className={cn("group/wood relative rounded-card has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus", !chosen && "cursor-pointer")}>
             <span aria-hidden className={cn("absolute inset-0 rounded-card lifted transition-[scale,background-color] duration-(--bisel-duration-press) ease-settle", chosen ? "not-in-data-thumb:shadow-[0_0_0_2px_var(--bisel-accent)]" : "group-hover/wood:bg-surface-2 motion-safe:group-active/wood:scale-[0.97]")} />
             <span className={cn("relative z-2 block p-1.5 transition-[scale] duration-(--bisel-duration-press) ease-settle", !chosen && "motion-safe:group-active/wood:scale-[0.97]")}>
               <Plank wood={wood} />

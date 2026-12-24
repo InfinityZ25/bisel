@@ -1,6 +1,6 @@
 # The Bisel style
 
-Bisel is Spanish for bevel: the small cut along an edge that catches the light. The style is one idea applied everywhere: **what you can press has that edge, and nothing else does.** This page is the rule book. `npm run check:style` enforces the parts a script can see, and the tests enforce the contrast.
+Bisel is Spanish for bevel: the small cut along an edge that catches the light. The style is one idea applied everywhere: **what you can press has that edge, and nothing else does.** Its colours, its corners and how the edge is cut are yours to change. That rule isn't. This page is the rule book. `npm run check:style` enforces the parts a script can see, and the tests enforce the contrast.
 
 ## Depth
 
@@ -36,9 +36,11 @@ An outer corner is the inner one plus the space between them, so both are drawn 
 | `card` | 14 | Cards, notices |
 | `dialog` | 20 | Dialogs and sheets |
 | `well` | 24 | Wells: card 14 + 10 |
-| `control` | 999 | Buttons and fields. The one that theming changes. |
+| `control` | 999 | Buttons and fields |
 
 A field with several lines uses `card`, because a pill four lines tall isn't a pill.
+
+A theme changes these with two knobs. `--bisel-radius-control` is the ends of buttons and fields. `--bisel-round` multiplies all the others at once, so they still share a centre: 0 is sharp, 1 is this table, 1.6 is as round as it gets.
 
 ## Type
 
@@ -61,10 +63,47 @@ Seven sizes, in Geist. Two weights do nearly everything: 500 for controls and la
 ## Colour
 
 - **Ink** has three steps: `ink` for what matters, `ink-2` for running text, `ink-3` for what can wait. All three pass 4.5:1 on every surface. There is no fourth.
-- **The accent** means *selected*, *current* or *do this*. It isn't decoration. It comes from a hue and a chroma, and its lightness is fixed so that white on it always passes 4.5:1.
+- **The accent** is the main colour. It means *selected*, *current* or *do this*. It isn't decoration. It comes from a hue and a chroma, and its lightness is fixed so that white on it always passes 4.5:1.
+- **The highlight** means *look here*: what a search matched, something new, a second line on a chart. It's never on something to press, and never a state.
+- **The third** is for charts and small marks, when two colours aren't enough.
 - **Good, warn and bad** are for states, always beside a word or an icon. A chart series is never green because it's nice.
 - **Tags** have nine colours of their own. They belong to the people who use the app, and mean what those people decide.
 - Both modes are designed, not inverted: dark raises things with light from above instead of shadow below.
+- **Sixty, thirty, ten.** About six parts of a screen are page, three are ink and lines, and one is colour, most of it the accent. If a view looks loud, count.
+
+### One colour, and the rest by angles
+
+The highlight and the third aren't chosen. They're the main colour turned round the wheel, and a theme keeps the angles instead of the colours. Change the main colour and the others come along, in proportion.
+
+| Rule | Highlight | Third | Gives |
+| --- | --- | --- | --- |
+| One colour | 0° | 0° | The same hue, lighter and darker |
+| Neighbours | 30° | 330° | Calm |
+| Accented | 180° | 30° | Calm, with one thing that stands out |
+| Opposite | 180° | 0° | The most contrast there is |
+| Split | 150° | 210° | Nearly that, and easier on the eye |
+| Triangle | 120° | 240° | Lively and even |
+| Rectangle | 60° | 180° | Two pairs of opposites. Bisel's own |
+| Square | 90° | 180° | The most colours, and the hardest to keep quiet |
+
+- The wheel is OKLCH's, where equal steps look equally far apart. On a painter's wheel red faces green. On this one it faces cyan.
+- **Lightness never turns.** It's fixed for each colour, so contrast holds for every hue. That's also why the three can be told apart without seeing their hue.
+- Good, warn and bad don't turn either. A highlight within 20 degrees of one of them would be read as a state, and `highlightClash` says so.
+- The page can take a tint from any of the three. The tint is a whisper: at its strongest every ink still passes 4.5:1.
+
+## The edge
+
+An edge is a line, a light along the top and a shadow under it. A theme can cut it differently, and it's always the same three.
+
+| Cut | Line | Light | Shadow | |
+| --- | --- | --- | --- | --- |
+| Bevel | 1 | 1 | 1 | Bisel's own |
+| Fine | 1.2 | 0 | .25 | Nearly flat |
+| Soft | .4 | .75 | 2 | Hardly a line, more shadow |
+| Deep | 1.2 | 2 | 1.5 | A deeper cut |
+| Ink | 1.8 | 0 | 1 | Drawn in ink, 1.5 pixels wide, with a solid step instead of a shadow |
+
+The numbers are knobs: `--bisel-edge-line`, `--bisel-edge-light`, `--bisel-edge-shadow`, and `--bisel-edge-width` and `--bisel-edge-hard` beside them. Cards and wells follow at a third of the strength, so what's pressed always stands out most. Past 1 the line turns from shadow to ink. In the dark it's a grey ink, because white boxes would shout louder than the words in them. Never write an edge by hand: use `raised`, `raised-fill`, `field-control`, `lifted` or `well`, and it will follow.
 
 ## Motion
 
@@ -111,7 +150,7 @@ Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, 
 
 ## Focus and touch
 
-- One focus ring: 2 pixels of accent, 2 pixels away. Inside something that clips, it's drawn inwards. It never fades in.
+- One focus ring: 2 pixels of `focus`, 2 pixels away. It's the accent, made lighter in the dark, so it's 3:1 on any page. Inside something that clips, it's drawn inwards. It never fades in.
 - A field that's being typed in keeps its place: its outline turns to the accent, with a soft halo of 3 pixels.
 - With a coarse pointer every control is at least 44 pixels, whatever the screen's width. A tablet is wide and still has fingers.
 - Nothing is available only on hover, only by dragging, or only by colour. What can be dragged can also be moved with the arrows or from a menu.

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { flushSync } from "react-dom";
 
 import { SampleFrame } from "../../parts/sample.js";
-import { useTheme } from "../../theme.js";
+import { useSite } from "../../theme.js";
 import { BasketButton, BasketPanel, countOf, FlyingLamp, Sums, travelName, type Flight, type Line } from "./basket.js";
 import { Builder, type Light } from "./build.js";
 import { collection, describe, first, keyOf, money, ORDER, priceOf, questions, TODAY, type Lamp } from "./data.js";
@@ -207,7 +207,7 @@ function Collection({ lamp, leaving }: { lamp: Lamp; leaving: string | null }) {
               <StillLamp lamp={each} travel={leaving === each.id ? "candil-big" : undefined} className="h-76 rounded-t-card" />
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-title font-semibold text-ink"><a href={`#${each.id}`} aria-current={keyOf(each) === keyOf(lamp) || undefined} draggable={false} className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">{each.name}</a></h3>
+                  <h3 className="text-title font-semibold text-ink"><a href={`#${each.id}`} aria-current={keyOf(each) === keyOf(lamp) || undefined} draggable={false} className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus">{each.name}</a></h3>
                   <span className="text-body font-medium text-ink tabular-nums">{money(priceOf(each))}</span>
                 </div>
                 <p className="mt-1 flex-1 text-body text-pretty text-ink-2">{each.about}</p>
@@ -248,7 +248,7 @@ function Footer() {
 /** After ordering: the lamp, lit, with its number tied to the cord. */
 function Thanks({ order }: { order: Order | null }) {
   const day = useDay();
-  const { locale } = useTheme();
+  const { locale } = useSite();
   const [on, setOn] = useState(true);
   if (!order) {
     return (
