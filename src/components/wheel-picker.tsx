@@ -7,6 +7,7 @@ import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { focusByHand, followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, project, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 import { between } from "../lib/steps.js";
@@ -92,8 +93,7 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
   const passed = useRef(at);
   /** Takes it from the mouse's wheel, which would otherwise finish what it began. */
   const unwheel = useRef<(() => void) | null>(null);
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
   const latest = useRef({ list, goesRound, onValueChange, onValueCommit });
   useIsomorphicLayoutEffect(() => {
     latest.current = { list, goesRound, onValueChange, onValueCommit };
@@ -192,9 +192,8 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
     spring.current!.jump(at);
     setHeld(true);
     const letGoCursor = holdCursor("grabbing");
-    select.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    focusByHand(select.current);
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       gone = Math.max(gone, Math.abs(moved.clientY - start));
       if (gone >= 4) mover.current = "hand";
       const wanted = from + (start - moved.clientY) / ROW;
@@ -206,12 +205,9 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
       release.current = null;
       setHeld(false);
       letGoCursor();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      unfollow();
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       end();
       // Held still before it's let go, it isn't thrown.
       speed.add(up.timeStamp, spring.current!.value);
@@ -224,9 +220,7 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
       mover.current = "throw";
       spring.current!.to(inside(Math.round(at) + pressed), { response: 0.36 });
     };
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onUp);
+    const unfollow = followPress(event, onMove, onUp);
     release.current = end;
   };
 

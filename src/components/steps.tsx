@@ -3,9 +3,10 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { keyboardInitiated } from "../lib/modality.js";
 
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type Step = { label: ReactNode; description?: ReactNode };
 export type StepsProps = {
@@ -21,12 +22,14 @@ export type StepsProps = {
   className?: string;
 };
 
+const stepsWords = { stepDone: en.stepDone };
+
 /**
  * Where someone is in something with an order. Going on fills the line to the
  * next step and draws a tick on this one; going back takes them away again.
  */
 export function Steps({ label, steps, current, vertical = false, onSelect, className }: StepsProps) {
-  const { t } = useBisel();
+  const t = useWords(stepsWords);
   // Several at once go one after another, from where it was.
   const [{ now: at, before }, setWent] = useState({ now: current, before: current });
   if (at !== current) setWent({ now: current, before: at });

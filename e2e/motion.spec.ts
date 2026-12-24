@@ -121,7 +121,7 @@ test("a ticker is plain text until it turns, and reads as its number while it do
   await expect(figure.locator("*")).toHaveCount(1);
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.getByRole("button", { name: "Get paid" }).click();
-  await expect(figure.locator(".sr-only")).toHaveText("$3,153.25");
+  await expect(figure.locator("> span").first()).toHaveText("$3,153.25");
   await expect(figure.locator(".bisel-digit")).toHaveCount(6);
   await figure.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((motion) => motion.finished)));
   const turned = await figure.locator(".bisel-digit").evaluateAll((digits) => digits.map((digit) => digit.getBoundingClientRect().x));

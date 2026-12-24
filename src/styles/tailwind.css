@@ -4,10 +4,6 @@
  *   @import "tailwindcss";
  *   @import "bisel/tailwind.css";
  */
-@source "../";
-/* Class names written down to be told apart, not used. */
-@source not "../lib/merge.*";
 @import "./tokens.css";
 @import "./theme.css";
-@import "./base.css";
 @import "./components.css";

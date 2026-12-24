@@ -1,19 +1,20 @@
 "use client";
 
-import { ChevronDown, Menu as Bars } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
 import { tabbedOut, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronDown, Menu as Bars } from "../lib/icons.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 import { IconButton } from "./button.js";
 import { Dialog } from "./dialog.js";
 import { Highlight } from "./menu.js";
 import { Reveal } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 import { rove } from "./thumb.js";
 
 export type NavMenuItem = {
@@ -47,13 +48,16 @@ function headingFor(panel: DOMRect, from: Point, at: Point) {
   return at.x >= from.x + (panel.left - from.x) * along - 2 && at.x <= from.x + (panel.right - from.x) * along + 2;
 }
 
+const navMenuWords = { expandSidebar: en.expandSidebar };
+
 /**
  * The navigation at the top of a site. Its entries share one panel: from one to
  * the next it moves and changes size, and what's in it slides the same way. On
  * a phone it's a button that opens a sheet.
  */
 export function NavMenu({ label, items, className, onPointerMove, onPointerLeave, onKeyDown, onBlur, ...props }: NavMenuProps) {
-  const { t, Link } = useBisel();
+  const { Link } = useSettings();
+  const t = useWords(navMenuWords);
   const id = useId();
   const list = useRef<HTMLUListElement>(null);
   const face = useRef<HTMLDivElement>(null);
@@ -220,7 +224,7 @@ export function NavMenu({ label, items, className, onPointerMove, onPointerLeave
       onBlur={both(onBlur, (event) => tabbedOut(event) && close())}
     >
       <ul ref={list} className="relative isolate flex w-max max-md:hidden">
-        <Highlight at={marked} className="-z-1 rounded-control bg-surface-3" />
+        <Highlight at={marked} className="-z-1 over:rounded-control bg-surface-3" />
         {items.map((item, index) => {
           const look = cn(entryClass, item.active || index === open ? "text-ink" : "text-ink-2 hover:text-ink", item.active && "font-medium");
           return (
@@ -295,7 +299,7 @@ export type NavMenuLinkProps = {
 
 /** A place to go, in a NavMenu's panel. */
 export function NavMenuLink({ href, icon, description, className, children }: NavMenuLinkProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   return (
     <Link href={href} className={cn("focus-ring-inset flex min-w-0 items-start gap-3 rounded-item p-2.5 transition-colors duration-(--bisel-duration-press) hover:bg-surface-3 active:bg-line", className)}>
       {icon && <span className="mt-0.5 grid size-5 shrink-0 place-items-center text-ink-3 [&>svg]:size-4.5">{icon}</span>}

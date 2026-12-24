@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
 import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
+import * as en from "../lib/en.js";
+import { ArrowUp } from "../lib/icons.js";
 import { dateFormat, relativeFormat } from "../lib/intl.js";
 
 import { Avatar } from "./avatar.js";
-import { IconButton } from "./button.js";
+import { QuietIconButton } from "./button.js";
 import { AutoSize, Rearrange } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 
 const minute = (listener: () => void) => {
   const timer = setInterval(listener, 60_000);
@@ -22,7 +23,7 @@ export type RelativeTimeProps = Omit<ComponentProps<"time">, "dateTime" | "title
 
 /** "3 hours ago", kept up to date, with the exact moment in its title. The server writes the date, since it can't know when it's read. */
 export function RelativeTime({ date, className, ...props }: RelativeTimeProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const now = useSyncExternalStore(minute, thisMinute, () => null);
   const instant = new Date(date);
   const seconds = now === null ? null : (instant.getTime() - now) / 1000;
@@ -85,9 +86,11 @@ export type CommentBoxProps = Omit<ComponentProps<"form">, "children" | "onSubmi
   placeholder?: string;
 };
 
+const commentBoxWords = { comment: en.comment, send: en.send };
+
 /** A line to say something, that grows with it. ⌘ or Ctrl with Enter sends, and it keeps the focus for the next one. */
 export function CommentBox({ onSend, label, placeholder, className, ...props }: CommentBoxProps) {
-  const { t } = useBisel();
+  const t = useWords(commentBoxWords);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const send = async () => {
@@ -124,7 +127,7 @@ export function CommentBox({ onSend, label, placeholder, className, ...props }: 
           className="block max-h-48 min-h-8 w-full resize-none [field-sizing:content] bg-transparent px-2.5 py-1.5 text-inherit outline-none placeholder:text-ink-3"
         />
       </AutoSize>
-      <IconButton type="submit" size="sm" variant="primary" label={t.send} tip={false} aria-disabled={!text.trim() || busy || undefined} onMouseDown={(event) => event.preventDefault()} className="rounded-[max(2px,calc(var(--bisel-radius-control)-5px))] aria-disabled:opacity-50 touch:size-9 touch:before:absolute touch:before:-inset-1"><ArrowUp aria-hidden className="icon-strong" /></IconButton>
+      <QuietIconButton type="submit" size="sm" variant="primary" label={t.send} aria-disabled={!text.trim() || busy || undefined} onMouseDown={(event) => event.preventDefault()} className="over:rounded-[max(2px,calc(var(--bisel-radius-control)-5px))] aria-disabled:opacity-50 touch:size-9 touch:before:absolute touch:before:-inset-1"><ArrowUp aria-hidden className="icon-strong" /></QuietIconButton>
     </form>
   );
 }

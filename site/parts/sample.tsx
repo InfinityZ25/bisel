@@ -1,6 +1,6 @@
 import { AppearanceToggle, Button, CopyButton, Glide, Popover, Segmented, cn, themeCode, themeStyle, type Theme } from "bisel";
 import { Code2, Palette } from "lucide-react";
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { useCentred } from "../../src/lib/centre.js";
 import { REPO, ThemePanel } from "../app.js";
@@ -61,12 +61,15 @@ export function SampleFrame({ slug, app = false, children }: { slug: string; app
 
 /** What the sample wears, and the visitor's theme to change while it does. */
 function Wearing({ name, from, look, address }: { name: string; from: Dress | "sent"; look: Partial<Theme>; address: string }) {
+  const [open, setOpen] = useState(false);
   return (
     <Popover
       label="Theme"
       align="end"
       className="w-80"
-      trigger={<button type="button" title="What it wears" className={cn("focus-ring flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-item px-2 text-small font-medium whitespace-nowrap touch:h-10 touch:min-w-10 touch:justify-center", from === "own" ? "text-ink-2 hover:bg-surface-3 hover:text-ink" : "bg-accent-soft text-accent-ink")}><Palette aria-hidden className="size-4" /><span className="max-sm:sr-only">{{ own: "Theme", mine: "Your theme", sent: "Theme from the link" }[from]}</span></button>}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<button type="button" onPointerEnter={ThemePanel.fetch} onFocus={ThemePanel.fetch} title="What it wears" className={cn("focus-ring flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-item px-2 text-small font-medium whitespace-nowrap touch:h-10 touch:min-w-10 touch:justify-center", from === "own" ? "text-ink-2 hover:bg-surface-3 hover:text-ink" : "bg-accent-soft text-accent-ink")}><Palette aria-hidden className="size-4" /><span className="max-sm:sr-only">{{ own: "Theme", mine: "Your theme", sent: "Theme from the link" }[from]}</span></button>}
     >
       <Segmented full size="sm" label="What it wears" value={from} onValueChange={(to) => to !== "sent" && setDress(to)} options={[{ value: "own", label: "Its own look" }, { value: "mine", label: "Your theme" }, ...(from === "sent" ? [{ value: "sent" as const, label: "The link’s" }] : [])]} />
       {from === "own" && <p className="mt-3 text-small text-pretty text-ink-3">{name} as it was drawn. In your theme, this and every other sample wears what you make.</p>}
@@ -76,7 +79,7 @@ function Wearing({ name, from, look, address }: { name: string; from: Dress | "s
           <Button size="sm" onClick={() => { changeTheme(look); setDress("mine"); }}>Make it yours</Button>
         </div>
       )}
-      {from === "mine" && (
+      {from === "mine" && open && (
         <div className="mt-4">
           <ThemePanel />
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">

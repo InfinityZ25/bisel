@@ -5,13 +5,13 @@ import { useMemo, useSyncExternalStore } from "react";
 const KEY = "bisel-site-theme";
 /** What the samples wear: each its own look, or all of them the visitor's theme. */
 export type Dress = "own" | "mine";
-type Saved = { code?: string; vars?: Record<string, string>; locale?: string; dress?: Dress; /** From before themes had codes. */ hue?: number; chroma?: number; radius?: string };
+type Saved = { code?: string; vars?: Record<string, string>; dress?: Dress; /** From before themes had codes. */ hue?: number; chroma?: number; radius?: string };
 
 /** Runs before the first paint, so a saved theme never flashes. A theme in the address, or a sample in the visitor's, takes a moment longer: the page waits for it, out of sight. */
 export const earlyScript = `try{var r=document.documentElement,t=JSON.parse(localStorage.getItem("${KEY}")||"{}"),k;for(k in t.vars)r.style.setProperty(k,t.vars[k]);if(/[?&]theme=/.test(location.search)||t.dress=="mine"&&/\\/samples\\/./.test(location.pathname))r.dataset.waiting=""}catch(e){}`;
 
-type State = { theme: Theme; locale: string; dress: Dress; /** From a link someone sent, and not the visitor's yet. */ sent: boolean; past: Theme[]; future: Theme[] };
-const first: State = { theme: defaultTheme, locale: "en-US", dress: "own", sent: false, past: [], future: [] };
+type State = { theme: Theme; dress: Dress; /** From a link someone sent, and not the visitor's yet. */ sent: boolean; past: Theme[]; future: Theme[] };
+const first: State = { theme: defaultTheme, dress: "own", sent: false, past: [], future: [] };
 let state = first;
 let read = false;
 /** What the page is wearing right now, which is neither one theme nor the other while it turns. */
@@ -29,7 +29,7 @@ function get(): State {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Saved;
       const old = saved.hue === undefined ? null : ({ ...defaultTheme, hue: saved.hue, chroma: saved.chroma ?? defaultTheme.chroma, shape: ({ "10px": "soft", "5px": "square" } as const)[saved.radius ?? ""] ?? "pill" } satisfies Theme);
-      state = { ...state, theme: (saved.code && readThemeCode(saved.code)) || old || defaultTheme, locale: saved.locale ?? state.locale, dress: saved.dress ?? "own" };
+      state = { ...state, theme: (saved.code && readThemeCode(saved.code)) || old || defaultTheme, dress: saved.dress ?? "own" };
     } catch {
       // Nothing saved, or nowhere to save it.
     }
@@ -43,7 +43,7 @@ function set(next: Partial<State>, save = true) {
   state = { ...get(), ...next };
   if (save) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ code: themeCode(state.theme), vars: themeStyle(state.theme), locale: state.locale, dress: state.dress }));
+      localStorage.setItem(KEY, JSON.stringify({ code: themeCode(state.theme), vars: themeStyle(state.theme), dress: state.dress }));
     } catch {
       // It still holds for this visit.
     }
@@ -166,8 +166,6 @@ export function tryOn(theme: Theme) {
   wear(theme);
 }
 export const keepSent = () => set({ sent: false });
-
-export const setLocale = (locale: string) => set({ locale }, !get().sent);
 
 /** What the samples wear from here on. A theme in the address has had its turn. */
 export function setDress(dress: Dress) {

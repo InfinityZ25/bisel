@@ -1,15 +1,16 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type SyntheticEvent } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both, isOff } from "../lib/events.js";
+import { Check } from "../lib/icons.js";
 import { useMergedRefs } from "../lib/refs.js";
 
-import { buttonClass, type ButtonSize } from "./button.js";
+import { buttonClass, dressed, type ButtonSize } from "./button.js";
 import { Face, iconSide } from "./face.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type HoldButtonProps = Omit<ComponentProps<"button">, "type" | "onClick"> & {
   /** Once, when it has been held all the way. */
@@ -34,13 +35,15 @@ const filled = {
   danger: "raised-fill text-on-accent [--raised-edge:color-mix(in_oklab,var(--bisel-bad-fill)_72%,black)] [--raised-fill:var(--bisel-bad-fill)] hover:bg-bad-fill active:bg-bad-fill",
 };
 
+const holdButtonWords = { holdHow: en.holdHow, pressAgain: en.pressAgain, stepDone: en.stepDone };
+
 /**
  * A button that has to be held, for what shouldn't happen by accident. It fills
  * while it's held; let go early and it runs back. It asks nothing afterwards,
  * so it says what it did for a moment. Say in its words that it's held.
  */
 export function HoldButton({ onHold, tone = "danger", size = "md", icon, duration = 1200, done, disabled, className, children, ref, ...props }: HoldButtonProps) {
-  const { t } = useBisel();
+  const t = useWords(holdButtonWords);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
@@ -172,7 +175,7 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
           if (!pressed.current) letGo();
         }}
         onClick={(event) => event.detail === 0 && press()}
-        className={cn(buttonClass(tone === "danger" ? "danger" : "secondary", size, icon || finished ? iconSide[size] : undefined), off && "opacity-50", finished && ["aria-disabled:cursor-default", filled[tone]], className)}
+        className={cn(finished ? dressed(filled[tone], size) : buttonClass(tone === "danger" ? tone : "secondary", size), Boolean(icon || finished) && iconSide[size], off && "opacity-50", finished && "over:aria-disabled:cursor-default", className)}
       >
         {face}
         <span ref={fill} aria-hidden className={cn("bisel-hold-fill", filled[tone])}>{face}</span>

@@ -1,38 +1,46 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
+import { Check, Copy } from "../lib/icons.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { Face, iconSide } from "./face.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 import { TipBubble } from "./tooltip.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
-const variants: Record<ButtonVariant, string> = {
+const variants: Record<ButtonVariant | "quiet" | "on", string> = {
   primary: "raised-fill text-on-accent hover:bg-accent-hover active:bg-accent-hover",
   secondary: "raised text-ink hover:bg-control-hover active:bg-surface-3",
   ghost: "text-ink-2 hover:bg-surface-3 hover:text-ink active:bg-line",
   danger: "raised text-bad hover:bg-bad-soft active:bg-bad-soft",
+  // Bisel's own: secondary, saying less, for an icon alone or what could be on and isn't. And what is.
+  quiet: "raised text-ink-2 hover:bg-control-hover hover:text-ink active:bg-surface-3",
+  on: "bisel-pressed raised bg-accent-soft text-accent-ink [box-shadow:var(--bisel-pressed)] hover:bg-accent-soft active:bg-accent-soft",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-control-sm gap-1.5 px-3 text-small [&_svg]:size-3.5",
-  md: "h-control-md gap-1.5 px-4 text-body [&_svg]:size-4",
-  lg: "h-control-lg gap-2 px-5 text-title [&_svg]:size-4.5",
+  sm: "h-control-sm gap-1.5 text-small [&_svg]:size-3.5",
+  md: "h-control-md gap-1.5 text-body [&_svg]:size-4",
+  lg: "h-control-lg gap-2 text-title [&_svg]:size-4.5",
 };
+const sides: Record<ButtonSize, string> = { sm: "px-3", md: "px-4", lg: "px-5" };
 
-const base = "press focus-ring relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed [&_svg]:shrink-0";
+const base = "press focus-ring relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed [&_svg]:shrink-0";
+
+/** A button in a look that isn't one of the variants. */
+export const dressed = (look: string, size: ButtonSize, className?: string) => cn(base, "rounded-control", look, sizes[size], sides[size], className);
 
 /** The classes of a button, for the rare element that must look like one without being one. */
 export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string): string {
-  return cn(base, variants[variant], sizes[size], className);
+  return dressed(variants[variant], size, className);
 }
 
 type Shared = {
@@ -75,7 +83,7 @@ export type ButtonLinkProps = ComponentProps<"a"> & Shared & { href: string };
 
 /** A button's face on a link: it goes somewhere, and opens in a new tab like any other link. */
 export function ButtonLink({ variant, size, icon, className, children, ...props }: ButtonLinkProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   return (
     <Link className={buttonClass(variant, size, cn(Boolean(icon) && iconSide[size ?? "md"], className))} {...props}>
       {icon}
@@ -86,10 +94,11 @@ export function ButtonLink({ variant, size, icon, className, children, ...props 
 
 const iconSizes: Record<ButtonSize | "xs", string> = {
   xs: "size-6 rounded-full before:absolute before:-inset-1.5 [&>svg]:size-3.5",
-  sm: "size-control-sm [&>svg]:size-4",
-  md: "size-control-md [&>svg]:size-4",
-  lg: "size-control-lg [&>svg]:size-5",
+  sm: "size-control-sm rounded-control [&>svg]:size-4",
+  md: "size-control-md rounded-control [&>svg]:size-4",
+  lg: "size-control-lg rounded-control [&>svg]:size-5",
 };
+const iconLooks: Record<ButtonVariant, string> = { ...variants, secondary: variants.quiet, ghost: "text-ink-3 hover:bg-surface-3 hover:text-ink active:bg-line" };
 
 export type IconButtonProps = Omit<ComponentProps<"button">, "aria-label"> & {
   /** What it does, in a word or two. Read aloud, and shown on hover. */
@@ -100,11 +109,16 @@ export type IconButtonProps = Omit<ComponentProps<"button">, "aria-label"> & {
   tip?: boolean;
 };
 
+/** An icon button that never shows its name, for where it's plain what it does. Nothing of a tooltip comes along with it. */
+export function QuietIconButton({ label, variant = "ghost", size = "md", className, type = "button", ...props }: Omit<IconButtonProps, "tip">) {
+  return <button type={type} aria-label={label} className={cn(base, iconLooks[variant], iconSizes[size], className)} {...props} />;
+}
+
 /** One icon and its name. Ghost in rows and fields, secondary in headers. */
 export function IconButton({ label, variant = "ghost", size = "md", tip = true, className, children, type = "button", ref, ...props }: IconButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   return (
-    <button ref={useMergedRefs(button, ref)} type={type} aria-label={label} className={cn(base, variants[variant], iconSizes[size], variant === "ghost" && "text-ink-3", variant === "secondary" && "text-ink-2 hover:text-ink", className)} {...props}>
+    <button ref={useMergedRefs(button, ref)} type={type} aria-label={label} className={cn(base, iconLooks[variant], iconSizes[size], className)} {...props}>
       {children}
       {tip && <TipBubble lazy anchor={() => button.current}>{label}</TipBubble>}
     </button>
@@ -160,7 +174,8 @@ export function ToggleButton({ pressed, onPressedChange, count, icon, size, clas
       onClick={both(onClick, () => onPressedChange(!pressed))}
       size={size}
       icon={icon}
-      className={cn(pressed ? "bisel-pressed bg-accent-soft text-accent-ink [box-shadow:var(--bisel-pressed)] hover:bg-accent-soft active:bg-accent-soft" : "text-ink-2 hover:text-ink", className)}
+      variant={(pressed ? "on" : "quiet") as ButtonVariant}
+      className={className}
       {...props}
     >
       {children}
@@ -176,9 +191,11 @@ export type CopyButtonProps = Omit<IconButtonProps, "label" | "children" | "valu
   label?: string;
 };
 
+const copyButtonWords = { copied: en.copied, copy: en.copy };
+
 /** Copies a value and says so on its own face for a moment. */
 export function CopyButton({ value, label, onClick, ...props }: CopyButtonProps) {
-  const { t } = useBisel();
+  const t = useWords(copyButtonWords);
   const [copied, setCopied] = useState(false);
   const [instant, setInstant] = useState(false);
   useEffect(() => {
@@ -208,6 +225,6 @@ export type TextLinkProps = Omit<ComponentProps<"a">, "href"> & { href: string }
 
 /** A link in running text or a row. */
 export function TextLink({ className, ...props }: TextLinkProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   return <Link className={cn("focus-ring rounded-[2px] font-medium text-accent-ink underline decoration-accent-muted decoration-1 underline-offset-[0.2em] transition-[text-decoration-color] duration-(--bisel-duration-press) hover:decoration-current", className)} {...props} />;
 }

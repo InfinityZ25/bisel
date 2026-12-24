@@ -9,7 +9,7 @@ import { still } from "../lib/flip.js";
 import { Count } from "./badge.js";
 import { Settle } from "./face.js";
 import { Swap } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
 import { Glide, rove } from "./thumb.js";
 
 /* The line is drawn under the row and not by it, so it stays whole when the tabs scroll and fade. */
@@ -125,7 +125,7 @@ export type TabLinksProps = Omit<ComponentProps<"nav">, "children"> & { label: s
 
 /** The same look for pages of their own: links, with an address each. */
 export function TabLinks({ label, items, current, className, ...props }: TabLinksProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const list = useRef<HTMLDivElement>(null);
   useCentred(list, current);
   return (

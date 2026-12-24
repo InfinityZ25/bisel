@@ -1,16 +1,17 @@
 "use client";
 
-import { ChevronRight, Folder, FolderOpen } from "lucide-react";
 import { memo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
+import { ChevronRight, Folder, FolderOpen } from "../lib/icons.js";
 import { fold } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { useSteady } from "../lib/steady.js";
 
 import { FileIcon, FileName } from "./file.js";
 import { Reveal } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 import { Spinner } from "./spinner.js";
 
 export type TreeNode = {
@@ -56,9 +57,11 @@ const same = (node: TreeNode, before: Now, after: Now): boolean => {
   return !open || (childrenOf(node, after.loaded) ?? []).every((child) => same(child, before, after));
 };
 
+const branchWords = { loadFailed: en.loadFailed, retry: en.retry };
+
 /* The arrows go through hundreds of these: only the ones that change are drawn again. */
 const Branch = memo(function Branch({ node, depth, at, siblings, now, acts }: BranchProps): ReactNode {
-  const { t } = useBisel();
+  const t = useWords(branchWords);
   const open = now.expanded.has(node.id);
   const on = node.id === now.chosen;
   const branch = Boolean(node.children);

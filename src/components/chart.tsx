@@ -7,9 +7,9 @@ import { useComings, useFirstSeen, useQuiet } from "../lib/comings.js";
 import { linePath, ticks } from "../lib/curve.js";
 import { numberFormat } from "../lib/intl.js";
 
-import { Ticker } from "./motion.js";
 import { Plot, heightOn, inkOf, nameOf, useLines, useReading, type ChartSeries, type Ink } from "./plot.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 export { ticks };
 export type { ChartSeries };
@@ -43,7 +43,7 @@ type Bar = { key: string; at: number; ink: Ink; x: string; foot: number; tip: nu
  * where it is to its new height.
  */
 export function BarChart({ label, series, data, stacked = false, height = 200, format, values = false, onRead, className }: BarChartProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const say = format ?? ((value: number) => numberFormat(locale).format(value));
   const bars = useRef<HTMLDivElement>(null);
   const reader = useReading({ count: data.length, slots: true, onRead: onRead && ((reading) => onRead(reading?.at ?? null)) });
@@ -144,7 +144,7 @@ export type SparklineProps = {
  * first time it's seen, and pointing along it reads each value.
  */
 export function Sparkline({ label, values, labels, format, width = 80, height = 28, area = true, className }: SparklineProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const root = useRef<HTMLSpanElement>(null);
   const lines = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<number | null>(null);

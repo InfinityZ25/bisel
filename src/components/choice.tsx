@@ -8,6 +8,7 @@ import { isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { followPress } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
@@ -22,7 +23,7 @@ type Labelled = {
 
 function Choice({ label, description, end = false, className, children }: Labelled & { end?: boolean; className?: string; children: ReactNode }) {
   return (
-    <label className={cn("group/choice flex min-w-0 cursor-pointer items-start gap-2.5 text-body has-disabled:cursor-not-allowed touch:min-h-11 touch:items-center", end && "justify-between gap-4", className)}>
+    <label className={cn("group/choice flex min-w-0 cursor-pointer items-start text-body has-disabled:cursor-not-allowed touch:min-h-11 touch:items-center", end ? "justify-between gap-4" : "gap-2.5", className)}>
       {!end && <span className="flex h-[1.375rem] shrink-0 items-center">{children}</span>}
       <span className="min-w-0 wrap-break-word group-has-disabled/choice:opacity-60">
         <span className="block text-ink">{label}</span>
@@ -121,7 +122,6 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
     if (element.hasAttribute("data-held")) draw(from, true);
 
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       const gone = (moved.clientX - event.clientX) * forward;
       if (!letGoCursor) {
         // A hand is never quite still when it clicks.
@@ -136,9 +136,7 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
     const end = (cancelled: boolean) => {
       release.current = null;
       letGoCursor?.();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onCancel);
+      unfollow();
       // Not moved, it was a click, and the input knows what to do with one.
       if (!letGoCursor) return leave();
       const thrown = speed.velocity();
@@ -155,15 +153,11 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
       settling.to(element.checked ? 1 : 0, { response: 0.32, damping: flicked ? 0.8 : 1, velocity: Math.max(-12, Math.min(thrown / travel, 12)) });
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       // Held still for a moment before letting go, it isn't thrown.
       speed.add(up.timeStamp, up.clientX * forward);
       end(false);
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end(true);
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, () => end(true));
     release.current = () => end(true);
   };
 }

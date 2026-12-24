@@ -1,21 +1,24 @@
 "use client";
 
-import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
 import { memo, useMemo, useRef, useState, type ChangeEvent, type ComponentProps, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
+import * as en from "../lib/en.js";
 import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "../lib/icons.js";
 import { collator } from "../lib/intl.js";
+import { followPress } from "../lib/press.js";
 import { springEasing } from "../lib/spring.js";
 import { useSteady } from "../lib/steady.js";
 
 import { GroupButton, ButtonGroup, buttonClass } from "./button.js";
 import { Checkbox } from "./choice.js";
-import { AutoSize, Glide, Rearrange, Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { AutoSize, Glide, Rearrange } from "./motion.js";
+import { useSettings, useWords } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 export type Sort = { column: string; direction: "asc" | "desc" };
 
@@ -189,7 +192,7 @@ function Tick<Row>({ id, name, on, acts, className }: Pick<RowProps<Row>, "id" |
   );
 }
 function Main<Row>({ row, href, opens, acts, children }: Pick<RowProps<Row>, "row" | "href" | "opens" | "acts"> & { children: ReactNode }) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const stretched = "cursor-pointer rounded-mark text-start font-medium text-ink outline-none after:absolute after:inset-0";
   return href !== undefined ? <Link data-row-open href={href} className={stretched}>{children}</Link> : opens ? <button data-row-open type="button" onClick={() => acts.open(row)} className={stretched}>{children}</button> : <span className="font-medium text-ink">{children}</span>;
 }
@@ -227,9 +230,12 @@ const NarrowRow = memo(function NarrowRow<Row>({ columns, narrow, ...props }: Ro
   );
 }) as <Row>(props: RowProps<Row> & { narrow: (row: Row) => ReactNode }) => ReactNode;
 
+const tableWords = { selectAll: en.selectAll, sort: en.sort };
+
 /** Records to compare. It answers to the room it has, so it works as well in a side panel as across a page. */
 export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, maxHeight, className, ...props }: TableProps<Row>) {
-  const { t, locale } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(tableWords);
   const [own, setOwn] = useState<Sort | null>(defaultSort ?? null);
   const current = sort === undefined ? own : sort;
   const by = sort === undefined ? columns.find((column) => column.id === current?.column)?.sortBy : undefined;
@@ -285,17 +291,13 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
       put(between(id, to), on, from);
     };
     const end = () => {
-      removeEventListener("pointermove", over);
-      removeEventListener("pointerup", end);
-      removeEventListener("pointercancel", end);
+      unfollow();
       if (!letGoCursor) return;
       letGoCursor();
       anchor.current = last;
       swallowClick();
     };
-    addEventListener("pointermove", over);
-    addEventListener("pointerup", end);
-    addEventListener("pointercancel", end);
+    const unfollow = followPress(event, over, end);
   };
   /** Neighbours that are chosen are one block: where in it a row is. */
   const run = (index: number) => {
@@ -331,7 +333,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
                     return (
                       <th key={column.id} scope="col" data-hide-below={column.hideBelow} aria-sort={on ? (current.direction === "asc" ? "ascending" : "descending") : undefined} style={{ width: column.width }} className={cn("h-10 border-b border-line text-small font-medium whitespace-nowrap text-ink-3", pad, stays, stays && "top-0 bg-surface", column.numeric ? "text-end" : "text-start")}>
                         {column.sortBy ? (
-                          <button type="button" onClick={() => change(column)} aria-label={t.sort(column.header)} className={cn("bisel-sort focus-ring group/sort relative -mx-1.5 inline-flex touch:before:absolute touch:before:-inset-y-2 touch:before:inset-x-0 h-7 cursor-pointer items-center gap-1 rounded-item px-1.5 font-medium transition-colors duration-(--bisel-duration-press) hover:bg-surface-3 hover:text-ink active:bg-line active:duration-0", column.numeric && "flex-row-reverse", on && "font-semibold text-ink")}>
+                          <button type="button" onClick={() => change(column)} aria-label={t.sort(column.header)} className={cn("bisel-sort focus-ring group/sort relative -mx-1.5 inline-flex touch:before:absolute touch:before:-inset-y-2 touch:before:inset-x-0 h-7 cursor-pointer items-center gap-1 rounded-item px-1.5 transition-colors duration-(--bisel-duration-press) hover:bg-surface-3 hover:text-ink active:bg-line active:duration-0", column.numeric && "flex-row-reverse", on ? "font-semibold text-ink" : "font-medium")}>
                             {/* Holds the width of the heavier weight, so no column moves when the order does. */}
                             <span data-text={column.header} className="grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)]">{column.header}</span>
                             <span aria-hidden className="bisel-swap size-3 place-items-center">
@@ -390,15 +392,18 @@ function slots(page: number, pages: number): number[] {
   return [1, GAP, page - 1, page, page + 1, GAP, pages];
 }
 
+const paginationWords = { nextPage: en.nextPage, page: en.page, pagination: en.pagination, previousPage: en.previousPage, showing: en.showing };
+
 /** Which part of a long list this is, and the way to the rest. Where there's little room, only the way back and on. */
 export function Pagination({ page, pageSize, total, onPageChange, hrefFor, className, ...props }: PaginationProps) {
-  const { t, Link } = useBisel();
+  const { Link } = useSettings();
+  const t = useWords(paginationWords);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const step = (to: number, name: string, icon: ReactNode) => {
     const off = to < 1 || to > pages;
     // At the end it's still there, and the same element, so the focus of whoever got there with it doesn't fall to the page.
     return hrefFor ? (
-      <Link href={hrefFor(off ? page : to)} aria-label={name} aria-disabled={off || undefined} rel={off ? undefined : to < page ? "prev" : "next"} onClick={(event) => off && event.preventDefault()} className={buttonClass("ghost", "sm", cn("rounded-none px-3 first:rounded-s-control last:rounded-e-control", offClass))}>{icon}</Link>
+      <Link href={hrefFor(off ? page : to)} aria-label={name} aria-disabled={off || undefined} rel={off ? undefined : to < page ? "prev" : "next"} onClick={(event) => off && event.preventDefault()} className={buttonClass("ghost", "sm", cn("over:rounded-none over:first:rounded-s-control over:last:rounded-e-control", offClass))}>{icon}</Link>
     ) : (
       <GroupButton size="sm" aria-label={name} aria-disabled={off || undefined} onClick={() => !off && onPageChange?.(to)}>{icon}</GroupButton>
     );

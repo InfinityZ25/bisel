@@ -1,16 +1,18 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Check } from "../lib/icons.js";
 import { numberFormat } from "../lib/intl.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
-import { Swap, Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { Swap } from "./motion.js";
+import { useSettings, useWords } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 export type ProgressProps = {
   label: ReactNode;
@@ -26,9 +28,12 @@ export type ProgressProps = {
 
 const fills = { accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 
+const progressWords = { loading: en.loading, stepDone: en.stepDone };
+
 /** How far along something is. For how much of something is used, a Meter says it better. */
 export function Progress({ label, value, max = 100, detailed = false, tone = "accent", className }: ProgressProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(progressWords);
   const share = value === undefined ? undefined : Math.min(1, Math.max(0, value / max));
   const done = share === 1 && tone === "accent";
   const figure = share === undefined ? t.loading : numberFormat(locale, { style: "percent" }).format(share);

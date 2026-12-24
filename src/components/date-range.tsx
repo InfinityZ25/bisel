@@ -1,22 +1,25 @@
 "use client";
 
-import { ArrowRight, CalendarDays } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 
+import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
 import { addDays, addMonths, clampDate, daysBetween, formatDate, formatRange, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { tabbedOut, useFloating } from "../lib/floating.js";
+import { ArrowRight, CalendarDays } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { followPress } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 
-import { IconButton, type ButtonSize } from "./button.js";
+import { type ButtonSize, QuietIconButton } from "./button.js";
 import { useField, useFieldGroup, useFormReset } from "./field.js";
 import { DayMark, Days, useToday, Weekdays } from "./month.js";
 import { Pager, Turn } from "./pager.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 import { Glide } from "./thumb.js";
 
 /** From one day to another, both included. */
@@ -80,13 +83,16 @@ function Band({ week, index, range, open }: { week: DateString[]; index: number;
   );
 }
 
+const rangeCalendarWords = { chooseFirst: en.chooseFirst, chooseLast: en.chooseLast, dayCount: en.dayCount, nextMonth: en.nextMonth, previousMonth: en.previousMonth };
+
 /**
  * From one day to another. Press the first and the last, or drag from one to
  * the other; an end that's already there can be dragged too. The stretch
  * between them follows the pointer. Arrows and Enter do the same.
  */
 export function RangeCalendar({ value, defaultValue = null, onValueChange, presets, month, min, max, maxDays, isDisabled, weekStartsOn, months, autoFocus, className, ref, ...props }: RangeCalendarProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(rangeCalendarWords);
   const now = useToday();
   const [own, setOwn] = useState(defaultValue);
   const range = value === undefined ? own : value;
@@ -164,23 +170,16 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
     const end = () => {
       drag.current = null;
       letGoCursor();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", end);
+      unfollow();
     };
     const onUp = () => {
       end();
       if (!to) return;
       setCursor(to);
       choose(inOrder(anchor, to));
-      // The click that follows a drag isn't one.
-      const swallow = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
-      addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => removeEventListener("click", swallow, true));
+      swallowClick();
     };
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", end);
+    const unfollow = followPress(event, onMove, onUp, end);
     drag.current = { end };
   };
   const onPointerMove = (event: PointerEvent) => {
@@ -309,9 +308,12 @@ export type DateRangeInputProps = Omit<ComponentProps<"div">, "defaultValue" | "
 
 const heights: Record<ButtonSize, string> = { sm: "h-control-sm", md: "h-control-md", lg: "h-control-lg" };
 
+const dateRangeInputWords = { from: en.from, invalidDate: en.invalidDate, openDate: en.openDate, rangeBackwards: en.rangeBackwards, required: en.required, to: en.to };
+
 /** Two dates in one field, typed in the reader's own order or picked from the months. The form gets each as YYYY-MM-DD. */
 export function DateRangeInput({ value, defaultValue, onValueChange, label, names, name, size = "md", required, disabled, id, ref, onBlur, className, presets, month, min, max, maxDays, isDisabled, weekStartsOn, months, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: DateRangeInputProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(dateRangeInputWords);
   const calendar = { presets, month, min, max, maxDays, isDisabled, weekStartsOn, months };
   const field = useField({ id, name, "aria-describedby": describedBy, "aria-invalid": invalid });
   const { "aria-label": called, "aria-labelledby": labelledBy } = useFieldGroup({ "aria-label": props["aria-label"] ?? label, "aria-labelledby": props["aria-labelledby"] });
@@ -420,9 +422,9 @@ export function DateRangeInput({ value, defaultValue, onValueChange, label, name
         {box(0)}
         <ArrowRight aria-hidden className="size-3.5 shrink-0 text-ink-3 rtl:-scale-x-100" />
         {box(1)}
-        <IconButton size="xs" label={t.openDate} tip={false} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
+        <QuietIconButton size="xs" label={t.openDate} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
           <CalendarDays aria-hidden />
-        </IconButton>
+        </QuietIconButton>
       </div>
       {fromName && <input type="hidden" name={fromName} value={range?.from ?? ""} disabled={disabled} />}
       {toName && <input type="hidden" name={toName} value={range?.to ?? ""} disabled={disabled} />}

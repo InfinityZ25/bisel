@@ -1,17 +1,18 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { addDays, addMonths, daysBetween, formatDate, formatRange, monthIndex, monthStart, monthWeeks, splitISO, weekStart, type DateString } from "../lib/dates.js";
+import * as en from "../lib/en.js";
+import { ChevronLeft, ChevronRight } from "../lib/icons.js";
 
 import { Button, IconButton } from "./button.js";
 import { useToday } from "./month.js";
 import { Swap } from "./motion.js";
 import { Pager } from "./pager.js";
 import { Popover } from "./popover.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 
 export type CalendarEvent = {
   id: string;
@@ -62,7 +63,7 @@ function lay(events: CalendarEvent[], week: DateString[]): Bar[] {
 
 /** What an event says, and the button that opens it where it is. */
 function Entry({ event, begins = true, ends = true, bar = false, className, style }: { event: CalendarEvent; begins?: boolean; ends?: boolean; bar?: boolean; className?: string; style?: CSSProperties }) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const when = formatRange(event.date, lastOf(event), locale, { weekday: event.date === lastOf(event) ? "long" : undefined, day: "numeric", month: "long" });
   const button = (
     <button
@@ -100,6 +101,8 @@ function Entry({ event, begins = true, ends = true, bar = false, className, styl
   );
 }
 
+const eventCalendarWords = { nextMonth: en.nextMonth, noResults: en.noResults, previousMonth: en.previousMonth, today: en.today };
+
 /**
  * A month with what happens in it. An event opens a card from where it is, and
  * one that runs for days is one bar from the first to the last. A finger swipes
@@ -107,7 +110,8 @@ function Entry({ event, begins = true, ends = true, bar = false, className, styl
  * something.
  */
 export function EventCalendar({ events, month, weekStartsOn, actions, className, ...props }: EventCalendarProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(eventCalendarWords);
   const now = useToday();
   const [cursor, setCursor] = useState<DateString | null>(month ?? null);
   const at = cursor ?? now ?? "2000-01-01";

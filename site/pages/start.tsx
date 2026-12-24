@@ -18,9 +18,10 @@ export function Start() {
       </Section>
       <Section id="styles" title="Add the styles" figure={<div className="grid gap-4"><CodeCard title="With Tailwind CSS 4, in your stylesheet" snippet={tailwind} /><CodeCard title="Without it, where your app starts" snippet={plain} /></div>}>
         <p>With Tailwind, Bisel’s tokens become utilities too: <code>bg-surface</code>, <code>text-ink-2</code>, <code>raised</code>, <code>rounded-card</code>. Without it, one compiled file has everything the components need.</p>
+        <p>What you put in a component’s <code>className</code> wins over what it came with, also while it’s pointed at or pressed. Bisel’s own rules are in a layer below yours, so there’s nothing to work out while the page runs.</p>
       </Section>
       <Section id="first" title="Use a component" figure={<CodeCard title="app.tsx" snippet={first} />}>
-        <p>Everything comes from the one import. Bundlers keep only what you use.</p>
+        <p>Everything comes from the one import. Bundlers keep only what you use. Bisel brings its own few icons; the examples here take theirs from <code>lucide-react</code>, and any others do as well.</p>
       </Section>
       <Section id="provider" title="Your router and your language" figure={<CodeCard title="providers.tsx, for Next.js" snippet={provider} />}>
         <p>Both are optional. <code>link</code> makes every component that navigates use your router. <code>locale</code> sets the components’ own words, in English or Spanish, and how dates and amounts are written and read. For another language, pass <code>messages</code>.</p>

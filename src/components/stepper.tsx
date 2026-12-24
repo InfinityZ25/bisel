@@ -1,22 +1,24 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { isOff } from "../lib/events.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Minus, Plus } from "../lib/icons.js";
 import { numberFormat } from "../lib/intl.js";
 import { parseAmount } from "../lib/numbers.js";
+import { followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
 import { between, snap } from "../lib/steps.js";
 
 import type { ButtonSize } from "./button.js";
 import { useField, useFormReset } from "./field.js";
-import { Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 const heights: Record<ButtonSize, string> = { sm: "h-control-sm text-small", md: "h-control-md text-body", lg: "h-control-lg text-title" };
 
@@ -32,12 +34,15 @@ export type NumberStepperProps = Omit<ComponentProps<"input">, "type" | "size" |
   size?: ButtonSize;
 };
 
+const numberStepperWords = { decrease: en.decrease, increase: en.increase };
+
 /**
  * A small number, a press at a time. Hold a button and it runs, faster the
  * longer you hold; drag the figure sideways to go further, or type it.
  */
 export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max = Infinity, step = 1, format, size = "md", name, disabled, onBlur, onFocus, onKeyDown, className, ref, ...props }: NumberStepperProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(numberStepperWords);
   const field = useField({ ...props, name, disabled });
   const [own, setOwn] = useState(defaultValue ?? between(0, min, max));
   const now = value ?? own;
@@ -136,8 +141,7 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
     onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
   });
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     if (event.button !== 0 || isOff(input.current) || text !== null || release.current) return;
     const mirrored = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
@@ -147,7 +151,6 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
     let caught = false;
     let letGoCursor: (() => void) | null = null;
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       const gone = moved.clientX - start;
       if (!caught) {
         if (Math.abs(gone) < 4) return;
@@ -166,22 +169,17 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
       release.current = null;
       setScrubbing(false);
       letGoCursor?.();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      unfollow();
       lean.current!.to(0, { response: 0.3, damping: 0.6 });
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       end();
       if (caught || up.type !== "pointerup") return;
       // Only pressed: it's to be typed.
       input.current?.focus();
       input.current?.select();
     };
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onUp);
+    const unfollow = followPress(event, onMove, onUp);
     release.current = end;
   };
 

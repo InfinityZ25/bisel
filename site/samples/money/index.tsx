@@ -161,7 +161,7 @@ function Bank() {
   };
 
   const beside = (id: Page, title: string, children: ReactNode) => (
-    <section aria-labelledby={`tern-${id}`} className={cn("max-lg:mx-auto max-lg:w-full max-lg:max-w-88", page !== id && "max-lg:hidden", id === "spending" && "max-lg:max-w-140")}>
+    <section aria-labelledby={`tern-${id}`} className={cn("max-lg:mx-auto max-lg:w-full", page !== id && "max-lg:hidden", id === "spending" ? "max-lg:max-w-140" : "max-lg:max-w-88")}>
       <h2 id={`tern-${id}`} className="mb-3 text-title font-semibold text-ink max-lg:mb-5 max-lg:text-display">{title}</h2>
       {children}
     </section>

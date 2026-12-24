@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { gzipSync } from "node:zlib";
 
-import { entries, guides } from "../site/catalog.js";
+import { entries } from "../site/catalog.js";
+import { guides } from "../site/guides.js";
 import { samples } from "../site/samples.js";
 
 const paths = ["/", "/themes", "/components", "/samples", ...samples.map((sample) => `/samples/${sample.slug}`), ...guides.map((guide) => guide.path), ...entries.map((entry) => `/components/${entry.slug}`)];
@@ -33,6 +35,41 @@ for (const path of paths) {
   });
 }
 
+test("the front page brings little script, and the rest as it's read", async ({ page }) => {
+  const noise: string[] = [];
+  page.on("console", (message) => ["error", "warning"].includes(message.type()) && noise.push(message.text()));
+  page.on("pageerror", (error) => noise.push(error.message));
+  const scripts: Promise<number>[] = [];
+  page.on("response", (response) => response.request().resourceType() === "script" && scripts.push(response.body().then((body) => gzipSync(body).length)));
+  const weight = async () => (await Promise.all(scripts)).reduce((sum, each) => sum + each, 0) / 1000;
+  await page.goto("/bisel/", { waitUntil: "networkidle" });
+  // React is 69 of them, and the class checker the tests are built with some 8.
+  expect(await weight()).toBeLessThan(150);
+
+  await page.getByRole("button", { name: "Job actions" }).scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  // The part has its script, and so do the toasts, which nobody had asked for yet.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Job actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await expect(page.getByRole("region", { name: "Notifications" }).getByText("Duplicated")).toBeVisible();
+
+  for (const name of ["Made to be handled", "Pick one colour, and the rest follows", "Seven small sites", "One style, written down"]) {
+    await page.getByRole("heading", { name }).scrollIntoViewIfNeeded();
+    await page.waitForLoadState("networkidle");
+  }
+  const hue = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--bisel-hue"));
+  const before = await hue();
+  await page.locator("section[aria-labelledby=themes]").getByRole("button", { name: "Shuffle" }).click();
+  await expect.poll(hue).not.toBe(before);
+  // In the middle of all that, another language: what's still asleep wakes up, and nothing goes missing.
+  await page.getByRole("radio", { name: "Español" }).click();
+  await expect(page.locator("[data-demo=board] h4").first()).toBeVisible();
+  expect(noise).toEqual([]);
+});
+
 test("a page read days after it was built says how long ago as of now, and nothing is drawn twice", async ({ page }) => {
   const noise: string[] = [];
   page.on("pageerror", (error) => noise.push(error.message));
@@ -40,6 +77,7 @@ test("a page read days after it was built says how long ago as of now, and nothi
   for (const path of ["/", "/components/activity/"]) {
     await page.goto(`/bisel${path}`);
     await page.locator("html[data-ready]").waitFor();
+    await page.locator("time").first().scrollIntoViewIfNeeded();
     await expect(page.locator("time").filter({ hasText: "3 hours ago" }).first()).toBeAttached();
     await expect(page.locator("time").filter({ hasText: "3 days ago" }).first()).toBeAttached();
   }

@@ -236,7 +236,7 @@ function Drawing({ map, from, to, onRoute, riding, className }: MapProps & { map
                 disabled={Boolean(riding)}
                 onPointerDown={(event) => onPointerDown(event, id)}
                 onClick={() => (id === from ? onRoute(to, from) : id !== to && onRoute(from, id))}
-                className={cn("group/town focus-ring absolute -start-[1.375rem] -top-[1.375rem] grid size-11 touch-none place-items-center rounded-full enabled:cursor-pointer", id === to && !riding && "enabled:cursor-grab")}
+                className={cn("group/town focus-ring absolute -start-[1.375rem] -top-[1.375rem] grid size-11 touch-none place-items-center rounded-full", id === to && !riding ? "enabled:cursor-grab" : "enabled:cursor-pointer")}
               >
                 <span className={cn("size-2.5 rounded-full border-2 border-(--track) bg-(--land) transition-[scale] duration-(--bisel-duration-press) ease-settle", (id === to || (id === from && !riding)) ? "scale-0" : "group-enabled/town:group-hover/town:scale-150")} />
                 <span className={cn("pointer-events-none absolute whitespace-nowrap text-small [paint-order:stroke] [-webkit-text-stroke:3px_var(--land)]", nameSide[map.names[id]], id === to && (map.names[id] === "end" ? "ms-1.5" : map.names[id] === "start" && "me-1.5"), (id === "vell" || id === "corrow") && "[-webkit-text-stroke-width:0]", ending ? "font-semibold text-ink" : "font-medium text-ink-2 group-enabled/town:group-hover/town:text-ink")}>{name}</span>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { flushSync } from "react-dom";
 
 import { SampleFrame } from "../../parts/sample.js";
-import { useSite } from "../../theme.js";
+import { useLocale } from "../../locale.js";
 import { BasketButton, BasketPanel, countOf, FlyingLamp, Sums, travelName, type Flight, type Line } from "./basket.js";
 import { Builder, type Light } from "./build.js";
 import { collection, describe, first, keyOf, money, ORDER, priceOf, questions, TODAY, type Lamp } from "./data.js";
@@ -248,7 +248,7 @@ function Footer() {
 /** After ordering: the lamp, lit, with its number tied to the cord. */
 function Thanks({ order }: { order: Order | null }) {
   const day = useDay();
-  const { locale } = useSite();
+  const locale = useLocale();
   const [on, setOn] = useState(true);
   if (!order) {
     return (

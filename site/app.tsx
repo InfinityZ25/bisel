@@ -1,66 +1,54 @@
-import { AppearanceToggle, BiselProvider, Button, CommandPalette, Field, Glide, IconButton, Kbd, Popover, Segmented, Slider, TextLink, Toaster, cn, defaultTheme, randomTheme } from "bisel";
-import { Code2, Menu as MenuIcon, Palette, Search, Shuffle, X } from "lucide-react";
+import { AppearanceToggle, BiselProvider, Glide, IconButton, Kbd, Popover, cn } from "bisel";
+import { Code2, Menu as MenuIcon, Palette, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { places } from "virtual:docs-index";
 
-import { catalog, entries, guides } from "./catalog.js";
+import { guides } from "./guides.js";
+import { useLocale } from "./locale.js";
+import { useSettled, wanted } from "./parts/later.js";
 import { Mark } from "./parts/mark.js";
-import { Link, Router, useGo, useRoute, url, type Route } from "./router.js";
-import { samples } from "./samples.js";
-import { changeTheme, setLocale, useSite } from "./theme.js";
+import { Link, Router, useRoute, type Route } from "./router.js";
 
 export const REPO = "https://github.com/InfinityZ25/bisel";
 const nav = [{ path: "/docs/start", name: "Docs", under: "/docs" }, { path: "/components", name: "Components", under: "/components" }, { path: "/samples", name: "Samples", under: "/samples" }, { path: "/themes", name: "Themes", under: "/themes" }];
 
+const Toasts = wanted(() => import("../src/components/toast.js").then((part) => part.Toaster));
+const SearchPages = wanted(() => import("./parts/search.js").then((part) => part.SearchPages));
+/** In a panel, with the height it'll have. */
+export const ThemePanel = wanted(() => import("./parts/theme-panel.js").then((part) => part.ThemePanel), <div className="h-72" />);
+
 export function App({ route, page }: { route: Route; page: ComponentType }) {
-  const { locale } = useSite();
+  const locale = useLocale();
+  // Nobody has to ask for the toasts: a screen reader has to know their place before the first one.
+  const settled = useSettled();
   // A theme in the address has been read by now, and the page can be shown in it.
   useEffect(() => document.documentElement.removeAttribute("data-waiting"), []);
   return (
     <BiselProvider locale={locale} link={Link}>
       <Router initial={route} page={page} frame={Frame} />
-      <Toaster />
+      {settled && <Toasts />}
     </BiselProvider>
-  );
-}
-
-/** Every hue there is, at the strength a slider can show. */
-export const hueTrack = `linear-gradient(to right in oklch longer hue, oklch(.64 .13 0), oklch(.64 .13 360))`;
-
-/** The few settings most people want. All of them are on the Themes page. */
-export function ThemePanel() {
-  const { theme, locale } = useSite();
-  return (
-    <div className="grid gap-4">
-      <div>
-        <div className="flex justify-between text-small"><label htmlFor="hue" className="font-medium text-ink-2">Main colour</label><output className="text-ink-3 tabular-nums">hue {theme.hue}</output></div>
-        <Slider id="hue" max={359} value={theme.hue} onValueChange={(hue) => changeTheme({ hue }, { step: "hue" })} track={hueTrack} />
-        <div className="mt-1 flex justify-between text-small"><label htmlFor="chroma" className="font-medium text-ink-2">Strength</label><output className="text-ink-3 tabular-nums">chroma {theme.chroma.toFixed(2)}</output></div>
-        <Slider id="chroma" max={0.14} step={0.005} value={theme.chroma} onValueChange={(chroma) => changeTheme({ chroma }, { step: "chroma" })} />
-      </div>
-      <Field label="Shape"><Segmented full size="sm" label="Shape" value={theme.shape} onValueChange={(shape) => changeTheme({ shape })} options={[{ value: "pill", label: "Pill" }, { value: "soft", label: "Soft" }, { value: "square", label: "Square" }]} /></Field>
-      <Field label="Language"><Segmented full size="sm" label="Language" value={locale} onValueChange={setLocale} options={[{ value: "en-US", label: "English" }, { value: "es-EC", label: "Español" }]} /></Field>
-      <p className="text-caption text-ink-3">Components, dates and amounts change language. These pages stay in English.</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" icon={<Shuffle aria-hidden />} onClick={() => changeTheme(randomTheme(), { melt: true })}>Shuffle</Button>
-        <Button size="sm" variant="ghost" onClick={() => changeTheme(defaultTheme, { melt: true })}>Original</Button>
-        <TextLink href="/themes" className="ms-auto text-small">All the settings</TextLink>
-      </div>
-    </div>
   );
 }
 
 function Frame({ children }: { children: ReactNode }) {
   const route = useRoute();
-  const go = useGo();
   const [searching, setSearching] = useState(false);
+  const [theming, setTheming] = useState(false);
   const [open, setOpen] = useState(false);
   const docs = !["/", "/components", "/samples", "/themes"].includes(route.path);
-  const pages = [
-    ...guides.map((guide) => ({ id: guide.path, label: guide.name, group: "Guides", onSelect: () => go(url(guide.path)) })),
-    { id: "themes", label: "Themes", group: "Guides", keywords: "colour wheel harmony share code random dark background edge", onSelect: () => go(url("/themes")) },
-    ...samples.map((sample) => ({ id: `sample-${sample.slug}`, label: sample.name, group: "Samples", detail: sample.kind, onSelect: () => go(url(`/samples/${sample.slug}`)) })),
-    ...catalog.flatMap(({ group, entries }) => entries.map((entry) => ({ id: entry.slug, label: entry.name, group, keywords: entry.exports.join(" "), detail: entry.exports.slice(0, 3).join(", "), onSelect: () => go(url(`/components/${entry.slug}`)) }))),
-  ];
+  // Its own ⌘K would only be heard once it's here.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      setSearching((now) => !now);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+  const [searched, setSearched] = useState(false);
+  if (searching && !searched) setSearched(true);
   const [shownFor, setShownFor] = useState(route.path);
   if (shownFor !== route.path) {
     setShownFor(route.path);
@@ -76,9 +64,9 @@ function Frame({ children }: { children: ReactNode }) {
             {nav.map((item) => <Link key={item.path} href={item.path} aria-current={route.path.startsWith(item.under) ? "page" : undefined} className={cn("focus-ring rounded-control px-3 py-1.5 text-body font-medium transition-colors", route.path.startsWith(item.under) ? "text-ink" : "text-ink-3 hover:text-ink")}>{item.name}</Link>)}
           </nav>
           <div className="ms-auto flex min-w-0 flex-1 items-center justify-end gap-2 *:shrink-0">
-            <button type="button" onClick={() => setSearching(true)} className="press focus-ring raised hidden h-control-md w-full max-w-56 min-w-24 shrink! cursor-pointer items-center gap-2 rounded-control px-3.5 text-body text-ink-3 sm:flex hover:bg-control-hover"><Search aria-hidden className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-start">Search</span><Kbd>⌘K</Kbd></button>
+            <button type="button" onPointerEnter={SearchPages.fetch} onFocus={SearchPages.fetch} onClick={() => setSearching(true)} className="press focus-ring raised hidden h-control-md w-full max-w-56 min-w-24 shrink! cursor-pointer items-center gap-2 rounded-control px-3.5 text-body text-ink-3 sm:flex hover:bg-control-hover"><Search aria-hidden className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-start">Search</span><Kbd>⌘K</Kbd></button>
             <IconButton label="Search" variant="secondary" tip={false} className="sm:hidden" onClick={() => setSearching(true)}><Search aria-hidden /></IconButton>
-            <Popover label="Theme" align="end" trigger={<IconButton label="Theme" variant="secondary"><Palette aria-hidden /></IconButton>}><ThemePanel /></Popover>
+            <Popover label="Theme" align="end" open={theming} onOpenChange={setTheming} trigger={<IconButton label="Theme" variant="secondary" onPointerEnter={ThemePanel.fetch} onFocus={ThemePanel.fetch}><Palette aria-hidden /></IconButton>}>{theming && <ThemePanel />}</Popover>
             <AppearanceToggle />
             <a href={REPO} aria-label="Bisel on GitHub" className="press focus-ring raised hidden size-control-md place-items-center rounded-control text-ink-2 sm:grid hover:bg-control-hover hover:text-ink"><Code2 aria-hidden className="size-4" /></a>
             <IconButton label={open ? "Close the menu" : "Open the menu"} aria-expanded={open} variant="secondary" tip={false} className="md:hidden" onClick={() => setOpen(!open)}>{open ? <X aria-hidden /> : <MenuIcon aria-hidden />}</IconButton>
@@ -100,7 +88,7 @@ function Frame({ children }: { children: ReactNode }) {
           <a className="focus-ring rounded-mark hover:text-ink" href={`${REPO}/blob/main/STYLE.md`}>Style guide</a>
         </div>
       </footer>
-      <CommandPalette open={searching} onOpenChange={setSearching} commands={pages} placeholder="Search components and guides" />
+      {searched && <SearchPages open={searching} onOpenChange={setSearching} />}
     </>
   );
 }
@@ -125,9 +113,7 @@ function DocsNav({ top = false }: { top?: boolean }) {
     <nav ref={root} aria-label="Documentation" className="relative isolate space-y-5">
       <Glide watch={route.path} className="raised -z-1 rounded-item" />
       <div><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">Guides</p><ul className="space-y-0.5">{guides.map((guide) => item(guide.path, guide.name))}{top && item("/components", "All components")}{top && item("/samples", "Samples")}{top && item("/themes", "Themes")}</ul></div>
-      {catalog.map(({ group, entries }) => <div key={group}><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">{group}</p><ul className="space-y-0.5">{entries.map((entry) => item(`/components/${entry.slug}`, entry.name))}</ul></div>)}
+      {places.map(({ group, entries }) => <div key={group}><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">{group}</p><ul className="space-y-0.5">{entries.map((entry) => item(`/components/${entry.slug}`, entry.name))}</ul></div>)}
     </nav>
   );
 }
-
-export const total = entries.reduce((sum, entry) => sum + entry.exports.length, 0);

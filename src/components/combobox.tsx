@@ -1,23 +1,24 @@
 "use client";
 
-import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both, isOff } from "../lib/events.js";
 import { useDrawn, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Check, ChevronsUpDown, Plus, X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { finder, fold, tagColorFor, type TagColor } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { prefersReducedMotion, springEasing } from "../lib/spring.js";
 
 import { Tag } from "./badge.js";
-import { IconButton, type ButtonSize } from "./button.js";
+import { type ButtonSize, QuietIconButton } from "./button.js";
 import { FieldContext, useField, useFormReset } from "./field.js";
 import { Input } from "./input.js";
 import { Highlight, optionClass } from "./menu.js";
 import { AutoSize, Rearrange } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 import { Spinner } from "./spinner.js";
 
 export type ComboboxOption = {
@@ -143,9 +144,11 @@ export type ComboboxProps = TextProps & {
   className?: string;
 };
 
+const comboboxWords = { choose: en.choose, clear: en.clear, loadFailed: en.loadFailed, loading: en.loading, moreItems: en.moreItems, noResults: en.noResults };
+
 /** A select you can type into, for lists too long to scan. */
 export function Combobox({ options = [], search, value, defaultValue, selected, onValueChange, name, placeholder, size, required, disabled, autoFocus, clearable = false, className, ref, onFocus, onClick, onBlur, onKeyDown, ...props }: ComboboxProps) {
-  const { t } = useBisel();
+  const t = useWords(comboboxWords);
   const field = useField({ name, ...props });
   const [own, setOwn] = useState<ComboboxOption | null>(selected ?? options.find((option) => option.value === (value ?? defaultValue)) ?? null);
   const current = value === undefined ? own : own?.value === value ? own : (options.find((option) => option.value === value) ?? (selected?.value === value ? selected! : null));
@@ -243,10 +246,9 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
           suffix={
             <>
               {clearable && current && !disabled && (
-                <IconButton
+                <QuietIconButton
                   size="xs"
                   label={t.clear}
-                  tip={false}
                   tabIndex={-1}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
@@ -257,7 +259,7 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
                   className="bisel-appear"
                 >
                   <X aria-hidden />
-                </IconButton>
+                </QuietIconButton>
               )}
               {waiting && found ? <Spinner /> : <ChevronsUpDown aria-hidden className="pointer-events-none" />}
             </>
@@ -318,9 +320,11 @@ export type TagPickerProps = Omit<TextProps, "required"> & {
   className?: string;
 };
 
+const tagPickerWords = { choose: en.choose, create: en.create, noResults: en.noResults };
+
 /** Several words from a list, kept inside the field. Backspace takes back the last. */
 export function TagPicker({ options, value, defaultValue, onValueChange, onCreate, name, placeholder, disabled, className, ref, onClick, onBlur, onKeyDown, ...props }: TagPickerProps) {
-  const { t } = useBisel();
+  const t = useWords(tagPickerWords);
   const { name: fieldName, ...field } = useField({ name, ...props });
   const [own, setOwn] = useState(defaultValue ?? []);
   const chosen = value ?? own;

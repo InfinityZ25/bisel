@@ -1,10 +1,11 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { useDrawn, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Search } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { finder } from "../lib/names.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
@@ -12,7 +13,7 @@ import { createSpring, type LiveSpring } from "../lib/spring.js";
 import { Modal } from "./dialog.js";
 import { Kbd } from "./kbd.js";
 import { optionClass } from "./menu.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 import { Spinner } from "./spinner.js";
 import { Glide } from "./thumb.js";
 
@@ -94,9 +95,12 @@ function stretches(commands: Command[]) {
 /** How many commands are drawn at a time: about five screens of them. */
 const STEP = 60;
 
+const commandPaletteWords = { loading: en.loading, noResults: en.noResults, search: en.search, tryAnother: en.tryAnother };
+
 /** Everything, by name. From the keyboard, where it's called all day, it is simply there. */
 export function CommandPalette({ open, onOpenChange, commands, search, placeholder, hotkey = true }: CommandPaletteProps) {
-  const { t, Link } = useBisel();
+  const { Link } = useSettings();
+  const t = useWords(commandPaletteWords);
   const id = useId();
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
@@ -187,7 +191,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   };
 
   return (
-    <Modal open={open} onClose={() => onOpenChange(false)} label={placeholder ?? t.search} placement="top" dismissible className="flex w-[min(38rem,calc(100vw-2rem))] flex-col overflow-hidden not-open:not-data-leaving:hidden">
+    <Modal open={open} onClose={() => onOpenChange(false)} label={placeholder ?? t.search} placement="top" dismissible className="flex w-[min(38rem,calc(100vw-2rem))] flex-col over:overflow-hidden not-open:not-data-leaving:hidden">
       <div className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-4">
         <span className="bisel-swap shrink-0 text-ink-3 [&_svg]:size-4">
           <span className="grid" data-hidden={waiting || undefined}><Search aria-hidden /></span>
@@ -243,7 +247,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
                     onPointerMove: () => index !== at && setActive(index),
                     onClick: () => run(command),
                     // The first of a group brings the group's name into view with it.
-                    className: cn(optionClass, "scroll-my-1.5 rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2 in-data-thumb:not-active:data-active:bg-transparent", !place && "scroll-mt-10"),
+                    className: cn(optionClass, "scroll-my-1.5 over:rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] over:px-3 over:py-2 in-data-thumb:not-active:data-active:bg-transparent", !place && "scroll-mt-10"),
                   };
                   const face = (
                     <>

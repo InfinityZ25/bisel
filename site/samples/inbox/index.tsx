@@ -3,7 +3,7 @@ import { Archive, AtSign, CheckCheck, CircleDashed, Clock, Folder as FolderIcon,
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import { SampleFrame } from "../../parts/sample.js";
-import { useSite } from "../../theme.js";
+import { useLocale } from "../../locale.js";
 import { createActions, type Now } from "./actions.js";
 import { useCarry } from "./carry.js";
 import { Laters, LabelMark } from "./choices.js";
@@ -24,7 +24,7 @@ export default function Postroom() {
   const [post, dispatch] = useReducer(reduce, start);
   const { folder: where, at } = usePlace();
   const [narrow, finger] = [useNarrow(), useFinger()];
-  const { locale } = useSite();
+  const locale = useLocale();
   const company = useCompany(dispatch);
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState<{ what: "keys" | "find" | "snooze" | "assign" | "label"; ids: string[] } | null>(null);

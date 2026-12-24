@@ -1,20 +1,22 @@
 "use client";
 
-import { GripVertical } from "lucide-react";
 import { memo, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { GripVertical } from "../lib/icons.js";
+import { followPress } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 import { createSpring, prefersReducedMotion, project, velocityTracker, type LiveSpring } from "../lib/spring.js";
 import { useSteady } from "../lib/steady.js";
 
 import { Rearrange } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type SortableListProps<Item extends { id: string }> = Omit<ComponentProps<"div">, "children"> & {
   /** What is being put in order. */
@@ -60,8 +62,10 @@ type FaceProps<Item> = {
   className?: string;
 };
 
+const sortableFaceWords = { reorder: en.reorder };
+
 function SortableFace<Item>({ item, index, name, renderItem, layout, handle, lifted, keys, acts, className, copy = false }: FaceProps<Item> & { /** The one that goes with the hand. */ copy?: boolean }) {
-  const { t } = useBisel();
+  const t = useWords(sortableFaceWords);
   return (
     <div
       className={cn(
@@ -104,6 +108,8 @@ const SortableRow = memo(function SortableRow<Item extends { id: string }>({ hel
   );
 }) as <Item extends { id: string }>(props: FaceProps<Item> & { held: boolean }) => ReactNode;
 
+const sortableListWords = { pickedUp: en.pickedUp, placeNow: en.placeNow, putBack: en.putBack, putDown: en.putDown, reorderKeys: en.reorderKeys };
+
 /**
  * Things in an order someone decides. Pick one up by its handle and the others
  * make way; throw it and it lands at your speed. On a touch screen, where a row
@@ -111,7 +117,7 @@ const SortableRow = memo(function SortableRow<Item extends { id: string }>({ hel
  * the arrows move and Space puts down.
  */
 export function SortableList<Item extends { id: string }>({ label, items, renderItem, itemName, onReorder, layout = "list", handle = layout === "list", name, itemClassName, className, ref, ...props }: SortableListProps<Item>) {
-  const { t } = useBisel();
+  const t = useWords(sortableListWords);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   /** The order while something is held. The caller hears of it when it's put down. */
@@ -349,9 +355,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
     const stop = () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
-      document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onCancel);
+      unfollow();
       document.removeEventListener("keydown", onKey, true);
       delete rowElement(itemId)?.dataset.pressing;
       letGoCursor();
@@ -370,7 +374,6 @@ export function SortableList<Item extends { id: string }>({ label, items, render
     const back = () => {
       down(latest.current.items.map((item) => item.id), { x: 0, y: 0 });
     };
-    const onCancel = (cancelled: globalThis.PointerEvent) => cancelled.pointerId === event.pointerId && (carried ? back() : stop());
     const onKey = (key: globalThis.KeyboardEvent) => {
       if (key.key !== "Escape" || !carried) return;
       key.preventDefault();
@@ -380,7 +383,6 @@ export function SortableList<Item extends { id: string }>({ label, items, render
       back();
     };
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       pointer.x = moved.clientX;
       pointer.y = moved.clientY;
       speeds.x.add(moved.timeStamp, moved.clientX);
@@ -391,7 +393,6 @@ export function SortableList<Item extends { id: string }>({ label, items, render
       if (!waits) pick();
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       if (!carried) return stop();
       pointer.x = up.clientX;
       pointer.y = up.clientY;
@@ -405,9 +406,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
       ids = next;
       down(next, velocity);
     };
-    document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, () => (carried ? back() : stop()));
     document.addEventListener("keydown", onKey, true);
     hand.current = { pointer: event.pointerId, end: () => (carried ? back() : stop()) };
     if (caught) pick();

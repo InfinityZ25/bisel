@@ -1,12 +1,13 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
+import { CircleAlert } from "../lib/icons.js";
 
 import { AutoSize, Reveal, Swap } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 /** Errors by field name: what a Form shows, and what its onSubmit may answer. */
 export type FormErrors = Record<string, string>;
@@ -85,9 +86,11 @@ export type FieldProps = {
   children: ReactNode;
 };
 
+const fieldWords = { optional: en.optional };
+
 /** A label, a control, and what to know about it, tied together for the eye and for screen readers. */
 export function Field({ label, name, hint, error, optional, aside, className, children }: FieldProps) {
-  const { t } = useBisel();
+  const t = useWords(fieldWords);
   const { errors } = useContext(FormState);
   const id = useId();
   const problem = error ?? (name ? errors[name] : undefined);

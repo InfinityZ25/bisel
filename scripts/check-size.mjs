@@ -9,17 +9,17 @@ import { gzipSync } from "node:zlib";
 import { rolldown } from "rolldown";
 
 const LIMITS = {
-  "styles.css": 35.5,
-  "*": 143,
-  Button: 7.6,
-  Input: 5.8,
-  Table: 14.6,
-  Menu: 13.2,
-  Dialog: 16.6,
-  Combobox: 15.7,
-  DateInput: 20.6,
-  LineChart: 17.5,
-  Board: 23.5,
+  "styles.css": 32,
+  "*": 130,
+  Button: 2.8,
+  Input: 0.8,
+  Table: 6.8,
+  Menu: 6.9,
+  Dialog: 6.4,
+  Combobox: 6.5,
+  DateInput: 12.8,
+  LineChart: 9.5,
+  Board: 14.4,
 };
 
 const weigh = (code) => gzipSync(code, { level: 9 }).length / 1000;

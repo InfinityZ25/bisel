@@ -3,10 +3,11 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { still } from "../lib/flip.js";
 import { createSpring } from "../lib/spring.js";
 
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type ContentsItem = {
   /** The id of its heading in the page. */
@@ -30,12 +31,14 @@ const scroller = (element: Element): Element | null => {
   return null;
 };
 
+const contentsWords = { onThisPage: en.onThisPage };
+
 /**
  * The page's headings, with a mark beside the ones being read. It follows the
  * scroll, and stretches over every part that's in view.
  */
 export function Contents({ items, title, offset = 0, className }: ContentsProps) {
-  const { t } = useBisel();
+  const t = useWords(contentsWords);
   const list = useRef<HTMLDivElement>(null);
   const key = items.map((item) => item.id).join(" ");
 

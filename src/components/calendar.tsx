@@ -1,25 +1,26 @@
 "use client";
 
-import { CalendarDays, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 
 import { cn } from "../lib/cn.js";
 import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
 import { addDays, addMonths, clampDate, formatDate, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { glideMoved, still } from "../lib/flip.js";
 import { tabbedOut, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { CalendarDays, ChevronDown } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { springEasing } from "../lib/spring.js";
 
-import { IconButton, type ButtonSize } from "./button.js";
+import { type ButtonSize, QuietIconButton } from "./button.js";
 import { FieldContext, useField, useFormReset } from "./field.js";
 import { Input } from "./input.js";
 import { DayMark, Days, placeOf, useToday, Weekdays } from "./month.js";
 import { Swap } from "./motion.js";
 import { Pager, Turn } from "./pager.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 
 export { useToday } from "./month.js";
 
@@ -69,8 +70,8 @@ function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: nu
           <span
             className={cn(
               "relative grid h-9 w-full max-w-20 place-items-center rounded-control text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-focus group-aria-disabled/day:text-ink-3/45 touch:h-10 forced-colors:group-aria-disabled/day:text-[GrayText]",
-              index === chosen ? "raised-fill font-semibold text-on-accent" : "text-ink group-hover/day:not-group-aria-disabled/day:bg-surface-3 group-active/day:not-group-aria-disabled/day:bg-line",
-              index === now && index !== chosen && "font-semibold text-accent-ink after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-accent",
+              index === chosen ? "raised-fill font-semibold text-on-accent" : "group-hover/day:not-group-aria-disabled/day:bg-surface-3 group-active/day:not-group-aria-disabled/day:bg-line",
+              index !== chosen && (index === now ? "font-semibold text-accent-ink after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-accent" : "text-ink"),
             )}
           >
             {text(index)}
@@ -81,13 +82,16 @@ function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: nu
   );
 }
 
+const calendarWords = { chooseMonth: en.chooseMonth, chooseYear: en.chooseYear, earlier: en.earlier, later: en.later, nextMonth: en.nextMonth, previousMonth: en.previousMonth };
+
 /**
  * A month of days to pick one from. Press the month's name to step back and see
  * the year, and again for the years. A finger swipes to the next. Arrows move by
  * day and week, Page Up and Page Down by month.
  */
 export function Calendar({ value, defaultValue = null, onValueChange, onSelect, month, min, max, isDisabled, weekStartsOn, autoFocus, className, ref, ...props }: CalendarProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(calendarWords);
   const now = useToday();
   const [own, setOwn] = useState(defaultValue);
   const chosen = value === undefined ? own : value;
@@ -270,9 +274,12 @@ export type DateInputProps = Omit<ComponentProps<"input">, "value" | "defaultVal
   label?: string;
 } & MonthOptions;
 
+const dateInputWords = { invalidDate: en.invalidDate, openDate: en.openDate };
+
 /** A date typed in the reader's own order or picked from a month. The form always gets YYYY-MM-DD. */
 export function DateInput({ value, defaultValue, onValueChange, size, label, disabled, onBlur, onKeyDown, className, style, ref, month, min, max, isDisabled, weekStartsOn, ...props }: DateInputProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(dateInputWords);
   const field = useField({ ...props, "aria-label": props["aria-label"] ?? label });
   const show = (date: DateString | null) => (date ? typedDate(date, locale) : "");
   const [own, setOwn] = useState(defaultValue ?? null);
@@ -343,9 +350,9 @@ export function DateInput({ value, defaultValue, onValueChange, size, label, dis
           })}
           className="tabular-nums"
           suffix={
-            <IconButton size="xs" label={t.openDate} tip={false} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+            <QuietIconButton size="xs" label={t.openDate} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
               <CalendarDays aria-hidden />
-            </IconButton>
+            </QuietIconButton>
           }
         />
       </FieldContext>

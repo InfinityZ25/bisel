@@ -1,16 +1,17 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useBottomBar } from "../lib/bottom.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { PanelLeftClose, PanelLeftOpen } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 
 import { Count } from "./badge.js";
 import { Kbd } from "./kbd.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 import { Glide } from "./thumb.js";
 import { TipBubble } from "./tooltip.js";
 
@@ -42,9 +43,11 @@ export type AppShellProps = {
   className?: string;
 };
 
+const appShellWords = { skipToContent: en.skipToContent };
+
 /** The frame of an app: where you can go, where you are, and the place itself, which is the only part that scrolls. */
 export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollapsed = false, onCollapsedChange, inline = false, skipLink = !inline, children, className }: AppShellProps) {
-  const { t } = useBisel();
+  const t = useWords(appShellWords);
   const Main = inline ? "div" : "main";
   const [own, setOwn] = useState(defaultCollapsed);
   const folded = collapsed ?? own;
@@ -71,7 +74,7 @@ export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollaps
   }, []);
   return (
     <Shell value={{ collapsed: folded, toggle }}>
-      <div ref={root} data-inline={inline || undefined} data-sidebar={folded ? "collapsed" : "open"} className={cn("bisel-shell h-dvh bg-canvas text-ink", inline && "relative isolate h-auto overflow-hidden", className)}>
+      <div ref={root} data-inline={inline || undefined} data-sidebar={folded ? "collapsed" : "open"} className={cn("bisel-shell bg-canvas text-ink", inline ? "relative isolate h-auto overflow-hidden" : "h-dvh", className)}>
         {skipLink && <a href="#bisel-main" className="pointer-events-none absolute z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">{t.skipToContent}</a>}
         <div className="bisel-shell-grid grid h-full grid-cols-[minmax(0,1fr)] lg:grid-cols-[var(--bisel-sidebar)_minmax(0,1fr)]">
           <div className="hidden min-h-0 min-w-0 overflow-hidden border-e border-line lg:block">{sidebar}</div>
@@ -96,12 +99,14 @@ export type SidebarProps = {
   label?: string;
 };
 
+const sidebarWords = { collapseSidebar: en.collapseSidebar, expandSidebar: en.expandSidebar, main: en.main };
+
 /**
  * The places of an app. Folded, it keeps their icons where they were and names
  * each on hover. In an AppShell it has the button that folds it.
  */
 export function Sidebar({ header, children, footer, label }: SidebarProps) {
-  const { t } = useBisel();
+  const t = useWords(sidebarWords);
   const { collapsed, toggle } = useContext(Shell);
   const button = useRef<HTMLButtonElement>(null);
   const [current, setCurrent] = useState<string | null>(null);
@@ -156,7 +161,7 @@ export type SidebarLinkProps = { href: string; icon: ReactNode; children: string
 
 /** One place. Only where you are is raised, and the raised part goes from one to the next. */
 export function SidebarLink({ href, icon, children, current = false, count, onClick }: SidebarLinkProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const { collapsed } = useContext(Shell);
   const setCurrent = useContext(Current);
   const item = useRef<HTMLLIElement>(null);
@@ -179,7 +184,7 @@ export function SidebarLink({ href, icon, children, current = false, count, onCl
         <span className={cn(row, "[&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:transition-colors", current ? "[&>svg]:text-accent-ink" : "[&>svg]:text-ink-3")}>
           {icon}
           <span className={cn("min-w-0 flex-1 truncate", whenOpen)}>{children}</span>
-          {count !== undefined && <span className={cn("flex", whenOpen)}><Count className={current ? "bg-surface text-ink-2 shadow-[0_0_0_1px_var(--bisel-line)]" : undefined}>{count}</Count></span>}
+          {count !== undefined && <span className={cn("flex", whenOpen)}><Count className={current ? "over:bg-surface shadow-[0_0_0_1px_var(--bisel-line)]" : undefined}>{count}</Count></span>}
         </span>
         {count !== undefined && <span aria-hidden className={cn("absolute start-7 top-1.5 size-1.5 rounded-full bg-accent", whenFolded)} />}
       </Link>
@@ -205,7 +210,7 @@ export type MobileNavProps = { label: string; items: { href: string; label: stri
 
 /** Up to five places within a thumb's reach, floating over the page. */
 export function MobileNav({ label, items, inline = false }: MobileNavProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const at = items.find((item) => item.current)?.href;
   const root = useRef<HTMLElement>(null);
   useBottomBar(root, "--bisel-nav-space", !inline);

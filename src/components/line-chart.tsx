@@ -1,16 +1,16 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useId, useRef } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useComings, useFirstSeen, useQuiet } from "../lib/comings.js";
 import { keepApart, linePath, ticks } from "../lib/curve.js";
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from "../lib/icons.js";
 import { numberFormat } from "../lib/intl.js";
 
-import { Ticker } from "./motion.js";
 import { Plot, cardFaces, heightOn, inkOf, useLines, useReading, type ChartSeries, type Ink } from "./plot.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 export type LineChartProps = {
   /** What the chart shows, as a sentence: it stands for the picture when there's no picture. */
@@ -51,7 +51,7 @@ const strokes: Record<Ink, { color: string; dash?: string }> = {
  * the line never goes higher or lower than they do.
  */
 export function LineChart({ label, series, data, height = 220, format, zero = true, baseline, card = true, onRead, className }: LineChartProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const lines = useRef<HTMLDivElement>(null);

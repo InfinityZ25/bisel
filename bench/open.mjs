@@ -12,7 +12,7 @@ export async function open({ dist = "dist", port = 4179 } = {}) {
     root,
     logLevel: "error",
     plugins: [react()],
-    resolve: { alias: { bisel: resolve(from, "index.js"), "#styles": resolve(from, "styles.css") }, dedupe: ["react", "react-dom", "lucide-react", "tailwind-merge"] },
+    resolve: { alias: { bisel: resolve(from, "index.js"), "#styles": resolve(from, "styles.css") }, dedupe: ["react", "react-dom"] },
     build: { outDir: resolve(root, `../node_modules/.bench-${port}`), emptyOutDir: true, target: "chrome125" },
   };
   await build(config);

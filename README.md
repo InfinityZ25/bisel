@@ -13,8 +13,8 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 
 - **63 pages of components**, from a button to a board you can drag cards across, charts, a colour picker, a lightbox and the frame of an app.
 - **Everything moves the way things do.** What you hold stays under your hand and keeps its speed when you let go. Selections slide, figures roll, lists close up, and any of it can be turned round half-way. From the keyboard, nothing makes you wait.
-- **The browser does the hard parts.** Dialogs are `<dialog>`, menus use the popover API, and colours use `light-dark()`. The only dependency is lucide-react, for the icons.
-- **Quick, and it stays that way.** A button is 7 kB with all it needs, and a thousand of them draw in 11 milliseconds on a laptop. Every change is stopped if a component starts to weigh more or draw more. [What things cost →](https://infinityz25.github.io/bisel/docs/speed/)
+- **The browser does the hard parts.** Dialogs are `<dialog>`, menus use the popover API, and colours use `light-dark()`. There are no dependencies besides React.
+- **Quick, and it stays that way.** A button is 2.6 kB with all it needs, half of what you can import is under 1.2, and a thousand buttons draw in 11 milliseconds on a laptop. Every change is stopped if a component starts to weigh more or draw more. [What things cost →](https://infinityz25.github.io/bisel/docs/speed/)
 - **Works from the keyboard and under a finger.** Every page of the site passes axe in light and dark, controls grow to 44 pixels on touch, and dialogs become sheets you can drag away.
 - **A theme is one colour and some angles.** Pick a colour and turn the wheel for the rest: change the colour and everything stays in proportion. Paper, edges, corners and letters have settings too, words stay readable whatever you choose, and the whole theme fits in a code of fifteen characters. [Make one →](https://infinityz25.github.io/bisel/themes/)
 - **English and Spanish**, with dates and amounts written and read as each reader expects.
@@ -23,7 +23,7 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 
 ```sh
 echo "allow-remote=root" >> .npmrc
-npm install https://github.com/InfinityZ25/bisel/releases/download/v0.4.0/bisel-0.4.0.tgz
+npm install https://github.com/InfinityZ25/bisel/releases/download/v0.5.0/bisel-0.5.0.tgz
 ```
 
 The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn't need it.
@@ -104,8 +104,8 @@ npm run build:site && npm run e2e   # the built site in Chromium and WebKit
 npm run build && npm run bench      # what each component costs to draw
 ```
 
-Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.4.0`.
+Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.5.0`.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The icons are [Lucide](https://lucide.dev)'s: [THIRD-PARTY.md](THIRD-PARTY.md).

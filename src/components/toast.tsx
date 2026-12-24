@@ -1,19 +1,20 @@
 "use client";
 
-import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { tabbedOut, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Check, CircleAlert, Info, TriangleAlert, X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, project, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 import { wordsOf } from "../lib/words.js";
 
 import { Swap } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 import { Spinner } from "./spinner.js";
 
 export type ToastTone = "neutral" | "good" | "warn" | "bad" | "loading";
@@ -177,8 +178,10 @@ function useSwipe(id: number, face: React.RefObject<HTMLDivElement | null>, onHo
   };
 }
 
+const toastCardWords = { close: en.close };
+
 function ToastCard({ item, paused, hidden, onHold, onGo }: { item: Item; paused: boolean; /** Further back than can be seen. */ hidden: boolean; onHold: (held: boolean) => void; /** Before it's sent away, while it may still have the focus. */ onGo: (card: HTMLElement) => void }) {
-  const { t } = useBisel();
+  const t = useWords(toastCardWords);
   // Longer words and something to press both ask for more time.
   const duration = item.duration ?? (item.action || item.description ? 7000 : item.tone === "bad" ? 6000 : 4000);
   const left = useRef(duration);
@@ -319,13 +322,15 @@ export type ToasterProps = Omit<ComponentProps<"div">, "children"> & {
   label?: string;
 };
 
+const toasterWords = { notifications: en.notifications };
+
 /**
  * Where toasts show. Put one near the root of the app. Several stand behind
  * each other and spread out when they're pointed at. They wait while someone
  * reads them, and while the tab is hidden, and can be thrown away.
  */
 export function Toaster({ label, className, ref, ...props }: ToasterProps) {
-  const { t } = useBisel();
+  const t = useWords(toasterWords);
   const all = useSyncExternalStore(subscribe, () => items, () => empty);
   const [over, setOver] = useState(false);
   const [held, setHeld] = useState(false);

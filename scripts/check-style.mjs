@@ -26,9 +26,9 @@ for (const name of files) {
   const visit = (node) => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node))
       for (const [pattern, why] of rules) if (pattern.test(node.text)) breaks.push(`${path}:${at(node.getStart())}  ${why}: ${pattern.exec(node.text)[0]}`);
-    // Words belong in messages.ts, or they'd only ever be English.
-    if (ts.isJsxText(node) && node.parent.openingElement?.tagName.getText() !== "Kbd" && /\p{L}{2}/u.test(node.text)) breaks.push(`${path}:${at(node.getStart())}  words live in messages.ts: ${node.text.trim()}`);
-    if (ts.isJsxAttribute(node) && ["aria-label", "title", "placeholder", "alt"].includes(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer) && /\p{L}{2}/u.test(node.initializer.text)) breaks.push(`${path}:${at(node.getStart())}  words live in messages.ts: ${node.initializer.text}`);
+    // Words belong in lib/en.ts, or they'd only ever be English.
+    if (ts.isJsxText(node) && node.parent.openingElement?.tagName.getText() !== "Kbd" && /\p{L}{2}/u.test(node.text)) breaks.push(`${path}:${at(node.getStart())}  words live in lib/en.ts: ${node.text.trim()}`);
+    if (ts.isJsxAttribute(node) && ["aria-label", "title", "placeholder", "alt"].includes(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer) && /\p{L}{2}/u.test(node.initializer.text)) breaks.push(`${path}:${at(node.getStart())}  words live in lib/en.ts: ${node.initializer.text}`);
     ts.forEachChild(node, visit);
   };
   visit(source);

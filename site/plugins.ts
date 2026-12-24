@@ -3,15 +3,20 @@
  * JSDoc, its snippet is its own source, and the props tables come from the
  * component's types. Nothing is written twice, so nothing drifts.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { createCssVariablesTheme, createHighlighter, type Highlighter } from "shiki";
 import ts from "typescript";
 import type { Plugin } from "vite";
 
+import { classes } from "../scripts/classes.js";
+import { pure } from "../scripts/pure.js";
+import type { Entry } from "./catalog.js";
+
 export type DemoInfo = { name: string; title: string; caption: string; code: string; html: string };
 export type PropInfo = { name: string; type: string; optional: boolean; description: string };
 export type ApiInfo = { name: string; description: string; also: string | null; props: PropInfo[] };
+export type PageInfo = { entry: Entry; demos: DemoInfo[]; api: ApiInfo[] };
 
 const root = resolve(import.meta.dirname, "..");
 const theme = createCssVariablesTheme({ name: "bisel", variablePrefix: "--code-", fontStyle: false });
@@ -133,20 +138,23 @@ function readApi(names: string[]): ApiInfo[] {
 
 const PREFIX = "virtual:docs/";
 
-/** import { demos, api } from "virtual:docs/button" */
-export function docs(catalog: () => { slug: string; exports: string[] }[]): Plugin {
+/** import { demos, api, entry } from "virtual:docs/button". What every page has to know of the others, their names, is in "virtual:docs-index". */
+export function docs(groups: { group: string; entries: Entry[] }[]): Plugin {
+  const catalog = groups.flatMap(({ entries }) => entries);
   return {
     name: "bisel-docs",
     resolveId: (id) => (id.startsWith(PREFIX) || id === "virtual:docs-index" ? `\0${id}` : undefined),
     async load(id) {
-      if (id === "\0virtual:docs-index") return `export const loadInfo = { ${catalog().map(({ slug }) => `"${slug}": () => import("${PREFIX}${slug}")`).join(", ")} };`;
+      if (id === "\0virtual:docs-index")
+        return `export const places = ${JSON.stringify(groups.map(({ group, entries }) => ({ group, entries: entries.map(({ slug, name }) => ({ slug, name })) })))};
+export const loadInfo = { ${catalog.map(({ slug }) => `"${slug}": () => import("${PREFIX}${slug}")`).join(", ")} };`;
       if (!id.startsWith(`\0${PREFIX}`)) return;
       const slug = id.slice(PREFIX.length + 1);
-      const entry = catalog().find((each) => each.slug === slug);
+      const entry = catalog.find((each) => each.slug === slug);
       if (!entry) throw new Error(`No component page called ${slug}`);
       const file = resolve(root, `site/demos/${slug}.tsx`);
       this.addWatchFile(file);
-      return `export const demos = ${JSON.stringify(await readDemos(file))};\nexport const api = ${JSON.stringify(readApi(entry.exports))};`;
+      return `export const entry = ${JSON.stringify(entry)};\nexport const demos = ${JSON.stringify(await readDemos(file))};\nexport const api = ${JSON.stringify(readApi(entry.exports))};`;
     },
   };
 }
@@ -162,6 +170,93 @@ export function code(): Plugin {
       const text = readFileSync(file, "utf8").trim();
       const lang = { tsx: "tsx", css: "css", sh: "bash", html: "html" }[basename(file).split(".")[1]] ?? "tsx";
       return `export default ${JSON.stringify({ code: text, html: await highlight(text, lang) })};`;
+    },
+  };
+}
+
+/** A name from "bisel" or from Lucide, asked for from the very file it's in. */
+function byFile() {
+  const src = resolve(root, "src");
+  const found = new Map<string, string>();
+  for (const statement of parse(resolve(src, "index.ts")).statements) {
+    if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier) continue;
+    const at = resolve(src, (statement.moduleSpecifier as ts.StringLiteral).text.replace(/\.js$/, ""));
+    const file = existsSync(`${at}.tsx`) ? `${at}.tsx` : `${at}.ts`;
+    if (statement.exportClause && ts.isNamedExports(statement.exportClause)) for (const each of statement.exportClause.elements) found.set(each.name.text, file);
+    else for (const each of parse(file).statements) {
+      if (!exported(each)) continue;
+      if (ts.isVariableStatement(each)) for (const one of each.declarationList.declarations) found.set(one.name.getText(), file);
+      else if (ts.isFunctionDeclaration(each) || ts.isClassDeclaration(each)) found.set(each.name!.text, file);
+    }
+  }
+  const icons = resolve(root, "node_modules/lucide-react/dist/esm");
+  const icon = new Map<string, string>();
+  for (const [, names, file] of readFileSync(resolve(icons, "lucide-react.mjs"), "utf8").matchAll(/^export \{([^}]*)\} from '(\.\/icons\/[^']+)';$/gm))
+    for (const [, name] of names.matchAll(/default as (\w+)/g)) icon.set(name, resolve(icons, file));
+  return (text: string) =>
+    text.replace(/^(import|export) \{([^}]*)\} from "(bisel|lucide-react)";/gm, (_, verb: string, names: string, from: string) =>
+      names.split(",").map((name) => name.trim()).filter((name) => name && !name.startsWith("type ")).map((name) => {
+        const [first] = name.split(" ");
+        return from === "bisel" ? `${verb} { ${name} } from ${JSON.stringify(found.get(first))};` : `${verb} { default as ${name.includes(" as ") ? name.split(" as ")[1] : name} } from ${JSON.stringify(icon.get(first))};`;
+      }).join(" "));
+}
+
+/**
+ * What the site starts from, and all that imports, is on every page: one file
+ * instead of fifty, each asked for and packed on its own. What only some pages
+ * share is best left as it falls. Put together, each page gets the others' too.
+ */
+export function chunks(start: string) {
+  type Graph = { getModuleInfo: (id: string) => { importedIds: string[] } | null };
+  let every: Set<string> | undefined;
+  const reach = (graph: Graph) => {
+    const found = new Set([start]);
+    for (const id of found) graph.getModuleInfo(id)?.importedIds.forEach((each) => found.add(each));
+    // The start itself waits for the page, and the page for what's in here.
+    found.delete(start);
+    return found;
+  };
+  return { groups: [{ name: (id: string, graph: Graph) => ((every ??= reach(graph)).has(id) ? "frame" : null) }] };
+}
+
+/**
+ * The components from their sources, dressed as they're published: with class
+ * names of their own, and their styles in a file site.css imports. While
+ * developing, the names can still be read.
+ */
+export function bisel(): Plugin {
+  const src = resolve(root, "src");
+  const strict = Boolean(process.env.BISEL_STRICT);
+  const direct = byFile();
+  let made: Awaited<ReturnType<typeof classes>>;
+  let long = false;
+  const make = async () => {
+    made = await classes({ long });
+    mkdirSync(resolve(import.meta.dirname, ".bisel"), { recursive: true });
+    writeFileSync(resolve(import.meta.dirname, ".bisel/components.css"), made.sheet);
+  };
+  return {
+    name: "bisel",
+    enforce: "pre",
+    async configResolved(config) {
+      long = config.command === "serve";
+      if (!config.isProduction || config.command === "build") await make();
+    },
+    resolveId(id, importer) {
+      if (id === "virtual:bisel-names") return "\0bisel-names";
+      if (strict && /\/cn\.js$/.test(id) && importer?.startsWith(`${src}/`)) return resolve(root, "scripts/strict.ts");
+    },
+    load: (id) => (id === "\0bisel-names" ? `export default ${JSON.stringify(Object.fromEntries(made.names))}` : null),
+    transform(text, id) {
+      const file = id.split("?")[0];
+      if (!/\.tsx?$/.test(file) || file.includes("node_modules")) return;
+      // Asked for by file, a page is only given what it uses, and it can be seen what that is.
+      if (!file.startsWith(`${src}/`)) return { code: direct(text), map: null };
+      const name = file.slice(src.length + 1);
+      return { code: pure(made.rename(text, name), name), map: null };
+    },
+    async handleHotUpdate({ file }) {
+      if (file.startsWith(`${src}/`)) await make();
     },
   };
 }

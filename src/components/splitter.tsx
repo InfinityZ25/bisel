@@ -1,14 +1,16 @@
 "use client";
 
-import { Children, Fragment, isValidElement, useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, unrubberband, type LiveSpring } from "../lib/spring.js";
 
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type SplitterPaneProps = ComponentProps<"div"> & {
   /** Its share of the whole to begin with, out of 100. Those left out divide what remains. */
@@ -51,13 +53,15 @@ function shareOut(panes: SplitterPaneProps[]): number[] {
   return shares.map((share) => share / whole);
 }
 
+const splitterWords = { resize: en.resize };
+
 /**
  * Panes with a handle between them that follows the pointer exactly. Past its
  * limit a pane gives a little; one that can shut snaps shut, and springs open
  * when the handle comes back. Twice on a handle puts it where it began.
  */
 export function Splitter({ direction = "horizontal", name, onSizesChange, handleLabel, className, children, ref, ...props }: SplitterProps) {
-  const { t } = useBisel();
+  const t = useWords(splitterWords);
   const id = useId();
   const across = direction === "horizontal";
   const elements = Children.toArray(children).filter((child): child is ReactElement<SplitterPaneProps> => isValidElement(child));
@@ -71,7 +75,7 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
   const known = useRef(keys);
   const root = useRef<HTMLDivElement>(null);
   const springs = useRef<LiveSpring[]>([]);
-  const release = useRef<(() => void) | null>(null);
+  const release = useRelease();
   const latest = useRef({ panes, onSizesChange });
   useIsomorphicLayoutEffect(() => {
     latest.current = { panes, onSizesChange };
@@ -227,7 +231,6 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
     handle.setAttribute("data-held", "");
     const letGoCursor = holdCursor(across ? "col-resize" : "row-resize");
     const onMove = (move: globalThis.PointerEvent) => {
-      if (move.pointerId !== event.pointerId) return;
       const by = along(move) - from;
       if (!moved && Math.abs(by) < 2) return;
       moved = true;
@@ -249,19 +252,13 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
       release.current = null;
       handle.removeAttribute("data-held");
       letGoCursor();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      unfollow();
       if (moved) settle(index, state === "start" ? start : state === "end" ? end : between(raw, low, high));
       else if (going !== null) settle(index, going);
     };
-    const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && finish();
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onUp);
+    const unfollow = followPress(event, onMove, finish);
     release.current = finish;
   };
-  useEffect(() => () => release.current?.(), []);
 
   /** Back to the size a pane began with, or as near as its limits let it. */
   const restore = (index: number, still = false) => {

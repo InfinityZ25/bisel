@@ -1,18 +1,19 @@
 "use client";
 
-import { ChevronDown, Search, X } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronDown, Search, X } from "../lib/icons.js";
 import { formatAmount, parseAmount, roundAmount } from "../lib/numbers.js";
 import { useMergedRefs, setNativeValue } from "../lib/refs.js";
 
 import { IconButton, type ButtonSize } from "./button.js";
 import { FieldContext, useField, useFormReset } from "./field.js";
 import { Kbd } from "./kbd.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 
 const heights: Record<ButtonSize, string> = { sm: "h-control-sm", md: "h-control-md", lg: "h-control-lg" };
 
@@ -89,9 +90,11 @@ export type SearchInputProps = Omit<InputProps, "prefix" | "suffix" | "type"> & 
   shortcut?: string;
 };
 
+const searchInputWords = { clear: en.clear, search: en.search };
+
 /** Text that narrows what's on screen. Escape or the cross empties it. */
 export function SearchInput({ onValueChange, onChange, onKeyDown, shortcut, placeholder, className, ref, defaultValue, value, ...props }: SearchInputProps) {
-  const { t } = useBisel();
+  const t = useWords(searchInputWords);
   const input = useRef<HTMLInputElement>(null);
   const [own, setOwn] = useState(String(defaultValue ?? ""));
   const text = value === undefined ? own : String(value);
@@ -162,9 +165,11 @@ export function SearchInput({ onValueChange, onChange, onKeyDown, shortcut, plac
 
 export type PasswordInputProps = Omit<InputProps, "type" | "suffix">;
 
+const passwordInputWords = { hidePassword: en.hidePassword, showPassword: en.showPassword };
+
 /** A password, hidden until it's asked for. The eye at its end is open while it can be read and closed while it can't. */
 export function PasswordInput({ ref, ...props }: PasswordInputProps) {
-  const { t } = useBisel();
+  const t = useWords(passwordInputWords);
   const input = useRef<HTMLInputElement>(null);
   const caret = useRef<[number | null, number | null] | null>(null);
   const [shown, setShown] = useState(false);
@@ -192,7 +197,7 @@ export function PasswordInput({ ref, ...props }: PasswordInputProps) {
             caret.current = [input.current?.selectionStart ?? null, input.current?.selectionEnd ?? null];
             setShown(!shown);
           }}
-          className="-me-1 touch:before:-inset-2.5 [&>svg]:size-4"
+          className="-me-1 touch:before:-inset-2.5 over:[&>svg]:size-4"
         >
           {/* The upper lid comes down onto the lower one, and then there are lashes. */}
           <svg aria-hidden viewBox="0 0 24 24" data-closed={!shown || undefined} className="bisel-eye">
@@ -219,12 +224,15 @@ export type AmountInputProps = Omit<InputProps, "value" | "defaultValue" | "type
   decimals?: number;
 };
 
+const amountInputWords = { invalidAmount: en.invalidAmount };
+
 /**
  * Money, typed the way people type it: "1.250,5", "1,250.50" and "1250.5" all
  * mean the same. The form gets a plain number.
  */
 export function AmountInput({ value, defaultValue, onValueChange, currency, decimals = 2, name, onBlur, onKeyDown, className, ref, ...props }: AmountInputProps) {
-  const { locale, t } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(amountInputWords);
   const show = (amount: number | null) => (amount === null ? "" : formatAmount(amount, locale, decimals));
   const field = useField({ ...props, name });
   const [own, setOwn] = useState(defaultValue ?? null);

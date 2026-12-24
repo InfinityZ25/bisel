@@ -1,14 +1,16 @@
 "use client";
 
-import { Pipette } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Pipette } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { hexToRgba, okhsvToRgb, paintHue, readColor, rgbToOkhsv, toHex, type Hsva } from "../lib/okhsv.js";
+import { focusByHand, followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
 import { between } from "../lib/steps.js";
@@ -17,7 +19,7 @@ import { IconButton } from "./button.js";
 import { checkOnly } from "./choice.js";
 import { FieldContext, useField, useFieldGroup, useFormReset } from "./field.js";
 import { Input } from "./input.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 import { Slider } from "./slider.js";
 import { Glide } from "./thumb.js";
 import { TipBubble } from "./tooltip.js";
@@ -119,9 +121,11 @@ const START = toHex(okhsvToRgb({ h: 241, s: 0.8, v: 0.68 }));
 
 type AreaProps = { hsv: Hsva; disabled: boolean; describe: string; onChange: (s: number, v: number) => void; onCommit: () => void };
 
+const areaWords = { brightness: en.brightness, saturation: en.saturation };
+
 /** The square: how much colour across, how bright it is up. */
 function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
-  const { t } = useBisel();
+  const t = useWords(areaWords);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [held, setHeld] = useState(false);
@@ -158,8 +162,7 @@ function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
     }
   }, [hsv.s, hsv.v]);
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const element = root.current;
     if (!element || disabled || isOff(element) || event.button !== 0 || holding.current) return;
@@ -192,11 +195,10 @@ function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
     setHeld(true);
     setFocused(false);
     const letGoCursor = holdCursor("none");
-    element.querySelector("input")?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    focusByHand(element.querySelector("input"));
     if (behind) approach.to(0, { response: 0.24 });
     follow();
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       pointer = place(moved);
       follow();
     };
@@ -206,17 +208,12 @@ function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
       holding.current = false;
       setHeld(false);
       letGoCursor();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      unfollow();
       x.to(last.s, { response: 0.3, damping: 0.8 });
       y.to(last.v, { response: 0.3, damping: 0.8 });
       latest.current.onCommit();
     };
-    const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && end();
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onUp);
+    const unfollow = followPress(event, onMove, end);
     release.current = end;
   };
 
@@ -276,13 +273,15 @@ export type ColorPickerProps = Omit<ComponentProps<"div">, "defaultValue" | "onC
 
 type EyeDropperWindow = { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } };
 
+const colorPickerWords = { colorCode: en.colorCode, hue: en.hue, opacity: en.opacity, pickColor: en.pickColor };
+
 /**
  * Any colour. The square holds every one a screen can show of a hue, once, and
  * a hue keeps its look from pale to vivid. The field takes hex, and reads oklch
  * and rgb too.
  */
 export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit, alpha = false, swatches, label, id, name, disabled = false, children, className, style, ref, ...props }: ColorPickerProps) {
-  const { t } = useBisel();
+  const t = useWords(colorPickerWords);
   const root = useRef<HTMLDivElement>(null);
   const field = useContext(FieldContext);
   const code = useField({ id });
@@ -370,7 +369,7 @@ export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit,
           />
           {canPick && <IconButton label={t.pickColor} variant="secondary" size="sm" disabled={disabled} onClick={pick}><Pipette aria-hidden /></IconButton>}
         </div>
-        {swatches && <ColorSwatches label={label ?? (field ? undefined : t.colorCode)} aria-labelledby={group["aria-labelledby"]} size="sm" options={disabled ? swatches.map((each) => ({ ...each, disabled })) : swatches} value={swatches.find((each) => readColor(each.value) === hex)?.value ?? ""} onValueChange={(next) => { say(readColor(next) ?? hex); commit(); }} className="gap-2.5 pt-1" />}
+        {swatches && <ColorSwatches label={label ?? (field ? undefined : t.colorCode)} aria-labelledby={group["aria-labelledby"]} size="sm" options={disabled ? swatches.map((each) => ({ ...each, disabled })) : swatches} value={swatches.find((each) => readColor(each.value) === hex)?.value ?? ""} onValueChange={(next) => { say(readColor(next) ?? hex); commit(); }} className="over:gap-2.5 pt-1" />}
         {children}
         {sent && <input type="hidden" name={sent} value={hex} disabled={disabled} />}
       </div>

@@ -11,8 +11,8 @@ import { arcPath, pack } from "../lib/ring.js";
 import { onSize } from "../lib/size.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
-import { Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 export type MeterTone = "accent" | "muted" | "estimate" | "highlight" | "third" | "good" | "warn" | "bad";
 export type MeterPart = {
@@ -57,7 +57,7 @@ const RAIL = 2;
  * shelf, a budget, a battery. For work that will finish, use Progress.
  */
 export function Meter({ label, value, parts, max = 100, limit, tone, format, detailed = false, shape = "bar", size = 128, children, className }: MeterProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const id = useId();
   const say = format ?? ((amount: number) => numberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(max > 0 ? amount / max : 0));
   const single = !parts;

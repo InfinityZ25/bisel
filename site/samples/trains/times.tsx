@@ -163,7 +163,7 @@ export function Calls({ leg, passed }: { leg: Leg; /** The clock, to show how fa
         const [first, last] = [index === 0, index === leg.calls.length - 1];
         const gone = passed !== undefined && passed >= call.arrives;
         return (
-          <li key={call.town} className={cn("relative grid min-h-8 grid-cols-[3rem_1rem_minmax(0,1fr)] items-start gap-x-3 text-body", last && "min-h-0")}>
+          <li key={call.town} className={cn("relative grid grid-cols-[3rem_1rem_minmax(0,1fr)] items-start gap-x-3 text-body", !last && "min-h-8")}>
             <span className={cn("text-end tabular-nums", first || last ? "font-semibold text-ink" : "text-ink-2")}>{clock(first ? call.leaves : call.arrives)}</span>
             <span aria-hidden className="relative grid h-5.5 place-items-center">
               {!last && <span className={cn("absolute top-1/2 h-8 w-0.5", passed === undefined || passed >= leg.calls[index + 1].arrives ? "bg-accent" : "bg-line-strong")} />}

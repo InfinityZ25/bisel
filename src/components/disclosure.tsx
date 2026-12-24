@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronRight } from "../lib/icons.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
@@ -92,7 +92,7 @@ export function Disclosure({ title, aside, open, ref, className, children, ...pr
     if (element && open !== undefined && open !== (element.open && !element.hasAttribute("data-closing"))) setOpen(element, open);
   }, [open]);
   return (
-    <details ref={useMergedRefs(details, ref)} open={first} className={cn("bisel-details group/details min-w-0", className)} {...props}>
+    <details ref={useMergedRefs(details, ref)} open={first} className={cn("bisel-details min-w-0", className)} {...props}>
       <summary
         onClick={(event) => {
           const element = details.current;

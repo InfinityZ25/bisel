@@ -40,7 +40,9 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # Stops at two classes of one component that set the same thing.
       - run: npm run build:site
+        env: { BISEL_STRICT: "1" }
       - run: npm run e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}/3
       - run: npm run build && npm run bench:counts
         if: matrix.browser == 'chromium' && matrix.part == 1

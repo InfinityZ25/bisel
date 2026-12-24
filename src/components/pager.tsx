@@ -1,12 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
+import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { isOff } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronLeft, ChevronRight } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { followPress, useRelease } from "../lib/press.js";
 import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import { IconButton } from "./button.js";
@@ -98,8 +100,7 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
     else fit(live.value);
   }, [pages, slot, show]);
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
   const latest = useRef({ index, onIndexChange });
   useIsomorphicLayoutEffect(() => {
     latest.current = { index, onIndexChange };
@@ -132,7 +133,6 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
     // Already on its way, it is caught where it is.
     if (moving) take();
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       const x = moved.clientX - start.x;
       if (!caught) {
         if (Math.abs(x) < 6 || Math.abs(x) < Math.abs(moved.clientY - start.y)) return;
@@ -146,9 +146,7 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
     };
     const end = (cancelled: boolean) => {
       release.current = null;
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onCancel);
+      unfollow();
       if (!caught) return;
       held.current = false;
       const velocity = cancelled ? 0 : speed.velocity() * forward;
@@ -160,21 +158,14 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
         setTimeout(() => home.current !== live.target && live.to(home.current), 50);
       }
       if (cancelled) return;
-      // The tap that ends a swipe isn't one.
-      const swallow = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
-      addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => removeEventListener("click", swallow, true), 50);
+      swallowClick(50);
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       // Held still until now, it has no speed left.
       speed.add(up.timeStamp, up.clientX);
       end(false);
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end(true);
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, () => end(true));
     release.current = () => end(true);
   };
 

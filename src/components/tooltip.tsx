@@ -1,15 +1,16 @@
 "use client";
 
-import { Info } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { controlIn, tipIsWarm, useFloating, useIsomorphicLayoutEffect, type Align, type Side } from "../lib/floating.js";
+import { Info } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { showTip } from "../lib/tip-glide.js";
 
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 const DELAY = 450;
 /** Between two controls the bubble waits for the pointer to reach the next one. */
@@ -185,12 +186,14 @@ export type InfoTipProps = {
   children: ReactNode;
 };
 
+const infoTipWords = { details: en.details };
+
 /** A small "i" for the sentence that would crowd a label or a heading. */
 export function InfoTip({ label, children }: InfoTipProps) {
-  const { t } = useBisel();
+  const t = useWords(infoTipWords);
   const name = label ?? t.details;
   return (
-    <HoverCard label={name} content={children} side="top" align="center" className="max-w-64 text-caption">
+    <HoverCard label={name} content={children} side="top" align="center" className="over:max-w-64 over:text-caption">
       <button type="button" aria-label={name} className="press focus-ring relative inline-grid size-4 shrink-0 place-items-center rounded-full align-[-0.15em] text-ink-3 before:absolute before:-inset-2.5 hover:text-ink">
         <Info aria-hidden className="size-3.5" />
       </button>

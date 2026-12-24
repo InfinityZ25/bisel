@@ -1,19 +1,19 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import { useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
 import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ArrowRight } from "../lib/icons.js";
 import { numberFormat } from "../lib/intl.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import type { Tone } from "./badge.js";
-import { Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
 import { Glide } from "./thumb.js";
+import { Ticker } from "./ticker.js";
 
 export type DeltaProps = {
   /** 0.12 for 12% more. */
@@ -26,7 +26,7 @@ export type DeltaProps = {
 
 /** How much something changed. The arrow says which way, and turns when that does; the colour says whether it's good. */
 export function Delta({ value, lowerIsBetter = false, children }: DeltaProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const flat = Math.abs(value) < 0.0005;
   const good = lowerIsBetter ? value < 0 : value > 0;
   const way = flat ? 0 : value > 0 ? -45 : 45;
@@ -70,7 +70,7 @@ const sinks = "motion-safe:group-active/stat:scale-[0.985]";
 
 /** One figure and its name. */
 export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, onClick, className, ...props }: StatProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const pressed = Boolean(href || onSelect);
   const face = (
     <>

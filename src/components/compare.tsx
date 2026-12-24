@@ -1,16 +1,18 @@
 "use client";
 
-import { ChevronsLeftRight } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronsLeftRight } from "../lib/icons.js";
+import { focusByHand, followPress, useRelease } from "../lib/press.js";
 import { setNativeValue, useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type CompareProps = Omit<ComponentProps<"div">, "onChange" | "defaultValue" | "children"> & {
   /** What is being compared. Read out as its name. */
@@ -31,9 +33,11 @@ export type CompareProps = Omit<ComponentProps<"div">, "onChange" | "defaultValu
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
 
+const compareWords = { after: en.after, before: en.before };
+
 /** One picture over another, with an edge between them to drag. Press anywhere else and the edge goes there. */
 export function Compare({ label, before, after, beforeLabel, afterLabel, value, defaultValue = 50, onValueChange, name, className, style, onPointerDown: heard, ref, ...props }: CompareProps) {
-  const { t } = useBisel();
+  const t = useWords(compareWords);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [own, setOwn] = useState(defaultValue);
@@ -44,7 +48,7 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
   const [first] = useState(at);
   const spring = useRef<LiveSpring | null>(null);
   const holding = useRef(false);
-  const release = useRef<(() => void) | null>(null);
+  const release = useRelease();
 
   const draw = (share: number) => {
     const element = root.current;
@@ -71,7 +75,6 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
       made.stop();
     };
   }, []);
-  useEffect(() => () => release.current?.(), []);
   useIsomorphicLayoutEffect(() => {
     const now = spring.current;
     // The edge stays exactly where a hand left it, though the value is a whole number.
@@ -111,7 +114,7 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
       setHeld(true);
       setFocused(false);
       letGoCursor = holdCursor("ew-resize");
-      input.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      focusByHand(input.current);
       apart = now.value - pointer;
       if (!onGrip) {
         closing = createSpring(apart, (value) => {
@@ -123,7 +126,6 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
       follow();
     };
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       if (!taken) {
         // A finger on a picture may be about to scroll the page.
         const [across, down] = [Math.abs(moved.clientX - start.x), Math.abs(moved.clientY - start.y)];
@@ -134,9 +136,7 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
       follow();
     };
     const end = (cancelled: boolean) => {
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onCancel);
+      unfollow();
       release.current = null;
       if (!taken && cancelled) return;
       if (!taken) take();
@@ -148,11 +148,7 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
       // The value has been there since the press, so the edge goes too, whoever ended it.
       if (closing) now.to(clamp(pointer, 0, 1), { response: 0.3, velocity: cancelled ? 0 : speed });
     };
-    const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && end(false);
-    const onCancel = (gone: globalThis.PointerEvent) => gone.pointerId === event.pointerId && end(true);
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, () => end(false), () => end(true));
     release.current = () => end(true);
     if (event.pointerType !== "touch" || onGrip) take();
   };

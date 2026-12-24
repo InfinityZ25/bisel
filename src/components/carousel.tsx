@@ -1,17 +1,19 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Children, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronLeft, ChevronRight } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { followPress } from "../lib/press.js";
 import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker } from "../lib/spring.js";
 
-import { IconButton } from "./button.js";
-import { useBisel } from "./provider.js";
+import { QuietIconButton } from "./button.js";
+import { useWords } from "./provider.js";
 
 export type CarouselProps = Omit<ComponentProps<"section">, "onChange" | "defaultValue"> & {
   /** What is in it. Read out as its name. */
@@ -192,7 +194,6 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
         letGoCursor = holdCursor("grabbing");
       };
       const onMove = (moved: globalThis.PointerEvent) => {
-        if (moved.pointerId !== event.pointerId) return;
         speed.add(moved.timeStamp, moved.clientX);
         if (!held) {
           const by = moved.clientX - pressed;
@@ -205,9 +206,7 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
         spring.jump(inside + rubberband(raw - inside, element.clientWidth, GIVE));
       };
       const end = (cancelled: boolean, at?: globalThis.PointerEvent) => {
-        removeEventListener("pointermove", onMove);
-        removeEventListener("pointerup", onUp);
-        removeEventListener("pointercancel", onCancel);
+        unfollow();
         release = null;
         letGoCursor?.();
         if (!held) return;
@@ -221,13 +220,10 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
         latest.current.onArrive(clamp(to, 0, places.length - 1));
         head(to, velocity, prefersReducedMotion());
       };
-      const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && end(false, up);
-      const onCancel = (gone: globalThis.PointerEvent) => gone.pointerId === event.pointerId && end(true);
+      const onUp = (up: globalThis.PointerEvent) => end(false, up);
       release = () => end(true);
       speed.add(event.timeStamp, event.clientX);
-      addEventListener("pointermove", onMove);
-      addEventListener("pointerup", onUp);
-      addEventListener("pointercancel", onCancel);
+      const unfollow = followPress(event, onMove, onUp, () => end(true));
       // Caught on its way, it's the hand's at once.
       if (going !== null) take(pressed);
     },
@@ -239,6 +235,8 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
   };
 }
 
+const carouselWords = { carousel: en.carousel, next: en.next, previous: en.previous, progress: en.progress, slide: en.slide };
+
 /**
  * Things side by side with room for only some of them. A finger scrolls it, a
  * mouse takes hold of it and throws it, and there's always a button too. What
@@ -246,7 +244,7 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
  * further.
  */
 export function Carousel({ label, value, defaultValue = 0, onValueChange, width = "86%", controls = true, className, style, children, ...props }: CarouselProps) {
-  const { t } = useBisel();
+  const t = useWords(carouselWords);
   const slides = Children.toArray(children);
   const scroller = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(slides.length);
@@ -300,7 +298,7 @@ export function Carousel({ label, value, defaultValue = 0, onValueChange, width 
     go(to);
   };
   const button = (to: number, name: string, icon: ReactNode) => (
-    <IconButton variant="secondary" size="sm" tip={false} label={name} aria-disabled={to < 0 || to >= count || undefined} onClick={() => go(to)} className="aria-disabled:opacity-45">{icon}</IconButton>
+    <QuietIconButton variant="secondary" size="sm" label={name} aria-disabled={to < 0 || to >= count || undefined} onClick={() => go(to)} className="aria-disabled:opacity-45">{icon}</QuietIconButton>
   );
   const line = count > MOST;
 

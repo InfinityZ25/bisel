@@ -1,19 +1,21 @@
 "use client";
 
-import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Upload, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { isOff } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Upload, X } from "../lib/icons.js";
 import { numberFormat } from "../lib/intl.js";
 import { formatBytes } from "../lib/numbers.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { IconButton } from "./button.js";
 import { useField, useFormReset } from "./field.js";
-import { AutoSize, Rearrange, Reveal, Swap, Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { AutoSize, Rearrange, Reveal, Swap } from "./motion.js";
+import { useSettings, useWords } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 /** Splits before the extension, so what tells files apart is never the part cut off. */
 function halves(name: string): [string, string] {
@@ -65,9 +67,12 @@ export type FileRowProps = Omit<ComponentProps<"li">, "children"> & {
   actions?: ReactNode;
 };
 
+const fileRowWords = { remove: en.remove, stepDone: en.stepDone };
+
 /** One file in a list. */
 export function FileRow({ name, size, note, href, progress, onRemove, actions, className, ...props }: FileRowProps) {
-  const { t, locale, Link } = useBisel();
+  const { locale, Link } = useSettings();
+  const t = useWords(fileRowWords);
   const share = progress === undefined ? 0 : Math.min(100, Math.max(0, progress));
   const done = share === 100;
   return (
@@ -162,9 +167,12 @@ function useLast<Item>(items: Item[]): Item[] {
   return items.length ? items : last;
 }
 
+const fileUploadWords = { dropFiles: en.dropFiles, dropHere: en.dropHere, fileTooLarge: en.fileTooLarge, fileWrongType: en.fileWrongType, itemCount: en.itemCount };
+
 /** Files dropped, pasted or chosen, with what's wrong with the ones that can't be taken. */
 export function FileUpload({ value, onValueChange, accept, multiple = true, maxSize, name, disabled, hint, progress, className, ref, ...props }: FileUploadProps) {
-  const { t, locale } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(fileUploadWords);
   const id = useId();
   const field = useField({ name, ...props });
   const input = useRef<HTMLInputElement>(null);

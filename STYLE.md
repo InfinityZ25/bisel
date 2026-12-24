@@ -146,7 +146,7 @@ The spring never overshoots: it arrives fast and settles.
 
 ## Icons
 
-Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, sort arrows and other marks of 14 pixels or less take `icon-strong`, 2.25, so they don't fade. An icon with no words has a label, and the label is shown on hover.
+Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, sort arrows and other marks of 14 pixels or less take `icon-strong`, 2.25, so they don't fade. The library's own are in `src/lib/icons.tsx`, one path each, made from Lucide's by `scripts/icons.mjs`: add a name there and run it. An icon with no words has a label, and the label is shown on hover.
 
 ## Focus and touch
 
@@ -162,7 +162,7 @@ Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, 
 - An error says what's wrong and what to do, next to the field, without blaming.
 - An empty state says what will be here and how to put it there.
 - Three dots on a button mean it will ask for something first.
-- The library's own words live in `src/lib/messages.ts`, in English and Spanish. No component has a word of its own.
+- The library's own words live in `src/lib/en.ts`, and in Spanish in `messages.ts`. No component has a word of its own: it lists the ones it says, `const fooWords = { close: en.close }`, and gets them in the reader's language from `useWords(fooWords)`.
 
 ## Cost
 
@@ -170,10 +170,13 @@ A component is drawn hundreds of times on a page it doesn't know, on a phone fou
 
 - **What isn't happening isn't there.** A closed menu has no list, a button has no parts for changing until it changes, and a figure is plain text until its digits turn.
 - **Measure together, then write together.** `onSize` tells everyone their size after the browser's own layout, all the reads before all the writes. A hundred segmented controls ask for one layout, not a hundred.
+- **A page downloads what it uses.** An import is never dearer than what it does: a component that shows no tooltip doesn't bring one, and one big file with two things in it is two files. What a file makes as it loads can be left out with it. There are no dependencies, and a new one has to be worth more than it weighs.
 - **A row is drawn again when that row changes.** Rows, cards and branches are remembered, and what they're given to call stays the same function (`useSteady`).
 - **What runs on its own is a transform or an opacity**, so the graphics card moves it while the page is busy. On an svg that means `transform`, not `rotate`.
 - **A selector ends in a class, an attribute or a tag.** One that ends in `*`, `:not()` or a list inside `:is()` is tried on every element of the page, ours or not. The build stops at a new one.
 - Formatters and collators are dear to make and are kept: `numberFormat`, `dateFormat`, `collator`. Nothing says `new Intl` in a component.
+- **Class names are worked out before the page runs, never on it.** The sources say `px-4`; the build turns each into a name of a letter or two, with its rule in a layer below Tailwind's utilities. So a class the reader adds wins, and `cn` only has to join. Inside the library nothing sorts out two classes that set the same thing, so don't say both: give each look its own list. Where one component dresses another, `over:px-2` wins.
+- `BISEL_STRICT=1 npm run build:site` makes a site that stops at any two classes that disagree. The browser tests run on it.
 - Three commands hold it there: `npm run check:size` for what's downloaded, `npm run bench:counts` for elements, styles and layouts, and `npm run bench` and `bench:moves` for time, with `--against` to compare with an earlier run.
 
 ## Building a new component

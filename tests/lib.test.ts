@@ -72,14 +72,9 @@ describe("words", () => {
   });
 });
 
-describe("classes", () => {
-  it("lets the last one win, in Bisel's own scale too", () => {
-    expect(cn("text-body text-ink", "text-small")).toBe("text-ink text-small");
-    expect(cn("rounded-control", "rounded-card")).toBe("rounded-card");
-    expect(cn("h-control-md", "h-9")).toBe("h-9");
-    expect(cn("press", "press-wide")).toBe("press-wide");
-    expect(cn("shadow-card", "shadow-float")).toBe("shadow-float");
-    expect(cn("a", false, null, ["b", undefined])).toBe("a b");
+describe("cn", () => {
+  it("joins what's there", () => {
+    expect(cn("a", false, null, ["b", undefined], "c d")).toBe("a b c d");
   });
 });
 

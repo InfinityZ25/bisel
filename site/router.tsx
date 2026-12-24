@@ -1,13 +1,14 @@
 /* Just enough of a router: real links, a page loaded before it's shown, and the scroll where it should be. */
-import { createContext, startTransition, useContext, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { createContext, startTransition, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 
 import { morph } from "bisel";
-import { loadInfo } from "virtual:docs-index";
+import { loadInfo, places } from "virtual:docs-index";
 
-import { entries, guides } from "./catalog.js";
+import { guides } from "./guides.js";
+import { whole } from "./parts/later.js";
 import { samples } from "./samples.js";
 
-export type Route = { path: string; title: string; about: string; load: () => Promise<ComponentType>; /** Without the site's own header and footer. */ bare?: boolean; /** The address to be known by, when it isn't this one. */ canonical?: string };
+export type Route = { path: string; title: string; /** For its description. A component's is in the catalog. */ about?: string; load: () => Promise<ComponentType>; /** Without the site's own header and footer. */ bare?: boolean; /** The address to be known by, when it isn't this one. */ canonical?: string };
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 /** Pages end in a slash, as GitHub Pages serves them: without it every link would be a redirect. */
 export const url = (path: string) => (path.startsWith("/") ? base + path.replace(/^([^?#]*[^/?#])(?=[?#]|$)/, "$1/") : path);
@@ -36,13 +37,12 @@ export const routes: Route[] = [
   ...samples.map((sample) => sampleRoute(sample)),
   // Where the workshop used to be.
   sampleRoute(samples[0], "/example"),
-  ...entries.map((entry) => ({
-    path: `/components/${entry.slug}`,
-    title: `${entry.name} · Bisel`,
-    about: entry.about,
+  ...places.flatMap(({ entries }) => entries).map(({ slug, name }) => ({
+    path: `/components/${slug}`,
+    title: `${name} · Bisel`,
     load: async () => {
-      const [{ componentPage }, demos, info] = await Promise.all([import("./pages/component.js"), demoModules[`./demos/${entry.slug}.tsx`](), loadInfo[entry.slug]()]);
-      return componentPage(entry, demos, info);
+      const [{ componentPage }, demos, info] = await Promise.all([import("./pages/component.js"), demoModules[`./demos/${slug}.tsx`](), loadInfo[slug]()]);
+      return componentPage(demos, info);
     },
   })),
 ];
@@ -56,9 +56,11 @@ export const find = (pathname: string): Route | undefined => {
 };
 
 const loaded = new Map<Route, ComponentType>();
-export async function prepare(route: Route): Promise<ComponentType> {
+/** `drawn` is for a page that arrived as HTML: the parts further down can wait. */
+export async function prepare(route: Route, drawn = false): Promise<ComponentType> {
   const page = loaded.get(route) ?? (await route.load());
   loaded.set(route, page);
+  if (!drawn) await whole();
   return page;
 }
 
@@ -119,11 +121,15 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
     };
   }, []);
   const { route, Page } = now;
+  const latest = useRef(go);
   useEffect(() => {
     current.current = route;
+    latest.current = go;
   });
+  // The same for as long as the page is, or parts still waiting for their script would be drawn from nothing.
+  const value = useMemo(() => ({ route, go: (href: string) => latest.current(href) }), [route]);
   const content = <Page key={route.path} />;
-  return <Location value={{ route, go }}>{route.bare ? content : <Frame>{content}</Frame>}</Location>;
+  return <Location value={value}>{route.bare ? content : <Frame>{content}</Frame>}</Location>;
 }
 
 /** Bisel's link prop: site paths go through the router, the rest are the browser's. */

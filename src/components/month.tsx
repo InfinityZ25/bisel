@@ -6,7 +6,7 @@ import { cn } from "../lib/cn.js";
 import { addDays, formatDate, monthIndex, monthStart, monthWeeks, splitISO, today, type DateString } from "../lib/dates.js";
 import { keyboardInitiated } from "../lib/modality.js";
 
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
 
 const never = () => () => {};
 /** Today where the reader is. Null on the server, which can't know. */
@@ -16,7 +16,7 @@ export type DayFace = "plain" | "chosen" | "open";
 
 /** The letters over a month. */
 export function Weekdays({ starts }: { starts: number }) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   // A week that began on a Sunday.
   const first = addDays("2026-02-01", starts);
   return (
@@ -50,7 +50,7 @@ export type DaysProps = {
 
 /** The days of one month. A day is as wide as its column and its face a little less, so a finger has all of it. */
 export function Days({ index, starts, at, isOff, selected, face, onPick, outside = true, behind, children }: DaysProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const now = useToday();
   return (
     <div className="relative isolate">

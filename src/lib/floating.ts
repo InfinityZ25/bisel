@@ -170,7 +170,20 @@ export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options:
     viewport?.addEventListener("scroll", place);
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown, true);
-    const observer = new ResizeObserver(place);
+    let size = "";
+    let again = 0;
+    const observer = new ResizeObserver((entries) => {
+      const box = entries.find((entry) => entry.target === element)?.contentRect;
+      const now = box ? `${box.width} ${box.height}` : size;
+      if (entries.length === 1 && box && now === size) return;
+      size = now;
+      place();
+      if (!box) return;
+      // What's in it may now start growing from the height it had. To hear of a second change in the same frame is an error to the browser, so it's looked at again in the next.
+      observer.unobserve(element);
+      cancelAnimationFrame(again);
+      again = requestAnimationFrame(() => observer.observe(element));
+    });
     observer.observe(element);
     const holder = latest.current.anchor();
     if (holder instanceof Element) observer.observe(holder);
@@ -186,6 +199,7 @@ export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options:
       viewport?.removeEventListener("scroll", place);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
+      cancelAnimationFrame(again);
       observer.disconnect();
     };
   }, [open, side, align, matchWidth, gap, tip]);

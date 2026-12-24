@@ -1,14 +1,15 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
+import { X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { AutoSize, Rearrange } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type FilterBarProps = ComponentProps<"div"> & {
   /** A SearchInput, a FilterSelect or two, a few ToggleButtons. */
@@ -23,9 +24,11 @@ export type FilterBarProps = ComponentProps<"div"> & {
   className?: string;
 };
 
+const filterBarWords = { clearFilters: en.clearFilters };
+
 /** What narrows the list below it, in one row that wraps. A filter that comes or goes opens its place or gives it up, and the others glide. */
 export function FilterBar({ children, active = false, onClear, aside, label, className, ref, ...props }: FilterBarProps) {
-  const { t } = useBisel();
+  const t = useWords(filterBarWords);
   const root = useRef<HTMLDivElement>(null);
   const merged = useMergedRefs(root, ref);
   const clear = () => {

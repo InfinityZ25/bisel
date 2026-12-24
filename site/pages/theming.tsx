@@ -1,7 +1,7 @@
 import { Button, Card, Field, Input, Switch, accentFromHex, Badge, CopyButton, Slider } from "bisel";
 import { useState } from "react";
 
-import { ThemePanel } from "../app.js";
+import { ThemePanel } from "../parts/theme-panel.js";
 import { CodeCard } from "../parts/code.js";
 import { Plate, Section, Title } from "../parts/prose.js";
 import { Link } from "../router.js";
@@ -29,7 +29,7 @@ export function Theming() {
         <p>The <Link href="/themes" className="focus-ring rounded-mark font-medium text-accent-ink underline underline-offset-2">Themes page</Link> has a colour wheel, the rules designers use on it, and a button that makes one up. What comes out is a code of fifteen letters and figures that holds the whole theme.</p>
         <p>The same functions are in the library, so your own users can do it too.</p>
       </Section>
-      <Section id="knobs" title="The knobs" figure={<div className="grid grid-cols-[minmax(0,1fr)] gap-4"><Plate className="grid gap-8 sm:grid-cols-2 sm:p-6"><ThemePanel /><div className="self-center">{sample}</div></Plate><CodeCard title="Your stylesheet" snippet={knobs} /></div>}>
+      <Section id="knobs" title="The knobs" figure={<div className="grid grid-cols-[minmax(0,1fr)] gap-4"><Plate className="grid gap-8 sm:grid-cols-2"><ThemePanel /><div className="self-center">{sample}</div></Plate><CodeCard title="Your stylesheet" snippet={knobs} /></div>}>
         <p>Change them here and this whole site follows. In your app they are CSS variables, so there is nothing to rebuild.</p>
         <Knobs />
       </Section>

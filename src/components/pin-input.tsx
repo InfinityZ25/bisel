@@ -1,11 +1,11 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { cn } from "../lib/cn.js";
 import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Check } from "../lib/icons.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 

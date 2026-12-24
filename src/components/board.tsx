@@ -1,23 +1,25 @@
 "use client";
 
-import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { memo, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { followPress } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 import { createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "../lib/spring.js";
 import { useSteady } from "../lib/steady.js";
 
 import { Count, Stage, type Tone } from "./badge.js";
-import { ButtonGroup, GroupButton, IconButton } from "./button.js";
+import { ButtonGroup, GroupButton, QuietIconButton } from "./button.js";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "./menu.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 
 export type BoardColumn = {
   id: string;
@@ -101,6 +103,8 @@ function inView(element: HTMLElement) {
   return box.left >= left - 1 && box.right <= right + 1 && box.top >= top - 1 && box.bottom <= bottom + 1;
 }
 
+const boardWords = { itemCount: en.itemCount, letGoHere: en.letGoHere, moveBack: en.moveBack, moveForward: en.moveForward, moved: en.moved, noResults: en.noResults, placeNow: en.placeNow };
+
 /**
  * Work moving through stages. Pick a card up and every column it can go to
  * says so; or move it from its menu, on its button or a right click, or hold
@@ -109,7 +113,7 @@ function inView(element: HTMLElement) {
  * rested on it.
  */
 export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = anywhere, ordered = false, menu, collapseEmpty = false, className, ref, ...props }: BoardProps<Card>) {
-  const { t } = useBisel();
+  const t = useWords(boardWords);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -441,9 +445,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       cancelAnimationFrame(frame);
       cardElement(card.id)?.removeAttribute("data-pressing");
       holding.current = false;
-      document.removeEventListener("pointermove", onMovePointer);
-      document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onCancel);
+      unfollow();
       document.removeEventListener("keydown", onKey, true);
       letGoCursor();
       hand.current = null;
@@ -460,7 +462,6 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       stop();
       down();
     };
-    const onCancel = (cancelled: globalThis.PointerEvent) => cancelled.pointerId === event.pointerId && cancel();
     const onKey = (key: globalThis.KeyboardEvent) => {
       if (key.key !== "Escape") return;
       key.preventDefault();
@@ -470,7 +471,6 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       cancel();
     };
     const onMovePointer = (move: globalThis.PointerEvent) => {
-      if (move.pointerId !== event.pointerId) return;
       pointer.x = move.clientX;
       pointer.y = move.clientY;
       speeds.x.add(move.timeStamp, move.clientX);
@@ -481,7 +481,6 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       if (moved && !flight) pick();
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       // Held still before it was let go, it isn't thrown.
       speeds.x.add(up.timeStamp, up.clientX);
       speeds.y.add(up.timeStamp, up.clientY);
@@ -499,9 +498,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       }
       down({ x: speeds.x.velocity(), y: speeds.y.velocity() });
     };
-    document.addEventListener("pointermove", onMovePointer);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMovePointer, onUp, cancel);
     document.addEventListener("keydown", onKey, true);
     hand.current = { pointer: event.pointerId, cancel };
     if (caught) pick();
@@ -599,7 +596,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
                       <div className="flex min-h-6 items-center gap-2">
                         {column.progress === undefined ? <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dots[column.tone ?? "neutral"])} /> : <Stage progress={column.progress} tone={column.tone ?? "neutral"} />}
                         <h3 id={`${id}-${column.id}`} className="min-w-0 truncate text-body font-semibold text-ink">{column.title}</h3>
-                        <Count className="bg-surface text-ink-2 shadow-[0_0_0_1px_var(--bisel-line)]" aria-label={t.itemCount(own.length)}>{own.length}</Count>
+                        <Count className="over:bg-surface shadow-[0_0_0_1px_var(--bisel-line)]" aria-label={t.itemCount(own.length)}>{own.length}</Count>
                         {column.action && <span className="-me-1.5 ms-auto flex items-center">{column.action}</span>}
                       </div>
                       {column.summary && <div className="mt-0.5 text-small text-ink-3">{column.summary}</div>}
@@ -638,9 +635,11 @@ type LaneCardProps<Card> = {
   acts: { send: (card: Card, column: string) => void; take: (event: PointerEvent<HTMLElement>, card: Card) => void };
 };
 
+const laneCardWords = { actions: en.actions, moveTo: en.moveTo };
+
 /* Drawn again when something about it changes, and not because another is being carried over it. */
 const LaneCard = memo(function LaneCard<Card extends { id: string; column: string }>({ card, name, columns, held, flying, canMove, renderCard, menu, acts }: LaneCardProps<Card>) {
-  const { t } = useBisel();
+  const t = useWords(laneCardWords);
   const item = useRef<HTMLLIElement>(null);
   const moves = canMove ? columns.filter((each) => each.id !== card.column && canMove(card, each.id)) : [];
   const extra = menu?.(card);
@@ -657,7 +656,7 @@ const LaneCard = memo(function LaneCard<Card extends { id: string; column: strin
       <article className="rounded-card p-3.5 lifted select-none">{renderCard(card)}</article>
       {(moves.length > 0 || extra) && (
         <span className="absolute end-2 top-2">
-          <Menu label={`${t.actions}: ${name}`} area={() => item.current} trigger={<IconButton size="sm" tip={false} label={`${t.actions}: ${name}`} className="size-8 cursor-pointer touch:size-9"><MoreHorizontal aria-hidden /></IconButton>}>
+          <Menu label={`${t.actions}: ${name}`} area={() => item.current} trigger={<QuietIconButton size="sm" label={`${t.actions}: ${name}`} className="over:size-8 over:touch:size-9"><MoreHorizontal aria-hidden /></QuietIconButton>}>
             {moves.length > 0 && <MenuLabel>{t.moveTo}</MenuLabel>}
             {moves.map((each) => <MenuItem key={each.id} icon={<ArrowRight aria-hidden className="rtl:-scale-x-100" />} onSelect={() => acts.send(card, each.id)}>{each.title}</MenuItem>)}
             {moves.length > 0 && extra && <MenuSeparator />}
@@ -685,7 +684,7 @@ export type BoardCardProps = {
 
 /** The usual parts of a card on a Board, in their usual places. */
 export function BoardCard({ title, href, onOpen, subtitle, meta, value, action }: BoardCardProps) {
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const stretched = "cursor-[inherit] rounded-mark text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus";
   return (
     <>

@@ -6,7 +6,8 @@ import { cn } from "../lib/cn.js";
 import { useComings, useQuiet } from "../lib/comings.js";
 import { initials } from "../lib/names.js";
 
-import { Ticker } from "./motion.js";
+import { Ticker } from "./ticker.js";
+
 import { HoverCard } from "./tooltip.js";
 
 export type AvatarSize = "sm" | "md" | "lg";

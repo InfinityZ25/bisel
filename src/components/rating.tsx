@@ -1,21 +1,23 @@
 "use client";
 
-import { Star } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { Star } from "../lib/icons.js";
 import { numberFormat } from "../lib/intl.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { focusByHand, followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 import { between, snap } from "../lib/steps.js";
 
 import type { ButtonSize } from "./button.js";
 import { useFieldGroup, useFormReset } from "./field.js";
-import { useBisel } from "./provider.js";
+import { useSettings, useWords } from "./provider.js";
 
 export type RatingProps = Omit<ComponentProps<"div">, "children" | "defaultValue" | "onChange"> & {
   /** What is being rated. In a Field, whose label says so, it can be left out. */
@@ -44,12 +46,15 @@ const reach = (value: number) => {
   return `calc(${whole} * (var(--one) + var(--gap)) + ${Math.max(0, value - whole).toFixed(3)} * var(--one))`;
 };
 
+const ratingWords = { progress: en.progress };
+
 /**
  * How good something was. The light runs to the icon under the pointer; press
  * to keep it, or slide along and let go. Sliding off the start takes it back.
  */
 export function Rating({ label, value, defaultValue, onValueChange, count = 5, step = 1, icon = <Star />, size = "md", readOnly = false, required = false, name, disabled = false, className, style, ref, ...props }: RatingProps) {
-  const { t, locale } = useBisel();
+  const { locale } = useSettings();
+  const t = useWords(ratingWords);
   const id = useId();
   const { name: sent, onPointerDown, onPointerMove, onPointerLeave, onMouseDown, onFocus, onBlur, onKeyDown, ...group } = useFieldGroup({ ...props, name, "aria-label": props["aria-label"] ?? label });
   const [own, setOwn] = useState(defaultValue ?? 0);
@@ -94,8 +99,7 @@ export function Rating({ label, value, defaultValue, onValueChange, count = 5, s
     return between(snap(Math.ceil((along * count) / step) * step, 0, count, step), step, count);
   };
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
   const press = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || release.current || isOff(event.currentTarget)) return;
     let next = under(event.clientX);
@@ -111,21 +115,16 @@ export function Rating({ label, value, defaultValue, onValueChange, count = 5, s
       setPressed(false);
       setPreview(null);
       letGoCursor();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onUp);
+      unfollow();
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       end();
       if (up.type !== "pointerup") return;
       set(next);
       const inputs = root.current?.querySelectorAll("input");
-      inputs?.[Math.max(0, Math.round(next / step) - 1)]?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      focusByHand(inputs?.[Math.max(0, Math.round(next / step) - 1)]);
     };
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onUp);
+    const unfollow = followPress(event, onMove, onUp);
     release.current = end;
   };
 

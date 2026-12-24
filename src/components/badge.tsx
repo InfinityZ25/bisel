@@ -1,15 +1,16 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
+import { X } from "../lib/icons.js";
 import { tagColorFor, type TagColor } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { Settle } from "./face.js";
 import { Turn, useTurned } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 /** What a colour means, the same everywhere: badges, notices, stats and toasts. Highlight says look here, and nothing about good or bad. */
 export type Tone = "neutral" | "accent" | "highlight" | "good" | "warn" | "bad";
@@ -109,9 +110,11 @@ export type TagProps = Omit<ComponentProps<"span">, "children" | "color"> & {
   disabled?: boolean;
 };
 
+const tagWords = { remove: en.remove };
+
 /** A word people file things under. Square-ish where a badge is round, so a label never reads as a status. */
 export function Tag({ children, color, onRemove, disabled, className, ...props }: TagProps) {
-  const { t } = useBisel();
+  const t = useWords(tagWords);
   return (
     <span className={cn("inline-flex h-[1.375rem] max-w-full min-w-0 items-center rounded-mark ps-1.5 text-caption font-medium", !onRemove && "pe-1.5", tagTones[color ?? tagColorFor(children)], className)} {...props}>
       <span className="truncate">{children}</span>

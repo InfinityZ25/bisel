@@ -1,17 +1,19 @@
 import { Contents, Disclosure, Kbd, TextLink, cn } from "bisel";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { ComponentType } from "react";
+import { places } from "virtual:docs-index";
 
 import { REPO } from "../app.js";
-import { entries, type Entry } from "../catalog.js";
 import { Code } from "../parts/code.js";
-import type { ApiInfo, DemoInfo } from "../plugins.js";
+import type { ApiInfo, PageInfo } from "../plugins.js";
 import { Link } from "../router.js";
 
 const slug = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
 
-export function componentPage(entry: Entry, demos: Record<string, ComponentType>, info: { demos: DemoInfo[]; api: ApiInfo[] }): ComponentType {
-  const at = entries.indexOf(entry);
+export function componentPage(demos: Record<string, ComponentType>, info: PageInfo): ComponentType {
+  const { entry } = info;
+  const entries = places.flatMap((each) => each.entries);
+  const at = entries.findIndex((each) => each.slug === entry.slug);
   const [before, after] = [entries[at - 1], entries[at + 1]];
   return function ComponentPage() {
     return (

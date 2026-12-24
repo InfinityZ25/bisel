@@ -1,19 +1,20 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { useBottomBar } from "../lib/bottom.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { X } from "../lib/icons.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 
 import { IconButton } from "./button.js";
-import { Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 export type ActionBarProps = ComponentProps<"div"> & {
   /** How many are selected. With none, the bar goes back down. */
@@ -24,6 +25,8 @@ export type ActionBarProps = ComponentProps<"div"> & {
   children: ReactNode;
 };
 
+const actionBarWords = { clearSelection: en.clearSelection, selected: en.selected };
+
 /**
  * What can be done with the rows that are selected. It rises from the bottom
  * with the first and goes back down with the last. Put it right after the list:
@@ -31,7 +34,7 @@ export type ActionBarProps = ComponentProps<"div"> & {
  * it has a place of its own, so the last row is never under it.
  */
 export function ActionBar({ count, onClear, children, className, ref, onFocus, ...props }: ActionBarProps) {
-  const { t } = useBisel();
+  const t = useWords(actionBarWords);
   const root = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRefs(root, ref);
   /** Where the focus was when it came into the bar. */

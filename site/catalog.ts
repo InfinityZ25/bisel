@@ -101,7 +101,7 @@ export const catalog: { group: string; entries: Entry[] }[] = [
     group: "Layout",
     entries: [
       { slug: "app-shell", name: "App shell", about: "The frame of an app: a sidebar that folds, a top bar, and a bar for the thumb.", exports: ["AppShell", "Sidebar", "SidebarGroup", "SidebarLink", "TopBar", "MobileNav"], keys: [["[", "Folds and unfolds the sidebar"]] },
-      { slug: "page-header", name: "Page header", about: "What a page is, the way back up, and light or dark.", exports: ["PageHeader", "Breadcrumbs", "BackLink", "AppearanceToggle"] },
+      { slug: "page-header", name: "Page header", about: "What a page is, the way back up, and light or dark.", exports: ["PageHeader", "Breadcrumbs", "BackLink", "AppearanceToggle", "AppearancePicker"] },
       { slug: "tabs", name: "Tabs", about: "Parts of one thing, or pages that look like it.", exports: ["Tabs", "TabLinks"], keys: [["← →", "Moves between tabs"], ["Home, End", "First and last"]] },
       { slug: "nav-menu", name: "Navigation menu", about: "A site’s top navigation. Its entries share one panel that moves between them.", exports: ["NavMenu", "NavMenuLink"], keys: [["Enter", "Opens an entry’s panel, or closes it"], ["↓ ↑", "Into the panel, and along it"], ["← →", "From entry to entry"], ["Tab", "Through the panel, then to the next entry"], ["Esc", "Closes it"]] },
       { slug: "splitter", name: "Splitter", about: "Panes with a handle between them. They snap shut and spring open again.", exports: ["Splitter", "SplitterPane"], keys: [["← → or ↑ ↓", "Moves the handle. With Shift, further"], ["Home, End", "As far as it goes"], ["Enter", "Shuts the pane, or opens it"]] },
@@ -111,9 +111,3 @@ export const catalog: { group: string; entries: Entry[] }[] = [
 ];
 
 export const entries = catalog.flatMap((group) => group.entries);
-export const guides = [
-  { path: "/docs/start", name: "Getting started" },
-  { path: "/docs/style", name: "The style" },
-  { path: "/docs/theming", name: "Theming" },
-  { path: "/docs/speed", name: "Speed" },
-];

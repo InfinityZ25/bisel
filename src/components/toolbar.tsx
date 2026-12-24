@@ -1,15 +1,16 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
 import { Fragment, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { MoreHorizontal } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "./menu.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 import { Glide, rove } from "./thumb.js";
 import { TipBubble } from "./tooltip.js";
 
@@ -38,13 +39,13 @@ export type ToolbarProps = Omit<ComponentProps<"div">, "children"> & {
 
 /* The bar's corner less the 2 pixels between them, for everything that can be against its end. */
 const inside = "rounded-[max(0px,calc(var(--bisel-radius-control)-2px))]";
-const face = cn("focus-ring-inset press relative grid size-control-sm shrink-0 cursor-pointer place-items-center text-ink-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 [&>svg]:size-4", inside);
+const face = cn("focus-ring-inset press relative grid size-control-sm shrink-0 cursor-pointer place-items-center aria-disabled:cursor-not-allowed aria-disabled:opacity-40 [&>svg]:size-4", inside);
 
 /** One that's off is only said to be, or the focus would fall to the page when what was pressed turns itself off. */
-function Tool({ id, label, stop, onStop, disabled, onClick, className, children, ...props }: { id: string; label: string; stop: boolean; onStop: (id: string | null) => void; disabled?: boolean; onClick: () => void; className?: string; children: ReactNode } & ({ "aria-pressed"?: boolean; role?: undefined } | { role: "radio"; "aria-checked": boolean })) {
+function Tool({ id, label, stop, onStop, disabled, onClick, className, children, ...props }: { id: string; label: string; stop: boolean; onStop: (id: string | null) => void; disabled?: boolean; onClick: () => void; className?: string; children: ReactNode } & { "aria-pressed"?: boolean; role?: "radio"; "aria-checked"?: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   return (
-    <button ref={button} type="button" data-tool={id} aria-label={label} tabIndex={stop ? 0 : -1} aria-disabled={disabled || undefined} onFocus={() => onStop(id)} onBlur={() => disabled && onStop(null)} onClick={() => !disabled && onClick()} className={cn(face, !disabled && "hover:text-ink", className)} {...props}>
+    <button ref={button} type="button" data-tool={id} aria-label={label} tabIndex={stop ? 0 : -1} aria-disabled={disabled || undefined} onFocus={() => onStop(id)} onBlur={() => disabled && onStop(null)} onClick={() => !disabled && onClick()} className={cn(face, props["aria-pressed"] || props["aria-checked"] ? "text-accent-ink" : ["text-ink-2", !disabled && "hover:text-ink"], className)} {...props}>
       {children}
       <TipBubble lazy anchor={() => button.current}>{label}</TipBubble>
     </button>
@@ -58,13 +59,15 @@ function Lit({ on }: { on: boolean }) {
   return <span ref={fill} aria-hidden data-on={on || undefined} className={cn("bisel-tool-on absolute inset-0 -z-1 bg-accent-soft", inside)} />;
 }
 
+const toolbarWords = { more: en.more };
+
 /**
  * Tools for what's on screen, in one bar. The arrows move along it and Tab
  * leaves it. What doesn't fit goes into a menu at the end, from the last to the
  * first, and comes back when there's room.
  */
 export function Toolbar({ label, groups, className, ref, ...props }: ToolbarProps) {
-  const { t } = useBisel();
+  const t = useWords(toolbarWords);
   const outer = useRef<HTMLDivElement>(null);
   const merged = useMergedRefs(outer, ref);
   const items = groups.flatMap((group, at) => group.map((item, index) => ({ item, first: index === 0 && at > 0, group: at })));
@@ -115,7 +118,7 @@ export function Toolbar({ label, groups, className, ref, ...props }: ToolbarProp
         <div role="radiogroup" aria-label={item.label} className="relative isolate flex">
           <Glide watch={item.value} className={cn("-z-1 bg-accent-soft", inside)} />
           {item.options.map((option) => (
-            <Tool key={option.value} {...common(`${item.id}/${option.value}`)} role="radio" aria-checked={option.value === item.value} label={option.label} disabled={item.disabled} onClick={() => item.onValueChange(option.value)} className={option.value === item.value ? "text-accent-ink hover:text-accent-ink not-in-data-thumb:bg-accent-soft" : undefined}>
+            <Tool key={option.value} {...common(`${item.id}/${option.value}`)} role="radio" aria-checked={option.value === item.value} label={option.label} disabled={item.disabled} onClick={() => item.onValueChange(option.value)} className={option.value === item.value ? "not-in-data-thumb:bg-accent-soft" : undefined}>
               {option.icon}
             </Tool>
           ))}
@@ -123,7 +126,7 @@ export function Toolbar({ label, groups, className, ref, ...props }: ToolbarProp
       );
     if ("pressed" in item)
       return (
-        <Tool {...common(item.id)} aria-pressed={item.pressed} label={item.label} disabled={item.disabled} onClick={() => item.onPressedChange(!item.pressed)} className={cn("isolate", item.pressed && "text-accent-ink hover:text-accent-ink")}>
+        <Tool {...common(item.id)} aria-pressed={item.pressed} label={item.label} disabled={item.disabled} onClick={() => item.onPressedChange(!item.pressed)} className="isolate">
           <Lit on={item.pressed} />
           {item.icon}
         </Tool>
@@ -150,7 +153,7 @@ export function Toolbar({ label, groups, className, ref, ...props }: ToolbarProp
           <span className="min-w-0 overflow-clip">
             <span data-more className="flex w-max items-center">
               {fits > 0 && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-strong" />}
-              <Menu label={t.more} trigger={<button type="button" data-tool="more" aria-label={t.more} tabIndex={at === "more" ? 0 : -1} onFocus={() => setStop("more")} className={cn(face, "hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink active:bg-surface-3")}><MoreHorizontal aria-hidden /></button>}>
+              <Menu label={t.more} trigger={<button type="button" data-tool="more" aria-label={t.more} tabIndex={at === "more" ? 0 : -1} onFocus={() => setStop("more")} className={cn(face, "text-ink-2 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink active:bg-surface-3")}><MoreHorizontal aria-hidden /></button>}>
                 {away.map(({ item, group }, index) => (
                   <Fragment key={item.id}>
                     {index > 0 && away[index - 1].group !== group && <MenuSeparator />}

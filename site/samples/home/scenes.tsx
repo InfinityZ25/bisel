@@ -72,7 +72,7 @@ export function Scenes({ scenes, active, onChoose, onKeep, onRemove }: { scenes:
                 aria-pressed={active === scene.id}
                 data-selected={active === scene.id || undefined}
                 onClick={() => onChoose(scene)}
-                className={cn("press-wide focus-ring raised block w-full cursor-pointer rounded-card p-2.5 text-start hover:bg-control-hover max-sm:p-1.5", active === scene.id && "bg-accent-soft hover:bg-accent-soft")}
+                className={cn("press-wide focus-ring raised block w-full cursor-pointer rounded-card p-2.5 text-start max-sm:p-1.5", active === scene.id ? "bg-accent-soft" : "hover:bg-control-hover")}
               >
                 <Picture home={scene.home} minute={scene.minute} />
                 <span className="mt-2 block truncate px-0.5 text-body leading-5 font-medium text-ink max-sm:mt-1 max-sm:text-center max-sm:text-small">{scene.name}</span>

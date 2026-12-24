@@ -2,12 +2,12 @@ import { Activity, AmountInput, AppearanceToggle, AppShell, Avatar, Badge, BarCh
 import { ArrowLeft, CalendarClock, CalendarDays, Check, Clock, Columns3, Hammer, LayoutDashboard, List, MoreHorizontal, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { ThemePanel } from "../../app.js";
+import { ThemePanel } from "../../parts/theme-panel.js";
 import { Mark } from "../../parts/mark.js";
 import { SampleFrame } from "../../parts/sample.js";
 import { events, jobs as start, stage, stages, tags, timbers, type Job, type Stage } from "./data.js";
 import { Link } from "../../router.js";
-import { useSite } from "../../theme.js";
+import { useLocale } from "../../locale.js";
 
 const places = [
   { id: "today", label: "Today", icon: <LayoutDashboard aria-hidden /> },
@@ -26,7 +26,7 @@ const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 /** The same piece as a card and as a row, so one turns into the other. */
 const Piece = ({ job }: { job: Job }) => <span className="inline-block max-w-full" style={{ viewTransitionName: `piece-${job.id}` }}>{job.piece}</span>;
 const useDay = () => {
-  const { locale } = useSite();
+  const locale = useLocale();
   return (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 };
 const place = (jobs: Job[], job: Job, to: BoardMove): Job[] => {

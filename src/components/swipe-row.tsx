@@ -1,19 +1,21 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { MoreHorizontal } from "../lib/icons.js";
+import { followPress } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import type { Tone } from "./badge.js";
-import { IconButton } from "./button.js";
+import { QuietIconButton } from "./button.js";
 import { Menu, MenuItem } from "./menu.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type SwipeAction = {
   label: string;
@@ -55,13 +57,15 @@ const inks: Record<Tone, string> = {
 /** Closes the row that's open. There's never more than one. */
 let closeOpen: (() => void) | null = null;
 
+const swipeRowWords = { actions: en.actions };
+
 /**
  * A row with things to do behind it. Slide it aside and they're there; slide it
  * a long way and the first is done. They're in its menu too, on its button or a
  * right click, so nobody has to find the gesture. One row is open at a time.
  */
 export function SwipeRow({ name, actions = [], startActions = [], className, children, ref, ...props }: SwipeRowProps) {
-  const { t } = useBisel();
+  const t = useWords(swipeRowWords);
   const root = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Side | null>(null);
@@ -222,12 +226,9 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
     const stop = () => {
       letGoCursor();
       drag.current = null;
-      document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onCancel);
+      unfollow();
     };
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       if (!caught) {
         const [x, y] = [Math.abs(moved.clientX - start.x), Math.abs(moved.clientY - start.y)];
         if (y > 8 && y > x) return stop();
@@ -240,7 +241,6 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
       follow();
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       stop();
       if (!caught) {
         // A press on a row that's open only puts it back.
@@ -261,14 +261,11 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
       if (first && heading > reach(latest.current[side].length) / 2) settle(side, velocity);
       else close(velocity);
     };
-    const onCancel = (cancelled: globalThis.PointerEvent) => {
-      if (cancelled.pointerId !== event.pointerId) return;
+    const onCancel = () => {
       stop();
       if (caught || wasOpen) close();
     };
-    document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, onCancel);
     // Still on its way somewhere, it's caught there and then.
     if (slide.current.velocity !== 0) {
       take(event.clientX);
@@ -311,7 +308,7 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
       <div ref={face} onPointerDown={onPointerDown} onDragStart={(event) => event.preventDefault()} className="bisel-swipe-face relative flex min-h-15 touch-pan-y items-center gap-2 bg-surface ps-4 pe-2">
         <div className="min-w-0 flex-1 py-2.5">{children}</div>
         {all.length > 0 && (
-          <Menu label={`${t.actions}: ${name}`} area={() => face.current} trigger={<IconButton size="sm" tip={false} label={`${t.actions}: ${name}`}><MoreHorizontal aria-hidden /></IconButton>}>
+          <Menu label={`${t.actions}: ${name}`} area={() => face.current} trigger={<QuietIconButton size="sm" label={`${t.actions}: ${name}`}><MoreHorizontal aria-hidden /></QuietIconButton>}>
             {all.map((action) => <MenuItem key={action.label} icon={action.icon} tone={action.tone === "bad" ? "bad" : "default"} onSelect={action.onSelect}>{action.label}</MenuItem>)}
           </Menu>
         )}

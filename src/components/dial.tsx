@@ -7,6 +7,7 @@ import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { focusByHand, followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs, setNativeValue } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, unrubberband, type LiveSpring } from "../lib/spring.js";
 import { between, detent, snap, undetent } from "../lib/steps.js";
@@ -188,8 +189,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
     latest.current.onValueCommit?.(Number(input.current?.value));
   };
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
   /** Ends what the wheel is doing, for a hand to take over. */
   const unwheel = useRef<(() => void) | null>(null);
   /** The last tap that held still on the thumb: what with, and when. */
@@ -261,7 +261,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       setHeld(true);
       setFocused(false);
       letGoCursor = holdCursor(way === "round" ? "grabbing" : "ns-resize");
-      input.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      focusByHand(input.current);
       if (!onThumb) close();
       follow(raw, length, behind, meant);
     };
@@ -275,7 +275,6 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       return Math.abs(swept) > 32 && Math.abs(turned) > 32 && swept * turned > 0;
     };
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       const at = { ...seen(moved), x: moved.clientX, y: moved.clientY };
       const [dx, dy] = [at.x - taken.x, at.y - taken.y];
       if (!caught) {
@@ -319,13 +318,10 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       holding.current = false;
       setHeld(false);
       letGoCursor?.();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onCancel);
+      unfollow();
       if (caught) settle();
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       if (!caught) take();
       end();
       // Twice in one place, on what turns and not beside it, takes it back.
@@ -335,10 +331,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       tapped.current = { by: still ? up.pointerType : "", at: still && !twice ? up.timeStamp : Number.NEGATIVE_INFINITY };
       if (twice) goHome();
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end();
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, end);
     release.current = end;
     if (event.pointerType !== "touch" || onThumb) take();
   };

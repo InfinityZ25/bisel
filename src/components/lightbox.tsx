@@ -1,17 +1,18 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { createContext, use, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { ChevronLeft, ChevronRight, X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker } from "../lib/spring.js";
 
-import { IconButton } from "./button.js";
-import { useBisel } from "./provider.js";
+import { QuietIconButton } from "./button.js";
+import { useWords } from "./provider.js";
 
 type Entry = { name: string; caption?: ReactNode; ratio?: number; picture: ReactNode; full?: ReactNode; element: HTMLButtonElement };
 type Album = { add: (id: symbol, entry: Entry) => void; drop: (id: symbol) => void; open: (element: HTMLButtonElement) => void };
@@ -472,13 +473,15 @@ export type LightboxProps = ComponentProps<"div"> & {
   label: string;
 };
 
+const lightboxWords = { close: en.close, next: en.next, previous: en.previous, progress: en.progress };
+
 /**
  * Pictures that open to fill the window, each out of its own thumbnail and
  * back into it. Put any number of LightboxPicture inside, laid out any way: the
  * order is the order on the page.
  */
 export function Lightbox({ label, className, children, ...props }: LightboxProps) {
-  const { t } = useBisel();
+  const t = useWords(lightboxWords);
   const dialog = useRef<HTMLDialogElement>(null);
   const known = useRef(new Map<symbol, Entry>());
   const [album, setAlbum] = useState<Entry[]>([]);
@@ -577,7 +580,7 @@ export function Lightbox({ label, className, children, ...props }: LightboxProps
     else if (event.key === "0") stage.nudge(0);
   };
   const turn = (to: number, name: string, icon: ReactNode, place: string) => (
-    <IconButton variant="secondary" tip={false} label={name} aria-disabled={to < 0 || to >= album.length || undefined} onClick={() => to >= 0 && to < album.length && stage.go(to)} className={cn("pointer-events-auto absolute bottom-6 aria-disabled:opacity-40 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2", place)}>{icon}</IconButton>
+    <QuietIconButton variant="secondary" label={name} aria-disabled={to < 0 || to >= album.length || undefined} onClick={() => to >= 0 && to < album.length && stage.go(to)} className={cn("pointer-events-auto over:absolute bottom-6 aria-disabled:opacity-40 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2", place)}>{icon}</QuietIconButton>
   );
 
   return (
@@ -614,7 +617,7 @@ export function Lightbox({ label, className, children, ...props }: LightboxProps
         {open && (
           <div className="pointer-events-none absolute inset-0 opacity-(--chrome)">
             <span aria-hidden className="absolute start-5 top-3 flex h-control-md items-center text-small text-ink-2 tabular-nums transition-opacity duration-150 in-data-zoomed:opacity-0">{t.progress(at + 1, album.length)}</span>
-            <IconButton variant="secondary" tip={false} label={t.close} onClick={() => stage.close()} className="pointer-events-auto absolute end-3 top-3"><X aria-hidden /></IconButton>
+            <QuietIconButton variant="secondary" label={t.close} onClick={() => stage.close()} className="pointer-events-auto over:absolute end-3 top-3"><X aria-hidden /></QuietIconButton>
             {album.length > 1 && turn(at - 1, t.previous, <ChevronLeft aria-hidden className="rtl:-scale-x-100" />, "start-4")}
             {album.length > 1 && turn(at + 1, t.next, <ChevronRight aria-hidden className="rtl:-scale-x-100" />, "end-4")}
             <span role="status" className="sr-only">{`${album[at]?.name}. ${t.progress(at + 1, album.length)}`}</span>

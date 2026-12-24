@@ -9,6 +9,7 @@ import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { focusByHand, followPress } from "../lib/press.js";
 import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import type { ButtonSize } from "./button.js";
@@ -111,7 +112,6 @@ function useSlide(root: RefObject<HTMLElement | null>, { chosen, over, choose }:
       centre(group, segments[nearest]);
     };
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       pointer = moved.clientX;
       if (!letGoCursor) {
         if (Math.abs(pointer - event.clientX) < 3) return;
@@ -153,9 +153,7 @@ function useSlide(root: RefObject<HTMLElement | null>, { chosen, over, choose }:
       release.current = null;
       letGoCursor?.();
       group.removeEventListener("scroll", follow);
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onCancel);
+      unfollow();
       if (!letGoCursor && caught) return settle(stands());
       if (!letGoCursor) return group.removeAttribute("data-held");
       const thrown = speed.velocity();
@@ -167,16 +165,12 @@ function useSlide(root: RefObject<HTMLElement | null>, { chosen, over, choose }:
       latest.current.choose(goal.index);
     };
     const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
       // Held still for a moment before letting go, it isn't thrown.
       speed.add(up.timeStamp, up.clientX);
       end(false);
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end(true);
     group.addEventListener("scroll", follow);
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, () => end(true));
     release.current = () => end(true);
   };
 }
@@ -202,7 +196,7 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
     over: setOver,
     choose: (index) => {
       choose(options[index].value);
-      document.getElementById(`${id}-${options[index].value}`)?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      focusByHand(document.getElementById(`${id}-${options[index].value}`));
     },
   });
 
@@ -221,7 +215,7 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
         choose(usable[next].value);
         document.getElementById(`${id}-${usable[next].value}`)?.focus();
       })}
-      className={cn("bisel-segmented inline-grid max-w-full min-w-0 shrink-0 rounded-control forced-colors:border", heights[size], full ? "grid w-full" : "w-fit", className)}
+      className={cn("bisel-segmented max-w-full min-w-0 shrink-0 rounded-control forced-colors:border", heights[size], full ? "grid w-full" : "inline-grid w-fit", className)}
     >
       <div ref={root} onPointerDown={take} className="fade-x relative flex min-w-0 items-stretch overflow-x-auto rounded-control p-0.5 [scrollbar-width:none]">
         {some && <Glide watch={chosen} className={cn("raised rounded-[max(0px,calc(var(--bisel-radius-control)-2px))] in-[fieldset:disabled]:opacity-50", options.find((option) => option.value === chosen)?.disabled && "opacity-50")} />}
@@ -241,10 +235,10 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
               tabIndex={stop ? 0 : -1}
               onClick={() => choose(option.value)}
               className={cn(
-                "focus-ring-inset relative inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--bisel-radius-control)-2px))] px-3 font-medium whitespace-nowrap transition-[color] duration-(--bisel-duration-base) select-none disabled:cursor-not-allowed disabled:opacity-50",
+                "focus-ring-inset relative inline-flex max-w-full items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--bisel-radius-control)-2px))] px-3 font-medium whitespace-nowrap transition-[color] duration-(--bisel-duration-base) select-none disabled:cursor-not-allowed disabled:opacity-50",
                 on ? "raised cursor-grab touch-pan-y in-data-thumb:border-0 in-data-thumb:bg-transparent in-data-thumb:bg-none in-data-thumb:shadow-none" : "cursor-pointer active:text-ink",
                 (over === null ? on : over === index) ? "text-ink" : "text-ink-2 hover:text-ink",
-                full && "min-w-0 flex-1",
+                full ? "min-w-0 flex-1" : "shrink-0",
               )}
             >
               {option.icon}

@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
 import { both, isOff } from "../lib/events.js";
-import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { holdCursor } from "../lib/flip.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { focusByHand, followPress, useRelease } from "../lib/press.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 import { between, detent, snap, undetent } from "../lib/steps.js";
 
 import { useField, useFieldGroup, useFormReset } from "./field.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 export type SliderMark = number | { value: number; label?: ReactNode };
 
@@ -116,8 +118,7 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
     input.dispatchEvent(new Event("input", { bubbles: true }));
   };
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  const release = useRelease();
 
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     const element = root.current;
@@ -185,7 +186,7 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       setHeld(index);
       setFocused(null);
       letGoCursor = holdCursor("grabbing");
-      element.querySelectorAll<HTMLInputElement>(".bisel-slider-input")[index]?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+      focusByHand(element.querySelectorAll<HTMLInputElement>(".bisel-slider-input")[index]);
       if (!onThumb && !prefersReducedMotion()) {
         const { at, past } = seat(pointer);
         behind = drawn(index) - at - past / length;
@@ -198,7 +199,6 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       follow();
     };
     const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== event.pointerId) return;
       const [x, y] = [moved.clientX - start.x, moved.clientY - start.y];
       if (!caught) {
         // A finger on the track may be about to scroll the page. It is a slider's once it goes along it.
@@ -224,9 +224,7 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       holding.current = null;
       setHeld(null);
       letGoCursor?.();
-      removeEventListener("pointermove", onMove);
-      removeEventListener("pointerup", onUp);
-      removeEventListener("pointercancel", onCancel);
+      unfollow();
       if (!caught) return;
       stand();
       pull.to(0, { response: 0.32, damping: 0.62 });
@@ -234,16 +232,12 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       spring.to(latest.current.share(rest), { response: 0.24 });
       latest.current.onCommit();
     };
-    const onUp = (up: globalThis.PointerEvent) => {
-      if (up.pointerId !== event.pointerId) return;
+    const onUp = () => {
       // A tap on the track.
       if (!caught) take();
       end();
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end();
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    const unfollow = followPress(event, onMove, onUp, end);
     release.current = end;
     if (event.pointerType !== "touch" || onThumb) take();
   };
@@ -386,9 +380,11 @@ export type RangeSliderProps = Omit<ComponentProps<"span">, "children" | "defaul
   track?: string;
 };
 
+const rangeSliderWords = { from: en.from, to: en.to };
+
 /** From one number to another: a price, a stretch of the day. The thumbs meet but never cross. */
 export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, step = 1, gap = 0, onValueChange, onValueCommit, names, name, thumbLabels, format, bubble, marks, orientation, disabled, track, className, style, ...props }: RangeSliderProps) {
-  const { t } = useBisel();
+  const t = useWords(rangeSliderWords);
   const { name: sent, "aria-invalid": invalid, ...group } = useFieldGroup({ ...props, name, "aria-label": props["aria-label"] ?? label });
   const [own, setOwn] = useState<[number, number]>(defaultValue ?? [min, max]);
   const now = value ?? own;

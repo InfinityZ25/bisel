@@ -37,9 +37,9 @@ export function Folders({ carried, over, got }: { carried: Thread[] | null; over
           }}
           className={cn(
             "group/folder focus-ring-inset flex min-h-8 items-center gap-2.5 rounded-item px-2.5 py-1 text-body transition-[background-color,opacity,box-shadow] duration-(--bisel-duration-press) touch:min-h-11",
-            here ? "bg-control font-medium text-ink in-data-thumb:bg-transparent" : "text-ink-2 hover:bg-surface-3 hover:text-ink",
+            here && "font-medium",
+            taking ? "bg-accent-soft text-accent-ink shadow-[inset_0_0_0_1.5px_var(--bisel-accent)]" : here ? "bg-control text-ink in-data-thumb:bg-transparent" : "text-ink-2 hover:bg-surface-3 hover:text-ink",
             carried && !folder.takes && "opacity-40",
-            taking && "bg-accent-soft text-accent-ink shadow-[inset_0_0_0_1.5px_var(--bisel-accent)] hover:bg-accent-soft hover:text-accent-ink in-data-thumb:bg-accent-soft",
           )}
         >
           <span data-icon className={cn("grid size-5 shrink-0 place-items-center transition-[scale] ease-spring [&_svg]:size-4", got === folder.id ? "scale-140 duration-100" : "duration-500", taking && "scale-115")}>
@@ -51,7 +51,7 @@ export function Folders({ carried, over, got }: { carried: Thread[] | null; over
               <Swap as="span" id={`${at.at} ${at.writing}`} className="text-caption font-normal text-ink-3"><span className="block truncate">{at.writing ? "writing to" : "reading"} {firstName(reading.who)}</span></Swap>
             )}
           </span>
-          <Ticker className={cn("shrink-0 text-small tabular-nums", here ? "text-ink-2" : "text-ink-3", !count && "opacity-0", taking && "text-accent-ink")}>{count}</Ticker>
+          <Ticker className={cn("shrink-0 text-small tabular-nums", taking ? "text-accent-ink" : here ? "text-ink-2" : "text-ink-3", !count && "opacity-0")}>{count}</Ticker>
         </a>
       </li>
     );

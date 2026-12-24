@@ -10,8 +10,8 @@ import { keyboardInitiated } from "../lib/modality.js";
 import { formatCompact } from "../lib/numbers.js";
 import { createSpring, prefersReducedMotion, type LiveSpring } from "../lib/spring.js";
 
-import { Ticker } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
+import { Ticker } from "./ticker.js";
 
 /*
  * What every chart here shares: its scale, its lines and labels, the card that
@@ -185,7 +185,7 @@ export type PlotProps = {
 export const heightOn = (scale: number[], height: number) => (value: number) => ((value - scale[0]) / (scale[scale.length - 1] - scale[0])) * height;
 
 export function Plot({ label, series, data, scale, height, say, slots, mark, reader, quiet, legend = series.length > 1 ? "always" : "never", gutter, card, said, className, children }: PlotProps) {
-  const { locale } = useBisel();
+  const { locale } = useSettings();
   const { plot, reading, keyed, handlers } = reader;
   const up = heightOn(scale, height);
   const compact = Math.max(Math.abs(scale[0]), Math.abs(scale[scale.length - 1])) >= 10_000;

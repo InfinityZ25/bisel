@@ -1,14 +1,15 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Info, Sparkles, TriangleAlert, X } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import * as en from "../lib/en.js";
+import { CircleAlert, CircleCheck, Info, Sparkles, TriangleAlert, X } from "../lib/icons.js";
 
 import type { Tone } from "./badge.js";
-import { IconButton } from "./button.js";
+import { QuietIconButton } from "./button.js";
 import { Reveal } from "./motion.js";
-import { useBisel } from "./provider.js";
+import { useWords } from "./provider.js";
 
 const looks: Record<Tone, { box: string; ink: string; Icon: typeof Info }> = {
   neutral: { box: "bg-surface-3", ink: "text-ink-2", Icon: Info },
@@ -30,9 +31,11 @@ export type NoticeProps = Omit<ComponentProps<"div">, "title"> & {
   onDismiss?: () => void;
 };
 
+const noticeWords = { close: en.close };
+
 /** Something to know before going on, in the page where it matters. What just happened is a toast. */
 export function Notice({ tone = "neutral", title, action, open, onDismiss, className, children, ...props }: NoticeProps) {
-  const { t } = useBisel();
+  const t = useWords(noticeWords);
   const [dismissed, setDismissed] = useState(false);
   const { box, ink, Icon } = looks[tone];
   const comesAndGoes = open !== undefined || onDismiss !== undefined;
@@ -48,18 +51,19 @@ export function Notice({ tone = "neutral", title, action, open, onDismiss, class
         {action && <div className="my-[clamp(-0.25rem,(20rem-100%)*999,0rem)] shrink-0">{action}</div>}
       </div>
       {onDismiss && (
-        <IconButton
-          size="xs"
-          label={t.close}
-          tip={false}
-          onClick={() => {
-            setDismissed(true);
-            onDismiss();
-          }}
-          className={cn("-me-1.5 -my-px hover:bg-ink/8 active:bg-ink/12", ink)}
-        >
-          <X aria-hidden />
-        </IconButton>
+        <span className={cn("-me-1.5 -my-px flex", ink)}>
+          <QuietIconButton
+            size="xs"
+            label={t.close}
+            onClick={() => {
+              setDismissed(true);
+              onDismiss();
+            }}
+            className="over:text-current over:hover:bg-ink/8 over:hover:text-ink over:active:bg-ink/12"
+          >
+            <X aria-hidden />
+          </QuietIconButton>
+        </span>
       )}
     </div>
   );

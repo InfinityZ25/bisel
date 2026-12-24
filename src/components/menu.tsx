@@ -1,21 +1,24 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { both } from "../lib/events.js";
 import { controlIn, useDrawn, useFloating, useIsomorphicLayoutEffect, type Align, type Anchor } from "../lib/floating.js";
+import { Check, ChevronDown, ChevronRight } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { fold } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { Button } from "./button.js";
-import { useBisel } from "./provider.js";
+import { useSettings } from "./provider.js";
 
+const rowClass =
+  "relative flex w-full cursor-pointer items-center gap-2.5 rounded-item px-2.5 py-1.5 text-start text-body outline-none select-none touch:min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0";
+/** What it's painted with, when it isn't one that destroys something. */
+const plain = "text-ink active:bg-line [&>svg]:text-ink-3";
 /** A row in anything that lists choices. Pointer and arrows share one highlight, so there are never two. */
-export const optionClass =
-  "relative flex w-full cursor-pointer items-center gap-2.5 rounded-item px-2.5 py-1.5 text-start text-body text-ink outline-none select-none touch:min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-active:bg-surface-3 active:bg-line [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-3";
+export const optionClass = `${rowClass} ${plain} data-active:bg-surface-3`;
 
 /**
  * What the pointer or the arrows are on, in a list of choices: it goes from
@@ -385,7 +388,8 @@ export type MenuItemProps = {
 };
 
 /** One menu's highlight, going from entry to entry. Until it's there, an entry draws its own. */
-const itemClass = cn(optionClass, "focus:bg-surface-3 in-data-thumb:not-active:focus:bg-transparent");
+const itemClass = cn(rowClass, "in-data-thumb:not-active:focus:bg-transparent");
+const plainItem = cn(plain, "focus:bg-surface-3");
 
 /** Where a tick would be, so that every entry's words start in the same place. */
 const NoTick = () => (useContext(Level).ticks ? <span aria-hidden className="size-4 shrink-0" /> : null);
@@ -393,7 +397,7 @@ const NoTick = () => (useContext(Level).ticks ? <span aria-hidden className="siz
 /** One entry of a Menu. Choosing it closes the menu, then acts. */
 export function MenuItem({ icon, description, shortcut, tone = "default", checked, disabled, href, onSelect, children }: MenuItemProps) {
   const { close, point, tick } = useContext(Level);
-  const { Link } = useBisel();
+  const { Link } = useSettings();
   const ticks = checked !== undefined;
   useIsomorphicLayoutEffect(() => (ticks ? tick() : undefined), [ticks]);
   const shared = {
@@ -408,7 +412,7 @@ export function MenuItem({ icon, description, shortcut, tone = "default", checke
       close();
       onSelect?.();
     },
-    className: cn(itemClass, tone === "bad" && "text-bad focus:bg-bad-soft active:bg-bad-soft [&>svg]:text-current"),
+    className: cn(itemClass, tone === "bad" ? "text-bad focus:bg-bad-soft active:bg-bad-soft" : plainItem),
   };
   const content = (
     <>
@@ -480,7 +484,7 @@ export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
           clearTimeout(timer.current);
           if (!disabled) setSub(id);
         }}
-        className={itemClass}
+        className={cn(itemClass, plainItem)}
       >
         <NoTick />
         {icon}
