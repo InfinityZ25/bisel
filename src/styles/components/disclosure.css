@@ -27,4 +27,7 @@
   .bisel-chevron {
     transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
+  .bisel-details[data-instant] > :is(:not(summary), summary .bisel-chevron) {
+    transition: none;
+  }
 }

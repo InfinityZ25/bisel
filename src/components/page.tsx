@@ -38,7 +38,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
           return (
             <Fragment key={index}>
               {index > 0 && <li aria-hidden className={cn("shrink-0 text-ink-3", away)}><ChevronRight className="size-3.5 rtl:-scale-x-100" /></li>}
-              <li className={cn("truncate", last ? "min-w-0 shrink" : short ? "shrink-0" : "min-w-12 shrink-[4]", away)}>
+              <li className={cn("-m-1 truncate p-1", last ? "min-w-0 shrink" : short ? "shrink-0" : "min-w-12 shrink-[4]", away)}>
                 {item.href && !last ? <Link href={item.href} className="focus-ring rounded-mark text-ink-3 transition-colors hover:text-ink">{item.label}</Link> : <span aria-current={last ? "page" : undefined} className="font-medium text-ink-2">{item.label}</span>}
               </li>
             </Fragment>

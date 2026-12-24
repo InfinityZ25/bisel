@@ -28,6 +28,8 @@ export type LineChartProps = {
   zero?: boolean;
   /** A line across to compare with: a limit, a target, where it started. */
   baseline?: { value: number; label: string };
+  /** Shows the figures beside the place being read. Turn it off when the page says them somewhere else, with onRead. */
+  card?: boolean;
   /** What's being read, while it is: a position, or the stretch from one to another. */
   onRead?: (reading: { at: number; from: number | null } | null) => void;
   className?: string;
@@ -45,7 +47,7 @@ const strokes: Record<Ink, { color: string; dash?: string }> = {
  * a place; drag across it to see how much changed between two. Between points
  * the line never goes higher or lower than they do.
  */
-export function LineChart({ label, series, data, height = 220, format, zero = true, baseline, onRead, className }: LineChartProps) {
+export function LineChart({ label, series, data, height = 220, format, zero = true, baseline, card = true, onRead, className }: LineChartProps) {
   const { locale } = useBisel();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -93,7 +95,7 @@ export function LineChart({ label, series, data, height = 220, format, zero = tr
       legend={named ? "narrow" : "never"}
       gutter={gutter}
       said={changes ? `${span}: ${changes.filter((change) => change.by !== null).map((change) => [named && change.name, signed(change.by!), change.share !== null && percent.format(change.share)].filter(Boolean).join(" ")).join(", ")}` : undefined}
-      card={changes && (
+      card={card && changes && (
         <>
           <p className="text-inverse-ink-2">{span}</p>
           {changes.map(({ name, ink, by, share }) => {

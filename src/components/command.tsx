@@ -71,6 +71,12 @@ function useFollowingHeight(open: boolean) {
     // Drawn where it was, until the first step.
     if (spring.current.value !== height) frame.current!.style.height = `${spring.current.value}px`;
   });
+  // The dialog has no height until it's shown, which is after the effect above. Without this the first letter would open it again from nothing.
+  useEffect(() => {
+    if (!open || !list.current) return;
+    known.current = list.current.offsetHeight;
+    spring.current?.jump(known.current);
+  }, [open]);
   return { frame, list };
 }
 
@@ -129,6 +135,10 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   const ordered = groups.flatMap((group) => all.filter((command) => command.group === group));
   const at = Math.min(active, Math.max(0, ordered.length - 1));
   const waiting = Boolean(search) && asked.length >= 2 && found.text !== asked;
+  // So does the word that there's nothing.
+  const [nothing, setNothing] = useState(false);
+  const none = !ordered.length && (nothing || !waiting);
+  if (none !== nothing) setNothing(none);
 
   useEffect(() => {
     // The pointer is already on something it can see.
@@ -141,7 +151,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   };
 
   return (
-    <Modal open={open} onClose={() => onOpenChange(false)} label={placeholder ?? t.search} placement="top" dismissible className="flex w-[min(38rem,calc(100vw-2rem))] flex-col overflow-hidden not-open:hidden">
+    <Modal open={open} onClose={() => onOpenChange(false)} label={placeholder ?? t.search} placement="top" dismissible className="flex w-[min(38rem,calc(100vw-2rem))] flex-col overflow-hidden not-open:not-data-leaving:hidden">
       <div className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-4">
         <span className="bisel-swap shrink-0 text-ink-3 [&_svg]:size-4">
           <span className="grid" data-hidden={waiting || undefined}><Search aria-hidden /></span>
@@ -176,44 +186,47 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
         <Kbd className="touch:hidden">esc</Kbd>
       </div>
       <div ref={frame} className="min-h-0 overflow-hidden">
-        <div ref={list} id={id} role="listbox" aria-label={placeholder ?? t.search} className="fade-y relative isolate max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-1.5">
-          {ordered.length > 0 && <Glide watch={`${at} ${ordered.map((command) => command.id).join(" ")}`} className="bisel-highlight rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] bg-surface-3" />}
-          {groups.map((group) => (
-            <div key={group ?? ""} role="group" aria-label={group}>
-              {group && <p aria-hidden className="px-3 pt-2 pb-1 text-caption font-medium text-ink-3">{group}</p>}
-              {ordered.map((command, index) => {
-                if (command.group !== group) return null;
-                const shared = {
-                  id: `${id}-${index}`,
-                  role: "option",
-                  "aria-selected": index === at,
-                  "data-active": index === at || undefined,
-                  tabIndex: -1,
-                  onPointerMove: () => index !== at && setActive(index),
-                  onClick: () => run(command),
-                  // The first of a group brings the group's name into view with it.
-                  className: cn(optionClass, "scroll-my-1.5 rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2 in-data-thumb:not-active:data-active:bg-transparent", ordered[index - 1]?.group !== group && "scroll-mt-10"),
-                };
-                const face = (
-                  <>
-                    {command.icon}
-                    <span className="min-w-0 flex-1 truncate">{command.label}</span>
-                    {command.detail && <span className="min-w-0 truncate text-small text-ink-3">{command.detail}</span>}
-                    {command.shortcut && <Kbd>{command.shortcut}</Kbd>}
-                  </>
-                );
-                return command.href ? <Link key={command.id} href={command.href} {...shared}>{face}</Link> : <div key={command.id} {...shared}>{face}</div>;
-              })}
-            </div>
-          ))}
-          {!ordered.length && !waiting && (
-            <div className="px-4 py-10 text-center">
+        <div ref={list}>
+          <div id={id} role="listbox" aria-label={placeholder ?? t.search} hidden={none} className="fade-y relative isolate max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-1.5">
+            {ordered.length > 0 && <Glide watch={`${at} ${ordered.map((command) => command.id).join(" ")}`} className="bisel-highlight rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] bg-surface-3" />}
+            {groups.map((group) => (
+              <div key={group ?? ""} role="group" aria-label={group}>
+                {group && <p aria-hidden className="px-3 pt-2 pb-1 text-caption font-medium text-ink-3">{group}</p>}
+                {ordered.map((command, index) => {
+                  if (command.group !== group) return null;
+                  const shared = {
+                    id: `${id}-${index}`,
+                    role: "option",
+                    "aria-selected": index === at,
+                    "data-active": index === at || undefined,
+                    tabIndex: -1,
+                    onPointerMove: () => index !== at && setActive(index),
+                    onClick: () => run(command),
+                    // The first of a group brings the group's name into view with it.
+                    className: cn(optionClass, "scroll-my-1.5 rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2 in-data-thumb:not-active:data-active:bg-transparent", ordered[index - 1]?.group !== group && "scroll-mt-10"),
+                  };
+                  const face = (
+                    <>
+                      {command.icon}
+                      <span className="min-w-0 flex-1 truncate">{command.label}</span>
+                      {command.detail && <span className="min-w-0 truncate text-small text-ink-3">{command.detail}</span>}
+                      {command.shortcut && <Kbd>{command.shortcut}</Kbd>}
+                    </>
+                  );
+                  return command.href ? <Link key={command.id} href={command.href} {...shared}>{face}</Link> : <div key={command.id} {...shared}>{face}</div>;
+                })}
+              </div>
+            ))}
+          </div>
+          {none && (
+            <div className="px-5.5 py-11.5 text-center">
               <p className="text-body font-medium text-ink">{t.noResults}</p>
               <p className="mt-0.5 text-small text-ink-3">{t.tryAnother}</p>
             </div>
           )}
         </div>
       </div>
+      <p role="status" className="sr-only">{none ? `${t.noResults}. ${t.tryAnother}` : waiting && !ordered.length ? t.loading : ""}</p>
     </Modal>
   );
 }

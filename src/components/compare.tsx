@@ -4,9 +4,10 @@ import { ChevronsLeftRight } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
-import { setNativeValue } from "../lib/refs.js";
+import { setNativeValue, useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 import { useBisel } from "./provider.js";
@@ -31,7 +32,7 @@ export type CompareProps = Omit<ComponentProps<"div">, "onChange" | "defaultValu
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
 
 /** One picture over another, with an edge between them to drag. Press anywhere else and the edge goes there. */
-export function Compare({ label, before, after, beforeLabel, afterLabel, value, defaultValue = 50, onValueChange, name, className, style, ...props }: CompareProps) {
+export function Compare({ label, before, after, beforeLabel, afterLabel, value, defaultValue = 50, onValueChange, name, className, style, onPointerDown: heard, ref, ...props }: CompareProps) {
   const { t } = useBisel();
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -144,7 +145,8 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
       letGoCursor?.();
       holding.current = false;
       setHeld(false);
-      if (closing && !cancelled) now.to(clamp(pointer, 0, 1), { response: 0.3, velocity: speed });
+      // The value has been there since the press, so the edge goes too, whoever ended it.
+      if (closing) now.to(clamp(pointer, 0, 1), { response: 0.3, velocity: cancelled ? 0 : speed });
     };
     const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && end(false);
     const onCancel = (gone: globalThis.PointerEvent) => gone.pointerId === event.pointerId && end(true);
@@ -157,8 +159,8 @@ export function Compare({ label, before, after, beforeLabel, afterLabel, value, 
 
   return (
     <div
-      ref={root}
-      onPointerDown={onPointerDown}
+      ref={useMergedRefs(root, ref)}
+      onPointerDown={both(heard, onPointerDown)}
       onDragStart={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
       data-held={held || undefined}

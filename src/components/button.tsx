@@ -4,8 +4,9 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { Face, iconSide } from "./face.js";
 import { useBisel } from "./provider.js";
@@ -84,7 +85,7 @@ export function ButtonLink({ variant, size, icon, className, children, ...props 
 }
 
 const iconSizes: Record<ButtonSize | "xs", string> = {
-  xs: "size-6 before:absolute before:-inset-1.5 [&>svg]:size-3.5",
+  xs: "size-6 rounded-full before:absolute before:-inset-1.5 [&>svg]:size-3.5",
   sm: "size-control-sm [&>svg]:size-4",
   md: "size-control-md [&>svg]:size-4",
   lg: "size-control-lg [&>svg]:size-5",
@@ -103,7 +104,7 @@ export type IconButtonProps = Omit<ComponentProps<"button">, "aria-label"> & {
 export function IconButton({ label, variant = "ghost", size = "md", tip = true, className, children, type = "button", ref, ...props }: IconButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   return (
-    <button ref={mergeRefs(button, ref)} type={type} aria-label={label} className={cn(base, variants[variant], "rounded-full", iconSizes[size], variant === "ghost" && "text-ink-3", variant === "secondary" && "text-ink-2 hover:text-ink", className)} {...props}>
+    <button ref={useMergedRefs(button, ref)} type={type} aria-label={label} className={cn(base, variants[variant], iconSizes[size], variant === "ghost" && "text-ink-3", variant === "secondary" && "text-ink-2 hover:text-ink", className)} {...props}>
       {children}
       {tip && <TipBubble lazy anchor={() => button.current}>{label}</TipBubble>}
     </button>
@@ -118,7 +119,7 @@ export function ButtonGroup({ label, className, ...props }: ButtonGroupProps) {
     <div
       role="group"
       aria-label={label}
-      className={cn("bisel-group raised inline-flex shrink-0 rounded-control [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-y-2 [&>*+*]:before:-start-px [&>*+*]:before:w-px [&>*+*]:before:bg-line-strong", className)}
+      className={cn("bisel-group raised inline-flex w-fit shrink-0 rounded-control [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-y-2 [&>*+*]:before:-start-px [&>*+*]:before:w-px [&>*+*]:before:bg-line-strong", className)}
       {...props}
     />
   );
@@ -132,14 +133,14 @@ export function GroupButton({ size = "md", className, type = "button", children,
     <button
       type={type}
       className={cn(
-        "focus-ring-inset group/part inline-flex cursor-pointer items-center justify-center font-medium text-ink-2 transition-[color,background-color] duration-(--bisel-duration-press) select-none first:rounded-s-control last:rounded-e-control hover:bg-control-hover hover:text-ink active:bg-surface-3 active:duration-0 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent [&_svg]:shrink-0",
+        "focus-ring-inset group/part inline-flex cursor-pointer items-center justify-center font-medium text-ink-2 transition-[color,background-color] duration-(--bisel-duration-press) select-none first:rounded-s-control last:rounded-e-control hover:bg-control-hover hover:text-ink active:bg-surface-3 active:duration-0 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent [&_svg]:shrink-0",
         sizes[size],
         "px-3",
         className,
       )}
       {...props}
     >
-      <span className="inline-flex items-center gap-[inherit] transition-[scale] duration-(--bisel-duration-press) ease-settle motion-safe:group-active/part:scale-[0.96] group-disabled/part:scale-100">{children}</span>
+      <span className="inline-flex items-center gap-[inherit] transition-[scale] duration-(--bisel-duration-press) ease-settle motion-safe:group-active/part:scale-[0.96] group-disabled/part:scale-100 group-aria-disabled/part:scale-100">{children}</span>
     </button>
   );
 }
@@ -152,11 +153,11 @@ export type ToggleButtonProps = Omit<ButtonProps, "variant" | "loading" | "onCha
 };
 
 /** On or off, and still a button: a filter, a mode. For a setting that is saved, use Switch. */
-export function ToggleButton({ pressed, onPressedChange, count, icon, size, className, children, ...props }: ToggleButtonProps) {
+export function ToggleButton({ pressed, onPressedChange, count, icon, size, className, children, onClick, ...props }: ToggleButtonProps) {
   return (
     <Button
       aria-pressed={pressed}
-      onClick={() => onPressedChange(!pressed)}
+      onClick={both(onClick, () => onPressedChange(!pressed))}
       size={size}
       icon={icon}
       className={cn(pressed ? "bisel-pressed bg-accent-soft text-accent-ink [box-shadow:var(--bisel-pressed)] hover:bg-accent-soft active:bg-accent-soft" : "text-ink-2 hover:text-ink", className)}
@@ -176,7 +177,7 @@ export type CopyButtonProps = Omit<IconButtonProps, "label" | "children" | "valu
 };
 
 /** Copies a value and says so on its own face for a moment. */
-export function CopyButton({ value, label, ...props }: CopyButtonProps) {
+export function CopyButton({ value, label, onClick, ...props }: CopyButtonProps) {
   const { t } = useBisel();
   const [copied, setCopied] = useState(false);
   const [instant, setInstant] = useState(false);
@@ -188,10 +189,10 @@ export function CopyButton({ value, label, ...props }: CopyButtonProps) {
   return (
     <IconButton
       label={copied ? t.copied : (label ?? t.copy)}
-      onClick={() => {
+      onClick={both(onClick, () => {
         setInstant(still());
         navigator.clipboard.writeText(value).then(() => setCopied(true), () => {});
-      }}
+      })}
       {...props}
     >
       <span data-instant={instant || undefined} className="bisel-swap [&_svg]:size-4">

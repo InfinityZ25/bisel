@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
+import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import type { Tone } from "./badge.js";
 import { Ticker } from "./motion.js";
@@ -31,7 +33,7 @@ export function Delta({ value, lowerIsBetter = false, children }: DeltaProps) {
   return (
     <span className="inline-flex items-center gap-1 text-small text-ink-3">
       <span className={cn("inline-flex items-center gap-0.5 font-medium tabular-nums transition-colors duration-200", flat ? "text-ink-2" : good ? "text-good" : "text-bad")}>
-        <ArrowRight aria-hidden data-instant={quiet || undefined} className="bisel-way icon-strong size-3.5" style={{ "--turn": `${way}deg` } as React.CSSProperties} />
+        <ArrowRight aria-hidden data-instant={quiet || undefined} className="bisel-way icon-strong size-3.5 shrink-0" style={{ "--turn": `${way}deg` } as React.CSSProperties} />
         <Ticker>{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(flat ? 0 : value)}</Ticker>
       </span>
       {children}
@@ -41,7 +43,7 @@ export function Delta({ value, lowerIsBetter = false, children }: DeltaProps) {
 
 const inks: Record<Tone, string> = { neutral: "text-ink", accent: "text-accent-ink", good: "text-good", warn: "text-warn", bad: "text-bad" };
 
-export type StatProps = {
+export type StatProps = Omit<HTMLAttributes<HTMLElement>, "children" | "onSelect"> & {
   label: ReactNode;
   /** Text or a number rolls to its new value when it changes. Anything else is shown as it is. */
   value: ReactNode;
@@ -66,7 +68,7 @@ const press = "transition-[scale,background-color] duration-(--bisel-duration-pr
 const sinks = "motion-safe:group-active/stat:scale-[0.985]";
 
 /** One figure and its name. */
-export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, className }: StatProps) {
+export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, onClick, className, ...props }: StatProps) {
   const { Link } = useBisel();
   const pressed = Boolean(href || onSelect);
   const face = (
@@ -83,18 +85,18 @@ export function Stat({ label, value, ticker = true, note, aside, tone = "neutral
     </>
   );
   const shape = cn("group/stat relative flex min-w-0 rounded-card text-start", pressed && "focus-ring cursor-pointer select-none", className);
-  if (href) return <Link href={href} aria-current={active ? "true" : undefined} data-selected={active || undefined} className={shape}>{face}</Link>;
-  if (onSelect) return <button type="button" aria-pressed={active ?? false} data-selected={active || undefined} onClick={onSelect} className={shape}>{face}</button>;
-  return <div data-selected={active || undefined} className={shape}>{face}</div>;
+  if (href) return <Link href={href} aria-current={active ? "true" : undefined} data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</Link>;
+  if (onSelect) return <button type="button" aria-pressed={active ?? false} data-selected={active || undefined} onClick={both(onClick, () => onSelect())} className={shape} {...props}>{face}</button>;
+  return <div data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</div>;
 }
 
 /** Figures side by side while each keeps a usable width. */
-export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
+export function StatGrid({ children, className, ref, ...props }: ComponentProps<"div">) {
   const root = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<Element | null>(null);
   useIsomorphicLayoutEffect(() => setChosen(root.current?.querySelector("[data-selected]") ?? null));
   return (
-    <div ref={root} className={cn("relative isolate grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2.5", className)}>
+    <div ref={useMergedRefs(root, ref)} className={cn("relative isolate grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2.5", className)} {...props}>
       {/* It passes over the cards and under what they say. Most grids choose nothing, and have none. */}
       {chosen && <Glide watch={chosen} className="z-1 rounded-card bg-accent-soft shadow-[0_0_0_2px_var(--bisel-accent)]" />}
       {children}

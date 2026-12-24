@@ -42,10 +42,7 @@ try {
     await page.close();
   };
   await Promise.all(samples.filter(({ slug }) => !only.length || only.includes(slug)).flatMap((sample) => ["light", "dark"].map((scheme) => picture(sample, scheme))));
-  if (!only.length) await Promise.all(["light", "dark"].flatMap((scheme) => [
-    open("/", { width: 1280, height: 760 }, scheme).then((page) => page.screenshot({ path: `docs/home-${scheme}.png` })),
-    open("/samples/workshop/#jobs", { width: 1280, height: 800 }, scheme).then((page) => page.screenshot({ path: `docs/app-${scheme}.png` })),
-  ]));
+  if (!only.length) await Promise.all(["light", "dark"].map((scheme) => open("/", { width: 1280, height: 760 }, scheme).then((page) => page.screenshot({ path: `docs/home-${scheme}.png` }))));
   if (!only.length) {
     const card = await open("/", { width: 1200, height: 630 }, "light", 1);
     await card.addStyleTag({ content: "header { display: none !important } main > div > section { height: 630px; padding-block: 0 !important } main > div { padding-inline: 64px !important }" });

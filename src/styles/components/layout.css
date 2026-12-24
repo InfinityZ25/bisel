@@ -72,6 +72,11 @@
     .bisel-step-now {
       scale: none;
     }
+    .bisel-steps li .bisel-step-tick,
+    .bisel-steps li[data-done] .bisel-step-tick {
+      stroke-dashoffset: 0;
+      transition-property: opacity;
+    }
   }
 
   /*
@@ -147,6 +152,12 @@
     outline: 2px solid var(--bisel-accent);
     outline-offset: 2px;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .bisel-splitter > .bisel-splitter-handle::after {
+      scale: 1;
+      transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), background-color var(--bisel-duration-press) ease;
+    }
+  }
   /* Shut, the box's own outline is the line: a second one beside it would double the edge. */
   .bisel-splitter-handle:is([data-edge="start"], [data-edge="end"]) {
     background-color: transparent;
@@ -218,6 +229,9 @@
     opacity: 1;
     scale: 1;
   }
+  .bisel-tool-on[data-instant] {
+    transition: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     .bisel-toolbar[data-ready] .bisel-tool-unit,
     .bisel-tool-on {
@@ -271,6 +285,15 @@
       scale: 1 -1;
     }
   }
+  .bisel-nav-chevron {
+    transition: rotate var(--bisel-duration-base) var(--bisel-ease-out);
+    [aria-expanded="true"] > & {
+      rotate: -180deg;
+    }
+    [data-instant] & {
+      transition: none;
+    }
+  }
   .bisel-nav-content {
     position: absolute;
     top: 0;
@@ -292,6 +315,9 @@
   @media (prefers-reduced-motion: reduce) {
     .bisel-nav-content.bisel-nav-content {
       translate: none;
+    }
+    .bisel-nav-chevron {
+      transition: none;
     }
   }
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type SyntheticEvent } from "react";
 
 import { cn } from "../lib/cn.js";
-import { mergeRefs } from "../lib/refs.js";
+import { both, isOff } from "../lib/events.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { buttonClass, type ButtonSize } from "./button.js";
 import { Face, iconSide } from "./face.js";
@@ -45,9 +46,13 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
   const fill = useRef<HTMLSpanElement>(null);
   const motion = useRef<Animation | null>(null);
   const holding = useRef(false);
+  /** Held by a pointer, which lets go of it itself. */
+  const pressed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [state, setState] = useState<"ready" | "asked" | "done">("ready");
   const closed = useRef(false);
+  /** Turned off by what it did, it keeps the focus until that goes elsewhere by itself. */
+  const [kept, setKept] = useState(false);
 
   useEffect(() => () => {
     clearTimeout(timer.current);
@@ -72,6 +77,7 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
     closed.current = true;
     clearTimeout(timer.current);
     setState("done");
+    setKept(button.current === document.activeElement);
     onHold();
     timer.current = setTimeout(() => {
       setState("ready");
@@ -86,7 +92,7 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
     }, 1600);
   };
   const hold = () => {
-    if (closed.current || holding.current || disabled) return;
+    if (closed.current || holding.current || disabled || isOff(button.current)) return;
     clearTimeout(timer.current);
     setState("ready");
     holding.current = true;
@@ -97,9 +103,14 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
     holding.current = false;
     back();
   };
+  /** The page's handler, and then it lets go whatever that says. */
+  const lets = <E extends SyntheticEvent>(theirs: ((event: E) => void) | undefined) => (event: E) => {
+    theirs?.(event);
+    letGo();
+  };
   /** A screen reader or a switch can press but not hold, so for them it's pressed twice. */
   const press = () => {
-    if (closed.current || disabled) return;
+    if (closed.current || disabled || isOff(button.current)) return;
     if (state === "asked") return void sweep(FULL, () => 200, "ease-out").then(finish, () => {});
     setState("asked");
     void sweep(50, () => 200, "ease-out").catch(() => {});
@@ -110,42 +121,44 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
   };
 
   const finished = state === "done";
+  const off = disabled && !finished;
   const face = <Face size={size} icon={finished ? <Check aria-hidden /> : icon}>{finished ? (done ?? t.stepDone) : children}</Face>;
   return (
     <>
       <button
-        ref={mergeRefs(button, ref)}
+        ref={useMergedRefs(button, ref)}
         type="button"
-        aria-describedby={`${id}-how`}
-        // Nothing to press until it's ready again.
-        aria-disabled={finished || undefined}
         {...props}
+        aria-describedby={[props["aria-describedby"], `${id}-how`].filter(Boolean).join(" ")}
+        // Nothing to press until it's ready again.
+        aria-disabled={finished || off || undefined}
         // Turned off by what it did, it finishes saying so first.
-        disabled={disabled && !finished}
-        onPointerDown={(event) => {
-          props.onPointerDown?.(event);
-          if (event.button !== 0 || event.defaultPrevented) return;
+        disabled={off && !kept}
+        onPointerDown={both(props.onPointerDown, (event) => {
+          if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
+          pressed.current = true;
           hold();
-        }}
-        onPointerMove={(event) => {
-          props.onPointerMove?.(event);
+        })}
+        onPointerMove={both(props.onPointerMove, (event) => {
           if (!holding.current) return;
           const box = event.currentTarget.getBoundingClientRect();
           // Taking the finger away is changing one's mind.
           if (event.clientX < box.left - 16 || event.clientX > box.right + 16 || event.clientY < box.top - 16 || event.clientY > box.bottom + 16) letGo();
+        })}
+        onPointerUp={lets(props.onPointerUp)}
+        onPointerCancel={lets(props.onPointerCancel)}
+        onLostPointerCapture={(event) => {
+          pressed.current = false;
+          lets(props.onLostPointerCapture)(event);
         }}
-        onPointerUp={letGo}
-        onPointerCancel={letGo}
-        onLostPointerCapture={letGo}
-        onContextMenu={(event) => holding.current && event.preventDefault()}
-        onKeyDown={(event) => {
-          props.onKeyDown?.(event);
+        onContextMenu={both(props.onContextMenu, (event) => holding.current && event.preventDefault())}
+        onKeyDown={both(props.onKeyDown, (event) => {
           if (event.key === "Escape") return letGo();
           if (event.key !== " " && event.key !== "Enter") return;
           event.preventDefault();
           if (!event.repeat) hold();
-        }}
+        })}
         onKeyUp={(event) => {
           props.onKeyUp?.(event);
           if (event.key !== " " && event.key !== "Enter") return;
@@ -154,10 +167,12 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
         }}
         onBlur={(event) => {
           props.onBlur?.(event);
-          letGo();
+          setKept(false);
+          // Safari takes the focus from a button as it's pressed.
+          if (!pressed.current) letGo();
         }}
         onClick={(event) => event.detail === 0 && press()}
-        className={cn(buttonClass(tone === "danger" ? "danger" : "secondary", size, icon || finished ? iconSide[size] : undefined), "aria-disabled:cursor-default", finished && filled[tone], className)}
+        className={cn(buttonClass(tone === "danger" ? "danger" : "secondary", size, icon || finished ? iconSide[size] : undefined), off && "opacity-50", finished && ["aria-disabled:cursor-default", filled[tone]], className)}
       >
         {face}
         <span ref={fill} aria-hidden className={cn("bisel-hold-fill", filled[tone])}>{face}</span>

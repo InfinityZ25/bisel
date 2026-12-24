@@ -11,7 +11,8 @@ Tactile React components with a machined edge. **[See them all →](https://infi
 
 Bisel is Spanish for bevel, the small cut along an edge that catches the light. Every control here has one, so what can be pressed looks like it.
 
-- **39 components**, from a button to a board you can drag cards across, a calendar, a command palette and the frame of an app.
+- **63 pages of components**, from a button to a board you can drag cards across, charts, a colour picker, a lightbox and the frame of an app.
+- **Everything moves the way things do.** What you hold stays under your hand and keeps its speed when you let go. Selections slide, figures roll, lists close up, and any of it can be turned round half-way. From the keyboard, nothing makes you wait.
 - **The browser does the hard parts.** Dialogs are `<dialog>`, menus use the popover API, and colours use `light-dark()`. The only dependencies are lucide-react and tailwind-merge.
 - **Works from the keyboard and under a finger.** Every page of the site passes axe in light and dark, controls grow to 44 pixels on touch, and dialogs become sheets you can drag away.
 - **Yours in two numbers.** A hue and a chroma change the accent everywhere, and white on it always stays readable.
@@ -21,7 +22,7 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 
 ```sh
 echo "allow-remote=root" >> .npmrc
-npm install https://github.com/InfinityZ25/bisel/releases/download/v0.1.0/bisel-0.1.0.tgz
+npm install https://github.com/InfinityZ25/bisel/releases/download/v0.2.0/bisel-0.2.0.tgz
 ```
 
 The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn't need it.
@@ -51,16 +52,18 @@ export function App() {
 
 [Getting started](https://infinityz25.github.io/bisel/docs/start/) covers your router, languages, and light and dark. It runs in Chrome and Edge 125, Safari 18 and Firefox 129, or later.
 
-## A whole app
+## Whole sites
 
-[The samples](https://infinityz25.github.io/bisel/samples/) are small finished sites made only of these components.
+[Seven samples](https://infinityz25.github.io/bisel/samples/), each a small finished site made only of these components: a joinery workshop, a drum machine you can hear, a lamp shop, a smart home, a bank, train tickets and a shared inbox. Same parts, another accent and another shape.
 
-<a href="https://infinityz25.github.io/bisel/samples/workshop/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.png">
-    <img alt="The example app: a sidebar and a board of jobs in five columns" src="docs/app-light.png">
-  </picture>
-</a>
+<p>
+<a href="https://infinityz25.github.io/bisel/samples/studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/studio/picture-dark.webp"><img width="49%" alt="Sixteen, a drum machine with sixteen steps and a mixing desk" src="site/samples/studio/picture-light.webp"></picture></a>
+<a href="https://infinityz25.github.io/bisel/samples/shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/shop/picture-dark.webp"><img width="49%" alt="Candil, a shop where a lamp is built and lit by its cord" src="site/samples/shop/picture-light.webp"></picture></a>
+<a href="https://infinityz25.github.io/bisel/samples/home/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/home/picture-dark.webp"><img width="49%" alt="Nido, a flat seen from above with its lamps, blinds and heating" src="site/samples/home/picture-light.webp"></picture></a>
+<a href="https://infinityz25.github.io/bisel/samples/money/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/money/picture-dark.webp"><img width="49%" alt="Tern, a bank with a balance, a card and pots" src="site/samples/money/picture-light.webp"></picture></a>
+<a href="https://infinityz25.github.io/bisel/samples/trains/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/trains/picture-dark.webp"><img width="49%" alt="Meridian, train tickets with a map of the line" src="site/samples/trains/picture-light.webp"></picture></a>
+<a href="https://infinityz25.github.io/bisel/samples/inbox/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/inbox/picture-dark.webp"><img width="49%" alt="Postroom, an inbox three people share" src="site/samples/inbox/picture-light.webp"></picture></a>
+</p>
 
 ## The style
 
@@ -87,7 +90,7 @@ npm run check        # types, style rules and unit tests
 npm run build:site && npm run e2e   # the built site in Chromium and WebKit
 ```
 
-Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.2.0`.
+Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.3.0`.
 
 ## Licence
 

@@ -8,6 +8,9 @@ import { keyboardInitiated } from "../lib/modality.js";
 
 const SELECTED = ":is([aria-selected=true], [aria-checked=true], [aria-current=page], [data-selected])";
 
+/** A slide is on its way for this long after a choice. The same as in motion.css and choice.css. */
+const SLIDE = 300;
+
 /** Where an element is inside its group, however deep, leaving out any motion of its own. */
 function placeWithin(element: HTMLElement, group: HTMLElement) {
   let x = 0;
@@ -35,15 +38,17 @@ export type GlideProps = {
  */
 export function Glide({ className, watch }: GlideProps) {
   const thumb = useRef<HTMLSpanElement>(null);
-  const place = useRef<() => void>(() => {});
+  const place = useRef<(resized?: boolean) => void>(() => {});
 
   useIsomorphicLayoutEffect(() => {
     const element = thumb.current;
     const group = element?.parentElement;
     if (!element || !group) return;
-    const observer = new ResizeObserver(() => place.current());
+    const observer = new ResizeObserver(() => place.current(true));
     let seen: HTMLElement | null = null;
-    place.current = () => {
+    let sent = 0;
+    let last = "";
+    place.current = (resized = false) => {
       const selected = group.querySelector<HTMLElement>(SELECTED);
       const appearing = element.hidden;
       if (selected !== seen) {
@@ -58,9 +63,17 @@ export function Glide({ className, watch }: GlideProps) {
         return;
       }
       const { x, y } = placeWithin(selected, group);
-      element.toggleAttribute("data-instant", keyboardInitiated());
-      element.style.width = `${selected.offsetWidth}px`;
-      element.style.height = `${selected.offsetHeight}px`;
+      const [width, height] = [selected.offsetWidth, selected.offsetHeight];
+      const next = [x, y, width, height].join(" ");
+      // What it stands on hasn't changed. A hand may have it, so it's left where it is.
+      if (resized && !appearing && next === last) return;
+      const now = performance.now();
+      if (!resized && !appearing && next !== last) sent = now;
+      last = next;
+      // It slides to a new choice. When only the room changes it stays with the one it's on, unless it's still on its way there.
+      element.toggleAttribute("data-instant", keyboardInitiated() || (resized && now - sent > SLIDE));
+      element.style.width = `${width}px`;
+      element.style.height = `${height}px`;
       element.style.translate = `${x}px ${y}px`;
       // Appearing is in place; only moves slide.
       if (appearing) requestAnimationFrame(() => (element.dataset.ready = ""));

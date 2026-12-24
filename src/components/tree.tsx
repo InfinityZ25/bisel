@@ -1,10 +1,11 @@
 "use client";
 
 import { ChevronRight, Folder, FolderOpen } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { fold } from "../lib/names.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { FileIcon, FileName } from "./file.js";
 import { Reveal } from "./motion.js";
@@ -21,7 +22,7 @@ export type TreeNode = {
   aside?: ReactNode;
 };
 
-export type TreeProps = {
+export type TreeProps = Omit<ComponentProps<"ul">, "children" | "onSelect"> & {
   label: string;
   nodes: TreeNode[];
   /** Gets the children of a node marked "later". */
@@ -35,7 +36,7 @@ export type TreeProps = {
 type Row = { node: TreeNode; depth: number; parent: string | null; index: number; siblings: number };
 
 /** Things inside things. One tab stop: arrows walk it, right opens, left closes, and letters jump. A branch opens where it is, and the ones below make room. */
-export function Tree({ label, nodes, load, selected, onSelect, defaultExpanded = [], className }: TreeProps) {
+export function Tree({ label, nodes, load, selected, onSelect, defaultExpanded = [], className, ref, ...props }: TreeProps) {
   const { t } = useBisel();
   const [expanded, setExpanded] = useState(() => new Set(defaultExpanded));
   const [loaded, setLoaded] = useState<Record<string, TreeNode[]>>({});
@@ -158,7 +159,17 @@ export function Tree({ label, nodes, load, selected, onSelect, defaultExpanded =
           <Reveal open={open && Boolean(failed || children?.length)}>
             {failed ? (
               <p role="alert" style={{ paddingInlineStart: `calc(2.125rem + ${depth} * 1.125rem)` }} className="py-1 text-small text-ink-3">
-                {t.loadFailed}. <button type="button" onClick={() => fetch(node)} className="focus-ring cursor-pointer rounded-mark font-medium text-accent-ink">{t.retry}</button>
+                {t.loadFailed}. <button
+                  type="button"
+                  onClick={() => {
+                    // It goes as it's pressed, so the focus moves to what it belongs to.
+                    focus(node.id);
+                    fetch(node);
+                  }}
+                  className="focus-ring cursor-pointer rounded-mark font-medium text-accent-ink"
+                >
+                  {t.retry}
+                </button>
               </p>
             ) : (
               <ul role="none" className="relative">
@@ -174,7 +185,7 @@ export function Tree({ label, nodes, load, selected, onSelect, defaultExpanded =
   };
 
   return (
-    <ul ref={root} role="tree" aria-label={label} className={cn("min-w-0 text-body", className)}>
+    <ul ref={useMergedRefs(root, ref)} role="tree" aria-label={label} className={cn("min-w-0 text-body", className)} {...props}>
       {nodes.map((node, index) => draw(node, 0, index, nodes.length))}
     </ul>
   );

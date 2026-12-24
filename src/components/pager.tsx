@@ -1,11 +1,15 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { isOff } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { createSpring, prefersReducedMotion, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
+import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
+
+import { IconButton } from "./button.js";
 
 /** A page and its place on the strip. Places only ever count on, so a far jump is still one step along. */
 type Page = { slot: number; index: number };
@@ -103,7 +107,7 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const live = spring.current;
-    if (event.pointerType !== "touch" || release.current || !live) return;
+    if (event.pointerType !== "touch" || release.current || !live || isOff(event.currentTarget)) return;
     const step = (strip.current!.offsetWidth + gap) / show;
     const forward = getComputedStyle(event.currentTarget).direction === "rtl" ? 1 : -1;
     const start = { x: event.clientX, y: event.clientY };
@@ -113,10 +117,12 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
     let from = live.value;
     const lowest = Math.max(home.current - 1, home.current + min - latest.current.index);
     const highest = Math.min(home.current + 1, home.current + max - show + 1 - latest.current.index);
+    const within = (at: number) => Math.max(lowest, Math.min(at, highest));
     const take = () => {
       caught = held.current = true;
       live.stop();
-      from = live.value;
+      const inside = within(live.value);
+      from = inside + unrubberband((live.value - inside) * step, step, 0.4) / step;
       setState((now) => {
         const have = new Set(now.pages.map((page) => page.slot));
         const beside = [{ slot: now.slot - 1, index: now.index - 1 }, { slot: now.slot + now.show, index: now.index + now.show }].filter((page) => page.index >= min && page.index <= max && !have.has(page.slot));
@@ -135,7 +141,7 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
       }
       speed.add(moved.timeStamp, moved.clientX);
       const at = from + (x / step) * forward;
-      const inside = Math.max(lowest, Math.min(at, highest));
+      const inside = within(at);
       live.jump(inside + rubberband((at - inside) * step, step, 0.4) / step);
     };
     const end = (cancelled: boolean) => {
@@ -146,7 +152,7 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
       if (!caught) return;
       held.current = false;
       const velocity = cancelled ? 0 : speed.velocity() * forward;
-      const to = Math.max(lowest, Math.min(Math.round(live.value + project(velocity) / step), highest));
+      const to = within(Math.round(live.value + project(velocity) / step));
       live.to(to, { response: 0.34, velocity: velocity / step });
       if (to !== home.current) {
         latest.current.onIndexChange(latest.current.index + to - home.current);
@@ -159,7 +165,12 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
       addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => removeEventListener("click", swallow, true), 50);
     };
-    const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && end(false);
+    const onUp = (up: globalThis.PointerEvent) => {
+      if (up.pointerId !== event.pointerId) return;
+      // Held still until now, it has no speed left.
+      speed.add(up.timeStamp, up.clientX);
+      end(false);
+    };
     const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end(true);
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
@@ -177,5 +188,15 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
         ))}
       </div>
     </div>
+  );
+}
+
+/** The arrow to the page before or after. At the end it stays a button, so whoever pressed it to get there keeps the focus. */
+export function Turn({ way, label, end, onTurn }: { way: -1 | 1; label: string; end: boolean; onTurn: () => void }) {
+  const Chevron = way < 0 ? ChevronLeft : ChevronRight;
+  return (
+    <IconButton size="sm" label={label} aria-disabled={end || undefined} onClick={() => end || onTurn()} className="aria-disabled:bg-transparent aria-disabled:opacity-50">
+      <Chevron aria-hidden className="rtl:-scale-x-100" />
+    </IconButton>
   );
 }

@@ -6,9 +6,19 @@
     display: none;
   }
 
+  .bisel-lane-card {
+    -webkit-touch-callout: none;
+  }
   /* The card stays behind, faint, where it was; a copy goes with the pointer. */
   .bisel-lane-card > article {
-    transition: box-shadow var(--bisel-duration-press) ease;
+    transition: box-shadow var(--bisel-duration-press) ease, scale var(--bisel-duration-base) var(--bisel-ease-out);
+  }
+  /* A finger rests on it: it gives, and then it comes up. A touch that goes on to scroll is over before it shows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bisel-lane-card[data-pressing] > article {
+      scale: 0.98;
+      transition-delay: 60ms;
+    }
   }
   .bisel-lane-card:is([data-dragging], [data-flying]) {
     opacity: 0.4;
@@ -27,6 +37,11 @@
     margin: 0;
     pointer-events: none;
     will-change: transform;
+    /* It can be caught on its way down. */
+    &[data-landing] {
+      pointer-events: auto;
+      cursor: grab;
+    }
     & > article {
       box-shadow: var(--bisel-shadow-float);
       transition: scale var(--bisel-duration-base) var(--bisel-ease-out), box-shadow var(--bisel-duration-base) var(--bisel-ease-out);
@@ -54,7 +69,7 @@
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 3rem;
+    width: min(3rem, 8%);
     border-radius: var(--bisel-radius-card);
     background-color: color-mix(in oklab, var(--bisel-accent-soft) 88%, transparent);
     color: var(--bisel-accent-ink);

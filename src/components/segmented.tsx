@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import { centre, useCentred } from "../lib/centre.js";
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { keyboardInitiated } from "../lib/modality.js";
 import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import type { ButtonSize } from "./button.js";
+import { useFieldGroup, useFormReset } from "./field.js";
 import { Glide, rove } from "./thumb.js";
 
 export type SegmentedOption<T extends string = string> = {
@@ -21,9 +24,9 @@ export type SegmentedOption<T extends string = string> = {
   disabled?: boolean;
 };
 
-export type SegmentedProps<T extends string = string> = {
-  /** What is being chosen. */
-  label: string;
+export type SegmentedProps<T extends string = string> = Omit<ComponentProps<"div">, "children" | "defaultValue" | "onChange"> & {
+  /** What is being chosen. In a Field, whose label says so, it can be left out. */
+  label?: string;
   options: SegmentedOption<T>[];
   value?: T;
   defaultValue?: T;
@@ -44,16 +47,16 @@ const heights: Record<ButtonSize, string> = { sm: "h-control-sm text-caption [&_
  * settles on the nearest one that way. Glide places it the rest of the time;
  * this only borrows it.
  */
-function useSlide(root: RefObject<HTMLElement | null>, { over, choose }: { over: (index: number | null) => void; choose: (index: number) => void }) {
+function useSlide(root: RefObject<HTMLElement | null>, { chosen, over, choose }: { chosen: unknown; over: (index: number | null) => void; choose: (index: number) => void }) {
   const spring = useRef<LiveSpring | null>(null);
   const release = useRef<(() => void) | null>(null);
   const redraw = useRef<(() => void) | null>(null);
   const latest = useRef({ over, choose });
   useIsomorphicLayoutEffect(() => {
     latest.current = { over, choose };
-    // Glide has just put it where the choice is. It gets there by itself.
-    redraw.current?.();
   });
+  // Glide has just put it where the choice is. It gets there by itself.
+  useIsomorphicLayoutEffect(() => redraw.current?.(), [chosen]);
   useEffect(() => () => {
     release.current?.();
     spring.current?.stop();
@@ -62,18 +65,18 @@ function useSlide(root: RefObject<HTMLElement | null>, { over, choose }: { over:
   return (event: PointerEvent<HTMLElement>) => {
     const group = root.current;
     const thumb = group?.querySelector<HTMLElement>(":scope > .bisel-thumb");
-    if (!group || !thumb || thumb.hidden || event.button !== 0 || release.current) return;
-    // Whatever it was doing, it goes on from where it is.
+    const pressed = (event.target as Element).closest("[aria-checked=true]");
+    if (!group || !thumb || thumb.hidden || !pressed || isOff(pressed) || event.button !== 0 || release.current) return;
+    // On its way somewhere, it's caught where it is.
+    const caught = Boolean(redraw.current);
     spring.current?.stop();
-    redraw.current = null;
-    group.removeAttribute("data-held");
-    if (!(event.target as Element).closest("[aria-checked=true]")) return;
 
     const segments = [...group.querySelectorAll<HTMLButtonElement>(":scope > [role=radio]")];
-    const places = segments.flatMap((segment, index) => (segment.disabled ? [] : [{ index, middle: segment.offsetLeft + segment.offsetWidth / 2, width: segment.offsetWidth }])).sort((a, b) => a.middle - b.middle);
+    const places = segments.flatMap((segment, index) => (isOff(segment) ? [] : [{ index, middle: segment.offsetLeft + segment.offsetWidth / 2, width: segment.offsetWidth }])).sort((a, b) => a.middle - b.middle);
     const [first, last] = [places[0], places[places.length - 1]];
     const drawn = getComputedStyle(thumb);
-    const from = parseFloat(drawn.translate) + parseFloat(drawn.width) / 2;
+    const seen = () => parseFloat(drawn.translate) + parseFloat(drawn.width) / 2;
+    let from = seen();
     const scrolled = group.scrollLeft;
     const speed = velocityTracker();
     let letGoCursor: (() => void) | null = null;
@@ -95,6 +98,7 @@ function useSlide(root: RefObject<HTMLElement | null>, { over, choose }: { over:
     };
 
     group.setAttribute("data-held", "press");
+    redraw.current = caught ? () => draw(middle) : null;
     const follow = () => {
       if (!letGoCursor) return;
       middle = from + pointer - event.clientX + group.scrollLeft - scrolled;
@@ -112,10 +116,38 @@ function useSlide(root: RefObject<HTMLElement | null>, { over, choose }: { over:
       if (!letGoCursor) {
         if (Math.abs(pointer - event.clientX) < 3) return;
         letGoCursor = holdCursor("grabbing");
+        // It may have gone on sliding under a finger that only pressed.
+        from = seen();
         group.setAttribute("data-held", "drag");
+        redraw.current = () => draw(middle);
       }
       speed.add(moved.timeStamp, moved.clientX);
       follow();
+    };
+    /** The middle of the one that's chosen now. */
+    const stands = () => {
+      const segment = group.querySelector<HTMLElement>(":scope > [aria-checked=true]");
+      return segment ? segment.offsetLeft + segment.offsetWidth / 2 : middle;
+    };
+    /** Sends it on from where it is, and lets Glide have it again once it's there. */
+    const settle = (goal: number, thrown = 0) => {
+      const settling: LiveSpring = createSpring(middle, (x, velocity) => {
+        draw(x);
+        if (x !== settling.target || velocity !== 0) return;
+        // Had the choice been turned down, it goes back to the one that stands.
+        if (Math.abs(stands() - x) > 0.5) return settling.to(stands());
+        redraw.current = null;
+        group.removeAttribute("data-held");
+      }, 0.1);
+      spring.current = settling;
+      redraw.current = () => {
+        draw(settling.value);
+        if (Math.abs(stands() - settling.target) < 0.5) return;
+        if (keyboardInitiated()) settling.jump(stands());
+        else settling.to(stands());
+      };
+      group.setAttribute("data-held", "loose");
+      settling.to(goal, { damping: Math.abs(thrown) > 300 ? 0.82 : 1, velocity: thrown });
     };
     const end = (cancelled: boolean) => {
       release.current = null;
@@ -124,27 +156,15 @@ function useSlide(root: RefObject<HTMLElement | null>, { over, choose }: { over:
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onCancel);
+      if (!letGoCursor && caught) return settle(stands());
       if (!letGoCursor) return group.removeAttribute("data-held");
       const thrown = speed.velocity();
-      const goal = cancelled ? under(from) : under(middle + project(thrown, 0.99));
-      const settling: LiveSpring = createSpring(middle, (x, velocity) => {
-        draw(x);
-        if (x !== settling.target || velocity !== 0) return;
-        redraw.current = null;
-        group.removeAttribute("data-held");
-        // Had the choice been turned down, it goes back to the one that stands.
-        const chosen = group.querySelector<HTMLElement>(":scope > [aria-checked=true]");
-        if (chosen) draw(chosen.offsetLeft + chosen.offsetWidth / 2);
-      }, 0.1);
-      spring.current = settling;
-      redraw.current = () => draw(settling.value);
-      group.setAttribute("data-held", "loose");
       latest.current.over(null);
-      if (!cancelled) {
-        swallowClick();
-        latest.current.choose(goal.index);
-      }
-      settling.to(goal.middle, { response: 0.32, damping: Math.abs(thrown) > 300 ? 0.82 : 1, velocity: thrown });
+      if (cancelled) return settle(stands(), thrown);
+      const goal = under(middle + project(thrown, 0.99));
+      settle(goal.middle, thrown);
+      swallowClick();
+      latest.current.choose(goal.index);
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId !== event.pointerId) return;
@@ -162,19 +182,23 @@ function useSlide(root: RefObject<HTMLElement | null>, { over, choose }: { over:
 }
 
 /** One of a few, seen side by side: a view, a period, a unit. Two to five short words. Press one, or slide the selection over them. */
-export function Segmented<T extends string>({ label, options, value, defaultValue, onValueChange, size = "md", full, name, className }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ label, options, value, defaultValue, onValueChange, size = "md", full, name, className, onKeyDown, ...props }: SegmentedProps<T>) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [own, setOwn] = useState(defaultValue ?? options[0]?.value);
   // Under the selection while it's being slid, and not chosen yet.
   const [over, setOver] = useState<number | null>(null);
   const chosen = value ?? own;
+  const { name: sent, ...group } = useFieldGroup({ ...props, name, "aria-label": label ?? props["aria-label"] });
   const some = options.some((option) => option.value === chosen);
   const choose = (next: T) => {
     setOwn(next);
     if (next !== chosen) onValueChange?.(next);
   };
+  // A choice that the page keeps is the page's to put back, unless it says what to.
+  useFormReset(root, () => choose(defaultValue ?? value ?? options[0]?.value));
   const take = useSlide(root, {
+    chosen,
     over: setOver,
     choose: (index) => {
       choose(options[index].value);
@@ -184,22 +208,23 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
 
   useCentred(root, chosen);
 
+  // A grid and not a flex: inside somebody's grid, WebKit gives a flex the width of all its options and nothing scrolls.
   return (
     <div
       role="radiogroup"
-      aria-label={label}
-      onKeyDown={(event) => {
+      {...group}
+      onKeyDown={both(onKeyDown, (event) => {
         const usable = options.filter((option) => !option.disabled);
         const next = rove(event.key, usable.findIndex((option) => option.value === chosen), usable.length, event.currentTarget);
         if (next === null) return;
         event.preventDefault();
         choose(usable[next].value);
         document.getElementById(`${id}-${usable[next].value}`)?.focus();
-      }}
-      className={cn("bisel-segmented inline-flex max-w-full min-w-0 shrink-0 rounded-control forced-colors:border", heights[size], full && "flex w-full", className)}
+      })}
+      className={cn("bisel-segmented inline-grid max-w-full min-w-0 shrink-0 rounded-control forced-colors:border", heights[size], full ? "grid w-full" : "w-fit", className)}
     >
-      <div ref={root} onPointerDown={take} className="fade-x relative flex min-w-0 flex-1 items-stretch overflow-x-auto rounded-control p-0.5 [scrollbar-width:none]">
-        {some && <Glide watch={chosen} className="raised rounded-[max(0px,calc(var(--bisel-radius-control)-2px))]" />}
+      <div ref={root} onPointerDown={take} className="fade-x relative flex min-w-0 items-stretch overflow-x-auto rounded-control p-0.5 [scrollbar-width:none]">
+        {some && <Glide watch={chosen} className={cn("raised rounded-[max(0px,calc(var(--bisel-radius-control)-2px))] in-[fieldset:disabled]:opacity-50", options.find((option) => option.value === chosen)?.disabled && "opacity-50")} />}
         {options.map((option, index) => {
           const on = option.value === chosen;
           // With nothing chosen the first is where Tab arrives.
@@ -228,7 +253,7 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
           );
         })}
       </div>
-      {name && <input type="hidden" name={name} value={chosen} />}
+      {sent && <input type="hidden" name={sent} value={chosen} />}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ComponentProps } from "react";
 
 import { cn } from "../lib/cn.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 const named: Record<string, string> = { "⌘": "Meta", "⌃": "Control", Ctrl: "Control", "⇧": "Shift", "⌥": "Alt", "↵": "Enter", "⏎": "Enter", "⌫": "Backspace", "⇥": "Tab", Esc: "Escape", Space: " ", "↑": "ArrowUp", "↓": "ArrowDown", "←": "ArrowLeft", "→": "ArrowRight" };
 
@@ -38,7 +38,7 @@ export function Kbd({ listen = false, className, ref, ...props }: KbdProps) {
   }, [listen]);
   return (
     <kbd
-      ref={mergeRefs(cap, ref)}
+      ref={useMergedRefs(cap, ref)}
       className={cn("inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-mark border border-line-strong bg-surface-2 px-1 font-sans text-micro font-medium text-ink-3 shadow-[0_1px_0_var(--bisel-line-strong)] transition-[translate,box-shadow,background-color,color] duration-(--bisel-duration-press) data-down:translate-y-px data-down:bg-accent-soft data-down:text-accent-ink data-down:shadow-none data-down:duration-0", className)}
       {...props}
     />

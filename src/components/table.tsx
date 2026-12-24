@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ChangeEvent, type ComponentProps, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import { glideMoved, holdCursor, still } from "../lib/flip.js";
+import { useQuiet } from "../lib/comings.js";
+import { glideMoved, holdCursor, keepPlaces, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { springEasing } from "../lib/spring.js";
 
@@ -31,7 +32,7 @@ export type TableColumn<Row> = {
   width?: string;
 };
 
-export type TableProps<Row> = {
+export type TableProps<Row> = Omit<ComponentProps<"div">, "children"> & {
   /** What the table lists. Read aloud; not shown. */
   label: string;
   columns: TableColumn<Row>[];
@@ -87,7 +88,12 @@ function useRowMotion(body: RefObject<HTMLTableSectionElement | null>) {
     }
     const rows = [...element.rows];
     const before = seen.current ?? new Map<HTMLTableRowElement, Place>();
-    const now = new Map(rows.map((row) => [row, { top: row.offsetTop, height: row.offsetHeight, widths: [] as number[] }]));
+    const now = new Map<HTMLTableRowElement, Place>();
+    /** Where the rows are, and how wide their cells, for as many as could be drawn again. */
+    const measure = () => {
+      for (const row of rows) now.set(row, { top: row.offsetTop, height: row.offsetHeight, widths: rows.length > FOLLOWED ? [] : [...row.cells].map((cell) => cell.offsetWidth) });
+    };
+    measure();
     seen.current = now;
     const quiet = still() || rows.length > FOLLOWED || before.size > FOLLOWED;
     const came = rows.filter((row) => !before.has(row));
@@ -120,8 +126,7 @@ function useRowMotion(body: RefObject<HTMLTableSectionElement | null>) {
         shut(element, row, place, closed(row, order, now) - place.top, options);
       }
     }
-    // Read last, and only for as many rows as could be drawn again.
-    if (rows.length <= FOLLOWED) for (const [row, place] of now) place.widths = [...row.cells].map((cell) => cell.offsetWidth);
+    if (rows.length <= FOLLOWED) return keepPlaces(element, () => rows, measure);
   });
 }
 
@@ -143,7 +148,7 @@ function shut(body: HTMLTableSectionElement, row: HTMLTableRowElement, { top, he
 }
 
 /** Records to compare. It answers to the room it has, so it works as well in a side panel as across a page. */
-export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, maxHeight, className }: TableProps<Row>) {
+export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, maxHeight, className, ...props }: TableProps<Row>) {
   const { t, locale, Link } = useBisel();
   const [own, setOwn] = useState<Sort | null>(defaultSort ?? null);
   const current = sort === undefined ? own : sort;
@@ -221,6 +226,8 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
     return above ? (below ? "middle" : "last") : below ? "first" : "only";
   };
 
+  /** Whether what's chosen last changed from the keyboard. */
+  const quiet = useQuiet(ids.filter((id) => chosen.has(id)).join("\n"));
   const body = useRef<HTMLTableSectionElement>(null);
   useRowMotion(body);
   const opens = Boolean(href || onOpen);
@@ -234,10 +241,10 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
   };
 
   return (
-    <AutoSize className={cn("bisel-table-box min-w-0", className)}>
+    <AutoSize data-instant={quiet || undefined} className={cn("bisel-table-box min-w-0", className)} {...props}>
       {!rows.length && empty ? <div className="bisel-appear">{empty}</div> : (
         <>
-          <div data-wide className={cn("relative overscroll-x-contain", maxHeight ? "overflow-auto overscroll-y-contain [scrollbar-width:thin]" : "overflow-x-auto")} style={{ maxHeight }}>
+          <div data-wide className={cn("relative overscroll-x-contain", maxHeight ? "overflow-auto [scrollbar-width:thin]" : "overflow-x-auto")} style={{ maxHeight }}>
             <table className="w-full border-separate border-spacing-0 text-body">
               <caption className="sr-only">{label}</caption>
               <thead>
@@ -296,10 +303,10 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
           {narrow && (
             <Rearrange as="ul" data-narrow aria-label={label}>
               {sorted.map((row, at) => (
-                <li key={ids[at]} data-row={ids[at]} data-run={run(at)} data-opens={opens || undefined} className="bisel-row relative flex items-start border-b border-line pe-4 last:border-0 data-[run=first]:border-transparent data-[run=middle]:border-transparent">
+                <li key={ids[at]} data-row={ids[at]} data-run={run(at)} data-opens={opens || undefined} className="bisel-row relative flex items-start border-b border-line pe-5 last:border-0 data-[run=first]:border-transparent data-[run=middle]:border-transparent">
                   <span aria-hidden className="bisel-row-face" />
-                  {picks && box(row, ids[at], "-me-1 items-start self-stretch ps-4 pe-3 pt-3.5")}
-                  <div className={cn("min-w-0 flex-1 py-3", !picks && "ps-4")}>
+                  {picks && box(row, ids[at], "-me-1 items-start self-stretch ps-5 pe-3 pt-3.5")}
+                  <div className={cn("min-w-0 flex-1 py-3", !picks && "ps-5")}>
                     {main(row, columns[0].cell(row))}
                     {narrow(row)}
                   </div>
@@ -313,7 +320,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
   );
 }
 
-export type PaginationProps = {
+export type PaginationProps = Omit<ComponentProps<"nav">, "children"> & {
   /** From 1. */
   page: number;
   pageSize: number;
@@ -324,6 +331,7 @@ export type PaginationProps = {
   className?: string;
 };
 
+const offClass = "aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent aria-disabled:*:scale-100";
 const GAP = 0;
 /** Seven places and never more or fewer, so nothing moves as the pages go by: the first, the last, and the ones around this one. */
 function slots(page: number, pages: number): number[] {
@@ -334,15 +342,16 @@ function slots(page: number, pages: number): number[] {
 }
 
 /** Which part of a long list this is, and the way to the rest. Where there's little room, only the way back and on. */
-export function Pagination({ page, pageSize, total, onPageChange, hrefFor, className }: PaginationProps) {
+export function Pagination({ page, pageSize, total, onPageChange, hrefFor, className, ...props }: PaginationProps) {
   const { t, Link } = useBisel();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const step = (to: number, name: string, icon: ReactNode) => {
     const off = to < 1 || to > pages;
-    return hrefFor && !off ? (
-      <Link href={hrefFor(to)} aria-label={name} rel={to < page ? "prev" : "next"} className={buttonClass("ghost", "sm", "rounded-none px-3 first:rounded-s-control last:rounded-e-control")}>{icon}</Link>
+    // At the end it's still there, and the same element, so the focus of whoever got there with it doesn't fall to the page.
+    return hrefFor ? (
+      <Link href={hrefFor(off ? page : to)} aria-label={name} aria-disabled={off || undefined} rel={off ? undefined : to < page ? "prev" : "next"} onClick={(event) => off && event.preventDefault()} className={buttonClass("ghost", "sm", cn("rounded-none px-3 first:rounded-s-control last:rounded-e-control", offClass))}>{icon}</Link>
     ) : (
-      <GroupButton size="sm" aria-label={name} disabled={off} onClick={() => onPageChange?.(to)}>{icon}</GroupButton>
+      <GroupButton size="sm" aria-label={name} aria-disabled={off || undefined} onClick={() => !off && onPageChange?.(to)}>{icon}</GroupButton>
     );
   };
   const slot = (to: number, index: number) => {
@@ -357,7 +366,7 @@ export function Pagination({ page, pageSize, total, onPageChange, hrefFor, class
     return hrefFor ? <Link key={index} href={hrefFor(to)} {...shared}>{figure}</Link> : <button key={index} type="button" onClick={() => !on && onPageChange?.(to)} {...shared}>{figure}</button>;
   };
   return (
-    <nav aria-label={t.pagination} className={cn("@container w-full text-small text-ink-3", className)}>
+    <nav aria-label={t.pagination} className={cn("@container w-full text-small text-ink-3", className)} {...props}>
       <div className="flex items-center gap-3">
         <p role="status" className="me-auto"><Ticker>{t.showing(total ? (page - 1) * pageSize + 1 : 0, Math.min(total, page * pageSize), total)}</Ticker></p>
         {pages > 1 && (

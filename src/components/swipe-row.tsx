@@ -7,6 +7,7 @@ import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import type { Tone } from "./badge.js";
@@ -58,7 +59,7 @@ let closeOpen: (() => void) | null = null;
  * a long way and the first is done. They're in its menu too, on its button or a
  * right click, so nobody has to find the gesture. One row is open at a time.
  */
-export function SwipeRow({ name, actions = [], startActions = [], className, children, ...props }: SwipeRowProps) {
+export function SwipeRow({ name, actions = [], startActions = [], className, children, ref, ...props }: SwipeRowProps) {
   const { t } = useBisel();
   const root = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
@@ -179,6 +180,24 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
     const speed = velocityTracker();
     const long = (side: Side) => Math.min(width * 0.85, Math.max(width * 0.55, reach(latest.current[side].length) + PAST));
 
+    /** How far it's drawn past the last of them, for a hand that far past. It holds back until it's far enough to act; then it comes to the hand. */
+    const give = (past: number, count: number) => {
+      const held = rubberband(past, width * 0.5, count ? 0.5 : 0.25);
+      return count ? held + (past - held) * spread.current.value : held;
+    };
+    /** The other way round: where the hand would be, for it to be drawn there. */
+    const handAt = (x: number) => {
+      const count = latest.current[sideOf(x)].length;
+      const past = Math.abs(x) - reach(count);
+      if (past <= 0) return x;
+      let [low, high] = [past, width * 8];
+      for (let step = 0; step < 24; step += 1) {
+        const middle = (low + high) / 2;
+        if (give(middle, count) < past) low = middle;
+        else high = middle;
+      }
+      return Math.sign(x) * (reach(count) + low);
+    };
     const follow = () => {
       const raw = base + pointer - start.x;
       const side = sideOf(raw);
@@ -188,14 +207,12 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
       const first = row.querySelector(`[data-behind="${side}"] > :first-child`);
       if (count) arm(side, pulled > long(side) - (first?.hasAttribute("data-armed") ? 24 : 0));
       arm(side === "end" ? "start" : "end", false);
-      // Past the last of them it holds back, until it's far enough to act; then it comes to the hand.
-      const held = pulled - past + rubberband(past, width * 0.5, count ? 0.5 : 0.25);
-      slide.current.jump(Math.sign(raw) * (held + (pulled - held) * (count ? spread.current.value : 0)));
+      slide.current.jump(Math.sign(raw) * (pulled - past + give(past, count)));
     };
     const take = (at: number) => {
       caught = true;
       start.x = pointer = at;
-      base = slide.current.value;
+      base = handAt(slide.current.value);
       if (closeOpen && closeOpen !== close) closeOpen();
       closeOpen = close;
       drag.current = { follow, stop };
@@ -286,7 +303,7 @@ export function SwipeRow({ name, actions = [], startActions = [], className, chi
 
   const all = [...startActions, ...actions];
   return (
-    <div ref={root} className={cn("bisel-swipe relative min-w-0 overflow-clip", className)} {...props}>
+    <div ref={useMergedRefs(root, ref)} className={cn("bisel-swipe relative min-w-0 overflow-clip", className)} {...props}>
       {behind("start", startActions)}
       {behind("end", actions)}
       <div ref={face} onPointerDown={onPointerDown} onDragStart={(event) => event.preventDefault()} className="bisel-swipe-face relative flex min-h-15 touch-pan-y items-center gap-2 bg-surface ps-4 pe-2">

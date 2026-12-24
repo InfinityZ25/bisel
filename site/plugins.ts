@@ -106,6 +106,7 @@ function readApi(names: string[]): ApiInfo[] {
       const target = typeOf(name, node.getSourceFile());
       if (target) gather(target.node.type, props, also);
       else if (name === "ComponentProps") also.add(`every prop of <${node.typeArguments![0].getText().replace(/"/g, "")}>`);
+      else if (name === "HTMLAttributes") also.add("every prop of its element");
       else if ((name === "Omit" || name === "Pick") && node.typeArguments) {
         const inner: PropInfo[] = [];
         gather(node.typeArguments[0], inner, also);

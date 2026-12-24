@@ -6,7 +6,7 @@ import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 type Fold = { spring: LiveSpring; /** What to do once it's there. */ arrive: () => void; /** Its group, while it's leaving it. */ name: string | null };
@@ -57,6 +57,7 @@ function setOpen(details: HTMLDetailsElement, open: boolean, response = open ? 0
   }
   details.toggleAttribute("data-closing", !open);
   details.style.height = "";
+  details.toggleAttribute("data-instant", still());
   if (still()) {
     spring.jump(details.offsetHeight);
     return rest();
@@ -91,7 +92,7 @@ export function Disclosure({ title, aside, open, ref, className, children, ...pr
     if (element && open !== undefined && open !== (element.open && !element.hasAttribute("data-closing"))) setOpen(element, open);
   }, [open]);
   return (
-    <details ref={mergeRefs(details, ref)} open={first} className={cn("bisel-details group/details min-w-0", className)} {...props}>
+    <details ref={useMergedRefs(details, ref)} open={first} className={cn("bisel-details group/details min-w-0", className)} {...props}>
       <summary
         onClick={(event) => {
           const element = details.current;

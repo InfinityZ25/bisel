@@ -8,7 +8,7 @@ import { cn } from "../lib/cn.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { createSpring, prefersReducedMotion, project, rubberband, velocityTracker } from "../lib/spring.js";
+import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker } from "../lib/spring.js";
 
 import { IconButton } from "./button.js";
 import { useBisel } from "./provider.js";
@@ -28,6 +28,8 @@ export type CarouselProps = Omit<ComponentProps<"section">, "onChange" | "defaul
 };
 
 const FIELD = "input, select, textarea, [contenteditable=true], [data-no-drag]";
+/** How much it gives past an end. */
+const GIVE = 0.4;
 const PITCH = 16;
 const DOT = 6;
 /** More places than this and the dots become a line. */
@@ -84,7 +86,8 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
     scroller()?.removeAttribute("data-moving");
   }, 0.2);
 
-  const head = (index: number, velocity = 0, atOnce = still()) => {
+  /** Without a velocity it keeps the one it has. */
+  const head = (index: number, velocity?: number, atOnce = still()) => {
     const element = scroller();
     if (!element) return;
     const to = clamp(index, 0, places.length - 1);
@@ -177,8 +180,11 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
       const take = (x: number) => {
         held = true;
         grabbed = x;
-        base = going === null ? now(element) : spring.value;
-        first = nearestTo(places, base);
+        const drawn = going === null ? now(element) : spring.value;
+        const inside = clamp(drawn, 0, most);
+        // Caught on its way back from past an end, it's as far past it as the hand would have pulled it.
+        base = inside + unrubberband(drawn - inside, element.clientWidth, GIVE);
+        first = nearestTo(places, inside);
         spring.stop();
         going = null;
         clearTimeout(idle);
@@ -194,7 +200,7 @@ function createScroller(scroller: () => HTMLElement | null, latest: { current: O
         }
         const raw = base - (moved.clientX - grabbed) * sign;
         const inside = clamp(raw, 0, most);
-        spring.jump(inside + rubberband(raw - inside, element.clientWidth, 0.4));
+        spring.jump(inside + rubberband(raw - inside, element.clientWidth, GIVE));
       };
       const end = (cancelled: boolean, at?: globalThis.PointerEvent) => {
         removeEventListener("pointermove", onMove);

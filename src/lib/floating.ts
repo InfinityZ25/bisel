@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from "react";
 
 import { keyboardInitiated } from "./modality.js";
 
@@ -36,7 +36,49 @@ export type FloatingOptions = {
   tip?: boolean;
 };
 
+/** The control inside a wrapper that takes no room itself, however many such wrappers there are: a Tooltip around a Menu's button, or the other way round. */
+export function controlIn(wrapper: Element | null | undefined) {
+  let element = wrapper?.firstElementChild ?? null;
+  while (element && getComputedStyle(element).display === "contents") element = element.firstElementChild;
+  return element as HTMLElement | null;
+}
+
+/**
+ * Whether the focus has just been taken out of here with the keyboard, which
+ * closes a panel. A press closes it by itself, and in Safari it also takes the
+ * focus off the panel when what's pressed is a button inside it.
+ */
+export const tabbedOut = (event: FocusEvent) => Boolean(keyboardInitiated() && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget));
+
 export const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * The panels on their way out. A browser may stop drawing a popover the moment
+ * it's closed, and Safari does. So one that leaves is closed last, once it has
+ * been seen to go. Until then it's out of reach: of the pointer, the keyboard
+ * and a screen reader.
+ */
+const leaving = new WeakMap<HTMLElement, Promise<unknown>>();
+
+function stay(element: HTMLElement) {
+  if (!leaving.delete(element)) return;
+  element.removeAttribute("data-leaving");
+  element.inert = false;
+}
+
+function leave(element: HTMLElement) {
+  element.setAttribute("data-leaving", "");
+  element.inert = true;
+  const played = Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+  leaving.set(element, played);
+  played.then(() => {
+    // Opened again on the way, it stays.
+    if (leaving.get(element) !== played) return;
+    element.setAttribute("data-instant", "");
+    if (element.matches(":popover-open")) element.hidePopover();
+    stay(element);
+  });
+}
 
 /**
  * Shows a manual popover (class "bisel-floating") next to its anchor. It opens
@@ -52,23 +94,28 @@ export function useFloating<Panel extends HTMLElement = HTMLDivElement>(options:
     latest.current = options;
   });
   const { open, side = "bottom", align = "start", matchWidth = false, gap = 6, tip = false } = options;
+  // Open from the start, it's simply there.
+  const first = useRef(true);
 
   useIsomorphicLayoutEffect(() => {
     const element = panel.current;
+    const fromStart = first.current;
+    first.current = false;
     if (!element) return;
     if (!open) {
-      if (element.matches(":popover-open")) {
-        // Closed from the keyboard it goes at once, and so does a tip whose place another has taken.
-        element.toggleAttribute("data-instant", keyboardInitiated() || (tip && openTips > 0));
-        element.hidePopover();
-      }
-      return;
+      if (!element.matches(":popover-open") || leaving.has(element)) return;
+      // Closed from the keyboard it goes at once, and so does a tip whose place another has taken.
+      const instant = keyboardInitiated() || (tip && openTips > 0);
+      element.toggleAttribute("data-instant", instant);
+      return instant ? element.hidePopover() : leave(element);
     }
-    if (!element.matches(":popover-open")) {
+    const back = leaving.has(element);
+    if (back || !element.matches(":popover-open")) {
+      stay(element);
       delete element.dataset.side;
       element.style.maxHeight = "";
-      element.toggleAttribute("data-instant", keyboardInitiated() || (tip && tipIsWarm()));
-      element.showPopover();
+      element.toggleAttribute("data-instant", fromStart || keyboardInitiated() || (tip && tipIsWarm()));
+      if (!back) element.showPopover();
     }
     if (tip) openTips += 1;
     // A tooltip only says something. It goes on Escape too, but doesn't use the key up.

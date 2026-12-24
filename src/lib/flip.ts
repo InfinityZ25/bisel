@@ -43,6 +43,23 @@ export function glideMoved(elements: Iterable<HTMLElement>, { instant = still(),
 }
 
 /**
+ * Keeps the places right while nothing is rendered: the window changes width,
+ * a phone turns, a panel opens beside the list. Without it the next change
+ * would send everything back to where it was before that, to glide from there.
+ * Call it in an effect after every change of elements; returns what ends it.
+ */
+export function keepPlaces(container: HTMLElement, elements: () => Iterable<HTMLElement>, onChange?: () => void): () => void {
+  const observer = new ResizeObserver(() => {
+    // Something on its way goes on: it's drawn so far from its place, wherever that is.
+    for (const element of elements()) if (places.has(element)) places.set(element, { x: element.offsetLeft, y: element.offsetTop });
+    onChange?.();
+  });
+  observer.observe(container);
+  for (const element of elements()) observer.observe(element);
+  return () => observer.disconnect();
+}
+
+/**
  * Keeps one cursor for the whole page while something is held, whatever the
  * pointer passes over, and lets no text be selected on the way. Returns what
  * lets go.

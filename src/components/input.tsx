@@ -1,15 +1,16 @@
 "use client";
 
 import { ChevronDown, Search, X } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
-import { formatAmount, parseAmount } from "../lib/numbers.js";
-import { mergeRefs, setNativeValue } from "../lib/refs.js";
+import { formatAmount, parseAmount, roundAmount } from "../lib/numbers.js";
+import { useMergedRefs, setNativeValue } from "../lib/refs.js";
 
 import { IconButton, type ButtonSize } from "./button.js";
-import { useField } from "./field.js";
+import { FieldContext, useField, useFormReset } from "./field.js";
 import { Kbd } from "./kbd.js";
 import { useBisel } from "./provider.js";
 
@@ -26,8 +27,9 @@ export type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> & {
 /** One line of text. */
 export function Input({ size = "md", prefix, suffix, className, ref, ...props }: InputProps) {
   const input = useRef<HTMLInputElement>(null);
+  const merged = useMergedRefs(input, ref);
   const control = useField(props);
-  if (!prefix && !suffix) return <input ref={ref} className={cn("bisel-input field-control w-full min-w-0 rounded-control px-3.5", heights[size], className)} {...control} />;
+  if (!prefix && !suffix) return <input ref={merged} className={cn("bisel-input field-control w-full min-w-0 rounded-control px-3.5", heights[size], className)} {...control} />;
   return (
     <div
       onPointerDown={(event) => {
@@ -39,7 +41,7 @@ export function Input({ size = "md", prefix, suffix, className, ref, ...props }:
       className={cn("field-control flex w-full min-w-0 cursor-text items-center gap-2 rounded-control px-3.5", heights[size], className)}
     >
       {prefix && <span className="flex shrink-0 items-center text-ink-3 [&_svg]:size-4">{prefix}</span>}
-      <input ref={mergeRefs(input, ref)} className="bisel-input h-full w-full min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-ink-3 disabled:cursor-not-allowed" {...control} />
+      <input ref={merged} className="bisel-input h-full w-full min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-ink-3 disabled:cursor-not-allowed" {...control} />
       {suffix && <span className="-me-1 flex shrink-0 items-center gap-1 text-small text-ink-3 [&_svg]:size-4">{suffix}</span>}
     </div>
   );
@@ -52,7 +54,7 @@ export function Textarea({ rows = 3, className, style, ...props }: TextareaProps
   return (
     <textarea
       rows={rows}
-      className={cn("field-control block max-h-96 w-full min-w-0 resize-none overflow-y-auto overscroll-contain rounded-area px-3.5 py-2", className)}
+      className={cn("field-control block max-h-96 w-full min-w-0 resize-none overflow-y-auto rounded-area px-3.5 py-2", className)}
       style={{ fieldSizing: "content", minHeight: `calc(${rows} * 1.25rem + 1rem + 2px)`, ...style } as React.CSSProperties}
       {...useField(props)}
     />
@@ -88,11 +90,19 @@ export type SearchInputProps = Omit<InputProps, "prefix" | "suffix" | "type"> & 
 };
 
 /** Text that narrows what's on screen. Escape or the cross empties it. */
-export function SearchInput({ onValueChange, onChange, shortcut, placeholder, className, ref, defaultValue, value, ...props }: SearchInputProps) {
+export function SearchInput({ onValueChange, onChange, onKeyDown, shortcut, placeholder, className, ref, defaultValue, value, ...props }: SearchInputProps) {
   const { t } = useBisel();
   const input = useRef<HTMLInputElement>(null);
   const [own, setOwn] = useState(String(defaultValue ?? ""));
   const text = value === undefined ? own : String(value);
+  const labelled = Boolean(useContext(FieldContext) || props["aria-labelledby"] || props.id);
+  useFormReset(input, () => {
+    // A value the page keeps is the page's to put back, as with any field.
+    if (value !== undefined && defaultValue === undefined) return;
+    const first = String(defaultValue ?? "");
+    setOwn(first);
+    if (first !== text) onValueChange?.(first);
+  });
 
   useEffect(() => {
     if (!shortcut) return;
@@ -115,29 +125,29 @@ export function SearchInput({ onValueChange, onChange, shortcut, placeholder, cl
 
   return (
     <Input
-      ref={mergeRefs(input, ref)}
+      ref={useMergedRefs(input, ref)}
       type="search"
       role="searchbox"
       autoComplete="off"
       spellCheck={false}
       placeholder={placeholder ?? t.search}
-      aria-label={props["aria-labelledby"] || props.id ? undefined : (placeholder ?? t.search)}
+      aria-label={labelled ? undefined : (placeholder ?? t.search)}
       value={text}
       onChange={(event) => {
         setOwn(event.target.value);
         onChange?.(event);
         onValueChange?.(event.target.value);
       }}
-      onKeyDown={(event) => {
+      onKeyDown={both(onKeyDown, (event) => {
         if (event.key !== "Escape" || !text) return;
         event.preventDefault();
         clear();
-      }}
+      })}
       prefix={<Search aria-hidden />}
       suffix={
         <span className="bisel-clear">
           <span inert={!text} data-hidden={!text || undefined} className="-me-1">
-            <button type="button" aria-label={t.clear} onClick={clear} className="press focus-ring relative grid size-6 cursor-pointer place-items-center rounded-full text-ink-3 before:absolute before:-inset-2.5 hover:bg-surface-3 hover:text-ink">
+            <button type="button" disabled={props.disabled} aria-label={t.clear} onClick={clear} className="press focus-ring relative grid size-6 cursor-pointer place-items-center rounded-full text-ink-3 before:absolute before:-inset-2.5 enabled:hover:bg-surface-3 enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
               <X aria-hidden className="size-3.5!" />
             </button>
           </span>
@@ -165,7 +175,7 @@ export function PasswordInput({ ref, ...props }: PasswordInputProps) {
   }, [shown]);
   return (
     <Input
-      ref={mergeRefs(input, ref)}
+      ref={useMergedRefs(input, ref)}
       type={shown ? "text" : "password"}
       autoComplete="current-password"
       autoCapitalize="none"
@@ -205,6 +215,7 @@ export type AmountInputProps = Omit<InputProps, "value" | "defaultValue" | "type
   onValueChange?: (value: number | null) => void;
   /** Shown before the number: "$", "€". */
   currency?: string;
+  /** How many are shown. What's typed with more is rounded to them. */
   decimals?: number;
 };
 
@@ -212,11 +223,11 @@ export type AmountInputProps = Omit<InputProps, "value" | "defaultValue" | "type
  * Money, typed the way people type it: "1.250,5", "1,250.50" and "1250.5" all
  * mean the same. The form gets a plain number.
  */
-export function AmountInput({ value, defaultValue = null, onValueChange, currency, decimals = 2, name, onBlur, className, ref, ...props }: AmountInputProps) {
+export function AmountInput({ value, defaultValue, onValueChange, currency, decimals = 2, name, onBlur, onKeyDown, className, ref, ...props }: AmountInputProps) {
   const { locale, t } = useBisel();
   const show = (amount: number | null) => (amount === null ? "" : formatAmount(amount, locale, decimals));
   const field = useField({ ...props, name });
-  const [own, setOwn] = useState<number | null>(defaultValue);
+  const [own, setOwn] = useState(defaultValue ?? null);
   const amount = value === undefined ? own : value;
   const [text, setText] = useState(show(amount));
   const [shown, setShown] = useState(amount);
@@ -235,32 +246,49 @@ export function AmountInput({ value, defaultValue = null, onValueChange, currenc
   useEffect(() => {
     input.current?.setCustomValidity(wrong ? t.invalidAmount : "");
   }, [wrong, t]);
+  const set = (next: number | null) => {
+    setOwn(next);
+    setShown(next);
+    onValueChange?.(next);
+  };
+  /** What was typed is written out, and the amount is what it then says. One that nobody has touched stays as it came. */
+  const settle = () => {
+    if (wrong || text === show(amount)) return;
+    const said = amount === null ? null : roundAmount(amount, decimals);
+    if (said !== amount) set(said);
+    setText(show(said));
+  };
+  useFormReset(input, () => {
+    // An amount the page keeps is the page's to put back.
+    const first = value === undefined || defaultValue !== undefined ? (defaultValue ?? null) : value;
+    if (first !== amount) set(first);
+    setText(show(first));
+  });
   return (
     <>
-      <Input
-        {...field}
-        ref={mergeRefs(input, ref)}
-        name=""
-        data-field={field.name}
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        prefix={currency}
-        value={text}
-        onChange={(event) => {
-          const next = parseAmount(event.target.value, locale);
-          setText(event.target.value);
-          setOwn(next);
-          setShown(next);
-          onValueChange?.(next);
-        }}
-        onBlur={(event) => {
-          if (!wrong) setText(show(amount));
-          onBlur?.(event);
-        }}
-        className={cn("tabular-nums", className)}
-      />
-      {field.name && <input type="hidden" name={field.name} value={amount ?? ""} />}
+      {/* The field around has been asked already, and would say its hint twice. */}
+      <FieldContext value={null}>
+        <Input
+          {...field}
+          ref={useMergedRefs(input, ref)}
+          name=""
+          data-field={field.name}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          prefix={currency}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            set(parseAmount(event.target.value, locale));
+          }}
+          onBlur={both(onBlur, settle)}
+          // Enter sends the form from inside the field, with no blur first.
+          onKeyDown={both(onKeyDown, (event) => event.key === "Enter" && settle())}
+          className={cn("tabular-nums", className)}
+        />
+      </FieldContext>
+      {field.name && <input type="hidden" name={field.name} value={amount ?? ""} disabled={field.disabled} form={field.form} />}
     </>
   );
 }

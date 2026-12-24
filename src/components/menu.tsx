@@ -1,12 +1,14 @@
 "use client";
 
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
-import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import { useFloating, useIsomorphicLayoutEffect, type Align, type Anchor } from "../lib/floating.js";
+import { both } from "../lib/events.js";
+import { controlIn, useFloating, useIsomorphicLayoutEffect, type Align, type Anchor } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { fold } from "../lib/names.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { Button } from "./button.js";
 import { useBisel } from "./provider.js";
@@ -48,9 +50,13 @@ type Level = {
   point: (event: PointerEvent<HTMLElement>, disabled?: boolean) => void;
   /** Tells the list where the open submenu is, and its entry. */
   opened: (places: { row: HTMLElement; panel: HTMLElement } | null) => void;
+  /** Some of this list's own entries can be ticked, so they all leave room for one. */
+  ticks: boolean;
+  /** Says that one can. Returns what takes it back. */
+  tick: () => () => void;
 };
 
-const Level = createContext<Level>({ close: () => {}, sub: null, setSub: () => {}, point: () => {}, opened: () => {} });
+const Level = createContext<Level>({ close: () => {}, sub: null, setSub: () => {}, point: () => {}, opened: () => {}, ticks: false, tick: () => () => {} });
 
 const ITEM = "[role^=menuitem]:not([aria-disabled=true])";
 type Point = { x: number; y: number };
@@ -67,7 +73,9 @@ function headingFor(panel: HTMLElement, from: Point, at: Point) {
   return at.y >= above - 2 && at.y <= below + 2;
 }
 
-function MenuList({ id, label, open, close, back, children }: { id: string; label: string; open: boolean; close: () => void; /** From a submenu, to the entry it came from. */ back?: () => void; children: ReactNode }) {
+type MenuListProps = ComponentProps<"div"> & { label: string; open: boolean; close: () => void; /** From a submenu, to the entry it came from. */ back?: () => void };
+
+function MenuList({ label, open, close, back, className, children, ref, onKeyDown: theirKeyDown, onFocus, onPointerLeave, ...props }: MenuListProps) {
   const list = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: "", at: 0 });
   /** The entry with the highlight. It's the one with the focus, or the one whose submenu has it. */
@@ -77,11 +85,17 @@ function MenuList({ id, label, open, close, back, children }: { id: string; labe
   const left = useRef<Point>({ x: 0, y: 0 });
   const waiting = useRef(0);
   useEffect(() => () => clearTimeout(waiting.current), []);
+  const [ticked, setTicked] = useState(0);
   const mine = (element: Element | null) => element?.closest("[role=menu]") === list.current;
   const items = () => [...(list.current?.querySelectorAll<HTMLElement>(ITEM) ?? [])].filter(mine);
   if (!open && sub) setSub(null);
 
   const level: Level = {
+    ticks: ticked > 0,
+    tick: () => {
+      setTicked((count) => count + 1);
+      return () => setTicked((count) => count - 1);
+    },
     close,
     sub,
     setSub,
@@ -100,7 +114,7 @@ function MenuList({ id, label, open, close, back, children }: { id: string; labe
     },
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!mine(event.target as Element)) return;
     const all = items();
     const at = all.indexOf(document.activeElement as HTMLElement);
@@ -132,25 +146,25 @@ function MenuList({ id, label, open, close, back, children }: { id: string; labe
   return (
     <Level value={level}>
       <div
-        ref={list}
-        id={id}
         role="menu"
         aria-label={label}
         tabIndex={-1}
+        {...props}
+        ref={useMergedRefs(list, ref)}
         data-menu
-        onKeyDown={onKeyDown}
-        onFocus={(event) => {
+        onKeyDown={both(theirKeyDown, onKeyDown)}
+        onFocus={both(onFocus, (event) => {
           if (!mine(event.target)) return;
           const item = event.target.closest<HTMLElement>(ITEM);
           setMarked(item);
           if (opened.current && opened.current.row !== item) setSub(null);
-        }}
-        onPointerLeave={(event) => {
+        })}
+        onPointerLeave={both(onPointerLeave, (event) => {
           clearTimeout(waiting.current);
           // Out of the menu, nothing is chosen.
           if (event.pointerType === "mouse" && open && !sub) list.current?.focus({ preventScroll: true });
-        }}
-        className="floating-surface relative isolate flex max-h-[inherit] max-w-80 min-w-52 flex-col overflow-y-auto overscroll-contain rounded-float p-1 outline-none"
+        })}
+        className={cn("floating-surface relative isolate flex max-h-[inherit] max-w-80 min-w-52 flex-col overflow-y-auto overscroll-contain rounded-float p-1 outline-none", className)}
       >
         <Highlight at={marked} className={marked?.dataset.tone === "bad" ? "bg-bad-soft" : undefined} />
         {children}
@@ -166,7 +180,7 @@ function focusMenu(panel: HTMLElement | null) {
   (keyboardInitiated() ? (first ?? menu) : menu)?.focus({ preventScroll: true });
 }
 
-export type MenuProps = {
+export type MenuProps = Omit<ComponentProps<"div">, "children"> & {
   /** What the menu is for. Also the text of its button when there's no trigger. */
   label: string;
   /** Your own button. Left out, it is a secondary Button with the label. */
@@ -174,6 +188,11 @@ export type MenuProps = {
   align?: Align;
   /** Something whose right click, or long press, opens this same menu where the pointer is. */
   area?: () => HTMLElement | null;
+  /** Whether it's open, when the page decides. Left out, its button does. */
+  open?: boolean;
+  /** Open from the start. */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 };
 
@@ -182,18 +201,28 @@ export type MenuProps = {
  * mouse it opens as the button is pressed: let go to look, or keep it down,
  * drag to an entry and let go there.
  */
-export function Menu({ label, trigger, align = "end", area, children }: MenuProps) {
-  const [open, setOpen] = useState(false);
+export function Menu({ label, trigger, align = "end", area, children, open: given, defaultOpen = false, onOpenChange, id: ownId, ...props }: MenuProps) {
+  const [own, setOwn] = useState(defaultOpen);
+  const open = given ?? own;
+  const setOpen = (next: boolean) => {
+    setOwn(next);
+    if (next !== open) onOpenChange?.(next);
+  };
   const [at, setAt] = useState<Anchor>(null);
   const wrapper = useRef<HTMLSpanElement>(null);
-  const id = useId();
-  const button = () => (wrapper.current?.firstElementChild as HTMLElement | null) ?? null;
+  const made = useId();
+  const id = ownId ?? made;
+  const button = () => controlIn(wrapper.current);
   const close = () => {
     setOpen(false);
     button()?.focus({ preventScroll: true });
   };
   const panel = useFloating({ open, anchor: () => at ?? button(), align: at ? "start" : align, gap: at ? 2 : undefined, onDismiss: (reason) => (reason === "escape" ? close() : setOpen(false)) });
   const areaRef = useRef(area);
+  const openNow = useRef(setOpen);
+  useEffect(() => {
+    openNow.current = setOpen;
+  });
   useEffect(() => {
     const element = areaRef.current?.();
     if (!element) return;
@@ -203,22 +232,25 @@ export function Menu({ label, trigger, align = "end", area, children }: MenuProp
       if (panel.current?.contains(event.target as Node)) return;
       // From the keyboard's menu key it has no place of its own, so it opens at its button.
       setAt(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : null);
-      setOpen(true);
+      openNow.current(true);
     };
     element.addEventListener("contextmenu", onContextMenu);
     return () => element.removeEventListener("contextmenu", onContextMenu);
   }, [panel]);
 
   useEffect(() => {
-    const element = wrapper.current?.firstElementChild;
+    const element = controlIn(wrapper.current);
     if (!element) return;
     element.setAttribute("aria-haspopup", "menu");
     element.setAttribute("aria-expanded", String(open));
     if (open) element.setAttribute("aria-controls", id);
     else element.removeAttribute("aria-controls");
   }, [open, id]);
+  // Open from the start, it leaves the focus where it is.
+  const seen = useRef(open);
   useEffect(() => {
-    if (open) focusMenu(panel.current);
+    if (open && !seen.current) focusMenu(panel.current);
+    if (!open) seen.current = false;
   }, [open, at, panel]);
   const fromButton = (next: boolean) => {
     setAt(null);
@@ -237,7 +269,7 @@ export function Menu({ label, trigger, align = "end", area, children }: MenuProp
       if (up.type === "pointercancel" || Math.hypot(up.clientX - start.x, up.clientY - start.y) < 8) return;
       const under = document.elementFromPoint(up.clientX, up.clientY);
       if (trigger.contains(under)) return;
-      if (!panel.current?.contains(under)) return setOpen(false);
+      if (!panel.current?.contains(under)) return openNow.current(false);
       under?.closest<HTMLElement>(ITEM)?.click();
       // The browser's own click then lands on whatever holds both the button and the entry.
       const stop = (click: Event) => click.stopPropagation();
@@ -270,7 +302,7 @@ export function Menu({ label, trigger, align = "end", area, children }: MenuProp
         </Button>
       )}
       <div ref={panel} popover="manual" className="bisel-floating">
-        <MenuList id={id} label={label} open={open} close={close}>{children}</MenuList>
+        <MenuList {...props} id={id} label={label} open={open} close={close}>{children}</MenuList>
       </div>
     </span>
   );
@@ -352,10 +384,15 @@ export type MenuItemProps = {
 /** One menu's highlight, going from entry to entry. Until it's there, an entry draws its own. */
 const itemClass = cn(optionClass, "focus:bg-surface-3 in-data-thumb:not-active:focus:bg-transparent");
 
+/** Where a tick would be, so that every entry's words start in the same place. */
+const NoTick = () => (useContext(Level).ticks ? <span aria-hidden className="size-4 shrink-0" /> : null);
+
 /** One entry of a Menu. Choosing it closes the menu, then acts. */
 export function MenuItem({ icon, description, shortcut, tone = "default", checked, disabled, href, onSelect, children }: MenuItemProps) {
-  const { close, point } = useContext(Level);
+  const { close, point, tick } = useContext(Level);
   const { Link } = useBisel();
+  const ticks = checked !== undefined;
+  useIsomorphicLayoutEffect(() => (ticks ? tick() : undefined), [ticks]);
   const shared = {
     role: checked === undefined ? "menuitem" : "menuitemcheckbox",
     "aria-checked": checked,
@@ -372,7 +409,7 @@ export function MenuItem({ icon, description, shortcut, tone = "default", checke
   };
   const content = (
     <>
-      {checked === undefined ? <span aria-hidden className="hidden size-4 shrink-0 in-[[role=menu]:has([role=menuitemcheckbox])]:block" /> : <span className="grid size-4 shrink-0 place-items-center">{checked && <Check aria-hidden className="icon-strong size-3.5 text-accent-ink" />}</span>}
+      {checked === undefined ? <NoTick /> : <span className="grid size-4 shrink-0 place-items-center">{checked && <Check aria-hidden className="icon-strong size-3.5 text-accent-ink" />}</span>}
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block truncate">{children}</span>
@@ -441,6 +478,7 @@ export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
         }}
         className={itemClass}
       >
+        <NoTick />
         {icon}
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <ChevronRight aria-hidden className="icon-strong -me-1 size-3.5 rtl:-scale-x-100" />

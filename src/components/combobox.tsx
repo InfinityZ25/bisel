@@ -1,17 +1,19 @@
 "use client";
 
 import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both, isOff } from "../lib/events.js";
 import { useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { fold, tagColorFor, type TagColor } from "../lib/names.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { prefersReducedMotion, springEasing } from "../lib/spring.js";
 
 import { Tag } from "./badge.js";
 import { IconButton, type ButtonSize } from "./button.js";
-import { useField } from "./field.js";
+import { FieldContext, useField, useFormReset } from "./field.js";
 import { Input } from "./input.js";
 import { Highlight, optionClass } from "./menu.js";
 import { AutoSize, Rearrange } from "./motion.js";
@@ -78,6 +80,9 @@ function useListbox({ open, setOpen, count, onDismiss }: { open: boolean; setOpe
   return { active: at, setActive, anchor, panel, id, onKeyDown, list: { id, placed, marked, count } };
 }
 
+/** The form hears of a choice as it does of anything typed. */
+const tellForm = (input: HTMLInputElement | null) => queueMicrotask(() => input?.dispatchEvent(new Event("input", { bubbles: true })));
+
 /** What the list is showing goes on showing while it closes, though the field already says something else. */
 function useKept<Value>(open: boolean, value: Value): Value {
   const [kept, setKept] = useState(value);
@@ -129,7 +134,10 @@ const choiceClass = cn(optionClass, "in-data-thumb:not-active:data-active:bg-tra
 
 const SHOWN = 80;
 
-export type ComboboxProps = {
+/** What the text field inside takes, but for what is the control's own. */
+type TextProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "type" | "size" | "prefix" | "list" | "readOnly">;
+
+export type ComboboxProps = TextProps & {
   options?: ComboboxOption[];
   /** Asks elsewhere as someone types, after a short pause. The signal aborts when the answer no longer matters. */
   search?: (text: string, signal: AbortSignal) => Promise<ComboboxOption[]>;
@@ -151,21 +159,23 @@ export type ComboboxProps = {
 };
 
 /** A select you can type into, for lists too long to scan. */
-export function Combobox({ options = [], search, value, defaultValue = null, selected, onValueChange, name, placeholder, size, required, disabled, autoFocus, clearable = false, className, ...aria }: ComboboxProps) {
+export function Combobox({ options = [], search, value, defaultValue, selected, onValueChange, name, placeholder, size, required, disabled, autoFocus, clearable = false, className, ref, onFocus, onClick, onBlur, onKeyDown, ...props }: ComboboxProps) {
   const { t } = useBisel();
-  const field = useField({ name, ...aria });
+  const field = useField({ name, ...props });
   const [own, setOwn] = useState<ComboboxOption | null>(selected ?? options.find((option) => option.value === (value ?? defaultValue)) ?? null);
   const current = value === undefined ? own : own?.value === value ? own : (options.find((option) => option.value === value) ?? (selected?.value === value ? selected! : null));
   const [typed, setTyped] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const merged = useMergedRefs(input, ref);
   const [found, setFound] = useState<{ text: string; options: ComboboxOption[]; failed?: boolean } | null>(null);
   const [open, setOpen] = useState(false);
   const asked = useKept(open, typed?.trim() ?? "");
   const list = search ? (found?.options ?? []) : asked ? options.filter((option) => matches(`${option.label} ${option.detail ?? ""}`, asked)) : options;
   const shown = list.slice(0, SHOWN);
-  const { active, setActive, anchor, panel, id, onKeyDown, list: listed } = useListbox({ open, setOpen, count: shown.length, onDismiss: () => setTyped(null) });
+  const { active, setActive, anchor, panel, id, onKeyDown: onListKey, list: listed } = useListbox({ open, setOpen, count: shown.length, onDismiss: () => setTyped(null) });
   const waiting = Boolean(search) && open && found?.text !== asked;
   const note = useKept(open, !found && waiting ? "waiting" : found?.failed ? "failed" : !shown.length ? "none" : list.length > shown.length ? "more" : "");
+  const words = { waiting: t.loading, failed: t.loadFailed, none: t.noResults, more: t.moreItems(list.length - shown.length), "": "" }[note];
 
   useEffect(() => {
     if (!search || !open || found?.text === asked) return;
@@ -197,67 +207,86 @@ export function Combobox({ options = [], search, value, defaultValue = null, sel
     setTyped(null);
     setOpen(false);
     onValueChange?.(option?.value ?? null, option);
-    // The form hears of it like of any other field.
-    queueMicrotask(() => input.current?.dispatchEvent(new Event("input", { bubbles: true })));
+    tellForm(input.current);
   };
+  useFormReset(input, () => {
+    setTyped(null);
+    // A choice the page keeps is the page's to put back.
+    if (value !== undefined && defaultValue === undefined) return;
+    const first = options.find((option) => option.value === defaultValue) ?? (defaultValue === undefined || selected?.value === defaultValue ? selected : null) ?? null;
+    setOwn(first);
+    if (first?.value !== current?.value) onValueChange?.(first?.value ?? null, first);
+  });
 
   return (
     <div ref={anchor} className={cn("relative min-w-0", className)}>
-      <Input
-        {...field}
-        ref={input}
-        name=""
-        data-field={field.name}
-        size={size}
-        role="combobox"
-        autoComplete="off"
-        spellCheck={false}
-        autoFocus={autoFocus}
-        disabled={disabled}
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        aria-activedescendant={open && shown[active] ? `${id}-${active}` : undefined}
-        aria-required={required || undefined}
-        placeholder={placeholder ?? t.choose}
-        value={typed ?? current?.label ?? ""}
-        onFocus={(event) => event.currentTarget.select()}
-        onClick={show}
-        onChange={(event) => {
-          setTyped(event.target.value);
-          setActive(0);
-          setOpen(true);
-        }}
-        onBlur={() => {
-          setOpen(false);
-          // Emptied, an optional choice is taken back; anything else returns to the choice there was.
-          if (typed !== null && !typed.trim() && !required && current) set(null);
-          setTyped(null);
-        }}
-        onKeyDown={(event) => onKeyDown(event, (index) => set(shown[index]), show)}
-        prefix={current?.icon && typed === null ? current.icon : undefined}
-        suffix={
-          <>
-            {clearable && current && !disabled && (
-              <IconButton size="xs" label={t.clear} tip={false} tabIndex={-1} onClick={() => set(null)} className="bisel-appear"><X aria-hidden /></IconButton>
-            )}
-            {waiting && found ? <Spinner /> : <ChevronsUpDown aria-hidden className="pointer-events-none" />}
-          </>
-        }
-      />
-      {field.name && <input type="hidden" name={field.name} value={current?.value ?? ""} />}
+      {/* The field around has been asked already, and would say its hint twice. */}
+      <FieldContext value={null}>
+        <Input
+          {...field}
+          ref={merged}
+          name=""
+          data-field={field.name}
+          size={size}
+          role="combobox"
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          disabled={disabled}
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          aria-activedescendant={open && shown[active] ? `${id}-${active}` : undefined}
+          aria-required={required || undefined}
+          placeholder={placeholder ?? t.choose}
+          value={typed ?? current?.label ?? ""}
+          onFocus={both(onFocus, (event) => event.currentTarget.select())}
+          onClick={both(onClick, show)}
+          onChange={(event) => {
+            setTyped(event.target.value);
+            setActive(0);
+            setOpen(true);
+          }}
+          onBlur={both(onBlur, () => {
+            setOpen(false);
+            // Emptied, an optional choice is taken back; anything else returns to the choice there was.
+            if (typed !== null && !typed.trim() && !required && current) set(null);
+            setTyped(null);
+          })}
+          onKeyDown={both(onKeyDown, (event) => onListKey(event, (index) => set(shown[index]), show))}
+          prefix={current?.icon && typed === null ? current.icon : undefined}
+          suffix={
+            <>
+              {clearable && current && !disabled && (
+                <IconButton
+                  size="xs"
+                  label={t.clear}
+                  tip={false}
+                  tabIndex={-1}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    set(null);
+                    // The cross goes, and the focus shouldn't go with it.
+                    input.current?.focus();
+                  }}
+                  className="bisel-appear"
+                >
+                  <X aria-hidden />
+                </IconButton>
+              )}
+              {waiting && found ? <Spinner /> : <ChevronsUpDown aria-hidden className="pointer-events-none" />}
+            </>
+          }
+        />
+      </FieldContext>
+      {field.name && <input type="hidden" name={field.name} value={current?.value ?? ""} disabled={disabled} form={field.form} />}
+      <p role="status" className="sr-only">{open ? words : ""}</p>
       <div ref={panel} popover="manual" className="bisel-floating">
         <Listbox
           {...listed}
-          label={aria["aria-label"] ?? placeholder ?? t.choose}
+          label={props["aria-label"] ?? placeholder ?? t.choose}
           watch={`${note} ${shown.map((option) => option.value).join(" ")}`}
-          footer={
-            note === "waiting" ? <span className="flex items-center gap-2"><Spinner />{t.loading}</span>
-              : note === "failed" ? t.loadFailed
-              : note === "none" ? t.noResults
-              : note === "more" ? t.moreItems(list.length - shown.length)
-              : undefined
-          }
+          footer={note === "waiting" ? <span className="flex items-center gap-2"><Spinner />{words}</span> : words}
         >
           {shown.map((option, index) => {
             const on = option.value === current?.value;
@@ -290,7 +319,7 @@ export function Combobox({ options = [], search, value, defaultValue = null, sel
 
 export type TagOption = { name: string; color?: TagColor };
 
-export type TagPickerProps = {
+export type TagPickerProps = Omit<TextProps, "required"> & {
   options: TagOption[];
   value?: string[];
   defaultValue?: string[];
@@ -305,23 +334,34 @@ export type TagPickerProps = {
 };
 
 /** Several words from a list, kept inside the field. Backspace takes back the last. */
-export function TagPicker({ options, value, defaultValue = [], onValueChange, onCreate, name, placeholder, disabled, className, ...aria }: TagPickerProps) {
+export function TagPicker({ options, value, defaultValue, onValueChange, onCreate, name, placeholder, disabled, className, ref, onClick, onBlur, onKeyDown, ...props }: TagPickerProps) {
   const { t } = useBisel();
-  const { name: fieldName, ...field } = useField({ name, ...aria });
-  const [own, setOwn] = useState(defaultValue);
+  const { name: fieldName, ...field } = useField({ name, ...props });
+  const [own, setOwn] = useState(defaultValue ?? []);
   const chosen = value ?? own;
   const [typed, setTyped] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const merged = useMergedRefs(input, ref);
   const [open, setOpen] = useState(false);
   const text = useKept(open, typed.trim());
   const shown = options.filter((option) => matches(option.name, text));
   const creates = Boolean(onCreate && text && !options.some((option) => fold(option.name) === fold(text)));
-  const { active, setActive, anchor, panel, id, onKeyDown, list: listed } = useListbox({ open, setOpen, count: shown.length + (creates ? 1 : 0), onDismiss: () => setTyped("") });
+  const count = shown.length + (creates ? 1 : 0);
+  const { active, setActive, anchor, panel, id, onKeyDown: onListKey, list: listed } = useListbox({ open, setOpen, count, onDismiss: () => setTyped("") });
   const colorOf = (tag: string) => options.find((option) => option.name === tag)?.color ?? tagColorFor(tag);
   const set = (next: string[]) => {
     setOwn(next);
     onValueChange?.(next);
+    tellForm(input.current);
   };
+  useFormReset(input, () => {
+    setTyped("");
+    // Words the page keeps are the page's to put back.
+    if (value !== undefined && defaultValue === undefined) return;
+    const first = defaultValue ?? [];
+    setOwn(first);
+    if (first.join("\n") !== chosen.join("\n")) onValueChange?.(first);
+  });
   const take = (tag: string) => {
     set(chosen.filter((each) => each !== tag));
     // Its cross goes with it, and the focus shouldn't.
@@ -339,7 +379,7 @@ export function TagPicker({ options, value, defaultValue = [], onValueChange, on
     <div ref={anchor} className={cn("relative min-w-0", className)}>
       <div
         onPointerDown={(event) => {
-          if ((event.target as Element).closest("button, input")) return;
+          if ((event.target as Element).closest("button, input") || isOff(input.current)) return;
           event.preventDefault();
           input.current?.focus();
           setOpen(true);
@@ -351,7 +391,9 @@ export function TagPicker({ options, value, defaultValue = [], onValueChange, on
           <Rearrange className="flex min-h-[calc(var(--bisel-control-md)-2px)] flex-wrap items-center gap-1 px-1.5 py-1">
             {chosen.map((tag) => <Tag key={tag} color={colorOf(tag)} disabled={disabled} onRemove={() => take(tag)}>{tag}</Tag>)}
             <input
-              ref={input}
+              {...field}
+              ref={merged}
+              data-field={fieldName}
               role="combobox"
               autoComplete="off"
               spellCheck={false}
@@ -359,32 +401,32 @@ export function TagPicker({ options, value, defaultValue = [], onValueChange, on
               aria-autocomplete="list"
               aria-expanded={open}
               aria-controls={open ? id : undefined}
-              aria-activedescendant={open ? `${id}-${active}` : undefined}
+              aria-activedescendant={open && count ? `${id}-${active}` : undefined}
               placeholder={chosen.length ? undefined : (placeholder ?? t.choose)}
               value={typed}
-              onClick={() => setOpen(true)}
-              onBlur={() => {
+              onClick={both(onClick, () => setOpen(true))}
+              onBlur={both(onBlur, () => {
                 setOpen(false);
                 setTyped("");
-              }}
+              })}
               onChange={(event) => {
                 setTyped(event.target.value);
                 setActive(0);
                 setOpen(true);
               }}
-              onKeyDown={(event) => {
+              onKeyDown={both(onKeyDown, (event) => {
                 if (event.key === "Backspace" && !typed && chosen.length) set(chosen.slice(0, -1));
-                else onKeyDown(event, toggle, () => setOpen(true));
-              }}
+                else onListKey(event, toggle, () => setOpen(true));
+              })}
               className="field-sizing-content h-6 min-w-24 flex-1 bg-transparent px-2 supports-[field-sizing:content]:max-w-full supports-[field-sizing:content]:min-w-6 supports-[field-sizing:content]:flex-auto text-inherit outline-none placeholder:text-ink-3"
-              {...field}
             />
           </Rearrange>
         </AutoSize>
       </div>
-      {fieldName && chosen.map((tag) => <input key={tag} type="hidden" name={fieldName} value={tag} />)}
+      {fieldName && chosen.map((tag) => <input key={tag} type="hidden" name={fieldName} value={tag} disabled={disabled} form={field.form} />)}
+      <p role="status" className="sr-only">{open && !count ? t.noResults : ""}</p>
       <div ref={panel} popover="manual" className="bisel-floating">
-        <Listbox {...listed} label={aria["aria-label"] ?? placeholder ?? t.choose} multiple watch={`${creates} ${shown.map((option) => option.name).join(" ")}`} footer={!shown.length && !creates ? t.noResults : undefined}>
+        <Listbox {...listed} label={props["aria-label"] ?? placeholder ?? t.choose} multiple watch={`${creates} ${shown.map((option) => option.name).join(" ")}`} footer={count ? undefined : t.noResults}>
           {shown.map((option, index) => {
             const on = chosen.includes(option.name);
             return (

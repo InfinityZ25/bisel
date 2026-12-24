@@ -1,22 +1,24 @@
 "use client";
 
 import { Star } from "lucide-react";
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 import { between, snap } from "../lib/steps.js";
 
 import type { ButtonSize } from "./button.js";
-import { useField } from "./field.js";
+import { useFieldGroup, useFormReset } from "./field.js";
 import { useBisel } from "./provider.js";
 
-export type RatingProps = {
-  /** What is being rated. */
-  label: string;
+export type RatingProps = Omit<ComponentProps<"div">, "children" | "defaultValue" | "onChange"> & {
+  /** What is being rated. In a Field, whose label says so, it can be left out. */
+  label?: string;
   value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
@@ -33,7 +35,6 @@ export type RatingProps = {
   required?: boolean;
   name?: string;
   disabled?: boolean;
-  className?: string;
 };
 
 /** Where the light ends for a value, leaving out the space between two icons. */
@@ -46,17 +47,18 @@ const reach = (value: number) => {
  * How good something was. The light runs to the icon under the pointer; press
  * to keep it, or slide along and let go. Sliding off the start takes it back.
  */
-export function Rating({ label, value, defaultValue = 0, onValueChange, count = 5, step = 1, icon = <Star />, size = "md", readOnly = false, required = false, name, disabled = false, className }: RatingProps) {
+export function Rating({ label, value, defaultValue, onValueChange, count = 5, step = 1, icon = <Star />, size = "md", readOnly = false, required = false, name, disabled = false, className, style, ref, ...props }: RatingProps) {
   const { t, locale } = useBisel();
   const id = useId();
-  const field = useField<{ id?: string; name?: string; "aria-describedby"?: string; "aria-invalid"?: boolean | "true" | "false" | "grammar" | "spelling" }>({ name });
-  const [own, setOwn] = useState(defaultValue);
+  const { name: sent, onPointerDown, onPointerMove, onPointerLeave, onMouseDown, onFocus, onBlur, onKeyDown, ...group } = useFieldGroup({ ...props, name, "aria-label": props["aria-label"] ?? label });
+  const [own, setOwn] = useState(defaultValue ?? 0);
   const now = between(value ?? own, 0, count);
   const [first] = useState(now);
   const [preview, setPreview] = useState<number | null>(null);
   const [pressed, setPressed] = useState(false);
   const [focused, setFocused] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(root, ref);
   const spring = useRef<LiveSpring>(null);
   const shown = preview ?? now;
 
@@ -76,6 +78,13 @@ export function Rating({ label, value, defaultValue = 0, onValueChange, count = 
     setOwn(next);
     onValueChange?.(next);
   };
+  useFormReset(root, () => {
+    // A value that the page keeps is the page's to put back, unless it says what to.
+    const back = between(defaultValue ?? (value === undefined ? 0 : now), 0, count);
+    // The browser has just chosen the one it was first drawn with.
+    root.current?.querySelectorAll("input").forEach((input) => void (input.checked = Number(input.value) === back));
+    set(back);
+  });
   const under = (clientX: number) => {
     const box = root.current!.getBoundingClientRect();
     const mirrored = getComputedStyle(root.current!).direction === "rtl";
@@ -86,8 +95,8 @@ export function Rating({ label, value, defaultValue = 0, onValueChange, count = 
 
   const release = useRef<(() => void) | null>(null);
   useEffect(() => () => release.current?.(), []);
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || release.current) return;
+  const press = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || release.current || isOff(event.currentTarget)) return;
     let next = under(event.clientX);
     setPreview(next);
     setPressed(true);
@@ -126,33 +135,32 @@ export function Rating({ label, value, defaultValue = 0, onValueChange, count = 
       {Array.from({ length: count }, (_, index) => <span key={index} data-pressed={index === touched || undefined}>{icon}</span>)}
     </span>
   );
-  const style = { "--count": count, "--reach": reach(first) } as React.CSSProperties;
+  const measures = { "--count": count, "--reach": reach(first), ...style } as React.CSSProperties;
   const face = (
     <>
       {row("bisel-rating-empty")}
       {row("bisel-rating-full")}
     </>
   );
-  if (readOnly) return <div ref={root} role="img" aria-label={`${label}: ${say(now)}`} data-size={size} className={cn("bisel-rating", className)} style={style}>{face}</div>;
+  const called = group["aria-label"];
+  if (readOnly) return <div {...props} ref={rootRef} role="img" aria-label={called ? `${called}: ${say(now)}` : say(now)} data-size={size} className={cn("bisel-rating", className)} style={measures}>{face}</div>;
   return (
     <div
-      ref={root}
+      {...group}
+      ref={rootRef}
       role="radiogroup"
-      aria-label={label}
-      aria-describedby={field["aria-describedby"]}
-      aria-invalid={field["aria-invalid"]}
       aria-required={required || undefined}
       data-size={size}
       data-disabled={disabled || undefined}
       data-focus={(focused && !pressed) || undefined}
       data-live
-      onPointerDown={disabled ? undefined : onPointerDown}
-      onPointerMove={(event) => !disabled && event.pointerType === "mouse" && !release.current && setPreview(under(event.clientX))}
-      onPointerLeave={() => !release.current && setPreview(null)}
-      onMouseDown={(event) => event.preventDefault()}
-      onFocus={(event) => setFocused(keyboardInitiated() || event.target.matches(":focus-visible"))}
-      onBlur={() => setFocused(false)}
-      onKeyDown={(event) => {
+      onPointerDown={both(onPointerDown, press)}
+      onPointerMove={both(onPointerMove, (event) => void (event.pointerType === "mouse" && !release.current && !isOff(event.currentTarget) && setPreview(under(event.clientX))))}
+      onPointerLeave={both(onPointerLeave, () => void (!release.current && setPreview(null)))}
+      onMouseDown={both(onMouseDown, (event) => event.preventDefault())}
+      onFocus={both(onFocus, (event) => setFocused(keyboardInitiated() || event.target.matches(":focus-visible")))}
+      onBlur={both(onBlur, () => setFocused(false))}
+      onKeyDown={both(onKeyDown, (event) => {
         setFocused(true);
         if ((event.key === "Backspace" || event.key === "Delete") && !required) set(0);
         // Nothing given yet, or taken back: the first arrow gives the least.
@@ -161,14 +169,15 @@ export function Rating({ label, value, defaultValue = 0, onValueChange, count = 
           set(step);
           root.current?.querySelector("input")?.focus();
         }
-      }}
+      })}
       className={cn("bisel-rating", className)}
-      style={style}
+      style={measures}
     >
       {face}
       {Array.from({ length: Math.round(count / step) }, (_, index) => {
         const each = (index + 1) * step;
-        return <input key={each} type="radio" id={index === 0 ? field.id : undefined} name={field.name ?? id} value={each} checked={now === each} disabled={disabled} required={required} aria-label={say(each)} onChange={() => set(each)} className="bisel-rating-input" />;
+        // With no name of its own it still needs one to be a group, but not one to send.
+        return <input key={each} type="radio" name={sent ?? id} form={sent ? undefined : ""} value={each} checked={now === each} disabled={disabled} required={required} aria-label={say(each)} onChange={() => set(each)} className="bisel-rating-input" />;
       })}
     </div>
   );

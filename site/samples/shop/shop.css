@@ -1,0 +1,222 @@
+/* What a utility can't say: the room, the lamp in it, and the light. Lengths in the room are in --u, the lamp's own unit. */
+@property --candil-shade { syntax: "<color>"; inherits: true; initial-value: #cccccc; }
+@property --candil-core { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --candil-mid { syntax: "<color>"; inherits: true; initial-value: #ffeecc; }
+@property --candil-far { syntax: "<color>"; inherits: true; initial-value: #ddbb88; }
+@property --candil-cord { syntax: "<color>"; inherits: true; initial-value: #cccccc; }
+@property --candil-wood { syntax: "<color>"; inherits: true; initial-value: #aa8866; }
+@property --candil-wood-light { syntax: "<color>"; inherits: true; initial-value: #ccaa88; }
+@property --candil-wood-dark { syntax: "<color>"; inherits: true; initial-value: #664422; }
+
+.candil-room {
+  --aside: 0px;
+  --frame: 640;
+  --breadth: 400;
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.candil-room > * {
+  --u: min(100cqh / var(--frame), (100cqw - var(--aside)) / var(--breadth));
+  --middle: calc((100cqw - var(--aside)) / 2);
+}
+/* Dyed again, the cloth takes a moment. */
+.candil-room[data-dyes] {
+  transition: --candil-shade 420ms var(--bisel-ease-out), --candil-core 420ms var(--bisel-ease-out), --candil-mid 420ms var(--bisel-ease-out), --candil-far 420ms var(--bisel-ease-out), --candil-cord 420ms var(--bisel-ease-out), --candil-wood 420ms var(--bisel-ease-out), --candil-wood-light 420ms var(--bisel-ease-out), --candil-wood-dark 420ms var(--bisel-ease-out);
+}
+.candil-wall,
+.candil-table,
+.candil-front {
+  position: absolute;
+  inset-inline: 0;
+}
+.candil-wall {
+  top: 0;
+  bottom: calc(114 * var(--u) - 0.5px);
+  background: color-mix(in oklab, var(--candil-shade) 15%, light-dark(#f6f3ec, #1f1d1b));
+}
+.candil-table {
+  bottom: calc(22 * var(--u));
+  height: calc(92 * var(--u));
+  background: linear-gradient(light-dark(#d8c9b2, #211d19), light-dark(#e4d8c5, #2b2621));
+}
+/* The table's edge is cut, like everything here that has one, and the cut catches the light. */
+.candil-front {
+  bottom: 0;
+  height: calc(22 * var(--u));
+  background: linear-gradient(light-dark(#cdbca2, #241f1b), light-dark(#bfad92, #1a1714));
+}
+.candil-front::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: max(1.5px, calc(2.5 * var(--u)));
+  background: radial-gradient(circle calc(560 * var(--u)) at var(--middle) 0, var(--candil-tone), transparent), light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.09));
+  background-repeat: no-repeat;
+  opacity: calc(0.75 + 0.25 * var(--level));
+}
+.candil-dusk {
+  position: absolute;
+  inset: 0;
+  background: light-dark(#b39670, #2b231b);
+  opacity: calc(var(--on) * 0.32);
+}
+/* The colour only says which mode it is, to the script that paints it. */
+.candil-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: light-dark(#ffffff, #000000);
+  opacity: 0;
+}
+.candil-room[data-lit] .candil-light {
+  opacity: var(--level);
+}
+.candil-stand {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--middle) - 320 * var(--u));
+  width: calc(640 * var(--u));
+  height: calc(640 * var(--u));
+  pointer-events: none;
+}
+.candil-lamp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.candil-lamp path {
+  stroke-linecap: round;
+}
+.candil-stop-heart { stop-color: color-mix(in oklab, color-mix(in oklab, var(--candil-core), #ffffff 42%), var(--candil-tone) 16%); }
+.candil-stop-core { stop-color: color-mix(in oklab, var(--candil-core), var(--candil-tone) 20%); }
+.candil-stop-near { stop-color: color-mix(in oklab, color-mix(in oklab, var(--candil-core), var(--candil-mid) 42%), var(--candil-tone) 17%); }
+.candil-stop-mid { stop-color: color-mix(in oklab, var(--candil-mid), var(--candil-tone) 12%); }
+.candil-stop-far { stop-color: var(--candil-far); }
+.candil-stop-tone { stop-color: color-mix(in oklab, var(--candil-wood-light) 55%, var(--candil-tone)); }
+.candil-cloth { fill: var(--candil-shade); }
+.candil-wood { fill: var(--candil-wood); }
+.candil-grain { fill: none; stroke: var(--candil-wood-dark); stroke-width: 1.2; stroke-opacity: 0.34; }
+.candil-shine { fill: var(--candil-wood-light); opacity: 0.15; }
+.candil-cut { fill: none; stroke: var(--candil-wood-light); stroke-width: 1.6; opacity: 0.75; }
+/* Never quite whole: that way each is mixed by itself first, and rounding twenty thin layers doesn't change the colour under them. */
+.candil-round { fill: #170d05; opacity: min(0.999, 1 - var(--glow) * (1 - var(--steel))); }
+.candil-gleam { opacity: min(0.999, var(--steel) + var(--glass) * (1 - var(--glow))); }
+.candil-collar { opacity: var(--glass); }
+.candil-weave { opacity: calc(var(--cloth) * (0.4 + 0.6 * var(--glow))); }
+.candil-hem { fill: none; stroke: #2a1606; stroke-width: 1.4; opacity: calc(var(--cloth) * (0.16 + 0.2 * var(--glow))); }
+.candil-lip { fill: none; stroke: var(--candil-tone); stroke-width: 4; opacity: calc(var(--steel) * (0.12 + 0.88 * var(--level))); }
+.candil-knob { opacity: calc(1 - var(--glass)); }
+.candil-lit { opacity: calc(var(--glow) * (1 - var(--steel))); }
+/* What the lamp itself loses when the room is dark. */
+.candil-veil { fill: light-dark(rgb(58 38 16 / calc(0.2 * var(--on))), rgb(12 11 10 / calc(0.32 - 0.08 * var(--on)))); }
+.candil-falls { opacity: calc(var(--level) * 0.55); }
+.candil-day { opacity: calc(0.5 * (1 - var(--on))); }
+.candil-cable,
+.candil-cord { fill: none; stroke: var(--candil-cord); stroke-width: 4; }
+.candil-cord { stroke-width: 2.2; }
+.candil-cable-twist { fill: none; stroke: light-dark(#ffffff, #000000); stroke-opacity: 0.22; stroke-width: 2.6; stroke-dasharray: 0.1 4.6; }
+.candil-cable-shadow { fill: none; stroke: #1a120a; stroke-opacity: 0.2; stroke-width: 5; }
+
+/* The cord, to be taken hold of */
+.candil-bead {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem;
+  translate: calc(var(--middle) + var(--x) * var(--u)) calc((var(--y) - 72) * var(--u));
+  cursor: grab;
+  touch-action: none;
+}
+.candil-bead:active { cursor: grabbing; }
+.candil-bead:focus-visible { outline: 2px solid var(--bisel-ink); outline-offset: -6px; border-radius: 999px; }
+/* How tall it is, beside it */
+.candil-measure {
+  fill: none;
+  stroke: light-dark(#574a38, #cbbfae);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+  transition: opacity 200ms ease, stroke 200ms ease;
+}
+.candil-room:has(.candil-height) { --breadth: 464; }
+.candil-room[data-measuring] .candil-measure { opacity: 1; }
+.candil-height {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  translate: calc(var(--middle) - 196 * var(--u) - 50%) calc((var(--tall) / -2 - 72) * var(--u) + 50%);
+}
+/* On its way to the basket it leaves the table behind */
+.candil-loose :is(.candil-ground, .candil-cable, .candil-cable-shadow, .candil-cable-twist) { display: none; }
+/* The working drawing */
+.candil-plan {
+  background: light-dark(#f7f4ec, #1c2126);
+  background-image: linear-gradient(light-dark(rgb(90 120 140 / 0.13), rgb(150 180 200 / 0.08)) 1px, transparent 1px), linear-gradient(90deg, light-dark(rgb(90 120 140 / 0.13), rgb(150 180 200 / 0.08)) 1px, transparent 1px);
+  background-size: 1.25rem 1.25rem;
+  background-position: 50% 100%;
+}
+.candil-plan-thick,
+.candil-plan-thin { fill: none; stroke: light-dark(#34424d, #b9cbd8); stroke-width: 1.6; }
+.candil-plan-thick path { vector-effect: non-scaling-stroke; }
+.candil-plan-thin { stroke-width: 1.1; opacity: 0.75; }
+.candil-plan-thin > * { vector-effect: non-scaling-stroke; }
+.candil-plan-words { fill: light-dark(#34424d, #cbd9e3); font: 500 17px var(--bisel-font-mono); text-anchor: middle; }
+@container (width < 26rem) {
+  .candil-plan-words { font-size: 24px; }
+}
+/* The page */
+.candil-shop { --candil-column: 0rem; --candil-foot: 5.25rem; }
+/* On a phone the lamp stays above the till all the way to the end. */
+.candil-stage { margin-bottom: var(--candil-foot); }
+.candil-beside { margin-top: calc(-1 * var(--candil-foot)); }
+/* The lamp reaches the paper beside it too. */
+.candil-column { position: relative; isolation: isolate; }
+.candil-column::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(18rem 26rem at -2rem 18rem, light-dark(color-mix(in oklab, var(--candil-lamplight) 34%, transparent), color-mix(in oklab, var(--candil-lamplight) 15%, transparent)), transparent);
+  opacity: var(--candil-reach);
+  transition: opacity 260ms ease;
+}
+.candil-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-bottom: 1px solid var(--bisel-line);
+  background: color-mix(in srgb, var(--bisel-canvas) 78%, transparent);
+  backdrop-filter: blur(20px) saturate(1.6);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.candil-bar[data-stuck]::before { opacity: 1; }
+/* A wall is darker than a page. */
+.candil-bar nav > button,
+.candil-bar nav [data-entry]:not(:hover) { color: color-mix(in oklab, var(--bisel-ink-2), var(--bisel-ink) 50%); }
+.candil-builder { container-type: inline-size; }
+/* Where there isn't room for the drawing and the word, the word. */
+@container (width < 23.5rem) {
+  .candil-small-shade { display: none; }
+}
+.candil-till { background: var(--bisel-surface); border-radius: inherit; }
+@media (width >= 48rem) {
+  .candil-shop { --candil-column: 22.5rem; --candil-foot: 0px; }
+  .candil-scene .candil-room { --aside: calc(var(--candil-column) + 1.5rem); }
+  .candil-builder { container-type: inline-size; }
+/* Where there isn't room for the drawing and the word, the word. */
+@container (width < 23.5rem) {
+  .candil-small-shade { display: none; }
+}
+.candil-till { border-start-start-radius: 0; border-start-end-radius: 0; border-radius: 0 0 var(--bisel-radius-dialog) var(--bisel-radius-dialog); }
+}
+@media (width >= 80rem) {
+  .candil-shop { --candil-column: 24rem; }
+}

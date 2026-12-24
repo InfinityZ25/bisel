@@ -8,23 +8,17 @@ import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { createSpring } from "../lib/spring.js";
+import { wordsOf } from "../lib/words.js";
 
 import { Swap } from "./motion.js";
 
 /** The roundest it gets. A bar twice this tall or less is a pill. */
 const ROUND = 26;
-
-/** What's said in it, without its buttons, or what is only drawn. */
-function wordsOf(element: Element | null | undefined) {
-  if (!element) return "";
-  const words: string[] = [];
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const text = walker.currentNode.textContent?.trim();
-    if (text && !walker.currentNode.parentElement?.closest("[aria-hidden=true], [data-leave], button")) words.push(text);
-  }
-  return words.join(" ");
-}
+/** Round the theme's own controls, whatever they are: as much rounder as it stands out from them. */
+const roundOf = (element: Element) => {
+  const control = getComputedStyle(element).getPropertyValue("--bisel-radius-control").trim();
+  return Math.min(ROUND, (Number.parseFloat(control) || 0) * (control.endsWith("rem") ? 16 : 1) + 6);
+};
 
 export type FloatingBarProps = Omit<ComponentProps<"div">, "id"> & {
   /** Which shape it has now: "timer", "upload", "call". A new one takes the last one's place. */
@@ -90,14 +84,20 @@ export function FloatingBar({ id, label, contained = false, className, children,
       // The same shape with more to say only makes room for it.
       reshaping = !unseen && !still() && (now !== showing || (reshaping && springs[0].velocity !== 0));
       showing = now;
-      [after.width, after.height, Math.min(after.height / 2, ROUND)].forEach((target, index) => (unseen || still() ? springs[index].jump(target) : springs[index].to(target, { response: 0.36 })));
+      [after.width, after.height, Math.min(after.height / 2, roundOf(frame))].forEach((target, index) => (unseen || still() ? springs[index].jump(target) : springs[index].to(target, { response: 0.36 })));
       frame.setAttribute("data-fitted", "");
     };
     fit();
-    const observer = new ResizeObserver(() => (content.offsetWidth !== after.width || content.offsetHeight !== after.height) && fit());
+    // On the next frame: it changes the size of what's being watched.
+    let frameId = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => (content.offsetWidth !== after.width || content.offsetHeight !== after.height) && fit());
+    });
     observer.observe(content);
     return () => {
       observer.disconnect();
+      cancelAnimationFrame(frameId);
       springs.forEach((spring) => spring.stop());
       frame.removeAttribute("data-fitted");
     };

@@ -1,20 +1,21 @@
 "use client";
 
 import { GripVertical } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 import { createSpring, prefersReducedMotion, project, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import { Rearrange } from "./motion.js";
 import { useBisel } from "./provider.js";
 
-export type SortableListProps<Item extends { id: string }> = {
+export type SortableListProps<Item extends { id: string }> = Omit<ComponentProps<"div">, "children"> & {
   /** What is being put in order. */
   label: string;
   items: Item[];
@@ -50,7 +51,7 @@ type Flight = Point & { id: string; ghost: HTMLElement; put: (x: number, y: numb
  * has no handle, rest a finger on it first. From the keyboard, Space picks up,
  * the arrows move and Space puts down.
  */
-export function SortableList<Item extends { id: string }>({ label, items, renderItem, itemName, onReorder, layout = "list", handle = layout === "list", name, itemClassName, className }: SortableListProps<Item>) {
+export function SortableList<Item extends { id: string }>({ label, items, renderItem, itemName, onReorder, layout = "list", handle = layout === "list", name, itemClassName, className, ref, ...props }: SortableListProps<Item>) {
   const { t } = useBisel();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -70,10 +71,11 @@ export function SortableList<Item extends { id: string }>({ label, items, render
     latest.current = { items, shown, onReorder };
   });
 
-  const gesture = useRef<(() => void) | null>(null);
+  /** What has hold of a row, and how to take it away. */
+  const hand = useRef<{ pointer: number; end: () => void } | null>(null);
   const flight = useRef<Flight | null>(null);
   useEffect(() => () => {
-    gesture.current?.();
+    hand.current?.end();
     flight.current?.end();
   }, []);
 
@@ -178,7 +180,9 @@ export function SortableList<Item extends { id: string }>({ label, items, render
   };
 
   const take = (event: globalThis.PointerEvent, itemId: string, caught?: Flight) => {
-    gesture.current?.();
+    // Another finger, or the palm beside a pen, takes nothing out of the hand.
+    if (hand.current && hand.current.pointer !== event.pointerId) return;
+    hand.current?.end();
     const element = rowElement(itemId);
     if (!element) return;
     // A finger on a handle means it. On the rest of a row it may be about to scroll.
@@ -293,7 +297,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
       delete rowElement(itemId)?.dataset.pressing;
       letGoCursor();
       holding.current = false;
-      gesture.current = null;
+      hand.current = null;
     };
     const down = (next: string[], velocity: Point) => {
       stop();
@@ -312,6 +316,8 @@ export function SortableList<Item extends { id: string }>({ label, items, render
       if (key.key !== "Escape" || !carried) return;
       key.preventDefault();
       key.stopPropagation();
+      // The button is still down, and coming up it would press what's under it.
+      addEventListener("pointerup", () => swallowClick(), { once: true });
       back();
     };
     const onMove = (moved: globalThis.PointerEvent) => {
@@ -344,7 +350,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onCancel);
     document.addEventListener("keydown", onKey, true);
-    gesture.current = () => (carried ? back() : stop());
+    hand.current = { pointer: event.pointerId, end: () => (carried ? back() : stop()) };
     if (caught) pick();
   };
 
@@ -427,7 +433,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
   const inHand = held && shown.findIndex((item) => item.id === held.id);
 
   return (
-    <div ref={root} className={cn("relative min-w-0", className)}>
+    <div ref={useMergedRefs(root, ref)} className={cn("relative min-w-0", className)} {...props}>
       <Rearrange
         as="ul"
         data-sortable={layout}

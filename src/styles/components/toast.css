@@ -44,6 +44,8 @@
   }
   .bisel-toast[data-out] {
     opacity: 0;
+  }
+  .bisel-toast:is([data-out], [data-leaving]) {
     pointer-events: none;
   }
   /* It comes up from the edge, and goes back down to it. */
@@ -56,7 +58,6 @@
   .bisel-toast[data-leaving="timed"] {
     opacity: 0;
     translate: -50% calc(var(--y) + 1rem);
-    pointer-events: none;
     transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), translate var(--bisel-duration-enter) var(--bisel-ease-out);
   }
   .bisel-toasts[data-still] :is(.bisel-toast, .bisel-toast-face, [data-body]) {

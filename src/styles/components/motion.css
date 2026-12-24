@@ -51,6 +51,8 @@
     /* Holds the text for screen readers, which would otherwise be placed by the page and widen it. */
     position: relative;
     display: inline-flex;
+    /* Where there's little room the words beside it wrap. A figure is whole or it's wrong. */
+    min-width: max-content;
     font-variant-numeric: tabular-nums;
     white-space: pre;
   }
@@ -63,6 +65,7 @@
   .bisel-digit,
   .bisel-ticker-text {
     display: inline-grid;
+    flex: none;
     grid-template-columns: 1fr;
     transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring), opacity var(--bisel-duration-base) var(--bisel-ease-out);
     &[data-leave] {

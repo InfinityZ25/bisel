@@ -1,4 +1,4 @@
-import { Badge, Button, Card, EmptyState, Pagination, Table, type TableColumn, type Tone } from "bisel";
+import { Badge, Button, Card, EmptyState, IconButton, Pagination, Table, type TableColumn, type Tone } from "bisel";
 import { Hammer, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
@@ -54,6 +54,10 @@ export function Selection() {
   const [rows, setRows] = useState(jobs);
   const [selected, setSelected] = useState(["0141", "0140"]);
   const next = more.find((job) => !rows.includes(job));
+  const remove = () => {
+    setRows(rows.filter((job) => !selected.includes(job.id)));
+    setSelected([]);
+  };
   return (
     <Card
       flush
@@ -62,7 +66,8 @@ export function Selection() {
       actions={
         <>
           <Button size="sm" icon={<Plus aria-hidden />} disabled={!next} onClick={() => next && setRows([rows[0], next, ...rows.slice(1)])}>Add</Button>
-          <Button size="sm" variant="danger" aria-label="Remove" icon={<Trash2 aria-hidden />} disabled={!selected.length} onClick={() => { setRows(rows.filter((job) => !selected.includes(job.id))); setSelected([]); }}><span className="max-sm:hidden">Remove</span></Button>
+          <Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} disabled={!selected.length} onClick={remove} className="max-sm:hidden">Remove</Button>
+          <IconButton size="sm" variant="danger" label="Remove" disabled={!selected.length} onClick={remove} className="sm:hidden"><Trash2 aria-hidden /></IconButton>
         </>
       }
       className="w-full"

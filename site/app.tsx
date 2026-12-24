@@ -1,10 +1,11 @@
-import { AppearanceToggle, BiselProvider, Button, CommandPalette, Field, IconButton, Kbd, Popover, Segmented, Slider, Toaster, cn } from "bisel";
+import { AppearanceToggle, BiselProvider, Button, CommandPalette, Field, Glide, IconButton, Kbd, Popover, Segmented, Slider, Toaster, cn } from "bisel";
 import { Code2, Menu as MenuIcon, Palette, Search, X } from "lucide-react";
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { catalog, entries, guides } from "./catalog.js";
 import { Mark } from "./parts/mark.js";
 import { Link, Router, useGo, useRoute, url, type Route } from "./router.js";
+import { samples } from "./samples.js";
 import { defaults, setTheme, useTheme } from "./theme.js";
 
 export const REPO = "https://github.com/InfinityZ25/bisel";
@@ -46,6 +47,7 @@ function Frame({ children }: { children: ReactNode }) {
   const docs = !["/", "/components", "/samples"].includes(route.path);
   const pages = [
     ...guides.map((guide) => ({ id: guide.path, label: guide.name, group: "Guides", onSelect: () => go(url(guide.path)) })),
+    ...samples.map((sample) => ({ id: `sample-${sample.slug}`, label: sample.name, group: "Samples", detail: sample.kind, onSelect: () => go(url(`/samples/${sample.slug}`)) })),
     ...catalog.flatMap(({ group, entries }) => entries.map((entry) => ({ id: entry.slug, label: entry.name, group, keywords: entry.exports.join(" "), detail: entry.exports.slice(0, 3).join(", "), onSelect: () => go(url(`/components/${entry.slug}`)) }))),
   ];
   const [shownFor, setShownFor] = useState(route.path);
@@ -55,8 +57,8 @@ function Frame({ children }: { children: ReactNode }) {
   }
   return (
     <>
-      <a href="#main" className="fixed z-50 m-2 -translate-y-20 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent focus:translate-y-0">Skip to content</a>
-      <header className="frosted sticky top-0 z-20 border-b border-line">
+      <a href="#main" className="pointer-events-none fixed z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">Skip to content</a>
+      <header style={{ viewTransitionName: "site-header" }} className="frosted sticky top-0 z-20 border-b border-line">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" aria-label="Bisel, home" className="focus-ring me-3 flex items-center gap-2.5 rounded-item text-title font-semibold text-ink"><Mark />Bisel</Link>
           <nav aria-label="Site" className="hidden items-center gap-1 md:flex">
@@ -67,7 +69,7 @@ function Frame({ children }: { children: ReactNode }) {
             <IconButton label="Search" variant="secondary" tip={false} className="sm:hidden" onClick={() => setSearching(true)}><Search aria-hidden /></IconButton>
             <Popover label="Theme" align="end" trigger={<IconButton label="Theme" variant="secondary"><Palette aria-hidden /></IconButton>}><ThemePanel /></Popover>
             <AppearanceToggle />
-            <a href={REPO} aria-label="Bisel on GitHub" className="press focus-ring raised hidden size-control-md place-items-center rounded-full text-ink-2 sm:grid hover:bg-control-hover hover:text-ink"><Code2 aria-hidden className="size-4" /></a>
+            <a href={REPO} aria-label="Bisel on GitHub" className="press focus-ring raised hidden size-control-md place-items-center rounded-control text-ink-2 sm:grid hover:bg-control-hover hover:text-ink"><Code2 aria-hidden className="size-4" /></a>
             <IconButton label={open ? "Close the menu" : "Open the menu"} aria-expanded={open} variant="secondary" tip={false} className="md:hidden" onClick={() => setOpen(!open)}>{open ? <X aria-hidden /> : <MenuIcon aria-hidden />}</IconButton>
           </div>
         </div>
@@ -75,7 +77,7 @@ function Frame({ children }: { children: ReactNode }) {
       {open && <div className="fixed inset-x-0 top-16 bottom-0 z-20 overflow-y-auto overscroll-contain bg-canvas px-4 py-5 md:hidden"><DocsNav top /></div>}
       {docs ? (
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] px-4 sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
-          <div className="sticky top-16 hidden h-[calc(100dvh-4rem)] -mx-1.5 overflow-y-auto overscroll-contain px-1.5 py-8 [scrollbar-width:none] md:block"><DocsNav /></div>
+          <div data-docs-nav style={{ viewTransitionName: "site-nav" }} className="fade-y sticky top-16 hidden h-[calc(100dvh-4rem)] -mx-1.5 overflow-y-auto overscroll-contain px-1.5 py-8 [scrollbar-width:none] md:block"><DocsNav /></div>
           <main id="main" tabIndex={-1} className="min-w-0 py-8 outline-none sm:py-10">{children}</main>
         </div>
       ) : <main id="main" tabIndex={-1} className="outline-none">{children}</main>}
@@ -94,13 +96,23 @@ function Frame({ children }: { children: ReactNode }) {
 
 function DocsNav({ top = false }: { top?: boolean }) {
   const route = useRoute();
+  const root = useRef<HTMLElement>(null);
+  // The list is longer than the window. The page you're on is always in view in it.
+  useEffect(() => {
+    const here = root.current?.querySelector<HTMLElement>("[aria-current=page]");
+    const box = root.current?.closest<HTMLElement>("[data-docs-nav]");
+    if (!here || !box?.clientHeight) return;
+    const [at, view] = [here.getBoundingClientRect(), box.getBoundingClientRect()];
+    if (at.top < view.top + 32 || at.bottom > view.bottom - 32) box.scrollBy({ top: at.top - view.top - view.height / 2, behavior: "instant" });
+  }, [route.path]);
   const item = (path: string, name: string) => (
     <li key={path}>
-      <Link href={path} aria-current={route.path === path ? "page" : undefined} className={cn("focus-ring-inset flex h-8 items-center rounded-item px-2.5 text-body transition-colors touch:h-10", route.path === path ? "raised font-medium text-ink" : "text-ink-2 hover:bg-surface-3 hover:text-ink")}>{name}</Link>
+      <Link href={path} aria-current={route.path === path ? "page" : undefined} className={cn("focus-ring-inset flex h-8 items-center rounded-item px-2.5 text-body transition-colors touch:h-10", route.path === path ? "font-medium text-ink not-in-data-thumb:raised" : "text-ink-2 hover:bg-surface-3 hover:text-ink")}>{name}</Link>
     </li>
   );
   return (
-    <nav aria-label="Documentation" className="space-y-5">
+    <nav ref={root} aria-label="Documentation" className="relative isolate space-y-5">
+      <Glide watch={route.path} className="raised -z-1 rounded-item" />
       <div><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">Guides</p><ul className="space-y-0.5">{guides.map((guide) => item(guide.path, guide.name))}{top && item("/components", "All components")}{top && item("/samples", "Samples")}</ul></div>
       {catalog.map(({ group, entries }) => <div key={group}><p className="px-2.5 pb-1 text-caption font-medium text-ink-3">{group}</p><ul className="space-y-0.5">{entries.map((entry) => item(`/components/${entry.slug}`, entry.name))}</ul></div>)}
     </nav>

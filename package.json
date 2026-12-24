@@ -1,6 +1,6 @@
 {
   "name": "bisel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React components with a machined edge: tactile controls, native dialogs and popovers, light and dark.",
   "license": "MIT",
   "author": "Juan Cedeno",

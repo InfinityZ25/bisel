@@ -5,7 +5,8 @@ import { Children, Fragment, isValidElement, useEffect, useId, useRef, useState,
 import { cn } from "../lib/cn.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
-import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
+import { useMergedRefs } from "../lib/refs.js";
+import { createSpring, prefersReducedMotion, rubberband, unrubberband, type LiveSpring } from "../lib/spring.js";
 
 import { useBisel } from "./provider.js";
 
@@ -32,7 +33,10 @@ export type SplitterProps = Omit<ComponentProps<"div">, "children"> & {
   handleLabel?: string;
 };
 
+/** How far past a limit a pane gives, at most, and how readily. */
+const GIVE = [90, 0.4] as const;
 const between = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
+const sum = (values: number[]) => values.reduce((whole, value) => whole + value, 0);
 
 /** One part of a Splitter. What's in it is never drawn again while a handle moves. */
 export function SplitterPane({ defaultSize: _size, min: _min, max: _max, collapsible: _collapsible, ...props }: SplitterPaneProps) {
@@ -40,10 +44,10 @@ export function SplitterPane({ defaultSize: _size, min: _min, max: _max, collaps
 }
 
 function shareOut(panes: SplitterPaneProps[]): number[] {
-  const given = panes.reduce((sum, pane) => sum + (pane.defaultSize ?? 0), 0);
+  const given = sum(panes.map((pane) => pane.defaultSize ?? 0));
   const open = panes.filter((pane) => pane.defaultSize === undefined).length;
   const shares = panes.map((pane) => pane.defaultSize ?? Math.max(0, 100 - given) / open);
-  const whole = shares.reduce((sum, share) => sum + share, 0) || 1;
+  const whole = sum(shares) || 1;
   return shares.map((share) => share / whole);
 }
 
@@ -52,16 +56,19 @@ function shareOut(panes: SplitterPaneProps[]): number[] {
  * limit a pane gives a little; one that can shut snaps shut, and springs open
  * when the handle comes back. Twice on a handle puts it where it began.
  */
-export function Splitter({ direction = "horizontal", name, onSizesChange, handleLabel, className, children, ...props }: SplitterProps) {
+export function Splitter({ direction = "horizontal", name, onSizesChange, handleLabel, className, children, ref, ...props }: SplitterProps) {
   const { t } = useBisel();
   const id = useId();
   const across = direction === "horizontal";
   const elements = Children.toArray(children).filter((child): child is ReactElement<SplitterPaneProps> => isValidElement(child));
   const panes = elements.map((element) => element.props);
   const count = panes.length;
-  // Only the first render says how big they are; after that the handles do.
-  const [first] = useState(() => shareOut(panes));
+  // This only says how big they are to begin with; after that the handles do.
+  const [first, setFirst] = useState(() => shareOut(panes));
+  if (first.length !== count) setFirst(shareOut(panes));
   const shares = useRef(first);
+  const keys = elements.map((element) => String(element.key));
+  const known = useRef(keys);
   const root = useRef<HTMLDivElement>(null);
   const springs = useRef<LiveSpring[]>([]);
   const release = useRef<(() => void) | null>(null);
@@ -74,9 +81,11 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
   /** The room there is for panes, in pixels. */
   const room = () => {
     const element = root.current!;
-    return (across ? element.clientWidth : element.clientHeight) - parts("handle").reduce((sum, handle) => sum + (across ? handle.offsetWidth : handle.offsetHeight), 0);
+    return (across ? element.clientWidth : element.clientHeight) - sum(parts("handle").map((handle) => (across ? handle.offsetWidth : handle.offsetHeight)));
   };
-  const before = (index: number) => shares.current.slice(0, index).reduce((sum, share) => sum + share, 0);
+  const before = (index: number) => sum(shares.current.slice(0, index));
+  /** Where there isn't room for all the least sizes, they're all less by the same share. */
+  const squeeze = () => Math.min(1, room() / (sum(latest.current.panes.map((pane) => pane.min ?? 0)) || 1));
 
   const paint = () => {
     const handles = parts("handle");
@@ -108,11 +117,32 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
   /** Where a handle can go, and where the panes beside it shut. */
   const reach = (index: number) => {
     const whole = room();
+    const least = squeeze();
     const [start, end] = [before(index) * whole, before(index + 2) * whole];
     const [here, next] = [latest.current.panes[index], latest.current.panes[index + 1]];
-    const low = Math.max(start + (here.min ?? 0), end - (next.max ?? Infinity));
-    const high = Math.max(low, Math.min(end - (next.min ?? 0), start + (here.max ?? Infinity)));
-    return { start, end, low, high, shutsLow: here.collapsible ? start + (here.min ?? 0) / 2 : -Infinity, shutsHigh: next.collapsible ? end - (next.min ?? 0) / 2 : Infinity };
+    const [mine, its] = [(here.min ?? 0) * least, (next.min ?? 0) * least];
+    // Where both can't be had, the one before keeps to its most.
+    const low = Math.max(start + mine, Math.min(end - (next.max ?? Infinity), start + (here.max ?? Infinity)));
+    const high = Math.max(low, Math.min(end - its, start + (here.max ?? Infinity)));
+    return { start, end, low, high, shutsLow: here.collapsible ? start + mine / 2 : -Infinity, shutsHigh: next.collapsible ? end - its / 2 : Infinity };
+  };
+
+  /** After the room changes: no pane that's open is under its least size while another can give way. */
+  const fit = () => {
+    const whole = room();
+    if (whole <= 0) return;
+    const least = squeeze();
+    root.current!.style.setProperty("--fit", String(least));
+    const limits = latest.current.panes.map(({ min = 0, max = Infinity }, index) => (shares.current[index] < 0.0005 ? [0, 0] : [min * least, Math.max(max, min * least)]));
+    let sizes = shares.current.map((share, index) => between(share * whole, limits[index][0], limits[index][1]));
+    for (let round = 0; round < count; round += 1) {
+      const over = whole - sum(sizes);
+      const able = sizes.map((size, index) => (over > 0 ? size < limits[index][1] : size > limits[index][0]) ? size || 1 : 0);
+      if (Math.abs(over) < 0.01 || !sum(able)) break;
+      sizes = sizes.map((size, index) => between(size + (over * able[index]) / sum(able), limits[index][0], limits[index][1]));
+    }
+    shares.current = sizes.map((size) => size / sum(sizes));
+    paint();
   };
 
   const save = () => {
@@ -140,6 +170,14 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
   };
 
   useIsomorphicLayoutEffect(() => {
+    if (shares.current.length !== count) {
+      // One that has just come takes its share, and the ones that stay divide the rest as they had it.
+      const had = new Map(known.current.map((key, index) => [key, shares.current[index]]));
+      const stay = keys.map((key) => had.get(key) ?? 0);
+      const rest = sum(first.filter((_, index) => had.has(keys[index])));
+      shares.current = first.map((share, index) => (had.has(keys[index]) && sum(stay) ? (stay[index] / sum(stay)) * rest : share));
+    }
+    known.current = keys;
     if (name) {
       try {
         const kept: unknown = JSON.parse(localStorage.getItem(`bisel-splitter-${name}`) ?? "null");
@@ -150,16 +188,9 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
     }
     springs.current = Array.from({ length: count - 1 }, (_, index) => createSpring(0, (at) => root.current && place(index, at), 0.25));
     paint();
-    // Made narrower, a pane keeps its least size and its neighbour gives way.
+    fit();
     const observer = new ResizeObserver(() => {
-      if (release.current) return;
-      for (let index = 0; index < count - 1; index += 1) {
-        const spring = springs.current[index];
-        if (spring.value !== spring.target) continue;
-        const { start, end, low, high } = reach(index);
-        const at = position(index);
-        if (at - start > 0.5 && end - at > 0.5) place(index, between(at, low, high));
-      }
+      if (!release.current && springs.current.every((spring) => spring.value === spring.target)) fit();
     });
     observer.observe(root.current!);
     const made = springs.current;
@@ -177,15 +208,22 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
     const along = (at: { clientX: number; clientY: number }) => (across ? at.clientX * mirrored : at.clientY);
     const handle = event.currentTarget;
     const from = along(event);
+    // Caught on its way somewhere. Only pressed, it goes on there when it's let go.
+    const going = spring.value === spring.target ? null : spring.target;
     spring.jump(position(index));
     const begun = spring.value;
     const { start, end, low, high, shutsLow, shutsHigh } = reach(index);
+    // Past a limit it's where a hand further out would have it, unless it was shutting or opening.
+    const past = begun - between(begun, low, high);
+    const hand = begun - past + unrubberband(past, ...GIVE);
+    const pulled = Math.abs(past) < GIVE[0] && hand >= shutsLow && hand <= shutsHigh;
+    const base = pulled ? hand : begun;
     /** Shut at one side or the other, or in the hand. */
     let state: "start" | "end" | "held" = begun - start < 0.5 && shutsLow > -Infinity ? "start" : end - begun < 0.5 && shutsHigh < Infinity ? "end" : "held";
-    let raw = begun;
+    let raw = base;
     let moved = false;
     // Opened again it has some way to catch up; from then on it is the hand's exactly.
-    let behind = false;
+    let behind = !pulled;
     handle.setAttribute("data-held", "");
     const letGoCursor = holdCursor(across ? "col-resize" : "row-resize");
     const onMove = (move: globalThis.PointerEvent) => {
@@ -193,7 +231,7 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
       const by = along(move) - from;
       if (!moved && Math.abs(by) < 2) return;
       moved = true;
-      raw = begun + by;
+      raw = base + by;
       const now = raw < shutsLow ? "start" : raw > shutsHigh ? "end" : "held";
       if (now !== state) {
         state = now;
@@ -202,7 +240,7 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
       }
       if (now !== "held") return;
       const inside = between(raw, low, high);
-      const at = inside + (prefersReducedMotion() ? 0 : rubberband(raw - inside, 90, 0.4));
+      const at = inside + (prefersReducedMotion() ? 0 : rubberband(raw - inside, ...GIVE));
       if (behind && Math.abs(spring.value - at) > 1.5) return spring.to(at, { response: 0.2 });
       behind = false;
       spring.jump(at);
@@ -215,6 +253,7 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onUp);
       if (moved) settle(index, state === "start" ? start : state === "end" ? end : between(raw, low, high));
+      else if (going !== null) settle(index, going);
     };
     const onUp = (up: globalThis.PointerEvent) => up.pointerId === event.pointerId && finish();
     addEventListener("pointermove", onMove);
@@ -252,7 +291,7 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
   };
 
   return (
-    <div ref={root} className={cn("bisel-splitter flex min-h-0 min-w-0", !across && "flex-col", className)} data-direction={direction} {...props}>
+    <div ref={useMergedRefs(root, ref)} className={cn("bisel-splitter flex min-h-0 min-w-0", !across && "flex-col", className)} data-direction={direction} {...props}>
       {elements.map((element, index) => {
         const { defaultSize: _size, min, max: _max, collapsible: _collapsible, className: own, children: content, style, ...rest } = element.props;
         return (
@@ -276,7 +315,7 @@ export function Splitter({ direction = "horizontal", name, onSizesChange, handle
             )}
             <div id={`${id}-${index}`} data-pane className="min-h-0 min-w-0 overflow-clip" style={{ flex: `${first[index] * 100} 1 0%` }}>
               {/* Below its least size it is covered, not squeezed. */}
-              <div {...rest} className={cn("h-full overflow-auto", own)} style={{ [across ? "minWidth" : "minHeight"]: min, ...style } as CSSProperties}>{content}</div>
+              <div {...rest} className={cn("h-full overflow-auto", own)} style={{ [across ? "minWidth" : "minHeight"]: min && `calc(${min}px * var(--fit, 1))`, ...style } as CSSProperties}>{content}</div>
             </div>
           </Fragment>
         );

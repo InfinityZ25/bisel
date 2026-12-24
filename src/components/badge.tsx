@@ -5,7 +5,7 @@ import { useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { tagColorFor, type TagColor } from "../lib/names.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { Settle } from "./face.js";
 import { Swap } from "./motion.js";
@@ -38,9 +38,9 @@ export function Badge({ tone = "neutral", dot = false, size = "md", icon, classN
   return (
     <Settle watch={words ?? ""} side="width" element={() => root.current}>
       <span
-        ref={mergeRefs(root, ref)}
+        ref={useMergedRefs(root, ref)}
         className={cn(
-          "inline-flex shrink-0 items-center rounded-full font-medium whitespace-nowrap transition-colors duration-(--bisel-duration-base) [&_svg]:size-3.5",
+          "inline-flex max-w-full min-w-0 items-center rounded-full font-medium whitespace-nowrap transition-colors duration-(--bisel-duration-base) [&_svg]:size-3.5 [&_svg]:shrink-0",
           size === "sm" ? "h-[1.125rem] gap-1 px-1.5 text-micro" : "h-[1.375rem] gap-1.5 px-2 text-caption",
           tones[tone],
           className,
@@ -49,7 +49,7 @@ export function Badge({ tone = "neutral", dot = false, size = "md", icon, classN
       >
         {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--dot) transition-colors duration-(--bisel-duration-base)" />}
         {icon}
-        {words === null ? children : <Swap as="span" id={words}>{words}</Swap>}
+        {words === null ? children : <Swap as="span" id={words} className="min-w-0"><span className="bisel-face-text block">{words}</span></Swap>}
       </span>
     </Settle>
   );

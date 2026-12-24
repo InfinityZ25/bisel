@@ -1,13 +1,16 @@
 "use client";
 
 import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Upload, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 
 import { cn } from "../lib/cn.js";
+import { isOff } from "../lib/events.js";
+import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { formatBytes } from "../lib/numbers.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { IconButton } from "./button.js";
-import { useField } from "./field.js";
+import { useField, useFormReset } from "./field.js";
 import { AutoSize, Rearrange, Reveal, Swap, Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
 
@@ -22,10 +25,10 @@ function halves(name: string): [string, string] {
 }
 
 /** A file's name in one line. Too long, it loses its middle and keeps its end: "Alder table, final dra…ised.pdf". */
-export function FileName({ name, className }: { name: string; className?: string }) {
+export function FileName({ name, className, ...props }: Omit<ComponentProps<"span">, "children"> & { name: string }) {
   const [start, end] = halves(name);
   return (
-    <span title={name} className={cn("flex min-w-0", className)}>
+    <span title={name} className={cn("flex min-w-0", className)} {...props}>
       {/* The two halves stay in the name's own order, whichever way the page reads. */}
       <span dir="auto" className="flex min-w-0">
         <span className="truncate whitespace-pre">{start}</span>
@@ -44,12 +47,12 @@ const kinds: [RegExp, typeof File, string][] = [
 ];
 
 /** The kind of file, from its name. */
-export function FileIcon({ name, className }: { name: string; className?: string }) {
+export function FileIcon({ name, className, ...props }: Omit<ComponentProps<"svg">, "children"> & { name: string }) {
   const [, Icon, ink] = kinds.find(([pattern]) => pattern.test(name)) ?? [null, File, "text-ink-3"];
-  return <Icon aria-hidden className={cn("size-4 shrink-0", ink, className)} />;
+  return <Icon aria-hidden className={cn("size-4 shrink-0", ink, className)} {...props} />;
 }
 
-export type FileRowProps = {
+export type FileRowProps = Omit<ComponentProps<"li">, "children"> & {
   name: string;
   size?: number;
   /** After the size: who added it, what's wrong with it. */
@@ -62,12 +65,12 @@ export type FileRowProps = {
 };
 
 /** One file in a list. */
-export function FileRow({ name, size, note, href, progress, onRemove, actions }: FileRowProps) {
+export function FileRow({ name, size, note, href, progress, onRemove, actions, className, ...props }: FileRowProps) {
   const { t, locale, Link } = useBisel();
   const share = progress === undefined ? 0 : Math.min(100, Math.max(0, progress));
   const done = share === 100;
   return (
-    <li className="relative flex min-h-12 items-center gap-3 px-3.5 py-2">
+    <li className={cn("relative flex min-h-12 items-center gap-3 px-3.5 py-2", className)} {...props}>
       <FileIcon name={name} />
       <div className="min-w-0 flex-1">
         {href ? <Link href={href} className="focus-ring relative block rounded-mark text-body font-medium text-ink hover:text-accent-ink touch:before:absolute touch:before:inset-x-0 touch:before:-top-2 touch:before:-bottom-4"><FileName name={name} /></Link> : <FileName name={name} className="text-body font-medium text-ink" />}
@@ -94,15 +97,15 @@ export function FileRow({ name, size, note, href, progress, onRemove, actions }:
 }
 
 /** Files, one under another. A new one opens its place, and the rest close up when one goes. */
-export function FileList({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function FileList({ label, children, className, ...props }: ComponentProps<"div"> & { label: string }) {
   return (
-    <AutoSize className={cn("rounded-card lifted", className)}>
+    <AutoSize className={cn("rounded-card lifted", className)} {...props}>
       <Rearrange as="ul" aria-label={label} className="divide-y divide-line">{children}</Rearrange>
     </AutoSize>
   );
 }
 
-export type FileUploadProps = {
+export type FileUploadProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "type" | "size"> & {
   /** The files chosen so far. */
   value?: File[];
   onValueChange?: (files: File[]) => void;
@@ -126,13 +129,12 @@ function accepts(file: File, accept?: string): boolean {
 }
 
 /** Where files being dragged are: over the area, or anywhere else on the page. Dragging says so many times a second for as long as it lasts, and not a word when it's over. */
-function useFilesDragged(area: RefObject<HTMLElement | null>, disabled?: boolean) {
+function useFilesDragged(area: RefObject<HTMLLabelElement | null>) {
   const [where, setWhere] = useState<"near" | "over" | null>(null);
   useEffect(() => {
-    if (disabled) return;
     let timer = 0;
     const onOver = (event: DragEvent) => {
-      if (!event.dataTransfer?.types.includes("Files")) return;
+      if (!event.dataTransfer?.types.includes("Files") || isOff(area.current?.control)) return;
       setWhere(area.current?.contains(event.target as Node) ? "over" : "near");
       clearTimeout(timer);
       timer = window.setTimeout(setWhere, 400, null);
@@ -148,7 +150,7 @@ function useFilesDragged(area: RefObject<HTMLElement | null>, disabled?: boolean
       removeEventListener("dragover", onOver, true);
       removeEventListener("drop", onEnd, true);
     };
-  }, [area, disabled]);
+  }, [area]);
   return where;
 }
 
@@ -160,27 +162,46 @@ function useLast<Item>(items: Item[]): Item[] {
 }
 
 /** Files dropped, pasted or chosen, with what's wrong with the ones that can't be taken. */
-export function FileUpload({ value, onValueChange, accept, multiple = true, maxSize, name, disabled, hint, progress, className }: FileUploadProps) {
+export function FileUpload({ value, onValueChange, accept, multiple = true, maxSize, name, disabled, hint, progress, className, ref, ...props }: FileUploadProps) {
   const { t, locale } = useBisel();
   const id = useId();
-  const field = useField<{ id?: string; name?: string; "aria-describedby"?: string }>({ name });
+  const field = useField({ name, ...props });
   const input = useRef<HTMLInputElement>(null);
+  const merged = useMergedRefs(input, ref);
   const [own, setOwn] = useState<File[]>([]);
   const files = value ?? own;
   const area = useRef<HTMLLabelElement>(null);
-  const where = useFilesDragged(area, disabled);
+  const list = useRef<HTMLFieldSetElement>(null);
+  const where = useFilesDragged(area);
   const over = where === "over";
   const [problems, setProblems] = useState<string[]>([]);
   const [listed, said] = [useLast(files), useLast(problems)];
   const set = (next: File[]) => {
     setOwn(next);
     onValueChange?.(next);
-    // The native input carries them, so a plain form sends them too.
-    if (input.current) {
-      const transfer = new DataTransfer();
-      next.forEach((file) => transfer.items.add(file));
-      input.current.files = transfer.files;
-    }
+    // A form hears of what was dropped, pasted or removed too.
+    queueMicrotask(() => input.current?.dispatchEvent(new Event("input", { bubbles: true })));
+  };
+  // The native input carries what the list shows, whoever changed it, so a plain form sends the same.
+  useIsomorphicLayoutEffect(() => {
+    const held = input.current?.files;
+    if (!held || (held.length === files.length && files.every((file, index) => file === held[index]))) return;
+    const transfer = new DataTransfer();
+    files.forEach((file) => transfer.items.add(file));
+    input.current!.files = transfer.files;
+  });
+  useFormReset(input, () => {
+    setProblems([]);
+    if (!files.length) return;
+    setOwn([]);
+    onValueChange?.([]);
+  });
+  const remove = (file: File) => {
+    // Its cross goes with it. The focus goes on to the next one, or back to where files are chosen.
+    const rows = [...(list.current?.querySelectorAll("li:not([data-leaving])") ?? [])];
+    const at = files.indexOf(file);
+    if (rows[at]?.contains(document.activeElement)) ((rows[at + 1] ?? rows[at - 1])?.querySelector("button") ?? input.current)?.focus();
+    set(files.filter((each) => each !== file));
   };
   const add = (list: FileList | File[]) => {
     const wrong: string[] = [];
@@ -194,31 +215,28 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
     set(multiple ? [...files, ...good] : good.length ? good.slice(0, 1) : files);
   };
   return (
-    <div className={cn("min-w-0", className)} onPaste={(event) => event.clipboardData.files.length && !disabled && add(event.clipboardData.files)}>
+    <div className={cn("min-w-0", className)} onPaste={(event) => event.clipboardData.files.length && !isOff(input.current) && add(event.clipboardData.files)}>
       <label
         ref={area}
         data-files={where ?? undefined}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
-          if (!disabled) add(event.dataTransfer.files);
+          if (!isOff(input.current)) add(event.dataTransfer.files);
         }}
-        className={cn(
-          "bisel-drop flex min-h-28 flex-col items-center justify-center gap-1 rounded-card border border-dashed bg-surface px-6 py-5 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-          disabled ? "cursor-not-allowed border-line-strong opacity-60" : "cursor-pointer border-line-field hover:border-ink-3 hover:bg-surface-2 active:bg-surface-3 data-files:border-accent data-[files=over]:bg-accent-soft",
-        )}
+        className="bisel-drop flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-line-field bg-surface px-6 py-5 text-center has-disabled:cursor-not-allowed has-disabled:border-line-strong has-disabled:opacity-60 has-enabled:hover:border-ink-3 has-enabled:hover:bg-surface-2 has-enabled:active:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent data-files:border-accent data-[files=over]:bg-accent-soft"
       >
         <span className={cn("bisel-drop-icon mb-1 grid size-9 place-items-center rounded-full raised", where ? "text-accent-ink" : "text-ink-3")}><Upload aria-hidden className="size-4" /></span>
         <Swap id={String(over)} className="w-full text-body font-medium text-ink">{over ? t.dropHere : t.dropFiles}</Swap>
         {hint && <span className="text-caption text-ink-3">{hint}</span>}
         <input
-          ref={input}
           {...field}
+          ref={merged}
           type="file"
           accept={accept}
           multiple={multiple}
           disabled={disabled}
-          aria-describedby={problems.length ? id : field["aria-describedby"]}
+          aria-describedby={[field["aria-describedby"], problems.length && id].filter(Boolean).join(" ") || undefined}
           onChange={(event) => {
             const chosen = [...(event.target.files ?? [])];
             // Cancelling the picker empties the input; what was chosen stays.
@@ -233,9 +251,11 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
       </Reveal>
       {/* Room for the card's shadow, which would be cut while it opens. */}
       <Reveal open={files.length > 0} className="-mx-4 -mb-6 px-4 pt-3 pb-6">
-        <FileList label={t.itemCount(listed.length)}>
-          {listed.map((file) => <FileRow key={`${file.name}-${file.size}-${file.lastModified}`} name={file.name} size={file.size} progress={progress?.(file)} onRemove={() => set(files.filter((each) => each !== file))} />)}
-        </FileList>
+        <fieldset ref={list} disabled={disabled} className="contents">
+          <FileList label={t.itemCount(listed.length)}>
+            {listed.map((file) => <FileRow key={`${file.name}-${file.size}-${file.lastModified}`} name={file.name} size={file.size} progress={progress?.(file)} onRemove={() => remove(file)} />)}
+          </FileList>
+        </fieldset>
       </Reveal>
     </div>
   );

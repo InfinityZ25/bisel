@@ -1,11 +1,12 @@
 "use client";
 
 import { ChevronDown, Menu as Bars } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
-import { useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { tabbedOut, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 import { IconButton } from "./button.js";
@@ -25,7 +26,7 @@ export type NavMenuItem = {
   active?: boolean;
 };
 
-export type NavMenuProps = {
+export type NavMenuProps = Omit<ComponentProps<"nav">, "children"> & {
   /** What it's the navigation of. */
   label: string;
   items: NavMenuItem[];
@@ -51,10 +52,9 @@ function headingFor(panel: DOMRect, from: Point, at: Point) {
  * the next it moves and changes size, and what's in it slides the same way. On
  * a phone it's a button that opens a sheet.
  */
-export function NavMenu({ label, items, className }: NavMenuProps) {
+export function NavMenu({ label, items, className, onPointerMove, onPointerLeave, onKeyDown, onBlur, ...props }: NavMenuProps) {
   const { t, Link } = useBisel();
   const id = useId();
-  const root = useRef<HTMLElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const face = useRef<HTMLDivElement>(null);
   const arrow = useRef<HTMLSpanElement>(null);
@@ -62,6 +62,8 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
   /** The last one that was open stays drawn while the panel goes. */
   const [shown, setShown] = useState(0);
   const [slides, setSlides] = useState(false);
+  /** The last change was made from the keyboard, so the arrows don't turn. They're just turned. */
+  const [quiet, setQuiet] = useState(false);
   const [hovered, setHovered] = useState<HTMLElement | null>(null);
   const [sheet, setSheet] = useState(false);
   const [unfolded, setUnfolded] = useState<number | null>(null);
@@ -74,6 +76,7 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
   const entry = (index: number) => list.current?.querySelector<HTMLElement>(`[data-entry="${index}"]`) ?? null;
   const show = (index: number) => {
     clearTimeout(timer.current);
+    setQuiet(still());
     setSlides(open !== null && !still());
     setOpen(index);
     setShown(index);
@@ -81,6 +84,7 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
   const close = () => {
     clearTimeout(timer.current);
     pinned.current = false;
+    setQuiet(still());
     setOpen(null);
   };
   const later = (act: () => void, wait: number) => {
@@ -143,7 +147,7 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
   }, [open, panel]);
   useEffect(() => () => Object.values(springs.current ?? {}).forEach((spring) => spring.stop()), []);
 
-  const onPointerMove = (event: PointerEvent) => {
+  const move = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return;
     const over = (event.target as Element).closest<HTMLElement>("[data-entry]");
     const at = { x: event.clientX, y: event.clientY };
@@ -159,7 +163,7 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
     else act();
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  const press = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
     const inside = panel.current?.contains(target);
     const stops = open === null ? [] : [...(panel.current?.querySelectorAll<HTMLElement>(`[data-content="${open}"] :is(${FOCUSABLE})`) ?? [])];
@@ -201,18 +205,19 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
   const marked = hovered ?? (open === null ? null : entry(open));
   return (
     <nav
-      ref={root}
       aria-label={label}
+      {...props}
+      data-instant={quiet || undefined}
       className={cn("min-w-0", className)}
-      onPointerMove={onPointerMove}
-      onPointerLeave={(event) => {
+      onPointerMove={both(onPointerMove, move)}
+      onPointerLeave={both(onPointerLeave, (event) => {
         if (event.pointerType !== "mouse") return;
         setHovered(null);
         clearTimeout(timer.current);
         if (open !== null && !pinned.current) later(close, 220);
-      }}
-      onKeyDown={onKeyDown}
-      onBlur={(event) => event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && close()}
+      })}
+      onKeyDown={both(onKeyDown, press)}
+      onBlur={both(onBlur, (event) => tabbedOut(event) && close())}
     >
       <ul ref={list} className="relative isolate flex w-max max-md:hidden">
         <Highlight at={marked} className="-z-1 rounded-control bg-surface-3" />
@@ -234,7 +239,7 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
                   className={look}
                 >
                   {item.label}
-                  <ChevronDown aria-hidden className="icon-strong -me-1 size-3.5 text-ink-3 transition-[rotate] duration-(--bisel-duration-base) ease-settle in-aria-expanded:-rotate-180" />
+                  <ChevronDown aria-hidden className="bisel-nav-chevron icon-strong -me-1 size-3.5 text-ink-3" />
                 </button>
               ) : (
                 <Link href={item.href ?? "#"} data-entry={index} aria-current={item.active ? "page" : undefined} className={look}>{item.label}</Link>
@@ -263,14 +268,14 @@ export function NavMenu({ label, items, className }: NavMenuProps) {
             <li key={index} className="border-b border-line last:border-0">
               {item.content ? (
                 <>
-                  <button type="button" aria-expanded={index === unfolded} onClick={() => setUnfolded(index === unfolded ? null : index)} className="focus-ring-inset flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-item px-2 text-start text-lead font-medium text-ink">
+                  <button type="button" aria-expanded={index === unfolded} onClick={() => { setQuiet(still()); setUnfolded(index === unfolded ? null : index); }} className="focus-ring-inset flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-item px-2 text-start text-title font-medium text-ink">
                     {item.label}
-                    <ChevronDown aria-hidden className="icon-strong size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--bisel-duration-base) ease-settle in-aria-expanded:-rotate-180" />
+                    <ChevronDown aria-hidden className="bisel-nav-chevron icon-strong size-4 shrink-0 text-ink-3" />
                   </button>
                   <Reveal open={index === unfolded} className="pb-2">{item.content}</Reveal>
                 </>
               ) : (
-                <Link href={item.href ?? "#"} aria-current={item.active ? "page" : undefined} className="focus-ring-inset flex min-h-12 items-center rounded-item px-2 text-lead font-medium text-ink">{item.label}</Link>
+                <Link href={item.href ?? "#"} aria-current={item.active ? "page" : undefined} className="focus-ring-inset flex min-h-12 items-center rounded-item px-2 text-title font-medium text-ink">{item.label}</Link>
               )}
             </li>
           ))}

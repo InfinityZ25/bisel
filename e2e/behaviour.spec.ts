@@ -89,7 +89,7 @@ test("a form says what's wrong under each field and sends each value once", asyn
   expect(await panel.locator("form").evaluate((form: HTMLFormElement) => [...new FormData(form)])).toEqual([["piece", "Cherry box"], ["client", "Tomás Vidal"], ["timber", "Oak"], ["price", "1250.5"], ["due", "2027-03-01"]]);
   await panel.getByRole("button", { name: "Add the job" }).click();
   await expect(page.getByRole("button", { name: "Cherry box", exact: true })).toBeVisible();
-  await expect(page.getByText("Cherry box added")).toBeVisible();
+  await expect(page.locator("[data-toast]").getByText("Cherry box added")).toBeVisible();
 });
 
 test("a combobox filters as it's typed, whatever the accents", async ({ page }) => {
@@ -141,6 +141,17 @@ test("with reduced motion nothing sinks", async ({ page }) => {
   await page.waitForTimeout(200);
   expect((await button.boundingBox())!.width).toBeCloseTo(box.width, 1);
   await page.mouse.up();
+});
+
+test("going back from a place on the page is going back to where it was read", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await open(page, "/components/button");
+  await page.evaluate(() => scrollTo(0, 700));
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Props" }).click();
+  await expect(page).toHaveURL(/#props$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(700);
 });
 
 test("an address that doesn't exist says so and leads somewhere", async ({ page, request }) => {

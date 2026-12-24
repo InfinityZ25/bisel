@@ -1,26 +1,27 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { useBottomBar } from "../lib/bottom.js";
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 
 import { IconButton } from "./button.js";
 import { Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
 
-export type ActionBarProps = {
+export type ActionBarProps = ComponentProps<"div"> & {
   /** How many are selected. With none, the bar goes back down. */
   count: number;
   /** Lets go of them all. Its cross calls it, and so does Escape. */
   onClear: () => void;
   /** What can be done with them: small buttons, the usual one first. */
   children: ReactNode;
-  className?: string;
 };
 
 /**
@@ -29,9 +30,10 @@ export type ActionBarProps = {
  * it stays at the bottom of the screen while the list goes by, and at the end
  * it has a place of its own, so the last row is never under it.
  */
-export function ActionBar({ count, onClear, children, className }: ActionBarProps) {
+export function ActionBar({ count, onClear, children, className, ref, onFocus, ...props }: ActionBarProps) {
   const { t } = useBisel();
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(root, ref);
   /** Where the focus was when it came into the bar. */
   const before = useRef<HTMLElement | null>(null);
   const open = count > 0;
@@ -96,20 +98,21 @@ export function ActionBar({ count, onClear, children, className }: ActionBarProp
   if (!mounted) return null;
   return (
     <div
-      ref={root}
+      {...props}
+      ref={rootRef}
       inert={!open}
       data-open={open || undefined}
       data-enter={played || undefined}
-      onFocus={(event) => {
+      onFocus={both(onFocus, (event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) before.current = event.relatedTarget as HTMLElement | null;
-      }}
+      })}
       className={cn("bisel-action-bar pointer-events-none sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--bisel-nav-space,0px))] z-10 @container grid", className)}
     >
       <div className="flex min-h-0 min-w-0 items-start justify-center pt-3">
         {/* In a narrow place the actions get a line of their own, shared evenly, within a thumb's reach. */}
         <div role="group" aria-label={t.selected(shown)} className="floating-surface pointer-events-auto flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-dialog p-1.5 @max-md:w-full @md:flex-nowrap @md:rounded-control">
           <p role="status" className="shrink-0 ps-3 pe-1.5 text-small font-medium whitespace-nowrap text-ink"><Ticker>{t.selected(shown)}</Ticker></p>
-          <div className="fade-x -m-1.5 flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:none] @max-md:order-last @max-md:flex-[1_0_calc(100%+0.75rem)] @max-md:*:flex-1">{children}</div>
+          <div className="fade-x -m-1.5 flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:none] @max-md:order-last @max-md:flex-[1_0_calc(100%+0.75rem)] *:min-w-fit @max-md:*:flex-1">{children}</div>
           <span aria-hidden className="h-5 w-px shrink-0 bg-line @max-md:hidden" />
           <IconButton size="sm" label={t.clearSelection} onClick={onClear} className="ms-auto"><X aria-hidden /></IconButton>
         </div>

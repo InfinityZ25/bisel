@@ -4,11 +4,12 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
-import { useField } from "./field.js";
+import { useField, useFormReset } from "./field.js";
 
 export type PinInputProps = Omit<ComponentProps<"input">, "type" | "size" | "value" | "defaultValue" | "onChange" | "maxLength"> & {
   /** How many characters the code has. */
@@ -46,9 +47,9 @@ function Box({ char, on, mask }: { char: string; on: boolean; mask: boolean }) {
  * A code from a message or a card, a character to a box. Underneath it's one
  * field: a phone offers the code it was sent, and pasting fills it all.
  */
-export function PinInput({ length = 6, value, defaultValue = "", onValueChange, onComplete, every, mask = false, letters = false, disabled, className, onKeyDown, onFocus, onBlur, ref, ...props }: PinInputProps) {
+export function PinInput({ length = 6, value, defaultValue, onValueChange, onComplete, every, mask = false, letters = false, disabled, className, onBeforeInput, onPaste, onMouseDown, onKeyDown, onFocus, onBlur, ref, ...props }: PinInputProps) {
   const field = useField({ ...props, disabled });
-  const [own, setOwn] = useState(defaultValue);
+  const [own, setOwn] = useState(defaultValue ?? "");
   const code = (value ?? own).slice(0, length);
   const [at, setAt] = useState(Math.min(code.length, length - 1));
   const [focused, setFocused] = useState(false);
@@ -133,6 +134,18 @@ export function PinInput({ length = 6, value, defaultValue = "", onValueChange, 
       result.then(answer, () => answer(undefined));
     } else answer(result);
   };
+  useFormReset(input, () => {
+    clearTimeout(timer.current);
+    latest.current += 1;
+    setState("typing");
+    // A code the page keeps is the page's to put back.
+    if (value !== undefined && defaultValue === undefined) return;
+    const first = (defaultValue ?? "").slice(0, length);
+    setWave({ from: 0, by: 0 });
+    setOwn(first);
+    setAt(Math.min(first.length, length - 1));
+    if (first !== code) onValueChange?.(first);
+  });
   /** Where each box has to go to meet the others in the middle. */
   const settle = () => {
     const middle = (root.current?.offsetWidth ?? 0) / 2;
@@ -162,7 +175,7 @@ export function PinInput({ length = 6, value, defaultValue = "", onValueChange, 
         <span className="bisel-pin-tick"><Check /></span>
       </span>
       <input
-        ref={mergeRefs(input, ref)}
+        ref={useMergedRefs(input, ref)}
         type={mask ? "password" : "text"}
         inputMode={letters ? "text" : "numeric"}
         autoComplete="one-time-code"
@@ -173,46 +186,39 @@ export function PinInput({ length = 6, value, defaultValue = "", onValueChange, 
         value={code}
         readOnly={busy}
         aria-busy={state === "checking" || undefined}
-        onBeforeInput={(event) => {
+        onBeforeInput={both(onBeforeInput, (event) => {
           // A character that can't be in the code mustn't take the place of one that is.
           const { data } = event as unknown as { data: string | null };
           if (data && !clean(data)) event.preventDefault();
-        }}
+        })}
         onChange={(event) => {
           const { value: raw, selectionStart } = event.target;
           set(clean(raw).slice(0, length), clean(raw.slice(0, selectionStart ?? raw.length)).length);
         }}
-        onPaste={(event) => {
+        onPaste={both(onPaste, (event) => {
           event.preventDefault();
           const text = clean(event.clipboardData.getData("text"));
-          if (busy || !text) return;
+          if (event.currentTarget.readOnly || !text) return;
           // A whole code takes every box, wherever the caret was.
           const next = text.length >= length ? text.slice(0, length) : (code.slice(0, at) + text + code.slice(at + text.length)).slice(0, length);
           set(next, text.length >= length ? length : at + text.length);
-        }}
-        onMouseDown={(event) => {
+        })}
+        onMouseDown={both(onMouseDown, (event) => {
           event.preventDefault();
           event.currentTarget.focus();
           const places = boxes().map((box) => box.getBoundingClientRect());
           const pressed = places.findLastIndex((box) => event.clientX >= box.left);
           setAt(Math.min(Math.max(0, pressed), code.length, length - 1));
-        }}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
+        })}
+        onKeyDown={both(onKeyDown, (event) => {
           if (event.metaKey || event.ctrlKey || event.altKey) return;
           const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: code.length }[event.key];
           if (to === undefined) return;
           event.preventDefault();
           setAt(Math.max(0, Math.min(to, code.length, length - 1)));
-        }}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
+        })}
+        onFocus={both(onFocus, () => setFocused(true))}
+        onBlur={both(onBlur, () => setFocused(false))}
         className="bisel-pin-input"
         {...field}
         aria-invalid={state === "wrong" || invalid || undefined}

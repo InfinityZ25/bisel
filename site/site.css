@@ -85,6 +85,16 @@
   }
 }
 
+/* From page to page the header and the list of pages stay as they are, and only what's in them moves. */
+::view-transition-old(site-header):not(:only-child),
+::view-transition-old(site-nav):not(:only-child) {
+  display: none;
+}
+::view-transition-new(site-header):not(:only-child),
+::view-transition-new(site-nav):not(:only-child) {
+  animation: none;
+}
+
 /* A picture taken in each mode; the page shows the one it's in. */
 .only-dark {
   display: none;

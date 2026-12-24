@@ -168,7 +168,7 @@ export type PlotProps = {
   legend?: "always" | "narrow" | "never";
   /** Room at the end for the names of the lines. */
   gutter?: string;
-  /** In place of the usual figures on the card. */
+  /** In place of the usual figures on the card. With false there's no card. */
   card?: ReactNode;
   /** Said when it's read with the keys. */
   said?: string;
@@ -256,7 +256,7 @@ export function Plot({ label, series, data, scale, height, say, slots, mark, rea
             {lines.map((line) => <span key={line.key} data-enter={line.entering || undefined} data-leave={line.leaving || undefined} className={cn("bisel-scale absolute inset-x-0 bottom-0 h-px", line.value === 0 ? "bg-line-strong" : "bg-line")} style={{ "--y": `${-Math.round(up(line.value))}px`, "--was": `${-Math.round(was(line.value))}px` } as React.CSSProperties} />)}
           </div>
           {children}
-          <ReadingCard share={share} open={Boolean(active)}>
+          {card !== false && <ReadingCard share={share} open={Boolean(active)}>
             {active && (card ?? (
               <>
                 <p className="text-inverse-ink-2">{active.label}</p>
@@ -269,23 +269,24 @@ export function Plot({ label, series, data, scale, height, say, slots, mark, rea
                 ))}
               </>
             ))}
-          </ReadingCard>
+          </ReadingCard>}
         </div>
         {gutter && <span className="@max-md:hidden" />}
         <span />
-        <div aria-hidden className="relative mt-1.5 h-4 text-micro text-ink-3">
+        {/* Each name is in a box as wide as the plot, which is moved to its place. What goes past the end isn't part of the page. */}
+        <div aria-hidden className="-mx-4 mt-1.5 overflow-x-clip px-4 text-micro text-ink-3"><div className="relative h-4">
           {labels.map((each) => (
             <span
               key={each.key}
               data-enter={each.entering || undefined}
               data-leave={each.leaving || undefined}
-              className={cn("bisel-place pointer-events-none absolute inset-x-0 whitespace-nowrap", each.last ? "text-end" : "text-center", count > 6 && ((each.index / every) % 2 === 1 ? "@max-md:hidden" : (each.index / every) % 4 === 2 && "@max-[15rem]:hidden"), reading?.at === each.index && slots && "text-ink")}
+              className={cn("bisel-place pointer-events-none absolute inset-x-0 whitespace-nowrap", each.last ? "text-end" : "text-center", count > 6 && ((each.index / every) % 2 === 1 ? "@max-md:hidden" : (each.index / every) % 4 === 2 && "@max-[19rem]:hidden"), reading?.at === each.index && slots && "text-ink")}
               style={{ "--x": `${each.x * 100}%` } as React.CSSProperties}
             >
               <span className={cn("inline-block truncate align-top", gutter && each.index === count - 1 && "@max-md:-translate-x-1/2 @max-md:rtl:translate-x-1/2")} style={{ maxWidth: roomFor(each) }}>{each.text}</span>
             </span>
           ))}
-        </div>
+        </div></div>
       </div>
       <p role="status" className="sr-only">{keyed && reading && active ? (said ?? `${active.label}: ${active.values.map((value, index) => (value === null ? null : series.length > 1 ? `${series[index].name} ${say(value)}` : say(value))).filter(Boolean).join(", ")}`) : ""}</p>
       {table}

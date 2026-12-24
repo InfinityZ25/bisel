@@ -52,7 +52,7 @@ export function Style() {
       </Pairs>
 
       <Section id="motion" title="Motion" figure={<Plate className="grid place-items-center py-8"><Presses /></Plate>}>
-        <p>Motion answers someone, or shows where something came from. Leaving is quicker than arriving. What a hand throws keeps its speed. Springs never overshoot. Anything opened from the keyboard is just there, because someone who presses ⌘K a hundred times a day shouldn’t wait a hundred times. With reduced motion, movement becomes a fade.</p>
+        <p>Motion answers someone, or shows where something came from. Leaving is quicker than arriving. What’s in your hand stays under it, and what you throw keeps its speed. Whatever is moving can be turned round from where it is. Anything opened from the keyboard is just there, because someone who presses ⌘K a hundred times a day shouldn’t wait a hundred times. With reduced motion, movement becomes a fade.</p>
       </Section>
 
       <Section id="icons" title="Icons, focus and touch" figure={<Plate className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6 text-ink-2"><span className="flex items-center gap-2"><Hammer aria-hidden className="size-4" />16 beside text</span><span className="flex items-center gap-2"><Search aria-hidden className="size-4.5" />18 in navigation</span><span className="flex items-center gap-2"><Check aria-hidden className="icon-strong size-3.5" />14, with more stroke</span><span className="raised rounded-control px-4 py-2 font-medium text-ink outline-2 outline-offset-2 outline-accent">The one focus ring</span></Plate>}>

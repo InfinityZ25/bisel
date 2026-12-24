@@ -9,6 +9,8 @@
     outline: none;
     text-align: start;
     white-space: normal;
+    --scrim: var(--bisel-scrim);
+    --blur: blur(3px);
     opacity: 0;
     transform: translateY(8px) scale(0.97);
     transition:
@@ -21,9 +23,9 @@
   .bisel-modal:not([open])::backdrop {
     pointer-events: none;
   }
-  /* Safari takes a closing dialog out of the top layer at once; it still finishes leaving above the page. */
-  .bisel-modal:not([open]) {
-    z-index: 50;
+  /* Until it has been seen to go. */
+  .bisel-modal[data-leaving] {
+    display: block;
   }
   .bisel-modal[open] {
     opacity: 1;
@@ -46,14 +48,14 @@
   .bisel-modal[open]::backdrop {
     /* A sheet being dragged lets the page through as it goes down. */
     opacity: var(--dim, 1);
-    background-color: var(--bisel-scrim);
-    backdrop-filter: blur(3px);
+    background-color: var(--scrim);
+    backdrop-filter: var(--blur);
     transition-duration: var(--bisel-duration-drawer);
   }
   /* A panel leaves the page readable beside it. */
-  .bisel-modal[data-panel][open]::backdrop {
-    background-color: light-dark(rgb(17 18 19 / 0.1), rgb(0 0 0 / 0.36));
-    backdrop-filter: none;
+  .bisel-modal[data-panel] {
+    --scrim: light-dark(rgb(17 18 19 / 0.1), rgb(0 0 0 / 0.36));
+    --blur: none;
   }
   @starting-style {
     .bisel-modal[open] {
@@ -70,7 +72,7 @@
     container: panel / size;
     overflow: hidden;
   }
-  .bisel-modal[data-panel][open] {
+  .bisel-modal[data-panel]:is([open], [data-leaving]) {
     display: flex;
     flex-direction: column;
   }
@@ -131,6 +133,26 @@
         display var(--bisel-duration-spring) allow-discrete,
         overlay var(--bisel-duration-spring) allow-discrete;
     }
+    /* The page darkens by as much of the sheet as shows: as it rises, and in the hand, which writes the share in --dim. */
+    .bisel-modal[data-sheet]::backdrop {
+      opacity: 0;
+      background-color: var(--scrim);
+      backdrop-filter: var(--blur);
+      transition:
+        opacity var(--bisel-duration-drawer) var(--bisel-ease-drawer),
+        display var(--bisel-duration-drawer) allow-discrete,
+        overlay var(--bisel-duration-drawer) allow-discrete;
+    }
+    .bisel-modal[data-sheet][open]::backdrop {
+      opacity: var(--dim, 1);
+      transition:
+        opacity var(--bisel-duration-spring) var(--bisel-ease-spring),
+        display var(--bisel-duration-spring) allow-discrete,
+        overlay var(--bisel-duration-spring) allow-discrete;
+    }
+    .bisel-modal[data-sheet][data-held]::backdrop {
+      transition: none;
+    }
     .bisel-modal[data-panel] {
       --gutter: 1.25rem;
       height: calc(100dvh - max(env(safe-area-inset-top), 0.75rem) - 0.5rem);
@@ -149,6 +171,11 @@
       .bisel-modal[data-sheet][open] {
         transform: translateY(100%);
       }
+      .bisel-modal[data-sheet][open]::backdrop {
+        opacity: 0;
+        background-color: var(--scrim);
+        backdrop-filter: var(--blur);
+      }
     }
   }
   /* With the keyboard up, a short sheet gives its room to the fields. One that rests half-way is short by choice, and would jump as it's pulled up. */
@@ -163,14 +190,23 @@
       padding-block: 0.5rem;
     }
   }
+  /* Where a dialog goes back to the top layer to leave, it has a new shade, which starts as the last one was (dialog.tsx). */
+  @starting-style {
+    .bisel-modal[data-leaving]::backdrop {
+      opacity: var(--shade-opacity);
+      background-color: var(--shade);
+      backdrop-filter: var(--blur);
+    }
+  }
   .bisel-modal[data-instant],
   .bisel-modal[data-instant][open],
-  .bisel-modal[data-instant]::backdrop {
+  .bisel-modal[data-instant]::backdrop,
+  .bisel-modal[data-instant][open]::backdrop {
     transition: none;
   }
   @media (prefers-reduced-transparency: reduce) {
-    .bisel-modal[open]::backdrop {
-      backdrop-filter: none;
+    .bisel-modal {
+      --blur: none;
     }
   }
 }

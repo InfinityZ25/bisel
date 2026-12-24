@@ -79,6 +79,7 @@ test("tools without room go into the menu and still work there", async ({ page }
 });
 
 test("a navigation's panel waits for a pointer on its way there, and opens from the keyboard", async ({ page }) => {
+  await page.clock.install();
   await open(page, "/components/nav-menu");
   const nav = demo(page, "Site").getByRole("navigation");
   const [work, timber] = [nav.getByRole("button", { name: "Work", exact: true }), nav.getByRole("button", { name: "Timber" })];
@@ -86,10 +87,19 @@ test("a navigation's panel waits for a pointer on its way there, and opens from 
   await work.hover();
   await expect(work).toHaveAttribute("aria-expanded", "true");
   await expect(nav.getByRole("link", { name: /Doors/ })).toBeVisible();
-  // Down to the panel, across a corner of the next entry.
+  // Down to the panel, across a corner of the next entry. The clock stands still, or a slow machine would be resting there.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.mouse.move(from.x + from.width - 6, from.y + 14);
   await page.mouse.move(over.x + 50, over.y + 90, { steps: 8 });
+  await page.clock.runFor(500);
   await expect(work).toHaveAttribute("aria-expanded", "true");
+  // The same way, and stopping on that entry.
+  await page.mouse.move(from.x + from.width - 6, from.y + 14);
+  await page.mouse.move(over.x + 12, over.y + 24, { steps: 4 });
+  await expect(work).toHaveAttribute("aria-expanded", "true");
+  await page.clock.runFor(150);
+  await expect(timber).toHaveAttribute("aria-expanded", "true");
+  await page.clock.resume();
   await timber.hover();
   await expect(timber).toHaveAttribute("aria-expanded", "true");
   await page.mouse.move(5, 5);

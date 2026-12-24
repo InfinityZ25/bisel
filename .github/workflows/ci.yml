@@ -32,6 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,7 +40,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build:site
-      - run: npm run e2e -- --project=${{ matrix.browser }}
+      - run: npm run e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
-        with: { name: "playwright-report-${{ matrix.browser }}", path: playwright-report }
+        with: { name: "playwright-report-${{ matrix.browser }}-${{ matrix.part }}", path: playwright-report }

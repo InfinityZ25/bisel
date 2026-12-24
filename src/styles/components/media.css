@@ -153,6 +153,13 @@
     height: 100%;
     object-fit: cover;
   }
+  /* Each is cut to its own side: whole underneath, the other would show through the soft pixels round the edge. */
+  .bisel-compare-picture {
+    clip-path: inset(0 0 0 var(--at));
+    &:dir(rtl) {
+      clip-path: inset(0 var(--at) 0 0);
+    }
+  }
   .bisel-compare-before {
     clip-path: inset(0 calc(100% - var(--at)) 0 0);
     &:dir(rtl) {

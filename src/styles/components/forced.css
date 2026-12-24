@@ -1,0 +1,65 @@
+/*
+ * Forced colours: the reader's own palette in place of ours. Backgrounds and
+ * shadows are gone, so whatever a state said with one of them says it here with
+ * an outline or the system's own selection. Marked important, because the
+ * classes on the elements would win over this layer.
+ */
+@layer components {
+  @media (forced-colors: active) {
+    /* The one selected, and the one under the keyboard */
+    .bisel-thumb,
+    [role^="menuitem"]:focus,
+    [role="option"][data-active],
+    .bisel-tree-row:is([aria-selected="true"], [aria-current]) {
+      outline: 2px solid Highlight !important;
+      outline-offset: -2px;
+    }
+    .bisel-thumb::after {
+      background: Highlight !important;
+      forced-color-adjust: none;
+    }
+
+    /* On, done, chosen: filled */
+    [aria-pressed="true"] {
+      background: Highlight !important;
+      color: HighlightText !important;
+      forced-color-adjust: none;
+    }
+    .bisel-tool-on,
+    .bisel-step-done,
+    .bisel-day-mark > *,
+    .bisel-band {
+      background: Highlight !important;
+      forced-color-adjust: none;
+    }
+    [role="gridcell"][aria-selected="true"] > button > span {
+      color: HighlightText !important;
+      forced-color-adjust: none;
+    }
+    .bisel-step-tick {
+      stroke: HighlightText;
+      forced-color-adjust: none;
+    }
+    .bisel-step-now {
+      border: 2px solid Highlight;
+    }
+    .bisel-step-line {
+      background: GrayText !important;
+      forced-color-adjust: none;
+      &::after {
+        background: Highlight !important;
+      }
+    }
+
+    /* A rail and how far along it */
+    .bisel-slider-track,
+    .bisel-progress,
+    .bisel-meter-rail {
+      border: 1px solid CanvasText;
+    }
+    .bisel-slider-fill {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+}

@@ -1,19 +1,21 @@
 "use client";
 
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 
 import { cn } from "../lib/cn.js";
 import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
 import { addDays, addMonths, clampDate, daysBetween, formatDate, formatRange, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
+import { both } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
-import { useFloating } from "../lib/floating.js";
+import { tabbedOut, useFloating } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { IconButton, type ButtonSize } from "./button.js";
-import { useField } from "./field.js";
+import { useField, useFieldGroup, useFormReset } from "./field.js";
 import { DayMark, Days, useToday, Weekdays } from "./month.js";
-import { Pager } from "./pager.js";
+import { Pager, Turn } from "./pager.js";
 import { useBisel } from "./provider.js";
 import { Glide } from "./thumb.js";
 
@@ -25,11 +27,7 @@ export type DateRangePreset = {
   range: DateRange | ((today: DateString) => DateRange);
 };
 
-export type RangeCalendarProps = {
-  value?: DateRange | null;
-  defaultValue?: DateRange | null;
-  /** Once both ends are chosen. */
-  onValueChange?: (range: DateRange) => void;
+type RangeOptions = {
   /** Ranges people ask for again and again, by name: "Last 30 days". */
   presets?: DateRangePreset[];
   /** The month to open on when nothing is chosen. This one, when left out. */
@@ -44,10 +42,16 @@ export type RangeCalendarProps = {
   weekStartsOn?: number;
   /** Two side by side where there's room, unless you say one. */
   months?: 1 | 2;
+};
+
+export type RangeCalendarProps = Omit<ComponentProps<"div">, "defaultValue" | "children"> & {
+  value?: DateRange | null;
+  defaultValue?: DateRange | null;
+  /** Once both ends are chosen. */
+  onValueChange?: (range: DateRange) => void;
   /** Starts with the focus on the first day of the range. */
   autoFocus?: boolean;
-  className?: string;
-};
+} & RangeOptions;
 
 const WIDE = "(min-width: 42rem)";
 const onWide = (listener: () => void) => {
@@ -81,13 +85,13 @@ function Band({ week, index, range, open }: { week: DateString[]; index: number;
  * the other; an end that's already there can be dragged too. The stretch
  * between them follows the pointer. Arrows and Enter do the same.
  */
-export function RangeCalendar({ value, defaultValue = null, onValueChange, presets, month, min, max, maxDays, isDisabled, weekStartsOn, months, autoFocus, className }: RangeCalendarProps) {
+export function RangeCalendar({ value, defaultValue = null, onValueChange, presets, month, min, max, maxDays, isDisabled, weekStartsOn, months, autoFocus, className, ref, ...props }: RangeCalendarProps) {
   const { locale, t } = useBisel();
   const now = useToday();
   const [own, setOwn] = useState(defaultValue);
   const range = value === undefined ? own : value;
-  /** One end is down, the other still moves. */
-  const [draft, setDraft] = useState<{ anchor: DateString; at: DateString } | null>(null);
+  /** One end is down, the other still moves: day by day from the keyboard, or passing over them with the pointer. */
+  const [draft, setDraft] = useState<{ anchor: DateString; at: DateString; passing?: boolean } | null>(null);
   const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => true);
   const show = months ?? (wide ? 2 : 1);
   const starts = weekStartsOn ?? weekStart(locale);
@@ -114,13 +118,16 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
     }
   }
 
+  // The Tab key needs a day to go to in the months in view.
+  const stop = monthIndex(at) >= index && monthIndex(at) < index + show ? at : clampDate(monthStart(index), min, max);
   const root = useRef<HTMLDivElement>(null);
   const moved = useRef(Boolean(autoFocus));
+  const focusStop = () => root.current?.querySelector<HTMLElement>(".bisel-pager-page:not([inert]) [tabindex='0']")?.focus({ preventScroll: true });
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    root.current?.querySelector<HTMLElement>(".bisel-pager-page:not([inert]) [tabindex='0']")?.focus({ preventScroll: true });
-  }, [at]);
+    focusStop();
+  }, [stop]);
 
   const reach = maxDays ? maxDays - 1 : Infinity;
   const near = (day: DateString) => (draft && maxDays ? clampDate(day, addDays(draft.anchor, -reach), addDays(draft.anchor, reach)) : day);
@@ -136,7 +143,7 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
     else setDraft({ anchor: day, at: day });
   };
 
-  const dayUnder = (target: EventTarget | null) => (target as Element | null)?.closest?.<HTMLButtonElement>("button[data-day]:not(:disabled)")?.dataset.day;
+  const dayUnder = (target: EventTarget | null) => (target as Element | null)?.closest?.<HTMLButtonElement>("button[data-day]:not(:disabled, [aria-disabled])")?.dataset.day;
   const drag = useRef<{ end: () => void } | null>(null);
   useEffect(() => () => drag.current?.end(), []);
   const onPointerDown = (event: PointerEvent) => {
@@ -152,7 +159,7 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
       if (Math.abs(daysBetween(anchor, day)) > reach) return;
       if (!to) letGoCursor = holdCursor("grabbing");
       to = day;
-      setDraft({ anchor, at: day });
+      setDraft({ anchor, at: day, passing: true });
     };
     const end = () => {
       drag.current = null;
@@ -179,15 +186,17 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
   const onPointerMove = (event: PointerEvent) => {
     if (!draft || drag.current || event.pointerType === "touch") return;
     const day = dayUnder(event.target);
-    if (day && day !== draft.at) setDraft({ ...draft, at: day });
+    if (day && day !== draft.at) setDraft({ ...draft, at: day, passing: true });
   };
 
   const go = (date: DateString) => {
     const day = near(clampDate(date, min, max));
-    moved.current = true;
+    if (day === stop) focusStop();
+    else moved.current = true;
     setCursor(day);
     reveal(day);
-    if (draft) setDraft({ ...draft, at: day });
+    // On a day it can't end on, the stretch waits at the last one it could.
+    if (draft && !isOff(day)) setDraft({ anchor: draft.anchor, at: day });
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape" && draft) {
@@ -195,37 +204,40 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
       event.stopPropagation();
       return setDraft(null);
     }
+    // From the day with the focus: the months may have been turned since, or it was pressed and can't be chosen.
+    const from = (event.target as HTMLElement).dataset.day;
+    if (!from) return;
     const mirrored = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
-    const into = (weekday(at) - starts + 7) % 7;
+    const into = (weekday(from) - starts + 7) % 7;
     const moves: Record<string, () => DateString> = {
-      ArrowLeft: () => addDays(at, -mirrored),
-      ArrowRight: () => addDays(at, mirrored),
-      ArrowUp: () => addDays(at, -7),
-      ArrowDown: () => addDays(at, 7),
-      Home: () => addDays(at, -into),
-      End: () => addDays(at, 6 - into),
-      PageUp: () => addMonths(at, -1),
-      PageDown: () => addMonths(at, 1),
+      ArrowLeft: () => addDays(from, -mirrored),
+      ArrowRight: () => addDays(from, mirrored),
+      ArrowUp: () => addDays(from, -7),
+      ArrowDown: () => addDays(from, 7),
+      Home: () => addDays(from, -into),
+      End: () => addDays(from, 6 - into),
+      PageUp: () => addMonths(from, -1),
+      PageDown: () => addMonths(from, 1),
     };
     const move = moves[event.key];
-    if (!move || !(event.target as Element).closest("[data-day]")) return;
+    if (!move) return;
     event.preventDefault();
     go(move());
   };
 
   const shown = draft ? inOrder(draft.anchor, draft.at) : range;
-  // The Tab key needs a day to go to in the months in view.
-  const stop = monthIndex(at) >= index && monthIndex(at) < index + show ? at : clampDate(monthStart(index), min, max);
   const listed = presets?.map((preset) => ({ label: preset.label, range: typeof preset.range === "function" ? (now ? preset.range(now) : null) : preset.range }));
   const named = range && !draft ? listed?.find((preset) => preset.range?.from === range.from && preset.range.to === range.to)?.label : undefined;
-  let said: ReactNode = t.chooseFirst;
-  if (shown) said = draft && draft.anchor === draft.at ? t.chooseLast : <><span className="font-medium text-ink">{formatRange(shown.from, shown.to, locale)}</span> · {t.dayCount(daysBetween(shown.from, shown.to) + 1)}</>;
+  const [stretch, note] = !shown ? ["", t.chooseFirst] : draft && draft.anchor === draft.at ? ["", t.chooseLast] : [formatRange(shown.from, shown.to, locale), ` · ${t.dayCount(daysBetween(shown.from, shown.to) + 1)}`];
+  // Not read out for every day the pointer passes over, only once it's there.
+  const [said, setSaid] = useState(stretch + note);
+  if (said !== stretch + note && !draft?.passing) setSaid(stretch + note);
 
   return (
-    <div ref={root} className={cn("max-w-full min-w-0", show === 2 ? "w-[36.5rem] touch:w-[40rem]" : "w-[17.5rem] touch:w-[19.25rem]", className)}>
+    <div ref={useMergedRefs(root, ref)} className={cn("max-w-full min-w-0", show === 2 ? "w-[36.5rem] touch:w-[40rem]" : "w-[17.5rem] touch:w-[19.25rem]", className)} {...props}>
       {listed && (
         <div className="-mx-3 mb-3 border-b border-line">
-          <div className="relative isolate flex min-w-0 fade-x gap-0.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none]">
+          <div className="bisel-presets relative isolate flex min-w-0 fade-x gap-0.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none]">
             {named && <Glide watch={named} className="-z-1 rounded-control bg-accent-soft" />}
             {listed.map((preset) => (
               <button
@@ -235,7 +247,7 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
                 data-selected={preset.label === named || undefined}
                 disabled={!preset.range}
                 onClick={() => preset.range && choose(preset.range)}
-                className={cn("focus-ring-inset flex h-8 shrink-0 cursor-pointer items-center rounded-control px-3 text-small whitespace-nowrap transition-colors duration-(--bisel-duration-press) active:duration-0 touch:h-11", preset.label === named ? "font-medium text-accent-ink" : "text-ink-2 hover:bg-surface-3 hover:text-ink active:bg-line")}
+                className={cn("focus-ring-inset flex h-8 shrink-0 cursor-pointer items-center rounded-control px-3 text-small whitespace-nowrap transition-colors duration-(--bisel-duration-press) active:duration-0 disabled:cursor-not-allowed touch:h-11", preset.label === named ? "font-medium text-accent-ink" : "text-ink-2 hover:bg-surface-3 hover:text-ink active:bg-line")}
               >
                 {preset.label}
               </button>
@@ -245,13 +257,13 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
       )}
       <div className="relative flow-root" onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove}>
         <div className="pointer-events-none absolute inset-x-0 top-0 z-1 flex justify-between *:pointer-events-auto">
-          <IconButton size="sm" label={t.previousMonth} disabled={index <= limits.min} onClick={() => setFirst(index - 1)}><ChevronLeft aria-hidden className="rtl:-scale-x-100" /></IconButton>
-          <IconButton size="sm" label={t.nextMonth} disabled={index + show - 1 >= limits.max} onClick={() => setFirst(index + 1)}><ChevronRight aria-hidden className="rtl:-scale-x-100" /></IconButton>
+          <Turn way={-1} label={t.previousMonth} end={index <= limits.min} onTurn={() => setFirst(index - 1)} />
+          <Turn way={1} label={t.nextMonth} end={index + show - 1 >= limits.max} onTurn={() => setFirst(index + 1)} />
         </div>
         <Pager index={index} onIndexChange={setFirst} show={show} gap={24} room={4} min={limits.min} max={limits.max}>
           {(which) => (
             <div role="grid" aria-multiselectable aria-label={formatDate(monthStart(which), locale, { month: "long", year: "numeric" })}>
-              <p aria-hidden className="flex h-control-sm items-center justify-center text-body font-semibold text-ink tabular-nums first-letter:uppercase">{formatDate(monthStart(which), locale, { month: "long", year: "numeric" })}</p>
+              <p aria-hidden className="flex h-control-sm items-center justify-center text-body font-semibold text-ink tabular-nums"><span className="block first-letter:uppercase">{formatDate(monthStart(which), locale, { month: "long", year: "numeric" })}</span></p>
               <Weekdays starts={starts} />
               <Days
                 index={which}
@@ -269,13 +281,16 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
             </div>
           )}
         </Pager>
-        <p aria-live="polite" className="min-h-5 pt-2.5 text-center text-small text-ink-3 tabular-nums">{said}</p>
+        <p aria-hidden className="min-h-5 pt-2.5 text-center text-small text-ink-3 tabular-nums"><span className="font-medium text-ink">{stretch}</span>{note}</p>
+        <p role="status" className="sr-only">{said}</p>
       </div>
     </div>
   );
 }
 
-export type DateRangeInputProps = Omit<RangeCalendarProps, "className" | "autoFocus" | "onValueChange"> & {
+export type DateRangeInputProps = Omit<ComponentProps<"div">, "defaultValue" | "children" | "ref"> & {
+  value?: DateRange | null;
+  defaultValue?: DateRange | null;
   /** With both dates, or null when either is taken away. */
   onValueChange?: (range: DateRange | null) => void;
   /** What the two dates are, for screen readers, when there's no Field around it. */
@@ -286,20 +301,25 @@ export type DateRangeInputProps = Omit<RangeCalendarProps, "className" | "autoFo
   size?: ButtonSize;
   required?: boolean;
   disabled?: boolean;
-  className?: string;
-};
+  /** Of the first of its two fields, for a label of your own. */
+  id?: string;
+  /** To the first of its two fields, to move the focus there. */
+  ref?: Ref<HTMLInputElement>;
+} & RangeOptions;
 
 const heights: Record<ButtonSize, string> = { sm: "h-control-sm", md: "h-control-md", lg: "h-control-lg" };
 
 /** Two dates in one field, typed in the reader's own order or picked from the months. The form gets each as YYYY-MM-DD. */
-export function DateRangeInput({ value, defaultValue = null, onValueChange, label, names, name, size = "md", required, disabled, className, ...calendar }: DateRangeInputProps) {
+export function DateRangeInput({ value, defaultValue, onValueChange, label, names, name, size = "md", required, disabled, id, ref, onBlur, className, presets, month, min, max, maxDays, isDisabled, weekStartsOn, months, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: DateRangeInputProps) {
   const { locale, t } = useBisel();
-  const { min, max, maxDays, isDisabled } = calendar;
-  const field = useField<{ id?: string; name?: string; "aria-describedby"?: string; "aria-invalid"?: boolean | "true" | "false" | "grammar" | "spelling" }>({ name });
-  const [own, setOwn] = useState(defaultValue);
+  const calendar = { presets, month, min, max, maxDays, isDisabled, weekStartsOn, months };
+  const field = useField({ id, name, "aria-describedby": describedBy, "aria-invalid": invalid });
+  const { "aria-label": called, "aria-labelledby": labelledBy } = useFieldGroup({ "aria-label": props["aria-label"] ?? label, "aria-labelledby": props["aria-labelledby"] });
+  const [own, setOwn] = useState(defaultValue ?? null);
   const range = value === undefined ? own : value;
   const [shown, setShown] = useState({ range, locale });
-  const [texts, setTexts] = useState<[string, string]>([range ? typedDate(range.from, locale) : "", range ? typedDate(range.to, locale) : ""]);
+  const show = (): [string, string] => [range ? typedDate(range.from, locale) : "", range ? typedDate(range.to, locale) : ""];
+  const [texts, setTexts] = useState(show);
   if (shown.range?.from !== range?.from || shown.range?.to !== range?.to || shown.locale !== locale) {
     setShown({ range, locale });
     setTexts([rewriteDate(texts[0], range?.from ?? null, shown.range?.from ?? null, locale, shown.locale), rewriteDate(texts[1], range?.to ?? null, shown.range?.to ?? null, locale, shown.locale)]);
@@ -307,7 +327,8 @@ export function DateRangeInput({ value, defaultValue = null, onValueChange, labe
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
   const inputs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
-  const id = useId();
+  const refs = [useMergedRefs(inputs[0], ref), inputs[1]];
+  const panelId = useId();
   const close = () => {
     setOpen(false);
     inputs[0].current?.focus({ preventScroll: true });
@@ -333,6 +354,11 @@ export function DateRangeInput({ value, defaultValue = null, onValueChange, labe
     setOwn(next);
     onValueChange?.(next);
   };
+  useFormReset(inputs[0], () => {
+    setTexts(show());
+    // Dates that the page keeps are the page's to put back, unless it says what to.
+    if (value === undefined || defaultValue !== undefined) commit(defaultValue ?? null);
+  });
   const type = (end: 0 | 1, typed: string) => {
     const next = maskDate(typed, texts[end], locale);
     const both: [string, string] = end ? [texts[0], next] : [next, texts[1]];
@@ -345,12 +371,17 @@ export function DateRangeInput({ value, defaultValue = null, onValueChange, labe
   };
   const [fromName, toName] = names ?? (field.name ? [`${field.name}-from`, `${field.name}-to`] : []);
 
+  const ids = [field.id ?? `${panelId}-from`, `${panelId}-to`];
+  const words = [t.from, t.to];
+
   const box = (end: 0 | 1) => (
     <input
-      ref={inputs[end]}
-      id={end ? undefined : field.id}
+      ref={refs[end]}
+      id={ids[end]}
       data-field={field.name}
-      aria-label={end ? [label, t.to].filter(Boolean).join(": ") : label && `${label}: ${t.from}`}
+      // Named by both: "Closed from", "Closed to". With neither, the first is left for a label of the page's.
+      aria-label={called ? `${called}: ${words[end]}` : labelledBy || end ? words[end] : undefined}
+      aria-labelledby={labelledBy && `${labelledBy} ${ids[end]}`}
       aria-describedby={field["aria-describedby"]}
       aria-invalid={field["aria-invalid"]}
       inputMode="numeric"
@@ -377,13 +408,7 @@ export function DateRangeInput({ value, defaultValue = null, onValueChange, labe
   );
 
   return (
-    <div
-      ref={anchor}
-      role={label ? "group" : undefined}
-      aria-label={label}
-      onBlur={(event) => event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
-      className={cn("relative min-w-0", className)}
-    >
+    <div ref={anchor} role={called || labelledBy ? "group" : undefined} {...props} aria-label={called} aria-labelledby={labelledBy} onBlur={both(onBlur, (event) => tabbedOut(event) && setOpen(false))} className={cn("relative min-w-0", className)}>
       <div
         onPointerDown={(event) => {
           if ((event.target as Element).closest("button, input")) return;
@@ -395,13 +420,13 @@ export function DateRangeInput({ value, defaultValue = null, onValueChange, labe
         {box(0)}
         <ArrowRight aria-hidden className="size-3.5 shrink-0 text-ink-3 rtl:-scale-x-100" />
         {box(1)}
-        <IconButton size="xs" label={t.openDate} tip={false} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        <IconButton size="xs" label={t.openDate} tip={false} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
           <CalendarDays aria-hidden />
         </IconButton>
       </div>
-      {fromName && <input type="hidden" name={fromName} value={range?.from ?? ""} />}
-      {toName && <input type="hidden" name={toName} value={range?.to ?? ""} />}
-      <div ref={panel} id={id} popover="manual" role="dialog" aria-label={t.openDate} className="bisel-floating">
+      {fromName && <input type="hidden" name={fromName} value={range?.from ?? ""} disabled={disabled} />}
+      {toName && <input type="hidden" name={toName} value={range?.to ?? ""} disabled={disabled} />}
+      <div ref={panel} id={panelId} popover="manual" role="dialog" aria-label={t.openDate} className="bisel-floating">
         {open && (
           <div className="floating-surface max-h-[inherit] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-card p-3">
             <RangeCalendar

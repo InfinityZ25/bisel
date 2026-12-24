@@ -3,15 +3,16 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { mergeRefs, setNativeValue } from "../lib/refs.js";
-import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
-import { between, snap } from "../lib/steps.js";
+import { useMergedRefs, setNativeValue } from "../lib/refs.js";
+import { createSpring, prefersReducedMotion, rubberband, unrubberband, type LiveSpring } from "../lib/spring.js";
+import { between, detent, snap, undetent } from "../lib/steps.js";
 import { WHEEL_REST, wheelBeganIn, wheelDistance } from "../lib/wheel.js";
 
-import { useField } from "./field.js";
+import { useField, useFormReset } from "./field.js";
 
 /** The arc runs three quarters of the way round, open at the bottom. Angles are clockwise from the top. */
 const SWEEP = 270;
@@ -19,6 +20,8 @@ const START = -SWEEP / 2;
 /** How far a hand goes up or down to turn a knob from one end to the other. */
 const TRAVEL = 200;
 const FINE = 1 / 8;
+/** How far it goes past an end, for a hand that is this far past it, in pixels. */
+const GIVE = [70, 0.4] as const;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const angleOf = (share: number) => START + share * SWEEP;
@@ -87,7 +90,7 @@ export type DialProps = Omit<ComponentProps<"input">, "type" | "value" | "defaul
  * whichever you do; hold Shift to be exact, and double-click to take it back.
  * A ring has a thumb to pull along its arc.
  */
-export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format = String, origin, mark, ticks, bubble = false, size = look === "ring" ? 240 : 56, disabled, className, style, children, ref, ...props }: DialProps) {
+export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format = String, origin, mark, ticks, bubble = false, size = look === "ring" ? 240 : 56, disabled, onKeyUp, onKeyDown, onFocus, onBlur, className, style, children, ref, ...props }: DialProps) {
   const ring = look === "ring";
   const id = useId();
   const field = useField({ ...props, disabled });
@@ -157,21 +160,27 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
   const say = (next: number) => {
     if (input.current && Number(input.current.value) !== next) setNativeValue(input.current, String(next));
   };
-  /** Where a hand has it, which may be past an end, to what is said and what is drawn. */
-  const follow = (raw: number, length: number, behind = 0) => {
+  const each = step / span;
+  const coarse = each * SWEEP > 11;
+  /** What a hand here, which may be past an end, makes of it. `length` is the arc's, in pixels. */
+  const seat = (raw: number, length: number) => {
     const inside = between(raw, 0, 1);
     const next = snap(min + inside * span, min, max, step);
-    let at = inside;
-    const each = step / span;
-    if (each * SWEEP > 11) {
-      // Near a step it holds on, and between two it lets go: you feel them go by.
-      const off = (inside - share(next)) / each;
-      at = share(next) + Math.sign(off) * 0.5 * (2 * Math.abs(off)) ** 2.4 * each;
-    }
+    const near = share(next);
+    return { next, at: coarse ? near + detent((inside - near) / each) * each : inside, past: prefersReducedMotion() ? 0 : rubberband((raw - inside) * length, ...GIVE) / length };
+  };
+  /** The other way: where the hand would be for it to be drawn here. */
+  const under = (drawn: number, length: number) => {
+    const inside = between(drawn, 0, 1);
+    if (drawn !== inside) return inside + unrubberband((drawn - inside) * length, ...GIVE) / length;
+    const near = share(snap(min + inside * span, min, max, step));
+    return coarse ? near + undetent((inside - near) / each) * each : inside;
+  };
+  const follow = (raw: number, length: number, behind = 0, meant = true) => {
+    const { next, at, past } = seat(raw, length);
     turn.current!.jump(at + behind);
-    const past = (raw - inside) * length;
-    if (!prefersReducedMotion() && (past !== 0 || pull.current!.value !== 0)) pull.current!.jump(rubberband(past, 70, 0.4) / ((place.radius * SWEEP * Math.PI) / 180));
-    say(next);
+    if (past !== 0 || pull.current!.value !== 0) pull.current!.jump(past);
+    if (meant) say(next);
   };
   const settle = () => {
     pull.current!.to(0, { response: 0.32, damping: 0.62 });
@@ -181,12 +190,22 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
 
   const release = useRef<(() => void) | null>(null);
   useEffect(() => () => release.current?.(), []);
+  /** Ends what the wheel is doing, for a hand to take over. */
+  const unwheel = useRef<(() => void) | null>(null);
   const lastTap = useRef(Number.NEGATIVE_INFINITY);
   const home = defaultValue ?? origin;
+  useFormReset(input, () => {
+    // A value that the page keeps is the page's to put back, unless it says what to.
+    const back = defaultValue ?? (value === undefined ? (origin ?? min) : now);
+    if (back === now) return;
+    setOwn(back);
+    onValueChange?.(back);
+  });
 
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     const element = root.current;
-    if (field.disabled || !element || event.button !== 0 || holding.current || (event.target as Element).closest(".bisel-dial-centre")) return;
+    if (!element || isOff(element) || event.button !== 0 || release.current || (event.target as Element).closest(".bisel-dial-centre")) return;
+    unwheel.current?.();
     const box = element.getBoundingClientRect();
     const scale = box.width / size;
     const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
@@ -198,9 +217,13 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
     /** Round, by the angle; or along a line, up and down or across. A knob finds out which from the hand. */
     let way: "round" | "line" | null = ring || pressed.away > place.inner * scale + 1 ? "round" : null;
     let axis: "x" | "y" = "y";
+    const drawn = () => turn.current!.value + pull.current!.value;
     // Pressed in the opening at the bottom it goes to the nearer end.
-    let raw = onThumb ? turn.current!.value : between((turnTo(0, pressed.angle) - START) / SWEEP, 0, 1);
+    let raw = onThumb ? under(drawn(), length) : between((turnTo(0, pressed.angle) - START) / SWEEP, 0, 1);
     const begun = raw;
+    // Caught on its way somewhere it stops, but that alone says nothing: it only takes a new value if it's turned.
+    const going = turn.current!.value !== turn.current!.target;
+    let meant = !onThumb;
     let behind = 0;
     let approach: LiveSpring | null = null;
     let caught = false;
@@ -212,13 +235,16 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
     let turned = 0;
     let heading: { angle: number | null; x: number; y: number } = { angle: null, x: event.clientX, y: event.clientY };
 
-    /** What's on screen catches up with a sudden change while the hand goes on. */
-    const close = (gap: number) => {
-      if (prefersReducedMotion() || Math.abs(gap) < 0.002) return;
+    /** What's on screen catches up with a sudden change of `raw` while the hand goes on. */
+    const close = () => {
+      const { at, past } = seat(raw, length);
+      const gap = drawn() - at - past;
       approach?.stop();
+      behind = 0;
+      if (prefersReducedMotion() || Math.abs(gap) < 0.002) return;
       approach = createSpring(gap, (left) => {
         behind = left;
-        follow(raw, length, behind);
+        follow(raw, length, behind, meant);
       }, 0.001);
       behind = gap;
       approach.to(0, { response: 0.26 });
@@ -230,8 +256,8 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       setFocused(false);
       letGoCursor = holdCursor(way === "round" ? "grabbing" : "ns-resize");
       input.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
-      if (!onThumb) close(turn.current!.value - raw);
-      if (!onThumb || way === "round") follow(raw, length, behind);
+      if (!onThumb) close();
+      follow(raw, length, behind, meant);
     };
     const isCircle = (x: number, y: number, angle: number) => {
       if (Math.hypot(x - heading.x, y - heading.y) >= 5) {
@@ -258,6 +284,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
         letGoCursor?.();
         letGoCursor = holdCursor(axis === "x" ? "ew-resize" : "ns-resize");
       }
+      meant ||= !going || Math.hypot(dx, dy) >= 4;
       const rate = moved.shiftKey ? FINE : 1;
       if (way === "round") {
         const by = turnTo(before.angle, at.angle);
@@ -266,7 +293,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
         if (raw > 1 + 360 / SWEEP) raw -= 360 / SWEEP;
         else if (raw < -360 / SWEEP) raw += 360 / SWEEP;
         // Across the middle the angle flips over: it's followed, not jumped to.
-        if (Math.abs(by) > 40) close(turn.current!.value - between(raw, 0, 1));
+        if (Math.abs(by) > 40) close();
       } else {
         raw = between(raw + ((axis === "x" ? at.x - before.x : before.y - at.y) / TRAVEL) * rate, -0.4, 1.4);
         if (!ring && isCircle(at.x, at.y, at.angle)) {
@@ -274,13 +301,13 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
           letGoCursor?.();
           letGoCursor = holdCursor("grabbing");
           raw = begun + (swept / SWEEP) * rate;
-          close(turn.current!.value - between(raw, 0, 1));
+          close();
         }
       }
       before = at;
-      follow(raw, length, behind);
+      follow(raw, length, behind, meant);
     };
-    const end = (cancelled: boolean) => {
+    const end = () => {
       approach?.stop();
       release.current = null;
       holding.current = false;
@@ -289,12 +316,12 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onCancel);
-      if (caught || !cancelled) settle();
+      if (caught) settle();
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId !== event.pointerId) return;
       if (!caught) take();
-      end(false);
+      end();
       // Twice in one place, on what turns and not beside it, takes it back.
       const still = onThumb && Math.hypot(up.clientX - taken.x, up.clientY - taken.y) < 4;
       if (still && up.timeStamp - lastTap.current < 350 && home !== undefined) {
@@ -303,11 +330,11 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
         latest.current.onValueCommit?.(Number(input.current?.value));
       } else lastTap.current = still ? up.timeStamp : Number.NEGATIVE_INFINITY;
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end(true);
+    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end();
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
     addEventListener("pointercancel", onCancel);
-    release.current = () => end(true);
+    release.current = end;
     if (event.pointerType !== "touch" || onThumb) take();
   };
 
@@ -332,7 +359,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       whose = null;
     };
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || !wheelBeganIn(element)) return;
+      if (event.ctrlKey || release.current || isOff(element) || !wheelBeganIn(element)) return;
       const by = -wheelDistance(event);
       if (whose === null) {
         raw = turn.current!.target;
@@ -348,9 +375,14 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       scroll.current(raw, 1);
     };
     element.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
+    const stop = () => {
       clearTimeout(timer);
       rest();
+    };
+    unwheel.current = stop;
+    return () => {
+      stop();
+      unwheel.current = null;
       element.removeEventListener("wheel", onWheel);
     };
   }, [active, field.disabled, step, span]);
@@ -376,7 +408,7 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
       style={{ "--turn": `${round(angleOf(first.at))}deg`, "--second": `${round(angleOf(first.mark))}deg`, "--lit": origin === undefined && !ring ? between(Math.abs(first.at - first.from) * 60, 0, 1) : 1, width: size, ...style } as React.CSSProperties}
     >
       <input
-        ref={mergeRefs(input, ref)}
+        ref={useMergedRefs(input, ref)}
         type="range"
         // Clockwise is more, whichever way the text runs.
         dir="ltr"
@@ -390,19 +422,19 @@ export function Dial({ look = "knob", value, defaultValue, min = 0, max = 100, s
           setOwn(next);
           onValueChange?.(next);
         }}
-        onKeyUp={(event) => /^(Arrow|Page|Home|End|Backspace|Delete)/.test(event.key) && onValueCommit?.(now)}
-        onFocus={(event) => {
+        onKeyUp={both(onKeyUp, (event) => void (/^(Arrow|Page|Home|End|Backspace|Delete)/.test(event.key) && onValueCommit?.(now)))}
+        onFocus={both(onFocus, (event) => {
           setActive(true);
           setFocused(event.currentTarget.matches(":focus-visible"));
-        }}
-        onKeyDown={(event) => {
+        })}
+        onKeyDown={both(onKeyDown, (event) => {
           if (event.key !== "Shift") setFocused(true);
           if ((event.key === "Backspace" || event.key === "Delete") && home !== undefined) say(snap(home, min, max, step));
-        }}
-        onBlur={() => {
+        })}
+        onBlur={both(onBlur, () => {
           setActive(false);
           setFocused(false);
-        }}
+        })}
         className="bisel-dial-input"
         {...field}
       />

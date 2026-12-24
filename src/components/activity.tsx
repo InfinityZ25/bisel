@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
@@ -17,10 +17,10 @@ const minute = (listener: () => void) => {
 };
 const thisMinute = () => Math.floor(Date.now() / 60_000) * 60_000;
 
-export type RelativeTimeProps = { /** An ISO instant, or a Date. */ date: string | Date; className?: string };
+export type RelativeTimeProps = Omit<ComponentProps<"time">, "dateTime" | "title" | "children"> & { /** An ISO instant, or a Date. */ date: string | Date };
 
 /** "3 hours ago", kept up to date, with the exact moment in its title. The server writes the date, since it can't know when it's read. */
-export function RelativeTime({ date, className }: RelativeTimeProps) {
+export function RelativeTime({ date, className, ...props }: RelativeTimeProps) {
   const { locale } = useBisel();
   const now = useSyncExternalStore(minute, thisMinute, () => null);
   const instant = new Date(date);
@@ -32,7 +32,7 @@ export function RelativeTime({ date, className }: RelativeTimeProps) {
     const size = Math.abs(seconds);
     text = size < 60 ? relative.format(0, "second") : size < 3600 ? relative.format(Math.round(seconds / 60), "minute") : size < 86_400 ? relative.format(Math.round(seconds / 3600), "hour") : relative.format(Math.round(seconds / 86_400), "day");
   }
-  return <time dateTime={instant.toISOString()} title={now === null ? undefined : new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(instant)} className={cn("whitespace-nowrap", className)}>{text}</time>;
+  return <time dateTime={instant.toISOString()} title={now === null ? undefined : new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(instant)} className={cn("whitespace-nowrap", className)} {...props}>{text}</time>;
 }
 
 export type ActivityItem = {
@@ -47,13 +47,13 @@ export type ActivityItem = {
   icon?: ReactNode;
 };
 
-export type ActivityProps = { label: string; items: ActivityItem[]; className?: string };
+export type ActivityProps = Omit<ComponentProps<"div">, "children"> & { label: string; items: ActivityItem[] };
 
 /** What happened to a record and what people said about it, in one line of time. Something new takes its place, and the line grows down to it. */
-export function Activity({ label, items, className }: ActivityProps) {
+export function Activity({ label, items, className, ...props }: ActivityProps) {
   const quiet = useQuiet(items.map((item) => item.id).join(" "));
   return (
-    <AutoSize className={cn("min-w-0", className)}>
+    <AutoSize className={cn("min-w-0", className)} {...props}>
       <Rearrange as="ol" aria-label={label} data-still={quiet || undefined} className="bisel-activity">
         {items.map((item, index) => (
           <li key={item.id} data-last={index === items.length - 1 || undefined} className="relative flex gap-3 pb-5 data-last:pb-0">
@@ -76,16 +76,15 @@ export function Activity({ label, items, className }: ActivityProps) {
   );
 }
 
-export type CommentBoxProps = {
+export type CommentBoxProps = Omit<ComponentProps<"form">, "children" | "onSubmit"> & {
   /** Resolves once it's saved; the text stays if it fails. */
   onSend: (text: string) => void | Promise<unknown>;
   label?: string;
   placeholder?: string;
-  className?: string;
 };
 
 /** A line to say something, that grows with it. ⌘ or Ctrl with Enter sends, and it keeps the focus for the next one. */
-export function CommentBox({ onSend, label, placeholder, className }: CommentBoxProps) {
+export function CommentBox({ onSend, label, placeholder, className, ...props }: CommentBoxProps) {
   const { t } = useBisel();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,6 +105,7 @@ export function CommentBox({ onSend, label, placeholder, className }: CommentBox
         void send();
       }}
       className={cn("field-control flex items-end gap-1 rounded-area p-1", className)}
+      {...props}
     >
       <AutoSize className="min-w-0 flex-1">
         <textarea
@@ -122,7 +122,7 @@ export function CommentBox({ onSend, label, placeholder, className }: CommentBox
           className="block max-h-48 min-h-8 w-full resize-none [field-sizing:content] bg-transparent px-2.5 py-1.5 text-inherit outline-none placeholder:text-ink-3"
         />
       </AutoSize>
-      <IconButton type="submit" size="sm" variant="primary" label={t.send} tip={false} aria-disabled={!text.trim() || busy || undefined} onMouseDown={(event) => event.preventDefault()} className="aria-disabled:opacity-50 touch:size-9 touch:before:absolute touch:before:-inset-1"><ArrowUp aria-hidden className="icon-strong" /></IconButton>
+      <IconButton type="submit" size="sm" variant="primary" label={t.send} tip={false} aria-disabled={!text.trim() || busy || undefined} onMouseDown={(event) => event.preventDefault()} className="rounded-[max(2px,calc(var(--bisel-radius-control)-5px))] aria-disabled:opacity-50 touch:size-9 touch:before:absolute touch:before:-inset-1"><ArrowUp aria-hidden className="icon-strong" /></IconButton>
     </form>
   );
 }

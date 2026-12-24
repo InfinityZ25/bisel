@@ -1,29 +1,29 @@
 "use client";
 
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { CalendarDays, ChevronDown } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 
 import { cn } from "../lib/cn.js";
 import { maskDate, rewriteDate, sampleDate } from "../lib/date-text.js";
 import { addDays, addMonths, clampDate, formatDate, monthIndex, monthStart, parseDate, typedDate, weekday, weekStart, type DateString } from "../lib/dates.js";
+import { both } from "../lib/events.js";
 import { glideMoved, still } from "../lib/flip.js";
-import { useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { tabbedOut, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { springEasing } from "../lib/spring.js";
 
 import { IconButton, type ButtonSize } from "./button.js";
-import { useField } from "./field.js";
+import { FieldContext, useField, useFormReset } from "./field.js";
 import { Input } from "./input.js";
 import { DayMark, Days, placeOf, useToday, Weekdays } from "./month.js";
 import { Swap } from "./motion.js";
-import { Pager } from "./pager.js";
+import { Pager, Turn } from "./pager.js";
 import { useBisel } from "./provider.js";
 
 export { useToday } from "./month.js";
 
-export type CalendarProps = {
-  value?: DateString | null;
-  onSelect?: (date: DateString) => void;
+type MonthOptions = {
   /** The month to open on when nothing is chosen. This one, when left out. */
   month?: DateString;
   min?: DateString;
@@ -32,10 +32,18 @@ export type CalendarProps = {
   isDisabled?: (date: DateString) => boolean;
   /** 0 for Sunday, 1 for Monday. The locale's own when left out. */
   weekStartsOn?: number;
+};
+
+export type CalendarProps = Omit<ComponentProps<"div">, "defaultValue" | "onSelect" | "children"> & {
+  value?: DateString | null;
+  defaultValue?: DateString | null;
+  /** When another day is chosen. */
+  onValueChange?: (date: DateString) => void;
+  /** At every press on a day, the one already chosen too. To close what the calendar is in. */
+  onSelect?: (date: DateString) => void;
   /** Starts with the focus on the chosen day. */
   autoFocus?: boolean;
-  className?: string;
-};
+} & MonthOptions;
 
 type View = "days" | "months" | "years";
 
@@ -54,14 +62,14 @@ function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: nu
           aria-pressed={index === chosen}
           aria-current={index === now ? "date" : undefined}
           tabIndex={index === at ? 0 : -1}
-          disabled={isOff(index)}
-          onClick={() => onPick(index)}
-          className="press group/day grid cursor-pointer place-items-center p-0.5 outline-none disabled:cursor-not-allowed"
+          aria-disabled={isOff(index) || undefined}
+          onClick={() => isOff(index) || onPick(index)}
+          className="press group/day grid cursor-pointer place-items-center p-0.5 outline-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
         >
           <span
             className={cn(
-              "relative grid h-9 w-full max-w-20 place-items-center rounded-control text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-accent group-disabled/day:text-ink-3/45 touch:h-10",
-              index === chosen ? "raised-fill font-semibold text-on-accent" : "text-ink group-hover/day:not-group-disabled/day:bg-surface-3 group-active/day:bg-line",
+              "relative grid h-9 w-full max-w-20 place-items-center rounded-control text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-accent group-aria-disabled/day:text-ink-3/45 touch:h-10 forced-colors:group-aria-disabled/day:text-[GrayText]",
+              index === chosen ? "raised-fill font-semibold text-on-accent" : "text-ink group-hover/day:not-group-aria-disabled/day:bg-surface-3 group-active/day:not-group-aria-disabled/day:bg-line",
               index === now && index !== chosen && "font-semibold text-accent-ink after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-accent",
             )}
           >
@@ -78,15 +86,17 @@ function Twelve({ from, at, chosen, now, name, text, isOff, onPick }: { from: nu
  * the year, and again for the years. A finger swipes to the next. Arrows move by
  * day and week, Page Up and Page Down by month.
  */
-export function Calendar({ value, onSelect, month, min, max, isDisabled, weekStartsOn, autoFocus, className }: CalendarProps) {
+export function Calendar({ value, defaultValue = null, onValueChange, onSelect, month, min, max, isDisabled, weekStartsOn, autoFocus, className, ref, ...props }: CalendarProps) {
   const { locale, t } = useBisel();
   const now = useToday();
-  const [cursor, setCursor] = useState<DateString | null>(value ?? month ?? null);
+  const [own, setOwn] = useState(defaultValue);
+  const chosen = value === undefined ? own : value;
+  const [cursor, setCursor] = useState(chosen ?? month ?? null);
   const at = cursor ?? now ?? "2000-01-01";
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    if (value) setCursor(value);
+  const [seen, setSeen] = useState(chosen);
+  if (seen !== chosen) {
+    setSeen(chosen);
+    if (chosen) setCursor(chosen);
   }
   const [{ view, last, entries }, setLook] = useState<{ view: View; last: View; entries: number }>({ view: "days", last: "days", entries: 0 });
   const root = useRef<HTMLDivElement>(null);
@@ -110,10 +120,11 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
   const [shown, setShown] = useState({ view, page, way: 0 as 1 | 0 | -1 });
   if (shown.view !== view || shown.page !== page) setShown({ view, page, way: shown.view !== view ? 0 : page > shown.page ? 1 : -1 });
 
+  const focusStop = () => root.current?.querySelector<HTMLElement>("[data-layer]:not([inert]) .bisel-pager-page:not([inert]) [tabindex='0']")?.focus({ preventScroll: true });
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    root.current?.querySelector<HTMLElement>("[data-layer]:not([inert]) .bisel-pager-page:not([inert]) [tabindex='0']")?.focus({ preventScroll: true });
+    focusStop();
   }, [at, view]);
 
   // After a shorter or a longer name, it goes to its new place with it.
@@ -126,9 +137,17 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
     if (element.offsetHeight !== tall.current) element.animate([{ height: `${tall.current}px` }, { height: `${element.offsetHeight}px` }], { duration: 380, easing: springEasing });
   }, [view]);
 
+  const pick = (date: DateString) => {
+    setCursor(date);
+    setOwn(date);
+    if (date !== chosen) onValueChange?.(date);
+    onSelect?.(date);
+  };
   const go = (date: DateString) => {
+    const next = clampDate(date, min, max);
+    if (next === at) return focusStop();
     moved.current = true;
-    setCursor(clampDate(date, min, max));
+    setCursor(next);
   };
   const zoom = (next: View) => {
     moved.current = true;
@@ -136,25 +155,12 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
     // Going in, the month is already there: a new strip, not one that slides from where the last was left.
     setLook((look) => ({ view: next, last: look.view, entries: look.entries + (order.indexOf(next) < order.indexOf(look.view) ? 1 : 0) }));
   };
-  const day = (weekday(at) - starts + 7) % 7;
-  const keys: Record<View, Record<string, () => DateString>> = {
-    days: {
-      ArrowLeft: () => addDays(at, -1),
-      ArrowRight: () => addDays(at, 1),
-      ArrowUp: () => addDays(at, -7),
-      ArrowDown: () => addDays(at, 7),
-      Home: () => addDays(at, -day),
-      End: () => addDays(at, 6 - day),
-      PageUp: () => addMonths(at, -1),
-      PageDown: () => addMonths(at, 1),
-    },
-    months: twelfths(at, 1),
-    years: twelfths(at, 12),
-  };
+  const keys: Record<View, (from: DateString) => Record<string, () => DateString>> = { days: (from) => week(from, starts), months: (from) => twelfths(from, 1), years: (from) => twelfths(from, 12) };
   const onKeyDown = (event: KeyboardEvent) => {
     const mirrored = getComputedStyle(event.currentTarget).direction === "rtl";
     const key = mirrored ? ({ ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" }[event.key] ?? event.key) : event.key;
-    const move = keys[view][key];
+    // A press on a day that can't be chosen leaves the focus there and the cursor where it was.
+    const move = keys[view]((event.target as HTMLElement).dataset.day ?? at)[key];
     if (!move) return;
     event.preventDefault();
     go(move());
@@ -172,7 +178,7 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
   });
 
   return (
-    <div ref={root} className={cn("w-[17.5rem] max-w-full touch:w-[19.25rem]", className)}>
+    <div ref={useMergedRefs(root, ref)} className={cn("w-[17.5rem] max-w-full touch:w-[19.25rem]", className)} {...props}>
       <div className="flex items-center gap-1 pb-1.5">
         <div className="min-w-0 flex-1">
           <button
@@ -189,16 +195,16 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
           </button>
           <span aria-live="polite" className="sr-only">{title(view, page)}</span>
         </div>
-        <IconButton size="sm" label={view === "days" ? t.previousMonth : t.earlier} disabled={limits.min !== undefined && page <= limits.min} onClick={() => turn(-1)}><ChevronLeft aria-hidden className="rtl:-scale-x-100" /></IconButton>
-        <IconButton size="sm" label={view === "days" ? t.nextMonth : t.later} disabled={limits.max !== undefined && page >= limits.max} onClick={() => turn(1)}><ChevronRight aria-hidden className="rtl:-scale-x-100" /></IconButton>
+        <Turn way={-1} label={view === "days" ? t.previousMonth : t.earlier} end={limits.min !== undefined && page <= limits.min} onTurn={() => turn(-1)} />
+        <Turn way={1} label={view === "days" ? t.nextMonth : t.later} end={limits.max !== undefined && page >= limits.max} onTurn={() => turn(1)} />
       </div>
       <div ref={frame} className="bisel-zoom-frame" onKeyDown={onKeyDown}>
         <div role="grid" aria-label={title("days", index)} {...layer("days", inYear)}>
           <Weekdays starts={starts} />
           <Pager key={entries} index={index} onIndexChange={(next) => setCursor(clampDate(addMonths(at, next - index), min, max))} {...over(1)} gap={16} room={4}>
             {(shownMonth) => (
-              <Days index={shownMonth} starts={starts} at={at} isOff={isOff} selected={(date) => date === value} face={(date) => (date === value ? "chosen" : "plain")} onPick={(date) => { setCursor(date); onSelect?.(date); }}>
-                {value && placeOf(value, shownMonth, starts).here && <DayMark day={value} index={shownMonth} starts={starts} />}
+              <Days index={shownMonth} starts={starts} at={at} isOff={isOff} selected={(date) => date === chosen} face={(date) => (date === chosen ? "chosen" : "plain")} onPick={pick}>
+                {chosen && placeOf(chosen, shownMonth, starts).here && <DayMark day={chosen} index={shownMonth} starts={starts} />}
               </Days>
             )}
           </Pager>
@@ -209,7 +215,7 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
               <Twelve
                 from={shownYear * 12}
                 at={index}
-                chosen={value ? monthIndex(value) : null}
+                chosen={chosen ? monthIndex(chosen) : null}
                 now={now ? monthIndex(now) : null}
                 name={(each) => title("days", each)}
                 text={(each) => formatDate(monthStart(each), locale, { month: "short" }).replace(".", "")}
@@ -225,7 +231,7 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
               <Twelve
                 from={dozen * 12}
                 at={year}
-                chosen={value ? Math.floor(monthIndex(value) / 12) : null}
+                chosen={chosen ? Math.floor(monthIndex(chosen) / 12) : null}
                 now={now ? Math.floor(monthIndex(now) / 12) : null}
                 name={String}
                 text={String}
@@ -241,6 +247,12 @@ export function Calendar({ value, onSelect, month, min, max, isDisabled, weekSta
 }
 
 const order: View[] = ["days", "months", "years"];
+/** The arrows over the days, a week to a row. */
+const week = (at: DateString, starts: number): Record<string, () => DateString> => {
+  const by = (days: number) => () => addDays(at, days);
+  const place = (weekday(at) - starts + 7) % 7;
+  return { ArrowLeft: by(-1), ArrowRight: by(1), ArrowUp: by(-7), ArrowDown: by(7), Home: by(-place), End: by(6 - place), PageUp: () => addMonths(at, -1), PageDown: () => addMonths(at, 1) };
+};
 /** The arrows over twelve months, or twelve years, three to a row. */
 const twelfths = (at: DateString, unit: number): Record<string, () => DateString> => {
   const by = (steps: number) => () => addMonths(at, steps * unit);
@@ -248,25 +260,22 @@ const twelfths = (at: DateString, unit: number): Record<string, () => DateString
   return { ArrowLeft: by(-1), ArrowRight: by(1), ArrowUp: by(-3), ArrowDown: by(3), Home: by(-(place % 3)), End: by(2 - (place % 3)), PageUp: by(-12), PageDown: by(12) };
 };
 
-export type DateInputProps = Omit<CalendarProps, "value" | "onSelect" | "className" | "autoFocus"> & {
+export type DateInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "size" | "type" | "min" | "max" | "readOnly" | "prefix"> & {
   /** "YYYY-MM-DD", whatever the locale shows. */
   value?: DateString | null;
   defaultValue?: DateString | null;
   onValueChange?: (value: DateString | null) => void;
-  name?: string;
   size?: ButtonSize;
-  required?: boolean;
-  disabled?: boolean;
-  "aria-label"?: string;
-  className?: string;
-};
+  /** What the date is, for screen readers, when there's no Field around it. */
+  label?: string;
+} & MonthOptions;
 
 /** A date typed in the reader's own order or picked from a month. The form always gets YYYY-MM-DD. */
-export function DateInput({ value, defaultValue = null, onValueChange, name, size, required, disabled, className, month, min, max, isDisabled, weekStartsOn, ...aria }: DateInputProps) {
+export function DateInput({ value, defaultValue, onValueChange, size, label, disabled, onBlur, onKeyDown, className, style, ref, month, min, max, isDisabled, weekStartsOn, ...props }: DateInputProps) {
   const { locale, t } = useBisel();
-  const field = useField({ name, ...aria });
+  const field = useField({ ...props, "aria-label": props["aria-label"] ?? label });
   const show = (date: DateString | null) => (date ? typedDate(date, locale) : "");
-  const [own, setOwn] = useState<DateString | null>(defaultValue);
+  const [own, setOwn] = useState(defaultValue ?? null);
   const date = value === undefined ? own : value;
   const [text, setText] = useState(show(date));
   const [shown, setShown] = useState({ date, locale });
@@ -293,52 +302,54 @@ export function DateInput({ value, defaultValue = null, onValueChange, name, siz
     setOwn(next);
     onValueChange?.(next);
   };
+  useFormReset(input, () => {
+    setText(show(date));
+    // A date that the page keeps is the page's to put back, unless it says what to.
+    if (value === undefined || defaultValue !== undefined) commit(defaultValue ?? null);
+  });
 
   return (
-    <div
-      ref={anchor}
-      onBlur={(event) => event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
-      className={cn("relative min-w-0", className)}
-    >
-      <Input
-        {...field}
-        ref={input}
-        name=""
-        data-field={field.name}
-        size={size}
-        inputMode="numeric"
-        autoComplete="off"
-        required={required}
-        disabled={disabled}
-        placeholder={sampleDate(locale)}
-        value={text}
-        onChange={(event) => {
-          const next = maskDate(event.target.value, text, locale);
-          setText(next);
-          const read = parseDate(next, locale);
-          if (!next.trim()) commit(null);
-          // Two digits of a year may be the start of four: those wait for the blur.
-          else if (allowed(read) && /\d{4}/.test(next)) commit(read);
-        }}
-        onBlur={() => {
-          const read = parseDate(text, locale);
-          if (!allowed(read)) return;
-          commit(read);
-          setText(show(read));
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown") return;
-          event.preventDefault();
-          setOpen(true);
-        }}
-        className="tabular-nums"
-        suffix={
-          <IconButton size="xs" label={t.openDate} tip={false} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-            <CalendarDays aria-hidden />
-          </IconButton>
-        }
-      />
-      {field.name && <input type="hidden" name={field.name} value={date ?? ""} />}
+    <div ref={anchor} onBlur={(event) => tabbedOut(event) && setOpen(false)} className={cn("relative min-w-0", className)} style={style}>
+      <FieldContext value={null}>
+        <Input
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder={sampleDate(locale)}
+          {...field}
+          ref={useMergedRefs(input, ref)}
+          name=""
+          data-field={field.name}
+          size={size}
+          disabled={disabled}
+          value={text}
+          onChange={(event) => {
+            const next = maskDate(event.target.value, text, locale);
+            setText(next);
+            const read = parseDate(next, locale);
+            if (!next.trim()) commit(null);
+            // Two digits of a year may be the start of four: those wait for the blur.
+            else if (allowed(read) && /\d{4}/.test(next)) commit(read);
+          }}
+          onBlur={both(onBlur, () => {
+            const read = parseDate(text, locale);
+            if (!allowed(read)) return;
+            commit(read);
+            setText(show(read));
+          })}
+          onKeyDown={both(onKeyDown, (event) => {
+            if (event.key !== "ArrowDown") return;
+            event.preventDefault();
+            setOpen(true);
+          })}
+          className="tabular-nums"
+          suffix={
+            <IconButton size="xs" label={t.openDate} tip={false} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+              <CalendarDays aria-hidden />
+            </IconButton>
+          }
+        />
+      </FieldContext>
+      {field.name && <input type="hidden" name={field.name} value={date ?? ""} disabled={disabled} form={props.form} />}
       <div ref={panel} id={id} popover="manual" role="dialog" aria-label={t.openDate} className="bisel-floating">
         {open && (
           <div className="floating-surface max-h-[inherit] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-card p-3">

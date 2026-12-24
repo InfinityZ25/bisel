@@ -63,6 +63,10 @@
   .bisel-pager[data-moving] > .bisel-pager-strip {
     will-change: translate;
   }
+  /* Off with the fieldset around it, like the arrows over it. */
+  fieldset:disabled :is(.bisel-pager, .bisel-presets) {
+    opacity: 0.5;
+  }
   .bisel-pager-page {
     grid-area: 1 / 1;
     align-self: start;

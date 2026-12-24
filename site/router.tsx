@@ -1,5 +1,5 @@
 /* Just enough of a router: real links, a page loaded before it's shown, and the scroll where it should be. */
-import { createContext, startTransition, useContext, useEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { createContext, startTransition, useContext, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 
 import { morph } from "bisel";
 import { loadInfo } from "virtual:docs-index";
@@ -66,6 +66,7 @@ export const useGo = () => useContext(Location).go;
 
 export function Router({ initial, page, frame: Frame }: { initial: Route; page: ComponentType; frame: ComponentType<{ children: ReactNode }> }) {
   const [now, setNow] = useState({ route: initial, Page: page });
+  const current = useRef(initial);
   const show = async (route: Route, after: () => void, going = false) => {
     const Page = await prepare(route);
     // One page turns into the next. Going back is the browser's own gesture, and often has a motion already.
@@ -91,12 +92,34 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
     history.scrollRestoration = "manual";
     const onPop = (event: PopStateEvent) => {
       const route = find(location.pathname);
-      if (route) void show(route, () => scrollTo(0, event.state?.y ?? 0));
+      if (!route) return;
+      const y: unknown = event.state?.y;
+      const there = route === current.current;
+      const settle = () => {
+        const goal = there && y === undefined && location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (goal) goal.scrollIntoView();
+        // Within a page, an address that isn't a place on it is the page's own business.
+        else if (y !== undefined || !there || !location.hash) scrollTo(0, Number(y ?? 0));
+      };
+      if (there) settle();
+      else void show(route, settle);
+    };
+    // A link to somewhere else on the page: where it was read from, to come back to.
+    const onLink = (event: MouseEvent) => {
+      const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
+      if (link && !link.closest("[data-demo]")) history.replaceState({ ...history.state, y: scrollY }, "");
     };
     addEventListener("popstate", onPop);
-    return () => removeEventListener("popstate", onPop);
+    addEventListener("click", onLink, true);
+    return () => {
+      removeEventListener("popstate", onPop);
+      removeEventListener("click", onLink, true);
+    };
   }, []);
   const { route, Page } = now;
+  useEffect(() => {
+    current.current = route;
+  });
   const content = <Page key={route.path} />;
   return <Location value={{ route, go }}>{route.bare ? content : <Frame>{content}</Frame>}</Location>;
 }

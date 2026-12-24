@@ -1,11 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
 import { PHONE, useKeyboardFit } from "../lib/keyboard-fit.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { useSheetDrag } from "../lib/sheet-drag.js";
 
 import { Button, IconButton, type ButtonVariant } from "./button.js";
@@ -20,7 +22,24 @@ function onBackdrop(event: MouseEvent<HTMLDialogElement> | PointerEvent<HTMLDial
   return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
 }
 
-export type ModalProps = {
+/**
+ * Closes it and lets it be seen to go. Only Chrome goes on drawing what has
+ * left the top layer, and the shade behind it. Elsewhere the dialog goes back
+ * there until it has gone, as a popover, which is in nobody's way: the page
+ * can be used from the first moment.
+ */
+function leave(element: HTMLDialogElement, atRest: () => void) {
+  const { backgroundColor, opacity } = getComputedStyle(element, "::backdrop");
+  atRest();
+  element.close();
+  if (CSS.supports("overlay", "auto") || element.hasAttribute("data-instant") || !element.isConnected) return;
+  element.style.setProperty("--shade", backgroundColor);
+  element.style.setProperty("--shade-opacity", opacity);
+  element.popover = "manual";
+  element.showPopover();
+}
+
+export type ModalProps = Omit<ComponentProps<"dialog">, "open" | "onClose" | "onCancel"> & {
   open: boolean;
   onClose: () => void;
   /** Read out as its name. With a heading inside, that is used instead. */
@@ -46,7 +65,7 @@ export type ModalProps = {
  * the inert page and the top layer come from the browser. While it leaves it
  * keeps showing what it showed. Use it for a surface with a layout of its own.
  */
-export function Modal({ open, onClose, label, placement = "center", sheet = false, panel = false, detents, dismissible = false, busy = false, className, children }: ModalProps) {
+export function Modal({ open, onClose, label, placement = "center", sheet = false, panel = false, detents, dismissible = false, busy = false, className, children, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, onFocus, onClick, ...props }: ModalProps) {
   const { t } = useBisel();
   const dialog = useRef<HTMLDialogElement>(null);
   const ownCloses = useRef(0);
@@ -54,6 +73,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
   const id = useId();
   const [shown, setShown] = useState<ReactNode>(open ? children : null);
   const [leaving, setLeaving] = useState(false);
+  const named = Boolean(label ?? props["aria-label"] ?? props["aria-labelledby"]);
   if (open && shown !== children) setShown(children);
   if (open && leaving) setLeaving(false);
   if (!open && shown !== null && !leaving) setLeaving(true);
@@ -66,6 +86,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
     if (!element || !open) return;
     drag.reset();
     if (!element.open) {
+      element.removeAttribute("popover");
       element.toggleAttribute("data-instant", keyboardInitiated());
       element.showModal();
       // showModal focuses the first thing it can, often the cross. A form starts on its first field instead, but not
@@ -85,7 +106,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       }
     }
     const heading = element.querySelector("h2");
-    if (heading && !label) {
+    if (heading && !named) {
       heading.id ||= `${id}-title`;
       element.setAttribute("aria-labelledby", heading.id);
     }
@@ -93,9 +114,9 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       if (!element.open) return;
       element.toggleAttribute("data-instant", keyboardInitiated());
       ownCloses.current += 1;
-      element.close();
+      leave(element, drag.close);
     };
-  }, [open, id, label, drag]);
+  }, [open, id, named, drag]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -103,6 +124,9 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
     let current = true;
     const finish = () => {
       if (!current) return;
+      // It has gone. From here on there's nothing of it, not even for the moment a transition would take.
+      element.setAttribute("data-instant", "");
+      element.removeAttribute("popover");
       setLeaving(false);
       setShown(null);
     };
@@ -117,8 +141,10 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
 
   return (
     <dialog
-      ref={dialog}
-      aria-label={label}
+      {...props}
+      ref={useMergedRefs(dialog, ref)}
+      aria-label={label ?? props["aria-label"]}
+      data-leaving={(leaving && !open) || undefined}
       aria-hidden={(leaving && !open) || undefined}
       inert={leaving && !open}
       data-sheet={sheet || panel || undefined}
@@ -138,22 +164,22 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
         event.preventDefault();
         if (!busy) onClose();
       }}
-      onPointerDown={(event) => {
+      onPointerDown={both(onPointerDown, (event) => {
         event.currentTarget.removeAttribute("data-instant");
         pressedOutside.current = event.button === 0 && onBackdrop(event);
         drag.onPointerDown(event);
-      }}
-      onPointerMove={drag.onPointerMove}
-      onPointerUp={drag.onPointerUp}
-      onPointerCancel={drag.onPointerUp}
-      onLostPointerCapture={drag.onPointerUp}
-      onFocus={drag.onFocus}
-      onClick={(event) => {
+      })}
+      onPointerMove={both(onPointerMove, drag.onPointerMove)}
+      onPointerUp={both(onPointerUp, drag.onPointerUp)}
+      onPointerCancel={both(onPointerCancel, drag.onPointerUp)}
+      onLostPointerCapture={both(onLostPointerCapture, drag.onPointerUp)}
+      onFocus={both(onFocus, drag.onFocus)}
+      onClick={both(onClick, (event) => {
         if (dismissible && !busy && pressedOutside.current && onBackdrop(event)) return onClose();
         // A link followed from inside leaves the dialog behind.
         const link = (event.target as Element).closest?.("a[href]");
         if (link && link.getAttribute("target") !== "_blank" && !event.metaKey && !event.ctrlKey) onClose();
-      }}
+      })}
       className={cn(
         "bisel-modal floating-surface fixed inset-0 overscroll-contain text-body",
         !panel && "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-dialog",
@@ -178,7 +204,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
 
 const Grabber = () => <span aria-hidden className="block h-1 w-9 rounded-full bg-line-strong transition-[background-color,scale] duration-(--bisel-duration-press) group-active/handle:scale-x-125 group-active/handle:bg-ink-3" />;
 
-export type DialogProps = Omit<ModalProps, "label" | "panel" | "placement" | "detents"> & {
+export type DialogProps = Omit<ModalProps, "title" | "label" | "panel" | "placement" | "detents"> & {
   title: ReactNode;
   description?: ReactNode;
   size?: "sm" | "md" | "lg";
@@ -197,7 +223,7 @@ export function Dialog({ title, description, size = "md", actions, hideClose, cl
     <Modal className={cn(widths[size], className)} {...modal}>
       <AutoSize className="[&>div]:p-5 max-sm:in-data-sheet:[&>div]:pt-2">
         <div data-sheet-handle className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 wrap-anywhere">
             <h2 className="text-title font-semibold text-ink">{title}</h2>
             {description && <p className="mt-1 text-body text-ink-2">{description}</p>}
           </div>
@@ -210,9 +236,7 @@ export function Dialog({ title, description, size = "md", actions, hideClose, cl
   );
 }
 
-export type ConfirmDialogProps = {
-  open: boolean;
-  onClose: () => void;
+export type ConfirmDialogProps = Omit<DialogProps, "title" | "description" | "size" | "actions" | "hideClose" | "sheet" | "dismissible" | "busy" | "children"> & {
   /** The question, naming the thing: "Delete the Alder table quote?" */
   title: ReactNode;
   /** What happens then, and whether it can be undone. */
@@ -226,13 +250,20 @@ export type ConfirmDialogProps = {
 };
 
 /** Asks before something that is hard to undo. The safe answer starts with the focus. */
-export function ConfirmDialog({ open, onClose, title, description, confirmLabel, cancelLabel, tone = "default", onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onClose, title, description, confirmLabel, cancelLabel, tone = "default", onConfirm, ...dialog }: ConfirmDialogProps) {
   const { t } = useBisel();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // What went wrong the last time has nothing to do with this time. It goes now, and not as the dialog was leaving, where it would have been seen to.
+  const [asked, setAsked] = useState(open);
+  if (asked !== open) {
+    setAsked(open);
+    if (open) setProblem(null);
+  }
   const variant: ButtonVariant = tone === "danger" ? "danger" : "primary";
   return (
     <Dialog
+      {...dialog}
       open={open}
       onClose={onClose}
       busy={busy}
@@ -271,7 +302,7 @@ export function ConfirmDialog({ open, onClose, title, description, confirmLabel,
   );
 }
 
-export type PanelProps = Omit<ModalProps, "label" | "panel" | "sheet" | "placement"> & {
+export type PanelProps = Omit<ModalProps, "title" | "label" | "panel" | "sheet" | "placement"> & {
   title: ReactNode;
   /** A word or two over the title, saying what kind of thing this is. */
   eyebrow?: ReactNode;
@@ -307,13 +338,13 @@ export function Panel({ title, eyebrow, icon, context, size = "md", actions, sup
         <div data-panel-header className="shrink-0 border-b border-line px-(--gutter) py-4 max-sm:pt-1">
           <div data-sheet-handle className="flex min-h-8 items-center gap-3">
             {icon && <span aria-hidden className="shrink-0 text-ink-3 [&_svg]:size-5">{icon}</span>}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 wrap-anywhere">
               {eyebrow && <p className="text-caption text-ink-3">{eyebrow}</p>}
               <h2 className="text-title font-semibold text-ink">{title}</h2>
             </div>
             <IconButton data-dialog-close label={t.close} size="sm" tip={false} disabled={modal.busy} onClick={modal.onClose} className="-me-2"><X aria-hidden /></IconButton>
           </div>
-          {context && <div data-panel-context className="mt-2 text-small text-ink-2">{context}</div>}
+          {context && <div data-panel-context className="mt-2 text-small wrap-anywhere text-ink-2">{context}</div>}
         </div>
         {form ? form(content) : content}
       </div>
@@ -325,8 +356,8 @@ export function Panel({ title, eyebrow, icon, context, size = "md", actions, sup
 export function PanelSection({ title, description, children }: { title: ReactNode; description?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-body font-semibold text-ink">{title}</h3>
-      {description && <p className="mt-0.5 text-small text-ink-3">{description}</p>}
+      <h3 className="text-body font-semibold wrap-anywhere text-ink">{title}</h3>
+      {description && <p className="mt-0.5 text-small wrap-anywhere text-ink-3">{description}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );

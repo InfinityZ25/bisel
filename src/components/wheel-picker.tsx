@@ -1,16 +1,18 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
+import { useMergedRefs } from "../lib/refs.js";
+import { createSpring, project, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 import { between } from "../lib/steps.js";
 import { WHEEL_REST, wheelBeganIn, wheelDistance } from "../lib/wheel.js";
 
-import { useField } from "./field.js";
+import { FieldContext, useField, useFieldGroup, useFormReset } from "./field.js";
 
 /** A row's height, and how much of the drum it takes. The drum is as big as that makes it. */
 const ROW = 36;
@@ -18,12 +20,14 @@ const ANGLE = 21;
 const RADIUS = ROW / ((ANGLE * Math.PI) / 180);
 /** Nothing past this is drawn: it's round the back. */
 const EDGE = 84;
+/** How far it goes past an end, for a hand that is this far past it, in pixels. */
+const GIVE = [26, 0.4] as const;
 
 export type WheelOption = { value: string; label: string };
 
-export type WheelPickerProps = {
-  /** What is being chosen. Read aloud with the row in the middle. */
-  label: string;
+export type WheelPickerProps = Omit<ComponentProps<"select">, "value" | "defaultValue" | "onChange" | "children" | "multiple" | "size"> & {
+  /** What is being chosen. Read aloud with the row in the middle. In a Field, whose label says so, it can be left out. */
+  label?: string;
   /** Words, or words with a value of their own. */
   options: (WheelOption | string)[];
   value?: string;
@@ -38,12 +42,10 @@ export type WheelPickerProps = {
   unit?: ReactNode;
   /** How many rows show at once: 3, 5 or 7. */
   rows?: number;
-  name?: string;
-  disabled?: boolean;
-  className?: string;
 };
 
-const Joined = createContext(false);
+/** What the wheels of a group take from it. */
+const Joined = createContext<{ name?: string; invalid?: ComponentProps<"select">["aria-invalid"] } | null>(null);
 
 /** Where a row is on the drum, when it's this many rows from the middle. In the band there's only room for the nearest. */
 function onDrum(away: number, inBand: boolean) {
@@ -68,9 +70,9 @@ function distance(index: number, place: number, count: number, loop: boolean) {
  * would if it were real, and always stops on a row. Press a row to bring it to
  * the middle; type to go straight to one.
  */
-export function WheelPicker({ label, options, value, defaultValue, onValueChange, onValueCommit, loop = false, unit, rows = 5, name, disabled = false, className }: WheelPickerProps) {
+export function WheelPicker({ label, options, value, defaultValue, onValueChange, onValueCommit, loop = false, unit, rows = 5, name, disabled = false, onFocus, onKeyDown, onBlur, className, style, ref, ...props }: WheelPickerProps) {
   const joined = useContext(Joined);
-  const field = useField<{ id?: string; name?: string; "aria-describedby"?: string }>({ name });
+  const field = useField({ ...props, name: name ?? joined?.name, "aria-invalid": props["aria-invalid"] ?? joined?.invalid });
   const list = useMemo(() => options.map((option) => (typeof option === "string" ? { value: option, label: option } : option)), [options]);
   const count = list.length;
   const goesRound = loop && count > rows;
@@ -83,10 +85,15 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
 
   const root = useRef<HTMLDivElement>(null);
   const select = useRef<HTMLSelectElement>(null);
+  const selectRef = useMergedRefs(select, ref);
   const spring = useRef<LiveSpring>(null);
   /** Who is moving it. What it passes is only news when that's a hand, or the throw it gave. */
   const mover = useRef<"hand" | "throw" | null>(null);
   const passed = useRef(at);
+  /** Takes it from the mouse's wheel, which would otherwise finish what it began. */
+  const unwheel = useRef<(() => void) | null>(null);
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => () => release.current?.(), []);
   const latest = useRef({ list, goesRound, onValueChange, onValueCommit });
   useIsomorphicLayoutEffect(() => {
     latest.current = { list, goesRound, onValueChange, onValueCommit };
@@ -129,6 +136,9 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
   useIsomorphicLayoutEffect(() => {
     if (!spring.current || passed.current === at) return;
     passed.current = at;
+    // In a hand it stays there. Where it's let go is what counts.
+    if (release.current) return;
+    unwheel.current?.();
     mover.current = null;
     const to = goesRound ? Math.round(spring.current.target) + distance(at, Math.round(spring.current.target), count, true) : at;
     if (keyboardInitiated()) spring.current.jump(to);
@@ -143,38 +153,53 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
   /** Lets it go at a speed, in rows a second. */
   const letGo = (speed: number) => {
     const from = spring.current!.value;
-    const to = inside(Math.round(from + (Math.abs(speed) < 1.5 ? 0 : project(speed, 0.995))));
+    const thrown = Math.abs(speed) >= 1.5;
+    const to = inside(Math.round(from + (thrown ? project(speed, 0.995) : 0)));
     const way = to - from;
     // On this spring a speed and a distance that agree make one long, even slowing down, with no pull at the end of it.
-    const response = way * speed > 0 ? between((2 * Math.PI * way) / speed, 0.35, 3) : 0.35;
+    const response = thrown && way * speed > 0 ? between((2 * Math.PI * way) / speed, 0.35, 3) : 0.35;
     mover.current = "throw";
     spring.current!.to(to, { response, velocity: speed });
   };
 
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
+  useFormReset(select, () => {
+    // A value that the page keeps is the page's to put back, unless it says what to.
+    const back = defaultValue ?? (value === undefined ? list[0]?.value : now);
+    // The browser has just left the list with nothing chosen.
+    if (select.current) select.current.value = back;
+    if (back === now) return;
+    setOwn(back);
+    onValueChange?.(back);
+  });
+
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const element = root.current;
-    if (disabled || !element || event.button !== 0 || release.current) return;
+    if (!element || isOff(element) || event.button !== 0 || release.current) return;
+    unwheel.current?.();
     const box = element.getBoundingClientRect();
     const moving = Math.abs(spring.current!.velocity) > 1.5;
+    // Turned by something else, it's stopped by a press but goes on afterwards, unless it's dragged.
+    const sent = moving && !mover.current ? spring.current!.target : null;
     const start = event.clientY;
-    const from = spring.current!.value;
+    const at = spring.current!.value;
+    // Past an end, the hand would be further away than it's drawn.
+    const from = inside(at) + unrubberband((at - inside(at)) * ROW, ...GIVE) / ROW;
     const speed = velocityTracker();
-    speed.add(event.timeStamp, from);
+    speed.add(event.timeStamp, at);
     let gone = 0;
     // Caught, even in the middle of a throw.
-    mover.current = "hand";
-    spring.current!.jump(from);
+    if (mover.current) mover.current = "hand";
+    spring.current!.jump(at);
     setHeld(true);
     const letGoCursor = holdCursor("grabbing");
     select.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     const onMove = (moved: globalThis.PointerEvent) => {
       if (moved.pointerId !== event.pointerId) return;
       gone = Math.max(gone, Math.abs(moved.clientY - start));
+      if (gone >= 4) mover.current = "hand";
       const wanted = from + (start - moved.clientY) / ROW;
       const kept = inside(wanted);
-      spring.current!.jump(kept + rubberband((wanted - kept) * ROW, 26, 0.4) / ROW);
+      spring.current!.jump(kept + rubberband((wanted - kept) * ROW, ...GIVE) / ROW);
       speed.add(moved.timeStamp, spring.current!.value);
     };
     const end = () => {
@@ -190,12 +215,14 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
       end();
       // Held still before it's let go, it isn't thrown.
       speed.add(up.timeStamp, spring.current!.value);
-      if (gone >= 4 || moving) return letGo(up.type === "pointerup" ? speed.velocity() : 0);
+      if (gone < 4 && sent !== null) return spring.current!.to(sent, { response: 0.45 });
+      if (up.type !== "pointerup") return letGo(0);
+      if (gone >= 4 || moving) return letGo(speed.velocity());
       // Pressed on a row, that one comes to the middle.
       const high = between((up.clientY - box.top - box.height / 2) / RADIUS, -1, 1);
       const pressed = Math.round(((Math.asin(high) * 180) / Math.PI) / ANGLE);
       mover.current = "throw";
-      spring.current!.to(inside(Math.round(from) + pressed), { response: 0.36 });
+      spring.current!.to(inside(Math.round(at) + pressed), { response: 0.36 });
     };
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
@@ -213,8 +240,14 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
     const rest = () => {
       whose = null;
     };
+    const stop = () => {
+      clearTimeout(timer);
+      clearTimeout(quiet);
+      rest();
+    };
+    unwheel.current = stop;
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || release.current || !wheelBeganIn(element)) return;
+      if (event.ctrlKey || release.current || isOff(element) || !wheelBeganIn(element)) return;
       const by = between(wheelDistance(event) / ROW, -1, 1);
       if (whose === null) {
         place = spring.current!.value;
@@ -237,8 +270,8 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      clearTimeout(timer);
-      clearTimeout(quiet);
+      stop();
+      unwheel.current = null;
       element.removeEventListener("wheel", onWheel);
     };
   }, [disabled]);
@@ -260,11 +293,11 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
       onPointerDown={onPointerDown}
       onMouseDown={(event) => event.preventDefault()}
       className={cn("bisel-wheel text-title", className)}
-      style={{ height }}
+      style={{ height, ...style }}
     >
       {!joined && <span aria-hidden className="bisel-wheel-band raised" />}
       <select
-        ref={select}
+        ref={selectRef}
         // Open as a list, the keys and typing move through it without a menu.
         size={rows}
         aria-label={label}
@@ -275,9 +308,9 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
           onValueChange?.(event.target.value);
           onValueCommit?.(event.target.value);
         }}
-        onFocus={(event) => setFocused(event.currentTarget.matches(":focus-visible"))}
-        onKeyDown={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={both(onFocus, (event) => setFocused(event.currentTarget.matches(":focus-visible")))}
+        onKeyDown={both(onKeyDown, () => setFocused(true))}
+        onBlur={both(onBlur, () => setFocused(false))}
         className="bisel-wheel-select"
         {...field}
       >
@@ -293,20 +326,21 @@ export function WheelPicker({ label, options, value, defaultValue, onValueChange
   );
 }
 
-export type WheelPickerGroupProps = {
-  /** What the columns say together: "Starts at". */
-  label: string;
+export type WheelPickerGroupProps = ComponentProps<"div"> & {
+  /** What the columns say together: "Starts at". In a Field, whose label says so, it can be left out. */
+  label?: string;
   /** WheelPickers, side by side. */
   children: ReactNode;
-  className?: string;
 };
 
 /** Several wheels behind one band: hours and minutes, a day and a month. */
-export function WheelPickerGroup({ label, children, className }: WheelPickerGroupProps) {
+export function WheelPickerGroup({ label, children, className, ...props }: WheelPickerGroupProps) {
+  const { name, "aria-invalid": invalid, ...group } = useFieldGroup({ ...props, name: undefined as string | undefined, "aria-label": props["aria-label"] ?? label });
   return (
-    <div role="group" aria-label={label} className={cn("bisel-wheels", className)}>
+    <div role="group" {...group} className={cn("bisel-wheels", className)}>
       <span aria-hidden className="bisel-wheel-band raised" />
-      <Joined value={true}>{children}</Joined>
+      {/* The field around them is the group's: its label, its hint and its id aren't each wheel's. */}
+      <FieldContext value={null}><Joined value={{ name, invalid }}>{children}</Joined></FieldContext>
     </div>
   );
 }

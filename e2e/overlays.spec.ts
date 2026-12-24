@@ -1,11 +1,22 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const open = async (page: Page, slug: string) => {
   await page.goto(`/bisel/components/${slug}/`);
   await page.locator("html[data-ready]").waitFor();
 };
 const demo = (page: Page, name: string) => page.locator(`[data-demo="${name}"]`);
-const top = async (page: Page, selector: string) => Math.round((await page.locator(selector).boundingBox())!.y);
+const top = async (locator: Locator) => Math.round((await locator.boundingBox())!.y);
+/** Once it has stopped: it's drawn in the same place for some frames in a row. */
+const atRest = (locator: Locator) => locator.evaluate(async (element) => {
+  let [last, same] = ["", 0];
+  while (same < 6) {
+    await new Promise(requestAnimationFrame);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const now = [x, y, width, height].map((each) => each.toFixed(1)).join();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+});
 
 test("a menu is chosen from in one go: press, drag to an entry, let go", async ({ page }) => {
   await open(page, "menu");
@@ -66,18 +77,16 @@ test("a popover over its button keeps its lower edge still while it grows", asyn
   await expect(panel).toHaveAttribute("data-side", "top");
   await panel.evaluate((element) => Promise.allSettled(element.getAnimations().map((each) => each.finished)));
   const height = (await panel.boundingBox())!.height;
-  // Read once each frame has been drawn: in the middle of one, the page hasn't put it back in its place yet.
-  const edges = panel.evaluate(async (element) => {
-    const seen: number[] = [];
-    for (let frame = 0; frame < 45; frame += 1) {
-      await new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)));
-      seen.push(Math.round(element.getBoundingClientRect().bottom));
-    }
-    return [...new Set(seen)];
+  // Read at each new height, once the panel has been put back in its place: that is what's drawn.
+  const seen = await panel.evaluateHandle((element) => {
+    const edges = new Set<number>();
+    new ResizeObserver(() => edges.add(Math.round(element.getBoundingClientRect().bottom))).observe(element);
+    return edges;
   });
   await panel.getByRole("button", { name: /^Timber/ }).click();
   await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(height + 40);
-  const [first, ...others] = await edges;
+  await atRest(panel);
+  const [first, ...others] = await seen.evaluate((edges) => [...edges]);
   for (const other of others) expect(Math.abs(other - first)).toBeLessThan(2);
 });
 
@@ -86,19 +95,21 @@ test("a sheet rests half-way, opens to its full height and can be thrown away", 
   await open(page, "panel");
   await page.getByRole("button", { name: "Today’s round" }).click();
   const sheet = page.locator("dialog[open]");
-  await expect.poll(() => top(page, "dialog[open]")).toBeGreaterThan(340);
-  const half = await top(page, "dialog[open]");
-  const pull = async (by: number, steps: number) => {
-    const at = (await top(page, "dialog[open]")) + 12;
-    await page.mouse.move(195, at);
+  await atRest(sheet);
+  const half = await top(sheet);
+  expect(half).toBeGreaterThan(340);
+  // Taken where it is once it's still, and far enough to go there however slowly it was pulled.
+  const pull = async (to: number, steps: number) => {
+    await atRest(sheet);
+    const from = await top(sheet);
+    await page.mouse.move(195, from + 12);
     await page.mouse.down();
-    await page.mouse.move(195, at + by, { steps });
+    await page.mouse.move(195, to + 12, { steps });
     await page.mouse.up();
   };
-  await pull(-260, 10);
-  await expect.poll(() => top(page, "dialog[open]")).toBeLessThan(half - 250);
-  await pull(90, 2);
-  await pull(500, 6);
+  await pull(half - 260, 10);
+  await expect.poll(() => top(sheet)).toBeLessThan(half - 250);
+  await pull(770, 6);
   await expect(sheet).toHaveCount(0);
 });
 

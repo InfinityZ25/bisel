@@ -16,6 +16,17 @@ const drag = async (page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.move(to.x, to.y, { steps });
 };
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
+/** Once it has stopped: it's drawn in the same place for some frames in a row. */
+const atRest = (locator: Locator) => locator.evaluate(async (element) => {
+  let [last, same] = ["", 0];
+  while (same < 6) {
+    await new Promise(requestAnimationFrame);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const now = [x, y, width, height].map((each) => each.toFixed(1)).join();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+});
 
 test("a chart is read with the keys, and a stretch of it by dragging", async ({ page }) => {
   await open(page, "/components/line-chart");
@@ -66,7 +77,8 @@ test("a carousel can be thrown, stops at its ends, and steps with the keys", asy
   const [back, next] = [carousel.getByRole("button", { name: "Previous" }), carousel.getByRole("button", { name: "Next" })];
   await expect(back).toHaveAttribute("aria-disabled", "true");
   const box = await boxOf(scroller);
-  await drag(page, { x: box.x + 380, y: box.y + 100 }, { x: box.x + 220, y: box.y + 100 });
+  // More than half a picture, so it goes to the next however slowly it was dragged.
+  await drag(page, { x: box.x + 400, y: box.y + 100 }, { x: box.x + 160, y: box.y + 100 });
   await page.mouse.up();
   await expect(dots).toHaveAttribute("aria-valuetext", "2 of 6");
   await expect(back).not.toHaveAttribute("aria-disabled", "true");
@@ -110,7 +122,8 @@ test("a picture opens from its thumbnail, turns to the next, and goes back when 
   await expect(view).toBeVisible();
   await expect(lamp).toHaveAttribute("data-away", "");
   const plate = view.locator('[data-plate="2"]');
-  const [thumb, size] = [await boxOf(lamp), page.viewportSize()!];
+  // As wide as the window, less a scrollbar where they take up room.
+  const [thumb, size] = [await boxOf(lamp), await boxOf(view)];
   await expect.poll(async () => { const box = await boxOf(plate); return Math.abs(box.x + box.width / 2 - size.width / 2) < 1 && box.width > thumb.width * 3; }).toBe(true);
   await view.getByRole("button", { name: "Next" }).click();
   await expect(view.getByRole("status")).toHaveText("Window seat. 4 of 7");
@@ -122,7 +135,7 @@ test("a picture opens from its thumbnail, turns to the next, and goes back when 
   await expect(view).toHaveAttribute("data-zoomed", "true");
   await page.mouse.dblclick(middle.x, middle.y);
   await expect(view).not.toHaveAttribute("data-zoomed", "true");
-  await page.waitForTimeout(500);
+  await atRest(view.locator('[data-plate="3"]'));
 
   await drag(page, middle, { x: middle.x + 20, y: middle.y + 260 });
   await page.mouse.up();

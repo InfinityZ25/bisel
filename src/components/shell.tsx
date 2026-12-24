@@ -71,13 +71,13 @@ export function AppShell({ sidebar, topBar, mobileNav, collapsed, defaultCollaps
   }, []);
   return (
     <Shell value={{ collapsed: folded, toggle }}>
-      <div ref={root} data-sidebar={folded ? "collapsed" : "open"} className={cn("bisel-shell h-dvh bg-canvas text-ink", inline && "relative isolate h-auto overflow-hidden", className)}>
+      <div ref={root} data-inline={inline || undefined} data-sidebar={folded ? "collapsed" : "open"} className={cn("bisel-shell h-dvh bg-canvas text-ink", inline && "relative isolate h-auto overflow-hidden", className)}>
         {skipLink && <a href="#bisel-main" className="pointer-events-none absolute z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">{t.skipToContent}</a>}
         <div className="bisel-shell-grid grid h-full grid-cols-[minmax(0,1fr)] lg:grid-cols-[var(--bisel-sidebar)_minmax(0,1fr)]">
           <div className="hidden min-h-0 min-w-0 overflow-hidden border-e border-line lg:block">{sidebar}</div>
           <div className="flex min-h-0 min-w-0 flex-col">
             {topBar}
-            <Main id={inline ? undefined : "bisel-main"} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 outline-none sm:px-8 max-lg:pb-28 lg:px-10">{children}</Main>
+            <Main id={inline ? undefined : "bisel-main"} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 outline-none in-data-inline:overscroll-y-auto sm:px-8 max-lg:pb-28 lg:px-10">{children}</Main>
           </div>
         </div>
         {mobileNav}
@@ -110,7 +110,7 @@ export function Sidebar({ header, children, footer, label }: SidebarProps) {
     <Current value={setCurrent}>
       <nav aria-label={label ?? t.main} className="flex h-full min-w-0 flex-col overflow-hidden">
         {header && <div className="flex h-16 shrink-0 items-center gap-3 overflow-hidden border-b border-line px-4 whitespace-nowrap [&>:not(:first-child)]:transition-opacity [&>:not(:first-child)]:duration-(--bisel-duration-enter) rail:[&>:not(:first-child)]:opacity-0 rail:[&>:not(:first-child)]:duration-(--bisel-duration-leave)">{header}</div>}
-        <div className="fade-y relative isolate min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-3.5 [scrollbar-width:none]">
+        <div className="fade-y relative isolate min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-3.5 in-data-inline:overscroll-auto [scrollbar-width:none]">
           {current !== null && <Glide watch={current} className="bisel-sidebar-thumb raised rounded-item" />}
           {children}
         </div>
@@ -179,7 +179,7 @@ export function SidebarLink({ href, icon, children, current = false, count, onCl
         <span className={cn(row, "[&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:transition-colors", current ? "[&>svg]:text-accent-ink" : "[&>svg]:text-ink-3")}>
           {icon}
           <span className={cn("min-w-0 flex-1 truncate", whenOpen)}>{children}</span>
-          {count !== undefined && <span className={cn("flex", whenOpen)}><Count>{count}</Count></span>}
+          {count !== undefined && <span className={cn("flex", whenOpen)}><Count className={current ? "bg-surface text-ink-2 shadow-[0_0_0_1px_var(--bisel-line)]" : undefined}>{count}</Count></span>}
         </span>
         {count !== undefined && <span aria-hidden className={cn("absolute start-7 top-1.5 size-1.5 rounded-full bg-accent", whenFolded)} />}
       </Link>
@@ -193,7 +193,7 @@ export type TopBarProps = { title?: ReactNode; /** Beside the title. */ children
 /** Where you are, and what follows you everywhere. */
 export function TopBar({ title, children, actions }: TopBarProps) {
   return (
-    <div className="frosted z-10 flex h-16 shrink-0 items-center gap-3 border-b border-line px-4 sm:px-8 lg:px-10">
+    <div className="z-10 flex h-16 shrink-0 items-center gap-3 border-b border-line px-4 sm:px-8 lg:px-10">
       {title && <div className="min-w-0 truncate text-title font-semibold text-ink">{title}</div>}
       {children}
       {actions && <div className="ms-auto flex shrink-0 items-center gap-2">{actions}</div>}

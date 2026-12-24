@@ -3,6 +3,8 @@
 import { useContext, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both } from "../lib/events.js";
+import { useMergedRefs } from "../lib/refs.js";
 
 import { Button, type ButtonProps } from "./button.js";
 import { FormState, type FormErrors } from "./field.js";
@@ -12,8 +14,8 @@ import { useBisel } from "./provider.js";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 const controls = (form: HTMLFormElement) => [...form.elements].filter((element): element is Control => "validity" in element && !(element instanceof HTMLButtonElement) && !(element instanceof HTMLFieldSetElement));
-/** A field that keeps its value in a hidden input names itself with data-field. */
-const nameOf = (control: Control) => control.name || control.dataset.field || "";
+/** A field that keeps its value in a hidden input, or sends more than one, names itself with data-field. */
+const nameOf = (control: Control) => control.dataset.field || control.name || "";
 
 export type FormProps = Omit<ComponentProps<"form">, "onSubmit" | "action"> & {
   /**
@@ -30,7 +32,7 @@ export type FormProps = Omit<ComponentProps<"form">, "onSubmit" | "action"> & {
  * type, min, pattern), and says what's wrong under each one instead of in the
  * browser's bubble. The first to fix takes the focus; fixing it clears it.
  */
-export function Form({ onSubmit, failure, className, children, ...props }: FormProps) {
+export function Form({ onSubmit, failure, className, children, ref, onInput, onReset, ...props }: FormProps) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -43,6 +45,7 @@ export function Form({ onSubmit, failure, className, children, ...props }: FormP
     validity.valueMissing ? t.required : validity.typeMismatch && type === "email" ? t.invalidEmail : validationMessage;
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
+  const merged = useMergedRefs(form, ref);
 
   const reveal = (found: FormErrors) => {
     setErrors(found);
@@ -52,14 +55,19 @@ export function Form({ onSubmit, failure, className, children, ...props }: FormP
 
   return (
     <form
-      ref={form}
+      ref={merged}
       noValidate
       aria-describedby={failed ? id : undefined}
-      onInput={(event) => {
+      onInput={both(onInput, (event) => {
         const control = event.target as Control;
         const name = nameOf(control);
         if (errors[name] && control.validity?.valid !== false) setErrors(({ [name]: _, ...rest }) => rest);
-      }}
+      })}
+      onReset={both(onReset, (event) => {
+        if (event.target !== event.currentTarget) return;
+        setErrors({});
+        setFailed(false);
+      })}
       onSubmit={async (event) => {
         event.preventDefault();
         // React bubbles a nested dialog's submit through its parents; only this form's own counts.
@@ -108,12 +116,12 @@ export function SubmitButton({ children, ...props }: SubmitButtonProps) {
   return <Button type="submit" variant="primary" loading={pending} {...props}>{children ?? t.save}</Button>;
 }
 
-export type FormSectionProps = { title: ReactNode; description?: ReactNode; children: ReactNode; className?: string };
+export type FormSectionProps = Omit<ComponentProps<"section">, "title"> & { title: ReactNode; description?: ReactNode };
 
 /** A named group of fields: the words at the side when there's room, above when there isn't. */
-export function FormSection({ title, description, children, className }: FormSectionProps) {
+export function FormSection({ title, description, children, className, ...props }: FormSectionProps) {
   return (
-    <section className={cn("@container border-t border-line pt-6 first:border-0 first:pt-0", className)}>
+    <section className={cn("@container border-t border-line pt-6 first:border-0 first:pt-0", className)} {...props}>
       <div className="grid gap-x-8 gap-y-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div>
           <h3 className="text-body font-semibold text-ink">{title}</h3>
@@ -126,11 +134,11 @@ export function FormSection({ title, description, children, className }: FormSec
 }
 
 /** Fields side by side while each keeps a usable width. */
-export function FieldRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-start gap-4", className)}>{children}</div>;
+export function FieldRow({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-start gap-4", className)} {...props} />;
 }
 
 /** The buttons that end a form, at its trailing edge. */
-export function FormActions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex flex-wrap items-center justify-end gap-2 pt-1", className)}>{children}</div>;
+export function FormActions({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("flex flex-wrap items-center justify-end gap-2 pt-1", className)} {...props} />;
 }

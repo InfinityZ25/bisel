@@ -23,7 +23,7 @@ export function Card({ title, description, actions, footer, flush = false, level
       {(title || actions) && (
         <header className={cn("flex items-start gap-3 px-5 pt-4", flush && "border-b border-line pb-3.5")}>
           <div className="min-w-0 flex-1">
-            {title && <Heading className="text-title font-semibold text-ink">{title}</Heading>}
+            {title && <Heading className="text-title font-semibold text-ink wrap-anywhere">{title}</Heading>}
             {description && <p className="text-small text-ink-3">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}

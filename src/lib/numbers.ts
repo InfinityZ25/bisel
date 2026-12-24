@@ -40,6 +40,11 @@ export function formatAmount(value: number, locale = "en", decimals = 2): string
   return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
 }
 
+/** The amount that formatAmount writes: rounded the same way, and to the same decimals. */
+export function roundAmount(value: number, decimals = 2): number {
+  return Number(new Intl.NumberFormat("en", { maximumFractionDigits: decimals, useGrouping: false }).format(value)) || 0;
+}
+
 /** 1,240 → "1.2K": for a chart's axis, where the exact figure is a hover away. */
 export function formatCompact(value: number, locale = "en"): string {
   return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);

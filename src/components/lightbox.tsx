@@ -7,8 +7,8 @@ import { cn } from "../lib/cn.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { mergeRefs } from "../lib/refs.js";
-import { createSpring, prefersReducedMotion, project, rubberband, velocityTracker } from "../lib/spring.js";
+import { useMergedRefs } from "../lib/refs.js";
+import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker } from "../lib/spring.js";
 
 import { IconButton } from "./button.js";
 import { useBisel } from "./provider.js";
@@ -25,10 +25,18 @@ const within = (value: number, low: number, high: number, room: number) => {
   const inside = clamp(value, low, high);
   return inside + rubberband(value - inside, room, 0.5);
 };
+/** The other way: how far the hand is for it to be drawn there. What's caught past a limit starts from this, so it doesn't jump. */
+const without = (drawn: number, low: number, high: number, room: number) => {
+  const inside = clamp(drawn, low, high);
+  return inside + unrubberband(drawn - inside, room, 0.5);
+};
 
 const GAP = 24;
 const CLOSER = 2.5;
 const CLOSEST = 4;
+/** Two fingers past the smallest or the closest: how close it's drawn, and back from that to how far they have gone. */
+const eased = (raw: number) => (raw < 1 ? 1 - (1 - raw) * 0.6 : raw > CLOSEST ? CLOSEST + rubberband(raw - CLOSEST, 2) : raw);
+const uneased = (drawn: number) => (drawn < 1 ? Math.max(0.01, 1 - (1 - drawn) / 0.6) : drawn > CLOSEST ? CLOSEST + unrubberband(drawn - CLOSEST, 2) : drawn);
 
 type Handlers = { entries: () => Entry[]; at: () => number; onIndex: (index: number) => void; onGone: () => void; onZoom: (zoomed: boolean) => void };
 
@@ -60,6 +68,7 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
   const all = [out, page, zoom, panX, panY, handX, handY];
 
   const step = () => sizes.width + GAP;
+  const last = () => (latest.current.entries().length - 1) * step();
   const measure = () => {
     const element = dialog();
     if (element) sizes = { width: element.clientWidth || innerWidth, height: element.clientHeight || innerHeight, way: getComputedStyle(element).direction === "rtl" ? -1 : 1 };
@@ -192,7 +201,7 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
         fade(true);
       } else out.to(1, { response: 0.36 });
     },
-    close(speed = { x: 0, y: 0 }) {
+    close(speed?: { x: number; y: number }) {
       if (leaving) return;
       latest.current.onZoom(false);
       if (keyboardInitiated()) {
@@ -208,11 +217,12 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
       zoom.to(1, { response: 0.28 });
       panX.to(0, { response: 0.28 });
       panY.to(0, { response: 0.28 });
-      handX.to(0, { response: 0.28, velocity: speed.x });
-      handY.to(0, { response: 0.28, velocity: speed.y });
+      handX.to(0, { response: 0.28, velocity: speed?.x });
+      handY.to(0, { response: 0.28, velocity: speed?.y });
       page.to(latest.current.at() * step(), { response: 0.28 });
     },
-    go(index: number, velocity = 0) {
+    /** Without a speed of its own it keeps the one it has. */
+    go(index: number, velocity?: number) {
       const to = clamp(index, 0, latest.current.entries().length - 1);
       if (zoom.target !== 1) {
         zoom.to(1);
@@ -273,7 +283,10 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
       // Caught on its way back to its thumbnail, it stays with the hand.
       if (next === "throw") leaving = false;
       moving.forEach((spring) => spring.jump(spring.value));
-      base = { x: next === "pan" ? panX.value : handX.value, y: next === "pan" ? panY.value : handY.value, page: page.value, index: Math.round(page.value / step()) };
+      const limit = entry && bounds(entry, zoom.target);
+      const pan = limit ? { x: without(panX.value, -limit.x, limit.x, sizes.width), y: without(panY.value, -limit.y, limit.y, sizes.height) } : { x: 0, y: 0 };
+      const hand = next === "pan" ? pan : { x: handX.value, y: handY.value };
+      base = { ...hand, page: without(page.value, 0, last(), sizes.width), index: Math.round(page.value / step()) };
       if (next === "throw" && entry && handY.value === 0) {
         const rest = fit(entry);
         grip = { x: at.x - rest.x, y: at.y - rest.y };
@@ -295,8 +308,7 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
       const { width, height, way } = sizes;
       if (pinch && fingers.size > 1) {
         const two = spread();
-        const raw = (pinch.zoom * two.apart) / pinch.apart;
-        const scale = raw < 1 ? 1 - (1 - raw) * 0.6 : raw > CLOSEST ? CLOSEST + rubberband(raw - CLOSEST, 2) : raw;
+        const scale = eased((pinch.zoom * two.apart) / pinch.apart);
         const rest = fit(entry);
         latest.current.onZoom(scale > 1.05);
         return together(() => {
@@ -310,14 +322,15 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
       const [dx, dy] = [now.x - from.x, now.y - from.y];
       if (!mode) {
         if (Math.hypot(dx, dy) < 5) return;
-        begin(zoom.value > 1.01 ? "pan" : Math.abs(dx) > Math.abs(dy) ? "swipe" : "throw", now);
-      } else if (mode === "swipe") page.jump(within(base.page - dx * way, 0, (latest.current.entries().length - 1) * step(), width));
+        // On its way back from being looked at closer, it's already a picture to turn or throw.
+        begin(zoom.target > 1.01 ? "pan" : Math.abs(dx) > Math.abs(dy) ? "swipe" : "throw", now);
+      } else if (mode === "swipe") page.jump(within(base.page - dx * way, 0, last(), width));
       else if (mode === "throw") together(() => {
         handX.jump(base.x + dx);
         handY.jump(base.y + dy);
       });
       else if (mode === "pan") {
-        const limit = bounds(entry, zoom.value);
+        const limit = bounds(entry, zoom.target);
         together(() => {
           panX.jump(within(base.x + dx, -limit.x, limit.x, width));
           panY.jump(within(base.y + dy, -limit.y, limit.y, height));
@@ -375,7 +388,7 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
         handX.to(0, { response: 0.36, velocity: vx });
         handY.to(0, { response: 0.36, velocity: vy });
       } else if (was === "pan" && entry) {
-        const limit = bounds(entry, zoom.value);
+        const limit = bounds(entry, zoom.target);
         panX.to(clamp(panX.value + project(vx) * 0.6, -limit.x, limit.x), { response: 0.45, velocity: vx });
         panY.to(clamp(panY.value + project(vy) * 0.6, -limit.y, limit.y), { response: 0.45, velocity: vy });
       }
@@ -399,10 +412,14 @@ function createStage(dialog: () => HTMLDialogElement | null, latest: { current: 
           const two = spread();
           const rest = fit(entry);
           if (mode === "swipe") page.to(latest.current.at() * step());
-          if (mode === "throw") [handX, handY].forEach((spring) => spring.to(0));
+          if (mode === "throw") {
+            out.to(1);
+            [handX, handY].forEach((spring) => spring.to(0));
+          }
           near = latest.current.at();
           mode = "none";
-          pinch = { apart: two.apart, zoom: zoom.value, u: (two.x - rest.x - panX.value) / zoom.value, v: (two.y - rest.y - panY.value) / zoom.value };
+          [zoom, panX, panY].forEach((spring) => spring.jump(spring.value));
+          pinch = { apart: two.apart, zoom: uneased(zoom.value), u: (two.x - rest.x - panX.value) / zoom.value, v: (two.y - rest.y - panY.value) / zoom.value };
           return;
         }
         from = at;
@@ -613,7 +630,7 @@ export function LightboxPicture({ name, caption, ratio, full, className, childre
   useIsomorphicLayoutEffect(() => () => album?.drop(id), [album, id]);
   return (
     <button
-      ref={mergeRefs(button, ref)}
+      ref={useMergedRefs(button, ref)}
       type="button"
       aria-haspopup="dialog"
       aria-label={name}

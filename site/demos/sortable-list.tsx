@@ -42,7 +42,7 @@ export function WholeRow() {
   const [order, setOrder] = useState(steps);
   return (
     <div className="well w-full max-w-sm overflow-hidden">
-      <div className="h-72 overflow-y-auto overscroll-y-contain p-[9px] fade-y [scrollbar-width:none]">
+      <div className="h-72 overflow-y-auto p-[9px] fade-y [scrollbar-width:none]">
         <SortableList handle={false} label="Steps" items={order} itemName={(step) => step.name} onReorder={setOrder} renderItem={(step) => <span className="text-body font-medium text-ink">{step.name}</span>} />
       </div>
     </div>

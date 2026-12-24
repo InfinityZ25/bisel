@@ -61,8 +61,9 @@
   --text-display: var(--bisel-text-display);
   --text-display--line-height: 2.125rem;
   --text-display--letter-spacing: -0.022em;
-  --text-control: var(--bisel-text-control);
-  --text-control--line-height: 1.25rem;
+  /* Not --text-control: that would also be the colour of a control. */
+  --text-field: var(--bisel-text-control);
+  --text-field--line-height: 1.25rem;
 
   --spacing-control-sm: var(--bisel-control-sm);
   --spacing-control-md: var(--bisel-control-md);
@@ -94,17 +95,18 @@
 
 /*
  * A raised control: a hairline cut from the page, light along the top edge, an
- * inner rim and a soft drop. Shadows vanish in forced colours, so a border takes
- * over there; heights are fixed, so nothing moves.
+ * inner rim and a soft drop. The cut is inside its box, as a field's border is,
+ * so the two line up side by side. Shadows vanish in forced colours, so a border
+ * takes over there; heights are fixed, so nothing moves.
  */
 @utility raised {
   background-color: var(--bisel-control);
   background-image: linear-gradient(transparent, var(--bisel-bevel-shade));
   box-shadow:
-    inset 0 1px 0 var(--bisel-bevel-light),
-    inset 0 -1px 0 var(--bisel-bevel-shade),
-    inset 0 0 0 1px var(--bisel-bevel-inner),
-    0 0 0 1px var(--bisel-bevel-ring),
+    inset 0 0 0 1px var(--raised-ring, var(--bisel-bevel-ring)),
+    inset 0 2px 0 var(--bisel-bevel-light),
+    inset 0 -2px 0 var(--bisel-bevel-shade),
+    inset 0 0 0 2px var(--bisel-bevel-inner),
     var(--bisel-bevel-drop);
   @media (forced-colors: active) {
     border: 1px solid ButtonBorder;
@@ -116,10 +118,10 @@
   background-color: var(--raised-fill, var(--bisel-accent));
   background-image: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 0 0 0 1px var(--raised-edge, var(--bisel-accent-edge)),
+    inset 0 2px 0 rgb(255 255 255 / 0.26),
     inset 0 -4px 8px rgb(0 0 0 / 0.08),
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    0 0 0 1px var(--raised-edge, var(--bisel-accent-edge)),
+    inset 0 0 0 2px rgb(255 255 255 / 0.1),
     0 1px 2px rgb(0 0 0 / 0.14),
     0 2px 6px -2px color-mix(in oklab, var(--raised-fill, var(--bisel-accent)) 45%, transparent);
   @media (forced-colors: active) {

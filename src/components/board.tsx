@@ -1,13 +1,17 @@
 "use client";
 
 import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
+import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import { glideMoved, holdCursor, still } from "../lib/flip.js";
+import { glideMoved, holdCursor, keepPlaces, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { animateSpring, prefersReducedMotion, velocityTracker } from "../lib/spring.js";
+import { useMergedRefs } from "../lib/refs.js";
+import { scrollerOf } from "../lib/scroll.js";
+import { createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
 import { Count, Stage, type Tone } from "./badge.js";
 import { ButtonGroup, GroupButton, IconButton } from "./button.js";
@@ -32,7 +36,7 @@ export type BoardColumn = {
 /** Where a card was let go: a column, and the card it now comes before (null for the end). */
 export type BoardMove = { column: string; before: string | null };
 
-export type BoardProps<Card extends { id: string; column: string }> = {
+export type BoardProps<Card extends { id: string; column: string }> = Omit<ComponentProps<"div">, "children"> & {
   label: string;
   columns: BoardColumn[];
   /** In order. Each names its column. */
@@ -65,6 +69,14 @@ export type BoardProps<Card extends { id: string; column: string }> = {
 };
 
 const EDGE = 48;
+/** How long a finger rests on a card before it has it. Any less, and it was going to scroll. */
+const HOLD_MS = 280;
+/** A press let go sooner than this, without having moved, was a slow tap. */
+const TAP_MS = 550;
+
+type Point = { x: number; y: number };
+/** The copy of a card that goes with the hand, and then to wherever the card now is. */
+type Flight = Point & { ghost: HTMLElement; put: (x: number, y: number) => void; stop: () => void };
 const dots: Record<Tone, string> = { neutral: "bg-ink-3", accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 const cardSelector = (id: string) => `[data-card="${CSS.escape(id)}"]`;
 
@@ -91,16 +103,18 @@ function inView(element: HTMLElement) {
  * Work moving through stages. Pick a card up and every column it can go to
  * says so; or move it from its menu, on its button or a right click, or hold
  * Alt and press an arrow. Plain arrows walk from card to card. On a phone the
- * columns snap into place one at a time.
+ * columns snap into place one at a time, and a card comes up once a finger has
+ * rested on it.
  */
-export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = () => true, ordered = false, menu, collapseEmpty = false, className }: BoardProps<Card>) {
+export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = () => true, ordered = false, menu, collapseEmpty = false, className, ref, ...props }: BoardProps<Card>) {
   const { t } = useBisel();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  /** The card in hand, or on its way back down. */
+  /** The card in hand. */
   const [dragged, setDragged] = useState<Card | null>(null);
-  const [holding, setHolding] = useState(false);
+  /** Cards with a copy in the air: that one, and any still on their way down. */
+  const [aloft, setAloft] = useState<string[]>([]);
   const [over, setOver] = useState<BoardMove | null>(null);
   const [said, setSaid] = useState("");
   const [ends, setEnds] = useState({ start: false, end: false });
@@ -108,8 +122,20 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
   useIsomorphicLayoutEffect(() => {
     latest.current = { cards, canMove, onMove };
   });
-  const gesture = useRef<{ stop: () => void } | null>(null);
-  useEffect(() => () => gesture.current?.stop(), []);
+  const flights = useRef(new Map<string, Flight>());
+  /** What has hold of a card, and how to take it away. */
+  const hand = useRef<{ pointer: number; cancel: () => void } | null>(null);
+  useEffect(() => {
+    const flying = flights.current;
+    return () => {
+      hand.current?.cancel();
+      for (const { stop, ghost } of flying.values()) {
+        stop();
+        ghost.remove();
+      }
+      flying.clear();
+    };
+  }, []);
 
   useEffect(() => {
     const element = scroller.current;
@@ -129,10 +155,28 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     };
   }, [columns.length]);
 
+  // A finger that has picked a card up no longer scrolls or opens its menu. Safari only listens if this was here before the touch.
+  const holding = useRef(false);
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const keep = (event: Event) => {
+      if (!holding.current) return;
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
+    };
+    element.addEventListener("touchmove", keep, { passive: false });
+    element.addEventListener("contextmenu", keep, true);
+    return () => {
+      element.removeEventListener("touchmove", keep);
+      element.removeEventListener("contextmenu", keep, true);
+    };
+  }, []);
+
   const cardElement = (cardId: string) => root.current?.querySelector<HTMLElement>(cardSelector(cardId)) ?? null;
 
   /** A copy of the card in the top layer, so nothing clips it on its way. */
-  const lift = (element: HTMLElement) => {
+  const lift = (cardId: string, element: HTMLElement): Flight => {
     const { offsetWidth: width, offsetHeight: height } = element;
     const box = element.getBoundingClientRect();
     const ghost = element.cloneNode(true) as HTMLElement;
@@ -140,41 +184,80 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
     ghost.setAttribute("aria-hidden", "true");
     ghost.setAttribute("popover", "manual");
-    ghost.inert = true;
+    for (const part of ghost.children) (part as HTMLElement).inert = true;
     ghost.classList.replace("bisel-lane-card", "bisel-card-ghost");
     // Said here, where no class can say otherwise: anything but fixed would be placed by the page, which scrolls.
     Object.assign(ghost.style, { position: "fixed", inset: "0 auto auto 0", width: `${width}px`, height: `${height}px`, listStyle: "none", padding: "0", border: "0", overflow: "visible", background: "transparent" });
-    const put = (x: number, y: number) => (ghost.style.transform = `translate(${x}px, ${y}px)`);
-    put(box.left, box.top);
+    const flight: Flight = {
+      ghost,
+      x: 0,
+      y: 0,
+      put(x, y) {
+        Object.assign(flight, { x, y });
+        ghost.style.transform = `translate(${x}px, ${y}px)`;
+      },
+      stop: () => {},
+    };
+    flight.put(box.left, box.top);
     root.current?.append(ghost);
     ghost.showPopover();
-    return { ghost, box, put };
+    flights.current.set(cardId, flight);
+    setAloft([...flights.current.keys()]);
+    return flight;
   };
 
-  /** Springs a copy to wherever its card now is. The card may still be moving there itself, or the board scrolling. */
-  const land = (cardId: string, { ghost, put }: ReturnType<typeof lift>, from: { x: number; y: number }, velocity: { x: number; y: number }, done: () => void) => {
+  /** The copy has done its part, and the card is itself again. */
+  const settle = (cardId: string) => {
+    const flight = flights.current.get(cardId);
+    if (!flight) return;
+    flight.stop();
+    flights.current.delete(cardId);
+    // The card is drawn before its copy goes, so there's never a frame with neither.
+    flushSync(() => setAloft([...flights.current.keys()]));
+    flight.ghost.remove();
+  };
+
+  /** Springs a copy to wherever its card is. The others may be making way for it, and the board scrolling. */
+  const land = (cardId: string, velocity: Point = { x: 0, y: 0 }) => {
+    const flight = flights.current.get(cardId);
     const element = cardElement(cardId);
-    const finish = () => {
-      ghost.remove();
-      done();
+    if (!flight || !element || prefersReducedMotion()) return settle(cardId);
+    // Where columns snap one at a time, its own comes to the middle under it.
+    const snaps = matchMedia("(width < 40rem)").matches;
+    element.scrollIntoView({ block: "nearest", inline: snaps ? "center" : "nearest", behavior: snaps ? "smooth" : "auto" });
+    // Laid out, not drawn: it may be gliding there itself. Another card dropped meanwhile can send it further.
+    const home = (): Point | null => {
+      const card = cardElement(cardId);
+      const list = card?.closest<HTMLElement>("[data-cards]");
+      if (!card || !list) return null;
+      const area = list.getBoundingClientRect();
+      return { x: area.left + list.clientLeft + card.offsetLeft, y: area.top + list.clientTop + card.offsetTop - list.scrollTop };
     };
-    if (!element || prefersReducedMotion()) {
-      finish();
-      return { stop: () => {} };
-    }
-    element.scrollIntoView({ block: "nearest", inline: "nearest" });
-    ghost.dataset.landing = "";
-    // Laid out, not drawn: the list may be gliding to make room for it.
-    const list = element.closest<HTMLElement>("[data-cards]")!;
-    const area = list.getBoundingClientRect();
-    const to = { x: area.left + list.clientLeft + element.offsetLeft, y: area.top + list.clientTop + element.offsetTop - list.scrollTop };
-    let { x, y } = from;
-    const springs = [
-      animateSpring(from.x, to.x, (value) => put((x = value), y), { response: 0.32, velocity: velocity.x }),
-      animateSpring(from.y, to.y, (value) => put(x, (y = value)), { response: 0.32, velocity: velocity.y }),
-    ];
-    Promise.all(springs.map((spring) => spring.finished)).then(finish);
-    return { stop: () => springs.forEach((spring) => spring.stop()) };
+    const resting = (spring: LiveSpring) => spring.value === spring.target && spring.velocity === 0;
+    const down = () => flights.current.get(cardId) === flight && settle(cardId);
+    const draw = () => {
+      const to = home();
+      if (!to) return queueMicrotask(down);
+      if (to.x !== x.target) x.to(to.x);
+      if (to.y !== y.target) y.to(to.y);
+      flight.put(x.value, y.value);
+      if (resting(x) && resting(y)) queueMicrotask(down);
+    };
+    const x = createSpring(flight.x, draw);
+    const y = createSpring(flight.y, draw);
+    flight.stop = () => {
+      x.stop();
+      y.stop();
+    };
+    const to = home()!;
+    x.to(to.x, { velocity: velocity.x });
+    y.to(to.y, { velocity: velocity.y });
+    // It can be caught on its way.
+    flight.ghost.dataset.landing = "";
+    flight.ghost.onpointerdown = (event) => {
+      const card = latest.current.cards.find((each) => each.id === cardId);
+      if (card && latest.current.onMove && event.button === 0) take(event, card, flight);
+    };
   };
 
   /*
@@ -183,46 +266,52 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
    * moved it. A card in the hand is the hand's.
    */
   const known = useRef(new Map<string, { column: string; x: number; y: number }>());
-  const seeing = useRef<string | null>(null);
   useIsomorphicLayoutEffect(() => {
     const board = root.current;
     if (!board) return;
     const quiet = still();
     const before = known.current;
-    const now = new Map<string, { column: string; x: number; y: number }>();
     const elements = [...board.querySelectorAll<HTMLElement>("[data-card]")];
+    const measure = () => {
+      known.current = new Map(elements.map((element) => [element.dataset.card!, { column: element.closest<HTMLElement>("[data-column]")!.dataset.column!, x: element.offsetLeft, y: element.offsetTop }]));
+    };
     glideMoved(elements, { instant: quiet });
+    measure();
     const moved: { element: HTMLElement; x: number; y: number }[] = [];
     for (const element of elements) {
-      const column = element.closest<HTMLElement>("[data-column]")!.dataset.column!;
       const cardId = element.dataset.card!;
       const was = before.get(cardId);
-      now.set(cardId, { column, x: element.offsetLeft, y: element.offsetTop });
-      if (!was || was.column === column || quiet || cardId === seeing.current) continue;
-      const list = board.querySelector<HTMLElement>(`[data-column="${CSS.escape(was.column)}"] [data-cards]`);
-      if (!list) continue;
-      const area = list.getBoundingClientRect();
-      moved.push({ element, x: area.left + was.x, y: area.top + was.y - list.scrollTop });
+      if (!was || was.column === known.current.get(cardId)!.column || quiet || flights.current.has(cardId)) continue;
+      const column = board.querySelector<HTMLElement>(`[data-column="${CSS.escape(was.column)}"]`);
+      if (!column) continue;
+      const list = column.querySelector<HTMLElement>("[data-cards]");
+      const from = (list ?? column).getBoundingClientRect();
+      // Its last card gone, the column may have folded. Its heading was as tall as the one the card is under now.
+      const heading = list ? 0 : element.closest("[data-cards]")!.getBoundingClientRect().top - element.closest("[data-column]")!.getBoundingClientRect().top;
+      moved.push({ element, x: from.left + was.x, y: from.top + heading + was.y - (list?.scrollTop ?? 0) });
     }
-    known.current = now;
     // A handful can be followed by eye. A whole board changing is a different board.
-    if (moved.length > 6) return;
-    for (const { element, x, y } of moved) {
-      if (!inView(element)) continue;
-      const flying = lift(element);
-      element.setAttribute("data-flying", "");
-      flying.put(x, y);
-      land(element.dataset.card!, flying, { x, y }, { x: 0, y: 0 }, () => element.removeAttribute("data-flying"));
+    if (moved.length <= 6) {
+      for (const { element, x, y } of moved) {
+        if (!inView(element)) continue;
+        lift(element.dataset.card!, element).put(x, y);
+        land(element.dataset.card!);
+      }
     }
+    return keepPlaces(board, () => elements, measure);
   });
 
-  const announce = (card: Card, column: string) => setSaid(t.moved(cardName(card), columns.find((each) => each.id === column)?.title ?? column));
+  const announce = (card: Card, to: BoardMove) => {
+    if (to.column !== card.column) return setSaid(t.moved(cardName(card), columns.find((each) => each.id === to.column)?.title ?? to.column));
+    const now = placed(latest.current.cards, card, to).filter((each) => each.column === card.column);
+    setSaid(t.placeNow(now.findIndex((each) => each.id === card.id) + 1, now.length));
+  };
 
   /** From the menu or the keyboard. */
   const send = (card: Card, column: string) => {
     const focused = cardElement(card.id)?.contains(document.activeElement);
+    announce(card, { column, before: null });
     onMove?.(card, { column, before: null });
-    announce(card, column);
     // The caller's new state has rendered by the second frame.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -235,27 +324,41 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
   };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>, card: Card) => {
-    // Touch scrolls and swipes; it moves cards from their menu.
-    if (!onMove || event.button !== 0 || event.pointerType === "touch" || (event.target as Element).closest("button:not([data-card-open]), input, select, textarea, [popover]")) return;
-    gesture.current?.stop();
-    const element = event.currentTarget;
-    const start = { x: event.clientX, y: event.clientY };
+    if (!onMove || event.button !== 0 || !event.isPrimary || (event.target as Element).closest("button:not([data-card-open]), input, select, textarea, [popover]")) return;
+    take(event.nativeEvent, card);
+  };
+
+  /** From the press to the drop. Only this pointer counts: another finger, or the palm beside a pen, takes nothing out of the hand. */
+  const take = (event: globalThis.PointerEvent, card: Card, caught?: Flight) => {
+    if (hand.current && hand.current.pointer !== event.pointerId) return;
+    // The same one again: its release was never heard.
+    hand.current?.cancel();
+    // A finger may be about to scroll. One that rests has the card.
+    const waits = event.pointerType === "touch" && !caught;
+    let start = { x: event.clientX, y: event.clientY };
     const pointer = { ...start };
     const speeds = { x: velocityTracker(), y: velocityTracker() };
-    let flight: ReturnType<typeof lift> | null = null;
+    let flight: Flight | null = null;
+    let base: Point = start;
+    let moved = false;
     let at: BoardMove | null = null;
     let frame = 0;
     let last = 0;
     let letGoCursor = () => {};
+    const timer = waits ? setTimeout(() => pick(), HOLD_MS) : undefined;
+    if (waits) cardElement(card.id)?.setAttribute("data-pressing", "");
 
-    const place = () => ({ x: flight!.box.left + pointer.x - start.x, y: flight!.box.top + pointer.y - start.y });
+    const place = () => ({ x: base.x + pointer.x - start.x, y: base.y + pointer.y - start.y });
     /** Which edge of the board the pointer is over, if there's more past it. */
     const edge = () => {
       const board = scroller.current;
       const box = board?.getBoundingClientRect();
       if (!board || !box || pointer.y < box.top || pointer.y > box.bottom) return 0;
-      if (pointer.x < box.left + EDGE && pointer.x > box.left - EDGE && board.scrollLeft > 1) return -1;
-      if (pointer.x > box.right - EDGE && pointer.x < box.right + EDGE && board.scrollLeft < board.scrollWidth - board.clientWidth - 1) return 1;
+      // Picked up beside an edge, it only scrolls once it's nearer still.
+      const low = Math.max(4, Math.min(EDGE, start.x - box.left - 8));
+      const high = Math.max(4, Math.min(EDGE, box.right - start.x - 8));
+      if (pointer.x < box.left + low && pointer.x > box.left - EDGE && board.scrollLeft > 1) return -1;
+      if (pointer.x > box.right - high && pointer.x < box.right + EDGE && board.scrollLeft < board.scrollWidth - board.clientWidth - 1) return 1;
       return 0;
     };
     /** Where in a column: the place whose top is nearest the card's, as if the card weren't in the list. */
@@ -293,7 +396,12 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       const elapsed = last ? Math.min(now - last, 64) : 16;
       last = now;
       // Held at an edge, the board goes by at about two columns a second.
-      scroller.current!.scrollLeft += edge() * 0.7 * elapsed;
+      scroller.current!.scrollLeft += edge() * (waits ? 0.5 : 0.7) * elapsed;
+      // And the page, where the board is taller than the window.
+      const area = root.current!.getBoundingClientRect();
+      const above = area.top < 0 && pointer.y < EDGE;
+      const below = area.bottom > innerHeight && pointer.y > innerHeight - EDGE;
+      if (waits && (above || below)) scrollerOf(root.current!).scrollBy({ top: (above ? -0.5 : 0.5) * elapsed, behavior: "instant" });
       const list = document.elementsFromPoint(pointer.x, pointer.y).find((each) => each.matches("[data-cards]") && root.current?.contains(each));
       if (list) {
         const area = list.getBoundingClientRect();
@@ -305,85 +413,94 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       const next = target();
       if (next?.column !== at?.column || next?.before !== at?.before) setOver((at = next));
     };
+    const pick = () => {
+      const element = cardElement(card.id);
+      if (!element) return stop();
+      element.removeAttribute("data-pressing");
+      if (caught) {
+        caught.stop();
+        delete caught.ghost.dataset.landing;
+      } else settle(card.id);
+      flight = caught ?? lift(card.id, element);
+      base = { x: flight.x, y: flight.y };
+      letGoCursor = holdCursor("grabbing");
+      holding.current = true;
+      if (waits) {
+        start = { ...pointer };
+        navigator.vibrate?.(8);
+      }
+      setDragged(card);
+      frame = requestAnimationFrame(paint);
+    };
     const stop = () => {
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
+      cardElement(card.id)?.removeAttribute("data-pressing");
+      holding.current = false;
       document.removeEventListener("pointermove", onMovePointer);
       document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", cancel);
+      document.removeEventListener("pointercancel", onCancel);
       document.removeEventListener("keydown", onKey, true);
       letGoCursor();
-      gesture.current = null;
-      setHolding(false);
+      hand.current = null;
+      setDragged(null);
       setOver(null);
     };
-    const down = (velocity = { x: 0, y: 0 }) => {
-      if (!flight) return;
+    const down = (velocity?: Point) => {
       const carried = flight;
-      const from = place();
-      let landing = { stop: () => {} };
-      let gone = false;
-      const done = () => {
-        gone = true;
-        gesture.current = null;
-        seeing.current = null;
-        setDragged(null);
-      };
+      if (!carried) return;
       // The caller's new state has rendered by the second frame.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!gone) landing = land(card.id, carried, from, velocity, done);
-      }));
-      gesture.current = { stop: () => { landing.stop(); if (!gone) { carried.ghost.remove(); done(); } } };
+      requestAnimationFrame(() => requestAnimationFrame(() => flights.current.get(card.id) === carried && land(card.id, velocity)));
     };
     const cancel = () => {
       stop();
       down();
     };
+    const onCancel = (cancelled: globalThis.PointerEvent) => cancelled.pointerId === event.pointerId && cancel();
     const onKey = (key: globalThis.KeyboardEvent) => {
       if (key.key !== "Escape") return;
       key.preventDefault();
       key.stopPropagation();
+      // The button is still down, and coming up it would open the card.
+      if (flight) addEventListener("pointerup", () => swallowClick(), { once: true });
       cancel();
     };
-    const onMovePointer = (moved: globalThis.PointerEvent) => {
-      pointer.x = moved.clientX;
-      pointer.y = moved.clientY;
-      speeds.x.add(moved.timeStamp, moved.clientX);
-      speeds.y.add(moved.timeStamp, moved.clientY);
-      if (flight || Math.hypot(pointer.x - start.x, pointer.y - start.y) < 4) return;
-      flight = lift(element);
-      letGoCursor = holdCursor("grabbing");
-      seeing.current = card.id;
-      setDragged(card);
-      setHolding(true);
-      frame = requestAnimationFrame(paint);
+    const onMovePointer = (move: globalThis.PointerEvent) => {
+      if (move.pointerId !== event.pointerId) return;
+      pointer.x = move.clientX;
+      pointer.y = move.clientY;
+      speeds.x.add(move.timeStamp, move.clientX);
+      speeds.y.add(move.timeStamp, move.clientY);
+      const gone = Math.hypot(pointer.x - start.x, pointer.y - start.y);
+      if (waits && !flight) return gone > 8 ? stop() : undefined;
+      moved ||= gone >= 4;
+      if (moved && !flight) pick();
     };
     const onUp = (up: globalThis.PointerEvent) => {
+      if (up.pointerId !== event.pointerId) return;
       // Held still before it was let go, it isn't thrown.
       speeds.x.add(up.timeStamp, up.clientX);
       speeds.y.add(up.timeStamp, up.clientY);
-      // Where the pointer is now, which the last frame may not have seen.
-      const to = flight && target();
+      // Where the pointer is now, which the last frame may not have seen. Only pressed as it went by, it goes on to where it was going.
+      const to = flight && moved ? target() : null;
       stop();
       if (!flight) return;
-      // The click that follows a drag isn't one.
-      const swallow = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
-      addEventListener("click", swallow, { capture: true, once: true });
-      // Dropped far from where it started there may be none, and the next real one must count.
-      setTimeout(() => removeEventListener("click", swallow, true));
+      if (moved || !waits || up.timeStamp - event.timeStamp > TAP_MS) swallowClick(waits ? 60 : 0);
       const siblings = latest.current.cards.filter((each) => each.column === card.column);
       const own = siblings.findIndex((each) => each.id === card.id);
       const stays = to?.column === card.column && to.before === (siblings[own + 1]?.id ?? null);
       if (to && !stays) {
+        announce(card, to);
         latest.current.onMove?.(card, to);
-        if (to.column !== card.column) announce(card, to.column);
       }
       down({ x: speeds.x.velocity(), y: speeds.y.velocity() });
     };
     document.addEventListener("pointermove", onMovePointer);
     document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", cancel);
+    document.addEventListener("pointercancel", onCancel);
     document.addEventListener("keydown", onKey, true);
-    gesture.current = { stop: () => { stop(); flight?.ghost.remove(); seeing.current = null; setDragged(null); } };
+    hand.current = { pointer: event.pointerId, cancel };
+    if (caught) pick();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -400,12 +517,15 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     if (event.altKey) {
       if (!onMove || (!sideways && !ordered)) return;
       event.preventDefault();
+      event.stopPropagation();
       if (sideways) {
         for (let next = at + sideways; columns[next]; next += sideways) if (canMove(card, columns[next].id)) return send(card, columns[next].id);
       } else {
         const up = event.key === "ArrowUp";
         if (up ? own === 0 : own === siblings.length - 1) return;
-        onMove(card, { column: card.column, before: up ? siblings[own - 1].id : (siblings[own + 2]?.id ?? null) });
+        const to = { column: card.column, before: up ? siblings[own - 1].id : (siblings[own + 2]?.id ?? null) };
+        announce(card, to);
+        onMove(card, to);
         requestAnimationFrame(() => requestAnimationFrame(() => cardElement(card.id)?.querySelector<HTMLElement>("a[href], button")?.focus()));
       }
       return;
@@ -425,22 +545,33 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
     const column = scroller.current?.querySelector<HTMLElement>("[data-column]");
     scroller.current?.scrollBy({ left: direction * ((column?.offsetWidth ?? 300) + 12), behavior: prefersReducedMotion() || keyboardInitiated() ? "auto" : "smooth" });
   };
+  const step = (direction: 1 | -1, name: string, icon: ReactNode) => {
+    const off = direction < 0 ? !ends.start : !ends.end;
+    // Not disabled at the end, or the focus of whoever got there from the keyboard would fall to the page.
+    return <GroupButton size="sm" aria-label={name} aria-disabled={off || undefined} onClick={() => !off && page(direction)}>{icon}</GroupButton>;
+  };
   const scrolls = ends.start || ends.end;
   const shown = ordered && dragged && over ? placed(cards, dragged, over) : cards;
 
   return (
-    <div ref={root} role="group" aria-label={label} className={cn("relative flex min-h-80 min-w-0 flex-col gap-3", className)}>
+    <div ref={useMergedRefs(root, ref)} role="group" aria-label={label} className={cn("relative flex min-h-80 min-w-0 flex-col gap-3", className)} {...props}>
       {scrolls && (
         <ButtonGroup label={label} className="self-end">
-          <GroupButton size="sm" aria-label={t.moveBack} disabled={!ends.start} onClick={() => page(-1)}><ChevronLeft aria-hidden /></GroupButton>
-          <GroupButton size="sm" aria-label={t.moveForward} disabled={!ends.end} onClick={() => page(1)}><ChevronRight aria-hidden /></GroupButton>
+          {step(-1, t.moveBack, <ChevronLeft aria-hidden />)}
+          {step(1, t.moveForward, <ChevronRight aria-hidden />)}
         </ButtonGroup>
       )}
       <div className="relative -m-1 flex min-h-0 flex-1">
-        <div ref={scroller} onKeyDown={onKeyDown} className={cn("bisel-board fade-x relative flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto overscroll-x-contain p-1", !dragged && "max-sm:snap-x max-sm:snap-mandatory")}>
+        <div
+          ref={scroller}
+          // With Alt it's a move, and heard first: a card's own button opens its menu with the arrows.
+          onKeyDownCapture={(event) => event.altKey && onKeyDown(event)}
+          onKeyDown={(event) => !event.altKey && onKeyDown(event)}
+          className={cn("bisel-board fade-x relative flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto overscroll-x-contain p-1", !aloft.length && "max-sm:snap-x max-sm:snap-mandatory")}
+        >
           {columns.map((column) => {
             const own = shown.filter((card) => card.column === column.id);
-            const takes = holding && dragged && column.id !== dragged.column && canMove(dragged, column.id);
+            const takes = dragged && column.id !== dragged.column && canMove(dragged, column.id);
             const folded = collapseEmpty && own.length === 0 && !cards.some((card) => card.column === column.id);
             return (
               <div
@@ -450,7 +581,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
                 data-takes={takes || undefined}
                 data-over={(over?.column === column.id && dragged?.column !== column.id) || undefined}
                 aria-labelledby={`${id}-${column.id}`}
-                className={cn("well flex min-h-0 shrink-0 flex-col overflow-hidden transition-[background-color,border-color] duration-150 max-sm:snap-center data-takes:border-dashed data-takes:border-accent/60 data-over:border-solid data-over:border-accent data-over:bg-accent-soft", folded ? "w-11 items-center gap-2 py-3" : "w-[min(20rem,86vw)] sm:min-w-64 sm:flex-1 sm:basis-64")}
+                className={cn("well flex min-h-0 shrink-0 flex-col overflow-hidden transition-[background-color,border-color] duration-150 max-sm:snap-center data-takes:border-dashed data-takes:border-accent/60 data-over:border-solid data-over:border-accent data-over:bg-accent-soft", folded ? "w-11 items-center gap-2 py-3" : "w-[min(20rem,calc(100%-3rem))] sm:min-w-64 sm:flex-1 sm:basis-64")}
               >
                 {folded ? (
                   <>
@@ -468,13 +599,14 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
                       </div>
                       {column.summary && <div className="mt-0.5 text-small text-ink-3">{column.summary}</div>}
                     </header>
-                    <ul data-cards className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-[9px] pt-1 pb-[9px] fade-y [scrollbar-width:thin]">
+                    <ul data-cards className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[9px] pt-1 pb-[9px] fade-y [scrollbar-width:thin]">
                       {own.map((card) => (
                         <LaneCard
                           key={card.id}
                           card={card}
                           name={cardName(card)}
-                          dragging={dragged?.id === card.id}
+                          held={dragged?.id === card.id}
+                          flying={aloft.includes(card.id)}
                           moves={onMove ? columns.filter((each) => each.id !== card.column && canMove(card, each.id)) : []}
                           extra={menu?.(card)}
                           movable={Boolean(onMove)}
@@ -492,8 +624,8 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
             );
           })}
         </div>
-        {holding && ends.start && <span aria-hidden className="bisel-board-edge start-0"><ChevronLeft className="size-5 rtl:-scale-x-100" /></span>}
-        {holding && ends.end && <span aria-hidden className="bisel-board-edge end-0"><ChevronRight className="size-5 rtl:-scale-x-100" /></span>}
+        {dragged && ends.start && <span aria-hidden className="bisel-board-edge start-0"><ChevronLeft className="size-5 rtl:-scale-x-100" /></span>}
+        {dragged && ends.end && <span aria-hidden className="bisel-board-edge end-0"><ChevronRight className="size-5 rtl:-scale-x-100" /></span>}
       </div>
       <p role="status" className="sr-only">{said}</p>
     </div>
@@ -503,7 +635,9 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
 type LaneCardProps = {
   card: { id: string };
   name: string;
-  dragging: boolean;
+  held: boolean;
+  /** Its copy is in the air, so it keeps its place and no more. */
+  flying: boolean;
   movable: boolean;
   moves: BoardColumn[];
   extra: ReactNode;
@@ -512,14 +646,15 @@ type LaneCardProps = {
   children: ReactNode;
 };
 
-function LaneCard({ card, name, dragging, movable, moves, extra, onSend, onPointerDown, children }: LaneCardProps) {
+function LaneCard({ card, name, held, flying, movable, moves, extra, onSend, onPointerDown, children }: LaneCardProps) {
   const { t } = useBisel();
   const item = useRef<HTMLLIElement>(null);
   return (
     <li
       ref={item}
       data-card={card.id}
-      data-dragging={dragging || undefined}
+      data-dragging={held || undefined}
+      data-flying={(flying && !held) || undefined}
       onPointerDown={onPointerDown}
       onDragStart={(event) => event.preventDefault()}
       className={cn("bisel-lane-card group/card relative shrink-0 rounded-card", movable && "cursor-grab")}

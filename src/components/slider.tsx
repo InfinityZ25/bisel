@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { both, isOff } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { holdCursor } from "../lib/flip.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { createSpring, prefersReducedMotion, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
+import { useMergedRefs } from "../lib/refs.js";
+import { createSpring, prefersReducedMotion, rubberband, unrubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
+import { between, detent, snap, undetent } from "../lib/steps.js";
 
-import { useField } from "./field.js";
+import { useField, useFieldGroup, useFormReset } from "./field.js";
 import { useBisel } from "./provider.js";
 
 export type SliderMark = number | { value: number; label?: ReactNode };
@@ -29,20 +32,19 @@ type RailProps = {
   disabled?: boolean;
   format?: (value: number) => string;
   onChange: (index: number, value: number) => void;
-  onCommit?: () => void;
+  onCommit: () => void;
+  /** The form around it has been reset. */
+  onReset: () => void;
+  /** Of the element around it all. */
+  outer?: Omit<ComponentProps<"span">, "onChange" | "children">;
   className?: string;
   style?: React.CSSProperties;
   /** The native input of each thumb: names, form fields, descriptions. */
-  inputs: (Omit<ComponentProps<"input">, "value" | "onChange" | "type"> & { "aria-label"?: string })[];
+  inputs: Omit<ComponentProps<"input">, "value" | "onChange" | "type">[];
 };
 
-const between = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
-
-/** Rounded to the step, without the tail of a float. */
-function snap(value: number, min: number, max: number, step: number) {
-  const decimals = Math.max(...[step, min].map((each) => (String(each).split(".")[1] ?? "").length));
-  return between(Number((min + Math.round((value - min) / step) * step).toFixed(decimals)), min, max);
-}
+/** How far a thumb goes past its end, for a hand that is this far past it, in pixels. */
+const GIVE = [22, 0.3] as const;
 
 /**
  * What every slider is made of. A hand moves the thumb exactly as it moves;
@@ -50,8 +52,13 @@ function snap(value: number, min: number, max: number, step: number) {
  * it there at once. Native range inputs, out of sight, keep the focus, the keys
  * and the form.
  */
-function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, track, vertical = false, fader = false, disabled = false, format = String, onChange, onCommit, className, style, inputs }: RailProps) {
+function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, track, vertical = false, fader = false, disabled = false, format = String, onChange, onCommit, onReset, outer, className, style, inputs }: RailProps) {
   const root = useRef<HTMLSpanElement>(null);
+  const { ref, onPointerDown: onPress, onMouseDown, ...around } = outer ?? {};
+  const rootRef = useMergedRefs(root, ref);
+  const firstInput = useRef<HTMLInputElement>(null);
+  const firstRef = useMergedRefs(firstInput, inputs[0].ref);
+  useFormReset(firstInput, onReset);
   const [held, setHeld] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
   const span = max - min || 1;
@@ -64,17 +71,29 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
     latest.current = { values, onChange, onCommit, share };
   });
 
-  const springs = useRef<LiveSpring[]>([]);
+  /** Where each thumb is along the track, from 0 to 1, and how many pixels past its end it's being pulled. */
+  const springs = useRef<{ at: LiveSpring; pull: LiveSpring }[]>([]);
+  /** How the bubble leans as it's carried along. */
+  const lean = useRef<LiveSpring>(null);
   const holding = useRef<number | null>(null);
+  /** Up, or to the left: towards the end where a box's own measure begins. */
+  const backwards = useRef(vertical);
+  const thumb = (index: number) => root.current?.querySelectorAll<HTMLElement>(".bisel-slider-thumb")[index];
   const draw = (index: number, at: number) => {
-    const element = root.current;
-    if (!element) return;
-    (element.querySelectorAll<HTMLElement>(".bisel-slider-thumb")[index] as HTMLElement | undefined)?.style.setProperty("--at", String(at));
-    element.style.setProperty(pair && index === 0 ? "--low" : "--high", String(at));
+    thumb(index)?.style.setProperty("--at", String(at));
+    root.current?.style.setProperty(pair && index === 0 ? "--low" : "--high", String(at));
+  };
+  /** Past an end, the track gives with the thumb. */
+  const strain = (index: number, past: number) => {
+    thumb(index)?.style.setProperty("--over", past.toFixed(2));
+    const most = springs.current.reduce((most, { pull }) => (Math.abs(pull.value) > Math.abs(most) ? pull.value : most), 0);
+    root.current?.style.setProperty("--pull", String(Math.min(1, Math.abs(most) / 12)));
+    root.current?.style.setProperty("--from", most < 0 !== backwards.current ? "100%" : "0%");
   };
   useIsomorphicLayoutEffect(() => {
-    springs.current = first.map((at, index) => createSpring(at, (value) => draw(index, value), 0.0005));
-    const made = springs.current;
+    springs.current = first.map((at, index) => ({ at: createSpring(at, (value) => draw(index, value), 0.0005), pull: createSpring(0, (past) => strain(index, past), 0.1) }));
+    lean.current = createSpring(0, (degrees) => root.current?.style.setProperty("--lean", degrees.toFixed(2)), 0.05);
+    const made = [...springs.current.flatMap(({ at, pull }) => [at, pull]), lean.current];
     return () => made.forEach((spring) => spring.stop());
   }, []);
 
@@ -82,7 +101,7 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
   const places = values.map(share).join();
   useIsomorphicLayoutEffect(() => {
     values.forEach((value, index) => {
-      const spring = springs.current[index];
+      const spring = springs.current[index]?.at;
       if (!spring || holding.current === index || spring.target === share(value)) return;
       if (keyboardInitiated()) spring.jump(share(value));
       else spring.to(share(value), { response: 0.36 });
@@ -102,56 +121,63 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
 
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     const element = root.current;
-    if (disabled || !element || event.button !== 0 || holding.current !== null) return;
+    if (!element || isOff(element) || event.button !== 0 || release.current) return;
     const box = element.getBoundingClientRect();
-    const thumbs = [...element.querySelectorAll<HTMLElement>(".bisel-slider-thumb")];
-    const cap = vertical ? thumbs[0].offsetHeight : thumbs[0].offsetWidth;
+    const cap = vertical ? thumb(0)!.offsetHeight : thumb(0)!.offsetWidth;
     const length = (vertical ? box.height : box.width) - cap;
     const mirrored = !vertical && getComputedStyle(element).direction === "rtl";
+    backwards.current = vertical || mirrored;
     /** Along the track, from 0 to 1, going on past both ends. */
     const along = (at: { clientX: number; clientY: number }) => (vertical ? box.bottom - at.clientY - cap / 2 : mirrored ? box.right - at.clientX - cap / 2 : at.clientX - box.left - cap / 2) / length;
+    /** Where a thumb is on screen, whatever has it there. */
+    const drawn = (index: number) => springs.current[index].at.value + springs.current[index].pull.value / length;
 
     const pressed = along(event);
-    const away = springs.current.map((spring) => Math.abs(spring.value - pressed));
+    const away = springs.current.map((_, index) => Math.abs(drawn(index) - pressed));
     // Two thumbs in one place: the one that can still go that way.
-    let index = pair && (away[1] < away[0] || (away[0] === away[1] && pressed > springs.current[1].value)) ? 1 : 0;
-    const spring = springs.current[index];
+    const index = pair && (away[1] < away[0] || (away[0] === away[1] && pressed > drawn(1))) ? 1 : 0;
+    const { at: spring, pull } = springs.current[index];
     const onThumb = away[index] * length <= cap / 2 + 4;
     const low = index === 1 ? latest.current.share(latest.current.values[0] + gap) : 0;
     const high = pair && index === 0 ? latest.current.share(latest.current.values[1] - gap) : 1;
+    const each = step / span;
+    const coarse = length * each > 14;
+    const valueAt = (place: number) => between(snap(min + place * span, min, max, step), min + low * span, min + high * span);
+    /** What a hand at this place makes of the thumb. */
+    const seat = (raw: number) => {
+      const inside = between(raw, low, high);
+      const value = valueAt(inside);
+      const near = latest.current.share(value);
+      return { value, at: coarse ? near + detent((inside - near) / each) * each : inside, past: prefersReducedMotion() ? 0 : rubberband((raw - inside) * length, ...GIVE) };
+    };
+    /** The other way: where the hand would be for the thumb to stand here. */
+    const under = (place: number) => {
+      const inside = between(place, low, high);
+      if (place !== inside) return inside + unrubberband((place - inside) * length, ...GIVE) / length;
+      const near = latest.current.share(valueAt(inside));
+      return coarse ? near + undetent((inside - near) / each) * each : inside;
+    };
+
     const start = { x: event.clientX, y: event.clientY };
     const speed = velocityTracker();
-    const coarse = (length * step) / span > 14;
     // Taken by the thumb, it keeps the distance it was taken at. Pressed elsewhere, the value is the finger's at once, and the thumb closes the distance while the finger goes on.
-    const grip = onThumb ? spring.value - pressed : 0;
+    const grip = onThumb ? under(drawn(index)) - pressed : 0;
+    // Caught on its way somewhere it stops, but that alone says nothing: it only takes a new value if it's dragged.
+    const going = spring.value !== spring.target;
+    let meant = !onThumb;
     let behind = 0;
     let approach: LiveSpring | null = null;
     let pointer = pressed;
     let caught = false;
     let letGoCursor: (() => void) | null = null;
-
-    const lean = bubble && !vertical ? createSpring(0, (value) => element.style.setProperty("--lean", value.toFixed(2)), 0.05) : null;
-    const pull = createSpring(0, (value) => {
-      element.style.setProperty("--pull", String(Math.min(1, Math.abs(value) / 12)));
-      element.style.setProperty("--from", value < 0 !== (vertical || mirrored) ? "100%" : "0%");
-      thumbs[index].style.setProperty("--over", value.toFixed(2));
-    }, 0.1);
+    let stood: ReturnType<typeof setTimeout> | undefined;
+    const stand = () => void lean.current!.to(0, { response: 0.3, damping: 0.6 });
 
     const follow = () => {
-      const raw = pointer + grip;
-      const inside = between(raw, low, high);
-      const value = between(snap(min + inside * span, min, max, step), min + low * span, min + high * span);
-      let at = inside;
-      if (coarse) {
-        // Near a step it holds on, and between two it lets go: the thumb is drawn to them.
-        const from = latest.current.share(value);
-        const off = (inside - from) / (step / span);
-        at = from + Math.sign(off) * 0.5 * (2 * Math.abs(off)) ** 2.4 * (step / span);
-      }
+      const { value, at, past } = seat(pointer + grip);
       spring.jump(at + behind);
-      const past = (raw - inside) * length;
-      if (!prefersReducedMotion() && (past !== 0 || pull.value !== 0)) pull.jump(rubberband(past, 60, 0.4));
-      say(index, value);
+      if (past !== 0 || pull.value !== 0) pull.jump(past);
+      if (meant) say(index, value);
     };
     const take = () => {
       caught = true;
@@ -161,7 +187,8 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       letGoCursor = holdCursor("grabbing");
       element.querySelectorAll<HTMLInputElement>(".bisel-slider-input")[index]?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
       if (!onThumb && !prefersReducedMotion()) {
-        behind = spring.value - between(pressed, low, high);
+        const { at, past } = seat(pointer);
+        behind = drawn(index) - at - past / length;
         approach = createSpring(behind, (value) => {
           behind = value;
           follow();
@@ -172,19 +199,27 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
     };
     const onMove = (moved: globalThis.PointerEvent) => {
       if (moved.pointerId !== event.pointerId) return;
+      const [x, y] = [moved.clientX - start.x, moved.clientY - start.y];
       if (!caught) {
         // A finger on the track may be about to scroll the page. It is a slider's once it goes along it.
-        const [on, across] = vertical ? [moved.clientY - start.y, moved.clientX - start.x] : [moved.clientX - start.x, moved.clientY - start.y];
+        const [on, across] = vertical ? [y, x] : [x, y];
         if (Math.abs(on) < 5 || Math.abs(on) < Math.abs(across)) return;
         take();
       }
       pointer = along(moved);
+      meant ||= !going || Math.hypot(x, y) >= 4;
       speed.add(moved.timeStamp, moved.clientX);
-      lean?.to(between(speed.velocity() / 90, -14, 14), { response: 0.2 });
+      if (bubble && !vertical) {
+        lean.current!.to(between(speed.velocity() / 90, -14, 14), { response: 0.2 });
+        // Held still, nothing more is heard from the hand.
+        clearTimeout(stood);
+        stood = setTimeout(stand, 80);
+      }
       follow();
     };
-    const end = (cancelled: boolean) => {
+    const end = () => {
       approach?.stop();
+      clearTimeout(stood);
       release.current = null;
       holding.current = null;
       setHeld(null);
@@ -192,26 +227,24 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onCancel);
-      lean?.to(0, { response: 0.3, damping: 0.6 });
+      if (!caught) return;
+      stand();
       pull.to(0, { response: 0.32, damping: 0.62 });
-      if (cancelled && !caught) return;
       const rest = Number(element.querySelectorAll<HTMLInputElement>(".bisel-slider-input")[index]?.value);
       spring.to(latest.current.share(rest), { response: 0.24 });
-      latest.current.onCommit?.();
+      latest.current.onCommit();
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId !== event.pointerId) return;
-      if (!caught) {
-        // A tap on the track.
-        take();
-      }
-      end(false);
+      // A tap on the track.
+      if (!caught) take();
+      end();
     };
-    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end(true);
+    const onCancel = (cancel: globalThis.PointerEvent) => cancel.pointerId === event.pointerId && end();
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
     addEventListener("pointercancel", onCancel);
-    release.current = () => end(true);
+    release.current = end;
     if (event.pointerType !== "touch" || onThumb) take();
   };
 
@@ -220,15 +253,16 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
   const lowest = pair ? first[0] : share(origin ?? min);
   return (
     <span
-      ref={root}
+      {...around}
+      ref={rootRef}
       data-vertical={vertical || undefined}
       data-fader={fader || undefined}
       data-marked={(named && !vertical) || undefined}
       data-held={held !== null || undefined}
       data-disabled={disabled || undefined}
-      onPointerDown={onPointerDown}
+      onPointerDown={both(onPress, onPointerDown)}
       // The press must not take the focus away again, nor start a selection.
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={both(onMouseDown, (event) => event.preventDefault())}
       className={cn("bisel-slider", className)}
       style={{ "--low": lowest, "--high": first[first.length - 1], "--open": openEnd ? 1 : 0, ...(track ? { "--slider-track": track } : undefined), ...style } as React.CSSProperties}
     >
@@ -239,26 +273,30 @@ function Rail({ values, min, max, step, gap = 0, origin, marks, bubble = false, 
           {named.map((mark) => <span key={mark.value} data-on={values.includes(mark.value) || undefined} className="bisel-slider-mark" style={{ "--mark": share(mark.value) } as React.CSSProperties}>{mark.label}</span>)}
         </span>
       )}
-      {values.map((value, index) => (
-        <input
-          key={`input-${index}`}
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          disabled={disabled}
-          aria-orientation={vertical ? "vertical" : undefined}
-          aria-valuetext={format === String ? undefined : format(value)}
-          onChange={(event) => onChange(index, Number(event.target.value))}
-          onKeyUp={(event) => event.key.match(/^(Arrow|Page|Home|End)/) && onCommit?.()}
-          onFocus={(event) => setFocused(event.currentTarget.matches(":focus-visible") ? index : null)}
-          onKeyDown={() => setFocused(index)}
-          onBlur={() => setFocused(null)}
-          className="bisel-slider-input"
-          {...inputs[index]}
-        />
-      ))}
+      {values.map((value, index) => {
+        const { ref: _, onKeyUp, onKeyDown, onFocus, onBlur, ...input } = inputs[index];
+        return (
+          <input
+            key={`input-${index}`}
+            ref={index === 0 ? firstRef : undefined}
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            disabled={disabled}
+            aria-orientation={vertical ? "vertical" : undefined}
+            aria-valuetext={format === String ? undefined : format(value)}
+            onChange={(event) => onChange(index, Number(event.target.value))}
+            onKeyUp={both(onKeyUp, (event) => void (/^(Arrow|Page|Home|End)/.test(event.key) && onCommit()))}
+            onFocus={both(onFocus, (event) => setFocused(event.currentTarget.matches(":focus-visible") ? index : null))}
+            onKeyDown={both(onKeyDown, () => setFocused(index))}
+            onBlur={both(onBlur, () => setFocused(null))}
+            className="bisel-slider-input"
+            {...input}
+          />
+        );
+      })}
       {values.map((value, index) => (
         <span key={`thumb-${index}`} aria-hidden data-held={held === index || undefined} data-focus={(focused === index && held === null) || undefined} className="bisel-slider-thumb" style={{ "--at": first[index] } as React.CSSProperties}>
           {bubble && <span className="bisel-slider-bubble">{format(value)}</span>}
@@ -296,99 +334,103 @@ export type SliderProps = Omit<ComponentProps<"input">, "type" | "value" | "defa
   track?: string;
 };
 
+/** One number, kept here or by the page. */
+function useOne({ value, defaultValue, min = 0, onValueChange, onValueCommit }: SliderProps) {
+  const [own, setOwn] = useState(defaultValue ?? min);
+  const now = value ?? own;
+  const newest = useRef(now);
+  useIsomorphicLayoutEffect(() => {
+    newest.current = now;
+  }, [now]);
+  const change = (next: number) => {
+    newest.current = next;
+    setOwn(next);
+    onValueChange?.(next);
+  };
+  return {
+    values: [now],
+    onChange: (_: number, next: number) => change(next),
+    onCommit: () => onValueCommit?.(newest.current),
+    onReset: () => {
+      // A value that the page keeps is the page's to put back, unless it says what to.
+      const first = defaultValue ?? (value === undefined ? min : now);
+      if (first !== now) change(first);
+    },
+  };
+}
+
 /**
  * A number where the feel matters more than the figure. Press anywhere on the
  * track and the thumb comes to your finger; past an end it gives a little.
  */
 export function Slider({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format, bubble, marks, origin, track, orientation, disabled, className, style, ...props }: SliderProps) {
-  const [own, setOwn] = useState(defaultValue ?? min);
-  const now = value ?? own;
-  const newest = useRef(now);
+  const one = useOne({ value, defaultValue, min, onValueChange, onValueCommit });
   const field = useField({ ...props, disabled });
-  return (
-    <Rail
-      values={[now]}
-      {...{ min, max, step, format, bubble, marks, origin, track, className, style }}
-      vertical={orientation === "vertical"}
-      disabled={field.disabled}
-      onChange={(_, next) => {
-        newest.current = next;
-        setOwn(next);
-        onValueChange?.(next);
-      }}
-      onCommit={() => onValueCommit?.(newest.current)}
-      inputs={[field]}
-    />
-  );
+  return <Rail {...one} {...{ min, max, step, format, bubble, marks, origin, track, className, style }} vertical={orientation === "vertical"} disabled={field.disabled} inputs={[field]} />;
 }
 
-export type RangeSliderProps = Shared & {
-  /** What the range is of. Each thumb adds "from" or "to". */
-  label: string;
+export type RangeSliderProps = Omit<ComponentProps<"span">, "children" | "defaultValue" | "onChange" | keyof Shared> & Shared & {
+  /** What the range is of. Each thumb adds "from" or "to". In a Field, whose label says so, it can be left out. */
+  label?: string;
   value?: [number, number];
   defaultValue?: [number, number];
   onValueChange?: (value: [number, number]) => void;
   onValueCommit?: (value: [number, number]) => void;
   /** The least there must be between the two. */
   gap?: number;
-  /** Names of the two form fields. */
+  /** Names of the two form fields. With one name, from the Field or here, they end in -from and -to. */
   names?: [string, string];
+  name?: string;
   /** What each thumb is called, when "from" and "to" won't do. */
   thumbLabels?: [string, string];
   track?: string;
-  className?: string;
 };
 
 /** From one number to another: a price, a stretch of the day. The thumbs meet but never cross. */
-export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, step = 1, gap = 0, onValueChange, onValueCommit, names, thumbLabels, format, bubble, marks, orientation, disabled, track, className }: RangeSliderProps) {
+export function RangeSlider({ label, value, defaultValue, min = 0, max = 100, step = 1, gap = 0, onValueChange, onValueCommit, names, name, thumbLabels, format, bubble, marks, orientation, disabled, track, className, style, ...props }: RangeSliderProps) {
   const { t } = useBisel();
+  const { name: sent, "aria-invalid": invalid, ...group } = useFieldGroup({ ...props, name, "aria-label": props["aria-label"] ?? label });
   const [own, setOwn] = useState<[number, number]>(defaultValue ?? [min, max]);
   const now = value ?? own;
   const newest = useRef(now);
   useIsomorphicLayoutEffect(() => {
     newest.current = now;
   });
-  const words = thumbLabels ?? [`${label}: ${t.from}`, `${label}: ${t.to}`];
+  const change = (next: [number, number]) => {
+    newest.current = next;
+    setOwn(next);
+    onValueChange?.(next);
+  };
+  const id = useId();
+  const [called, labelledBy] = [group["aria-label"], group["aria-labelledby"]];
+  const words = thumbLabels ?? [t.from, t.to].map((end) => (called ? `${called}: ${end}` : end));
+  const [from, to] = names ?? (sent ? [`${sent}-from`, `${sent}-to`] : []);
   return (
     <Rail
       values={now}
-      {...{ min, max, step, gap, format, bubble, marks, track, disabled, className }}
+      {...{ min, max, step, gap, format, bubble, marks, track, disabled, className, style }}
       vertical={orientation === "vertical"}
       onChange={(index, next) => {
         const [low, high] = newest.current;
-        const pair: [number, number] = index === 0 ? [Math.min(next, high - gap), high] : [low, Math.max(next, low + gap)];
-        newest.current = pair;
-        setOwn(pair);
-        onValueChange?.(pair);
+        change(index === 0 ? [Math.min(next, high - gap), high] : [low, Math.max(next, low + gap)]);
       }}
       onCommit={() => onValueCommit?.(newest.current)}
-      inputs={words.map((word, index) => ({ "aria-label": word, name: names?.[index] }))}
+      onReset={() => {
+        const first = defaultValue ?? (value ? now : [min, max]);
+        if (first[0] !== now[0] || first[1] !== now[1]) change(first);
+      }}
+      outer={{ role: "group", ...group }}
+      // Named by a label elsewhere, each adds its own word to it.
+      inputs={[from, to].map((each, index) => ({ id: `${id}-${index}`, "aria-label": words[index], "aria-labelledby": labelledBy && `${labelledBy} ${id}-${index}`, "aria-invalid": invalid, name: each, "data-field": sent }))}
     />
   );
 }
 
 export type FaderProps = Omit<SliderProps, "orientation" | "marks" | "track">;
 
-/** A slider from a mixing desk: tall, with a cap you can read across the room. Give it a height. */
+/** A slider from a mixing desk: tall, with a cap you can read across the room. It has a height of its own; "h-full" takes that of what it stands in. */
 export function Fader({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, onValueCommit, format, bubble, origin, disabled, className, style, ...props }: FaderProps) {
-  const [own, setOwn] = useState(defaultValue ?? min);
-  const now = value ?? own;
-  const newest = useRef(now);
+  const one = useOne({ value, defaultValue, min, onValueChange, onValueCommit });
   const field = useField({ ...props, disabled });
-  return (
-    <Rail
-      values={[now]}
-      vertical
-      fader
-      {...{ min, max, step, format, bubble, origin, className, style }}
-      disabled={field.disabled}
-      onChange={(_, next) => {
-        newest.current = next;
-        setOwn(next);
-        onValueChange?.(next);
-      }}
-      onCommit={() => onValueCommit?.(newest.current)}
-      inputs={[field]}
-    />
-  );
+  return <Rail {...one} vertical fader {...{ min, max, step, format, bubble, origin, className, style }} disabled={field.disabled} inputs={[field]} />;
 }

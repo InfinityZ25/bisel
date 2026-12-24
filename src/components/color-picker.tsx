@@ -1,18 +1,21 @@
 "use client";
 
 import { Pipette } from "lucide-react";
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
+import { isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { hexToRgba, okhsvToRgb, paintHue, readColor, rgbToOkhsv, toHex, type Hsva } from "../lib/okhsv.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
 import { between } from "../lib/steps.js";
 
 import { IconButton } from "./button.js";
-import { useField } from "./field.js";
+import { checkOnly } from "./choice.js";
+import { FieldContext, useField, useFieldGroup, useFormReset } from "./field.js";
 import { Input } from "./input.js";
 import { useBisel } from "./provider.js";
 import { Slider } from "./slider.js";
@@ -28,9 +31,9 @@ export type ColorOption = {
   disabled?: boolean;
 };
 
-export type ColorSwatchesProps = {
-  /** What the colour is for. */
-  label: string;
+export type ColorSwatchesProps = Omit<ComponentProps<"div">, "children" | "defaultValue" | "onChange"> & {
+  /** What the colour is for. In a Field, whose label says so, it can be left out. */
+  label?: string;
   options: ColorOption[];
   value?: string;
   defaultValue?: string;
@@ -42,35 +45,47 @@ export type ColorSwatchesProps = {
 
 const swatchSizes = { sm: "size-6 touch:size-9", md: "size-7 touch:size-9", lg: "size-9 touch:size-10" };
 
-function Swatch({ option, name, chosen, size, onChoose }: { option: ColorOption; name: string; chosen: boolean; size: "sm" | "md" | "lg"; onChoose: () => void }) {
+function Swatch({ option, name, form, chosen, size, onChoose }: { option: ColorOption; name: string; form?: string; chosen: boolean; size: "sm" | "md" | "lg"; onChoose: () => void }) {
   const face = useRef<HTMLLabelElement>(null);
   const color = option.color ?? option.value;
   return (
     <label
       ref={face}
       data-selected={chosen || undefined}
-      className={cn("bisel-swatch press raised-fill relative block rounded-control", swatchSizes[size], option.disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer")}
+      className={cn("bisel-swatch raised-fill relative block cursor-pointer rounded-control has-disabled:cursor-not-allowed has-disabled:opacity-40 has-enabled:press", swatchSizes[size])}
       style={{ "--raised-fill": color, "--raised-edge": `color-mix(in oklab, ${color} 72%, black)` } as React.CSSProperties}
     >
-      <input type="radio" name={name} value={option.value} checked={chosen} disabled={option.disabled} aria-label={option.label} onChange={onChoose} className="absolute inset-0 size-full cursor-[inherit] opacity-0" />
+      <input type="radio" name={name} form={form} value={option.value} checked={chosen} disabled={option.disabled} aria-label={option.label} onChange={onChoose} className="absolute inset-0 size-full cursor-[inherit] opacity-0" />
       <TipBubble lazy anchor={() => face.current}>{option.label}</TipBubble>
     </label>
   );
 }
 
 /** One colour of a few you've chosen: a lampshade, a label. The ring goes to the one that's picked. */
-export function ColorSwatches({ label, options, value, defaultValue, onValueChange, name, size = "md", className }: ColorSwatchesProps) {
+export function ColorSwatches({ label, options, value, defaultValue, onValueChange, name, size = "md", className, ref, ...props }: ColorSwatchesProps) {
   const id = useId();
+  const root = useRef<HTMLDivElement>(null);
   const [own, setOwn] = useState(defaultValue);
   const chosen = value ?? own;
+  const picked = options.find((option) => option.value === chosen);
+  const { name: sent, ...group } = useFieldGroup({ ...props, name, "aria-label": label ?? props["aria-label"] });
+  useFormReset(root, () => {
+    // A choice that the page keeps is the page's to put back, unless it says what to.
+    const back = defaultValue ?? value;
+    setOwn(back);
+    if (back !== undefined && back !== chosen) onValueChange?.(back);
+    checkOnly(root.current, back);
+  });
   return (
-    <div role="radiogroup" aria-label={label} className={cn("relative isolate flex flex-wrap gap-3", className)}>
-      {options.some((option) => option.value === chosen) && <Glide watch={chosen} className="bisel-swatch-ring rounded-control" />}
+    <div ref={useMergedRefs(root, ref)} role="radiogroup" className={cn("relative isolate flex flex-wrap gap-3", className)} {...group}>
+      {picked && <Glide watch={chosen} className={cn("bisel-swatch-ring rounded-control in-[fieldset:disabled]:opacity-40", picked.disabled && "opacity-40")} />}
       {options.map((option) => (
         <Swatch
           key={option.value}
           option={option}
-          name={name ?? id}
+          name={sent ?? id}
+          // Without a name of its own it's kept out of the form.
+          form={sent ? undefined : ""}
           size={size}
           chosen={option.value === chosen}
           onChoose={() => {
@@ -145,7 +160,7 @@ function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
   useEffect(() => () => release.current?.(), []);
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const element = root.current;
-    if (disabled || !element || event.button !== 0 || holding.current) return;
+    if (!element || disabled || isOff(element) || event.button !== 0 || holding.current) return;
     const box = element.getBoundingClientRect();
     const { x, y } = springs.current!;
     const place = (at: { clientX: number; clientY: number }) => ({ x: (at.clientX - box.left) / box.width, y: (box.bottom - at.clientY) / box.height });
@@ -234,7 +249,7 @@ function Area({ hsv, disabled, describe, onChange, onCommit }: AreaProps) {
   );
 }
 
-export type ColorPickerProps = {
+export type ColorPickerProps = Omit<ComponentProps<"div">, "defaultValue" | "onChange"> & {
   /** In hex: "#1f6fa3", or "#1f6fa380" with an opacity. */
   value?: string;
   defaultValue?: string;
@@ -248,6 +263,8 @@ export type ColorPickerProps = {
   swatches?: ColorOption[];
   /** What the colour is for, when there's no Field around it to say so. */
   label?: string;
+  /** Goes to the field with the code, so a label of your own can point at it. */
+  id?: string;
   name?: string;
   disabled?: boolean;
   /** More under the swatches: a note, a button. */
@@ -262,10 +279,14 @@ type EyeDropperWindow = { EyeDropper?: new () => { open: () => Promise<{ sRGBHex
  * a hue keeps its look from pale to vivid. The field takes hex, and reads oklch
  * and rgb too.
  */
-export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit, alpha = false, swatches, label, name, disabled = false, children, className }: ColorPickerProps) {
+export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit, alpha = false, swatches, label, id, name, disabled = false, children, className, style, ref, ...props }: ColorPickerProps) {
   const { t } = useBisel();
-  const field = useField<{ id?: string; name?: string; "aria-describedby"?: string }>({ name });
-  const [own, setOwn] = useState(() => readColor(defaultValue ?? "") ?? START);
+  const root = useRef<HTMLDivElement>(null);
+  const field = useContext(FieldContext);
+  const code = useField({ id });
+  const { name: sent, ...group } = useFieldGroup({ ...props, name, "aria-label": label ?? props["aria-label"] });
+  const first = readColor(defaultValue ?? "") ?? START;
+  const [own, setOwn] = useState(first);
   const hex = (value === undefined ? null : readColor(value)) ?? own;
   // A grey has no hue and black has no saturation: they're remembered from before.
   const [state, setState] = useState(() => ({ hex, hsv: read(hex) }));
@@ -291,6 +312,11 @@ export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit,
   const commit = () => onValueCommit?.(newest.current);
 
   const [text, setText] = useState<string | null>(null);
+  useFormReset(root, () => {
+    setText(null);
+    // A colour that the page keeps is the page's to put back, unless it says what to.
+    if (value === undefined || defaultValue !== undefined) say(first);
+  });
   const [canPick, setCanPick] = useState(false);
   useEffect(() => setCanPick("EyeDropper" in window), []);
   const pick = () => {
@@ -302,47 +328,50 @@ export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit,
   const solid = hex.slice(0, 7);
   const pure = toHex(okhsvToRgb({ h: hsv.h, s: 1, v: 1 }));
   return (
-    <div role="group" aria-label={label} aria-describedby={field["aria-describedby"]} data-disabled={disabled || undefined} className={cn("bisel-color grid w-full max-w-68 min-w-0 gap-3", className)} style={{ "--colour": hex, "--pure": pure } as React.CSSProperties}>
-      <Area hsv={hsv} disabled={disabled} describe={hex} onChange={(s, v) => change({ s, v })} onCommit={commit} />
-      <div dir="ltr" className="grid gap-1.5">
-        <Slider aria-label={t.hue} max={360} value={Math.round(hsv.h)} onValueChange={(h) => change({ h })} onValueCommit={commit} format={(h) => `${h}°`} track={HUES} disabled={disabled} className="bisel-color-rail" style={{ "--under": pure } as React.CSSProperties} />
-        {alpha && <Slider aria-label={t.opacity} max={100} value={Math.round(hsv.a * 100)} onValueChange={(a) => change({ a: a / 100 })} onValueCommit={commit} format={(a) => `${a} %`} track={`linear-gradient(to right, transparent calc(var(--cap) / 2), ${solid} calc(100% - var(--cap) / 2)), var(--checks)`} disabled={disabled} className="bisel-color-rail" style={{ "--under": `linear-gradient(${hex}, ${hex}), var(--checks), white` } as React.CSSProperties} />}
+    // The field around names the whole and sends one colour. The parts mustn't each take its name.
+    <FieldContext value={null}>
+      <div ref={useMergedRefs(root, ref)} role="group" data-disabled={disabled || undefined} className={cn("bisel-color grid w-full max-w-68 min-w-0 gap-3", className)} style={{ "--colour": hex, "--pure": pure, ...style } as React.CSSProperties} {...group}>
+        <Area hsv={hsv} disabled={disabled} describe={hex} onChange={(s, v) => change({ s, v })} onCommit={commit} />
+        <div dir="ltr" className="grid gap-1.5">
+          <Slider aria-label={t.hue} max={360} value={Math.round(hsv.h)} onValueChange={(h) => change({ h })} onValueCommit={commit} format={(h) => `${h}°`} track={HUES} disabled={disabled} className="bisel-color-rail" style={{ "--under": pure } as React.CSSProperties} />
+          {alpha && <Slider aria-label={t.opacity} max={100} value={Math.round(hsv.a * 100)} onValueChange={(a) => change({ a: a / 100 })} onValueCommit={commit} format={(a) => `${a} %`} track={`linear-gradient(to right, transparent calc(var(--cap) / 2), ${solid} calc(100% - var(--cap) / 2)), var(--checks)`} disabled={disabled} className="bisel-color-rail" style={{ "--under": `linear-gradient(${hex}, ${hex}), var(--checks), white` } as React.CSSProperties} />}
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            id={code.id}
+            size="sm"
+            aria-label={field && !id ? undefined : t.colorCode}
+            aria-invalid={text !== null && !PROMISING.test(text) ? true : group["aria-invalid"]}
+            disabled={disabled}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            value={text ?? hex}
+            prefix={<span aria-hidden className="bisel-color-dot" />}
+            onChange={(event) => {
+              setText(event.target.value);
+              const typed = readColor(event.target.value);
+              // Without the rail, an opacity that's typed would have no way back.
+              if (typed) say(alpha ? typed : typed.slice(0, 7));
+            }}
+            onFocus={(event) => event.target.select()}
+            onBlur={() => {
+              if (text !== null) commit();
+              setText(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || text === null) return;
+              commit();
+              setText(null);
+            }}
+            className="font-mono"
+          />
+          {canPick && <IconButton label={t.pickColor} variant="secondary" size="sm" disabled={disabled} onClick={pick}><Pipette aria-hidden /></IconButton>}
+        </div>
+        {swatches && <ColorSwatches label={label ?? (field ? undefined : t.colorCode)} aria-labelledby={group["aria-labelledby"]} size="sm" options={disabled ? swatches.map((each) => ({ ...each, disabled })) : swatches} value={swatches.find((each) => readColor(each.value) === hex)?.value ?? ""} onValueChange={(next) => { say(readColor(next) ?? hex); commit(); }} className="gap-2.5 pt-1" />}
+        {children}
+        {sent && <input type="hidden" name={sent} value={hex} disabled={disabled} />}
       </div>
-      <div className="flex items-center gap-2">
-        <Input
-          id={field.id}
-          size="sm"
-          aria-label={field.id ? undefined : t.colorCode}
-          aria-invalid={text !== null && !PROMISING.test(text) ? true : undefined}
-          disabled={disabled}
-          spellCheck={false}
-          autoComplete="off"
-          autoCapitalize="off"
-          value={text ?? hex}
-          prefix={<span aria-hidden className="bisel-color-dot" />}
-          onChange={(event) => {
-            setText(event.target.value);
-            const typed = readColor(event.target.value);
-            // Without the rail, an opacity that's typed would have no way back.
-            if (typed) say(alpha ? typed : typed.slice(0, 7));
-          }}
-          onFocus={(event) => event.target.select()}
-          onBlur={() => {
-            if (text !== null) commit();
-            setText(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || text === null) return;
-            commit();
-            setText(null);
-          }}
-          className="font-mono"
-        />
-        {canPick && <IconButton label={t.pickColor} variant="secondary" size="sm" disabled={disabled} onClick={pick}><Pipette aria-hidden /></IconButton>}
-      </div>
-      {swatches && <ColorSwatches label={label ?? t.colorCode} size="sm" options={disabled ? swatches.map((each) => ({ ...each, disabled })) : swatches} value={swatches.find((each) => readColor(each.value) === hex)?.value ?? ""} onValueChange={(next) => { say(readColor(next) ?? hex); commit(); }} className="gap-2.5 pt-1" />}
-      {children}
-      {field.name && <input type="hidden" name={field.name} value={hex} disabled={disabled} />}
-    </div>
+    </FieldContext>
   );
 }

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type ComponentProps, type ElementType, typ
 
 import { cn } from "../lib/cn.js";
 import { digitAt, restTicker, startTicker, turnTicker } from "../lib/digits.js";
-import { glideMoved, still } from "../lib/flip.js";
+import { glideMoved, keepPlaces, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { springEasing } from "../lib/spring.js";
 
 export type TickerProps = Omit<ComponentProps<"span">, "children"> & {
@@ -52,10 +53,8 @@ export function Ticker({ children, className, ...props }: TickerProps) {
   );
 }
 
-export type RevealProps = {
+export type RevealProps = ComponentProps<"div"> & {
   open: boolean;
-  className?: string;
-  children: ReactNode;
 };
 
 /**
@@ -63,8 +62,9 @@ export type RevealProps = {
  * closes up after it. What's inside is only there while it's open. For a panel
  * with its own heading, use Disclosure.
  */
-export function Reveal({ open, className, children }: RevealProps) {
+export function Reveal({ open, className, children, ref, ...props }: RevealProps) {
   const root = useRef<HTMLDivElement>(null);
+  const merged = useMergedRefs(root, ref);
   const [mounted, setMounted] = useState(open);
   // Open from the start, it is simply there.
   const [played, setPlayed] = useState(false);
@@ -82,7 +82,7 @@ export function Reveal({ open, className, children }: RevealProps) {
   }, [open]);
   if (!mounted) return null;
   return (
-    <div ref={root} inert={!open} data-open={open || undefined} data-enter={played || undefined} className="bisel-reveal">
+    <div {...props} ref={merged} inert={!open} data-open={open || undefined} data-enter={played || undefined} className="bisel-reveal">
       <div className={className}>{children}</div>
     </div>
   );
@@ -95,7 +95,7 @@ export type AutoSizeProps = ComponentProps<"div">;
  * height instead of jumping: a dialog between steps, a card whose list got
  * longer. A window being resized isn't a change.
  */
-export function AutoSize({ className, children, ...props }: AutoSizeProps) {
+export function AutoSize({ className, children, ref, ...props }: AutoSizeProps) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -121,7 +121,7 @@ export function AutoSize({ className, children, ...props }: AutoSizeProps) {
     };
   }, []);
   return (
-    <div ref={outer} className={className} {...props}>
+    <div ref={useMergedRefs(outer, ref)} className={className} {...props}>
       <div ref={inner} className="flow-root">{children}</div>
     </div>
   );
@@ -138,7 +138,7 @@ export type RearrangeProps<As extends ElementType = "div"> = Omit<ComponentProps
  * there's nothing else to say. It places its children itself, so it needs no
  * wrapper around them.
  */
-export function Rearrange<As extends ElementType = "div">({ as, className, children, ...props }: RearrangeProps<As>) {
+export function Rearrange<As extends ElementType = "div">({ as, className, children, ref, ...props }: RearrangeProps<As>) {
   const Tag: ElementType = as ?? "div";
   const root = useRef<HTMLElement>(null);
   const seen = useRef<Map<HTMLElement, DOMRect> | null>(null);
@@ -154,9 +154,13 @@ export function Rearrange<As extends ElementType = "div">({ as, className, child
       const now = new Set(present);
       for (const [child, box] of before) if (!now.has(child)) leave(parent, child, box);
     }
-    seen.current = new Map(present.map((child) => [child, new DOMRect(child.offsetLeft, child.offsetTop, exact(child), child.offsetHeight)]));
+    const measure = () => {
+      seen.current = new Map(present.map((child) => [child, new DOMRect(child.offsetLeft, child.offsetTop, exact(child), child.offsetHeight)]));
+    };
+    measure();
+    return keepPlaces(parent, () => present, measure);
   });
-  return <Tag ref={root} className={cn("relative", className)} {...props}>{children}</Tag>;
+  return <Tag ref={useMergedRefs<HTMLElement>(root, ref)} className={cn("relative", className)} {...props}>{children}</Tag>;
 }
 
 /** Its width to the fraction, unless it's being scaled: a copy that's half a pixel narrower would wrap its words. */

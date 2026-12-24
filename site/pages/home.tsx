@@ -1,4 +1,4 @@
-import { AvatarGroup, Badge, Button, ButtonLink, Calendar, Card, Checkbox, IconButton, Menu, MenuItem, MenuSeparator, Progress, Segmented, Switch, ToggleButton, cn, toast } from "bisel";
+import { AvatarGroup, Badge, Button, ButtonLink, Calendar, Card, Carousel, Checkbox, Delta, IconButton, Menu, MenuItem, MenuSeparator, Progress, Segmented, Stat, StatGrid, Switch, ToggleButton, cn, toast } from "bisel";
 import { Copy, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
@@ -8,11 +8,13 @@ import { Feed } from "../demos/activity.js";
 import { Jobs } from "../demos/board.js";
 import { Compared } from "../demos/chart.js";
 import { Checked } from "../demos/form.js";
-import { Grid } from "../demos/stat.js";
 import { Records } from "../demos/table.js";
 import { Corners, Depths, Presses, Types } from "../parts/figures.js";
 import { CodeCard } from "../parts/code.js";
+import { Hands } from "../parts/hands.js";
+import { SampleCard } from "../parts/sample-card.js";
 import { Link } from "../router.js";
+import { samples } from "../samples.js";
 import install from "../snippets/install.sh?code";
 import first from "../snippets/first.tsx?code";
 
@@ -46,7 +48,11 @@ export function Home() {
         <Heading id="bench" title="All of it works">Everything below is the library itself, running a small joinery workshop. Drag a job, sort the table, send the form empty.</Heading>
         <div data-demo="board" className="mt-6"><Jobs /></div>
         <div data-demo="bench" className="well mt-5 grid grid-cols-[minmax(0,1fr)] gap-2.5 p-[calc(0.625rem-1px)] lg:grid-cols-12">
-          <div className="lg:col-span-12"><Grid /></div>
+          <StatGrid className="lg:col-span-12">
+            <Stat label="Quoted in December" value="$18,420" note={<Delta value={0.124}>on November</Delta>} />
+            <Stat label="Hours at the bench" value={312} note={<Delta value={-0.041}>on November</Delta>} />
+            <Stat label="Late jobs" value={2} note={<Delta value={-0.5} lowerIsBetter>on November</Delta>} />
+          </StatGrid>
           <div className="flex lg:col-span-8"><Compared /></div>
           <Cell className="p-5 lg:col-span-4"><h3 className="mb-4 text-title font-semibold text-ink">Make it yours</h3><ThemePanel /></Cell>
           <div className="flex lg:col-span-8"><Records /></div>
@@ -55,6 +61,18 @@ export function Home() {
           <Cell className="p-5 lg:col-span-4"><Feed /></Cell>
           <Cell className="p-5 lg:col-span-4"><Controls /></Cell>
         </div>
+      </section>
+
+      <section aria-labelledby="hands" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
+        <Heading id="hands" title="Made to be handled">Turn it, throw it, pull it past its end. What you hold stays under your hand, and carries on at the speed you let it go.</Heading>
+        <Hands />
+      </section>
+
+      <section aria-labelledby="samples" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
+        <Heading id="samples" title="Seven small sites">Finished things made only of Bisel, each with its own colour and shape. <Link href="/samples" className="focus-ring rounded-mark font-medium text-accent-ink underline decoration-accent-muted underline-offset-[0.2em] hover:decoration-current">See them side by side</Link>.</Heading>
+        <Carousel label="Samples" width="min(88%, 34rem)" className="mt-6">
+          {samples.map((sample) => <SampleCard key={sample.slug} level="h3" sample={sample} />)}
+        </Carousel>
       </section>
 
       <section aria-labelledby="rules" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
@@ -69,9 +87,9 @@ export function Home() {
 
       <section aria-labelledby="index" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
         <Heading id="index" title={`${entries.length} pages, every one live`}>Each has examples you can use, the code beside them, the keys it answers to and its props.</Heading>
-        <div className="mt-7 grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-7 columns-2 gap-x-6 sm:columns-3 lg:columns-5">
           {catalog.map(({ group, entries }) => (
-            <div key={group}>
+            <div key={group} className="mb-9 break-inside-avoid">
               <h3 className="text-small font-medium text-ink-3">{group}</h3>
               <ul className="mt-2 space-y-1.5">
                 {entries.map((entry) => <li key={entry.slug}><Link href={`/components/${entry.slug}`} className="focus-ring rounded-mark text-title font-medium text-ink decoration-line-strong underline-offset-4 hover:underline">{entry.name}</Link></li>)}

@@ -43,7 +43,8 @@ export function Notice({ tone = "neutral", title, action, open, onDismiss, class
           {title && <p className={cn("font-medium", ink)}>{title}</p>}
           <div className={title ? "text-ink-2" : cn("font-medium", ink)}>{children}</div>
         </div>
-        {action && <div className="-my-1 shrink-0">{action}</div>}
+        {/* Beside the words a button mustn't make the notice taller. In a narrow one it goes under them, and keeps its room. */}
+        {action && <div className="my-[clamp(-0.25rem,(20rem-100%)*999,0rem)] shrink-0">{action}</div>}
       </div>
       {onDismiss && (
         <IconButton

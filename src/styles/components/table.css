@@ -96,6 +96,10 @@
   .bisel-row:has(:focus-visible) .bisel-row-face {
     transition: none;
   }
+  /* Chosen from the keyboard, they join and part at once. */
+  .bisel-table-box[data-instant] .bisel-row-face {
+    transition-property: background-color, border-color;
+  }
 
   /* The arrow of the column in order: up, or turned over. */
   .bisel-sort-arrow {

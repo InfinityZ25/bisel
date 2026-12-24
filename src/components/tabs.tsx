@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 
 import { useCentred } from "../lib/centre.js";
 import { cn } from "../lib/cn.js";
@@ -32,7 +32,7 @@ export type TabItem<T extends string = string> = {
   content: ReactNode;
 };
 
-export type TabsProps<T extends string = string> = {
+export type TabsProps<T extends string = string> = Omit<ComponentProps<"div">, "children" | "defaultValue" | "onChange"> & {
   /** What the tabs divide. */
   label: string;
   items: TabItem<T>[];
@@ -47,7 +47,7 @@ export type TabsProps<T extends string = string> = {
 };
 
 /** Parts of one thing, one at a time, in the same place. For tabs that are pages of their own, use TabLinks. */
-export function Tabs<T extends string>({ label, items, value, defaultValue, onValueChange, keepMounted = false, slide = true, className }: TabsProps<T>) {
+export function Tabs<T extends string>({ label, items, value, defaultValue, onValueChange, keepMounted = false, slide = true, className, ...props }: TabsProps<T>) {
   const id = useId();
   const [own, setOwn] = useState(defaultValue ?? items[0]?.value);
   const chosen = value ?? own;
@@ -83,7 +83,7 @@ export function Tabs<T extends string>({ label, items, value, defaultValue, onVa
   const swapped = slide && !keepMounted && showing;
 
   return (
-    <div className={cn("min-w-0", className)}>
+    <div className={cn("min-w-0", className)} {...props}>
       <div className={lineClass}>
         <div
           ref={list}
@@ -121,15 +121,15 @@ export function Tabs<T extends string>({ label, items, value, defaultValue, onVa
 }
 
 export type TabLink = { href: string; label: ReactNode; icon?: ReactNode; count?: ReactNode };
-export type TabLinksProps = { label: string; items: TabLink[]; /** The href of the page being shown. */ current: string; className?: string };
+export type TabLinksProps = Omit<ComponentProps<"nav">, "children"> & { label: string; items: TabLink[]; /** The href of the page being shown. */ current: string };
 
 /** The same look for pages of their own: links, with an address each. */
-export function TabLinks({ label, items, current, className }: TabLinksProps) {
+export function TabLinks({ label, items, current, className, ...props }: TabLinksProps) {
   const { Link } = useBisel();
   const list = useRef<HTMLDivElement>(null);
   useCentred(list, current);
   return (
-    <nav aria-label={label} className={cn(lineClass, className)}>
+    <nav aria-label={label} className={cn(lineClass, className)} {...props}>
       <div ref={list} className={listClass}>
         {items.some((item) => item.href === current) && underline(current)}
         {items.map((item) => {

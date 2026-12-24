@@ -4,15 +4,16 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 
 import { cn } from "../lib/cn.js";
-import { holdCursor } from "../lib/flip.js";
+import { isOff } from "../lib/events.js";
+import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { parseAmount } from "../lib/numbers.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
 import { between, snap } from "../lib/steps.js";
 
 import type { ButtonSize } from "./button.js";
-import { useField } from "./field.js";
+import { useField, useFormReset } from "./field.js";
 import { Ticker } from "./motion.js";
 import { useBisel } from "./provider.js";
 
@@ -44,6 +45,8 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
   const print = format ?? ((each: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: decimals }).format(each));
   /** What's being typed; null while the figure is on show. */
   const [text, setText] = useState<string | null>(null);
+  /** Whether that has been typed, and not yet counted. The focus going through isn't an answer. */
+  const typed = useRef(false);
   const [scrubbing, setScrubbing] = useState(false);
 
   const input = useRef<HTMLInputElement>(null);
@@ -69,7 +72,7 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
   }, []);
   /** At the end already: the figure strains that way and comes back. */
   const refuse = (way: 1 | -1) => {
-    if (prefersReducedMotion()) figure.current?.animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: "ease" });
+    if (still()) figure.current?.animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: "ease" });
     else lean.current?.to(0, { velocity: way * 300, response: 0.3, damping: 0.55 });
   };
   const move = (way: 1 | -1, by = 1) => {
@@ -84,10 +87,17 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
   };
   /** What was typed, if it's a number, becomes the value. */
   const take = () => {
-    const typed = text === null ? null : parseAmount(text, locale);
-    if (typed !== null) set(snap(typed, min, max, step));
+    const said = typed.current && text !== null ? parseAmount(text, locale) : null;
+    if (said !== null) set(snap(said, min, max, step));
+    typed.current = false;
     setText(null);
   };
+  useFormReset(input, () => {
+    typed.current = false;
+    setText(null);
+    // A value that the page keeps is the page's to put back, unless it says what to.
+    set(defaultValue ?? (value === undefined ? between(0, min, max) : now));
+  });
 
   const timer = useRef(0);
   const stepped = useRef(false);
@@ -95,7 +105,7 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
   useEffect(() => stop, []);
   const button = (way: 1 | -1) => ({
     onPointerDown: (event: PointerEvent) => {
-      if (event.button !== 0 || field.disabled) return;
+      if (event.button !== 0 || isOff(event.currentTarget)) return;
       stop();
       take();
       // A finger may be about to scroll: its step waits for the tap. A mouse gets its answer now.
@@ -128,7 +138,7 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
   const release = useRef<(() => void) | null>(null);
   useEffect(() => () => release.current?.(), []);
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
-    if (event.button !== 0 || field.disabled || text !== null || release.current) return;
+    if (event.button !== 0 || isOff(input.current) || text !== null || release.current) return;
     const mirrored = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
     const start = event.clientX;
     const from = newest.current;
@@ -147,7 +157,9 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
       const wanted = from + (gone * mirrored * step) / each;
       set(snap(wanted, min, max, step));
       const past = ((wanted - between(wanted, min, max)) / step) * each;
-      if (!prefersReducedMotion() && (past !== 0 || lean.current!.value !== 0)) lean.current!.jump(rubberband(past, 11, 0.4));
+      // The figure hints at the hand more than it follows it. It may still be coming back from the last time.
+      const to = prefersReducedMotion() ? 0 : rubberband(past, 11, 0.4);
+      if (to !== lean.current!.target || to !== lean.current!.value) lean.current!.to(to, { response: 0.08 });
     };
     const end = () => {
       release.current = null;
@@ -172,7 +184,7 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
     release.current = end;
   };
 
-  const face = "press relative grid aspect-square h-full shrink-0 cursor-pointer place-items-center rounded-[max(0px,calc(var(--bisel-radius-control)-4px))] text-ink-2 select-none raised before:absolute before:-inset-1 hover:text-ink active:bg-surface-3 aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 [&_svg]:size-4";
+  const face = "press relative grid aspect-square h-full shrink-0 cursor-pointer place-items-center rounded-[max(0px,calc(var(--bisel-radius-control)-4px))] text-ink-2 select-none raised before:absolute before:-inset-1 hover:text-ink active:bg-surface-3 disabled:cursor-not-allowed disabled:text-ink-3/50 aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 [&_svg]:size-4";
   return (
     <span className={cn("bisel-stepper field-control inline-flex w-fit max-w-full items-stretch rounded-control p-[3px]", heights[size], className)}>
       <button type="button" tabIndex={-1} aria-label={t.decrease} aria-disabled={now <= min || undefined} disabled={field.disabled} className={face} {...button(-1)}><Minus aria-hidden /></button>
@@ -182,13 +194,13 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
         data-scrubbing={scrubbing || undefined}
         onPointerDown={onPointerDown}
         onMouseDown={(event) => text === null && event.preventDefault()}
-        className="bisel-stepper-figure font-medium text-ink"
+        className="bisel-stepper-figure font-medium"
       >
         {/* As wide as its longest figure, so nothing moves when a digit is added. */}
         {[min, max].map((end, index) => Number.isFinite(end) && <span key={index} aria-hidden className="invisible">{print(end)}</span>)}
         <span aria-hidden className="bisel-stepper-face"><Ticker>{print(now)}</Ticker></span>
         <input
-          ref={mergeRefs(input, ref)}
+          ref={useMergedRefs(input, ref)}
           {...field}
           type="text"
           inputMode={decimals ? "decimal" : "numeric"}
@@ -208,9 +220,10 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
           }}
           onChange={(event) => {
             setText(event.target.value);
-            const typed = parseAmount(event.target.value, locale);
+            const said = parseAmount(event.target.value, locale);
             // Half-way through typing 15, the 1 may be too little to count.
-            if (typed !== null && snap(typed, min, max, step) === typed) set(typed);
+            typed.current = said === null || snap(said, min, max, step) !== said;
+            if (said !== null && !typed.current) set(said);
           }}
           onBlur={(event) => {
             take();
@@ -223,16 +236,17 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
             if (event.key === "Enter") take();
             if (to === undefined && (end === null || !Number.isFinite(end))) return;
             event.preventDefault();
-            const typed = text === null ? null : parseAmount(text, locale);
-            const next = end ?? snap(between(typed ?? newest.current, min, max) + to! * step, min, max, step);
-            if (next === newest.current && to) refuse(to > 0 ? 1 : -1);
+            const said = typed.current && text !== null ? parseAmount(text, locale) : null;
+            const next = end ?? snap(between(said ?? newest.current, min, max) + to! * step, min, max, step);
+            if (next === newest.current && to && !event.repeat) refuse(to > 0 ? 1 : -1);
+            typed.current = false;
             set(next);
             setText(plain(next));
           }}
         />
       </span>
       <button type="button" tabIndex={-1} aria-label={t.increase} aria-disabled={now >= max || undefined} disabled={field.disabled} className={face} {...button(1)}><Plus aria-hidden /></button>
-      {field.name && <input type="hidden" name={field.name} value={now} disabled={field.disabled} />}
+      {field.name && <input type="hidden" name={field.name} value={now} disabled={field.disabled} form={props.form} />}
     </span>
   );
 }

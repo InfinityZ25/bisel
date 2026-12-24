@@ -35,7 +35,8 @@
     --shift: 4px 0;
     transform-origin: right var(--origin-y, 50%);
   }
-  .bisel-floating:not(:popover-open) {
+  /* On its way out it's still open, as far as the browser knows (floating.ts). */
+  .bisel-floating:is([data-leaving], :not(:popover-open)) {
     opacity: 0;
     transform: scale(0.97);
     translate: var(--shift);
@@ -55,7 +56,7 @@
     }
   }
   .bisel-floating[data-instant],
-  .bisel-floating[data-instant]:not(:popover-open) {
+  .bisel-floating[data-instant]:is([data-leaving], :not(:popover-open)) {
     transition: none;
   }
 
@@ -141,6 +142,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .bisel-floating[data-leaving] {
+      transform: none;
+      translate: none;
+    }
     .bisel-floating-bar-face,
     .bisel-floating-bar-face[data-gone] {
       translate: none;

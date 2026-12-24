@@ -1,10 +1,12 @@
 "use client";
 
 import { Info } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import { tipIsWarm, useFloating, useIsomorphicLayoutEffect, type Align, type Side } from "../lib/floating.js";
+import { controlIn, tipIsWarm, useFloating, useIsomorphicLayoutEffect, type Align, type Side } from "../lib/floating.js";
+import { keyboardInitiated } from "../lib/modality.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { showTip } from "../lib/tip-glide.js";
 
 import { useBisel } from "./provider.js";
@@ -88,43 +90,69 @@ export function Tooltip({ content, side, children }: TooltipProps) {
   const wrapper = useRef<HTMLSpanElement>(null);
   const id = useId();
   useEffect(() => {
-    wrapper.current?.firstElementChild?.setAttribute("aria-describedby", id);
+    const control = controlIn(wrapper.current);
+    if (!control) return;
+    const said = () => (control.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+    // Whatever else describes it stays, such as a field's hint. When that changes it's written anew, without this.
+    const add = () => said().includes(id) || control.setAttribute("aria-describedby", [...said(), id].join(" "));
+    add();
+    const observer = new MutationObserver(add);
+    observer.observe(control, { attributeFilter: ["aria-describedby"] });
+    return () => {
+      observer.disconnect();
+      const others = said().filter((each) => each !== id).join(" ");
+      if (others) control.setAttribute("aria-describedby", others);
+      else control.removeAttribute("aria-describedby");
+    };
   }, [id]);
   return (
     <span ref={wrapper} className="contents">
       {children}
-      <TipBubble id={id} side={side} anchor={() => wrapper.current?.firstElementChild ?? null}>{content}</TipBubble>
+      <TipBubble id={id} side={side} anchor={() => controlIn(wrapper.current)}>{content}</TipBubble>
     </span>
   );
 }
 
-export type HoverCardProps = {
+export type HoverCardProps = Omit<ComponentProps<"span">, "content"> & {
   /** What the card shows. */
   content: ReactNode;
   /** Read out as the card's name. */
   label: string;
   side?: Side;
   align?: Align;
+  /** Whether it's open, when the page decides. Left out, the pointer and the focus do. */
+  open?: boolean;
+  /** Open from the start. */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
   className?: string;
   /** One element that can take focus. */
   children: ReactNode;
 };
 
 /** More about the thing under the pointer. The pointer can travel into it; a tap opens it too. */
-export function HoverCard({ content, label, side = "bottom", align = "start", className, children }: HoverCardProps) {
-  const [open, setOpen] = useState(false);
+export function HoverCard({ content, label, side = "bottom", align = "start", open: given, defaultOpen = false, onOpenChange, className, children, ref, ...props }: HoverCardProps) {
+  const [own, setOwn] = useState(defaultOpen);
+  const open = given ?? own;
+  const change = (next: boolean) => {
+    setOwn(next);
+    if (next !== open) onOpenChange?.(next);
+  };
   const wrapper = useRef<HTMLSpanElement>(null);
   const timer = useRef(0);
-  const anchor = () => wrapper.current?.firstElementChild ?? null;
-  const panel = useFloating<HTMLSpanElement>({ open, anchor, side, align, tip: true, onDismiss: () => setOpen(false) });
+  const latest = useRef(change);
+  useEffect(() => {
+    latest.current = change;
+  });
+  const anchor = () => controlIn(wrapper.current);
+  const panel = useFloating<HTMLSpanElement>({ open, anchor, side, align, tip: true, onDismiss: () => change(false) });
   const later = (next: boolean, delay: number) => {
     clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setOpen(next), delay);
+    timer.current = window.setTimeout(() => latest.current(next), delay);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    const trigger = wrapper.current?.firstElementChild;
-    trigger?.setAttribute("aria-expanded", String(open));
+    controlIn(wrapper.current)?.setAttribute("aria-expanded", String(open));
   }, [open]);
   const inTrigger = (target: EventTarget) => Boolean(anchor()?.contains(target as Node));
   return (
@@ -136,14 +164,15 @@ export function HoverCard({ content, label, side = "bottom", align = "start", cl
       onClick={(event) => {
         if (!inTrigger(event.target)) return;
         clearTimeout(timer.current);
-        setOpen((now) => !now || matchMedia("(hover: hover)").matches);
+        change(!open || matchMedia("(hover: hover)").matches);
       }}
       onFocus={(event: FocusEvent) => event.target.matches(":focus-visible") && inTrigger(event.target) && later(true, 0)}
-      onBlur={(event: FocusEvent) => !event.currentTarget.contains(event.relatedTarget as Node) && later(false, 0)}
+      // Only with the keyboard. A press inside the card takes the focus off the button too, and one outside closes it by itself.
+      onBlur={(event: FocusEvent) => keyboardInitiated() && !event.currentTarget.contains(event.relatedTarget as Node) && later(false, 0)}
     >
       {children}
       {/* Spans, so it can sit in a sentence. */}
-      <span ref={panel} popover="manual" role="group" aria-label={label} className="bisel-floating">
+      <span role="group" aria-label={label} {...props} ref={useMergedRefs(panel, ref)} popover="manual" className="bisel-floating">
         <span className={cn("floating-surface block max-w-80 rounded-float p-3 text-small text-ink-2", className)}>{content}</span>
       </span>
     </span>

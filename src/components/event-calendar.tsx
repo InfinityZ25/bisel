@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { addDays, addMonths, daysBetween, formatDate, formatRange, monthIndex, monthStart, monthWeeks, splitISO, weekStart, type DateString } from "../lib/dates.js";
@@ -28,13 +28,12 @@ export type CalendarEvent = {
   onSelect?: () => void;
 };
 
-export type EventCalendarProps = {
+export type EventCalendarProps = Omit<ComponentProps<"section">, "children"> & {
   events: CalendarEvent[];
   month?: DateString;
   weekStartsOn?: number;
   /** Before the arrows: a filter, a button to add one. */
   actions?: ReactNode;
-  className?: string;
 };
 
 const colours = { neutral: "--bisel-ink-3", accent: "--bisel-accent", good: "--bisel-good", warn: "--bisel-warn", bad: "--bisel-bad" };
@@ -107,7 +106,7 @@ function Entry({ event, begins = true, ends = true, bar = false, className, styl
  * to the next month. In a narrow column it becomes a list of the days that have
  * something.
  */
-export function EventCalendar({ events, month, weekStartsOn, actions, className }: EventCalendarProps) {
+export function EventCalendar({ events, month, weekStartsOn, actions, className, ...props }: EventCalendarProps) {
   const { locale, t } = useBisel();
   const now = useToday();
   const [cursor, setCursor] = useState<DateString | null>(month ?? null);
@@ -173,7 +172,7 @@ export function EventCalendar({ events, month, weekStartsOn, actions, className 
               {on.map((event) => (
                 <Entry
                   key={event.id}
-                  className="w-full touch:min-h-11 touch:items-center touch:[&>span:first-child]:mt-0"
+                  className="w-full touch:min-h-11 touch:flex-wrap touch:content-center"
                   event={event.date === lastOf(event) ? event : { ...event, detail: <>{formatRange(event.date, lastOf(event), locale, { day: "numeric", month: "short" })}{event.detail && <> · {event.detail}</>}</> }}
                 />
               ))}
@@ -185,10 +184,10 @@ export function EventCalendar({ events, month, weekStartsOn, actions, className 
   };
 
   return (
-    <section aria-label={title} className={cn("@container min-w-0", className)}>
+    <section aria-label={title} className={cn("@container min-w-0", className)} {...props}>
       <div className="flex flex-wrap items-center gap-2 pb-3">
         <h3 aria-live="polite" className="min-w-0 flex-1 text-title font-semibold text-ink">
-          <Swap id={index} direction={shown.way}><span className="block truncate first-letter:uppercase">{title}</span></Swap>
+          <Swap id={index} direction={shown.way}><span className="block truncate first-letter:uppercase @max-[18rem]:hidden">{title}</span><span className="hidden truncate first-letter:uppercase @max-[18rem]:block">{formatDate(at, locale, { month: "short", year: "numeric" })}</span></Swap>
         </h3>
         {actions}
         <Button size="sm" onClick={() => setCursor(null)}>{t.today}</Button>

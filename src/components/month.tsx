@@ -69,16 +69,17 @@ export function Days({ index, starts, at, isOff, selected, face, onPick, outside
                   type="button"
                   data-day={day}
                   tabIndex={day === at && !away ? 0 : -1}
-                  disabled={off}
+                  // Not disabled: the arrows have to get past it.
+                  aria-disabled={off || undefined}
                   aria-label={formatDate(day, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
                   aria-current={day === now ? "date" : undefined}
-                  onClick={() => onPick(day)}
-                  className="press group/day size-full cursor-pointer p-0.5 outline-none disabled:cursor-not-allowed"
+                  onClick={() => off || onPick(day)}
+                  className="press group/day size-full cursor-pointer p-0.5 outline-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed"
                 >
                   <span
                     className={cn(
                       "relative grid size-full place-items-center rounded-full text-small tabular-nums transition-[background-color,color] duration-(--bisel-duration-press) group-focus-visible/day:outline-2 group-focus-visible/day:outline-offset-1 group-focus-visible/day:outline-accent group-active/day:duration-0",
-                      look === "chosen" ? "font-semibold text-on-accent" : look === "open" ? "font-semibold text-accent-ink" : cn(off ? "text-ink-3/45 line-through" : cn(away ? "text-ink-3" : "text-ink", !behind && "group-hover/day:bg-surface-3 group-active/day:bg-line")),
+                      look === "chosen" ? "font-semibold text-on-accent" : look === "open" ? "font-semibold text-accent-ink" : cn(off ? "text-ink-3/45 line-through forced-colors:text-[GrayText]" : cn(away ? "text-ink-3" : "text-ink", !behind && "group-hover/day:bg-surface-3 group-active/day:bg-line")),
                       day === now && look === "plain" && "font-semibold text-accent-ink after:absolute after:bottom-[14%] after:size-1 after:rounded-full after:bg-accent",
                     )}
                   >

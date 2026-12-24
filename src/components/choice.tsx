@@ -4,13 +4,14 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type PointerEv
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
+import { isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { mergeRefs } from "../lib/refs.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "../lib/spring.js";
 
-import { labelClass, useField } from "./field.js";
+import { labelClass, useField, useFieldGroup, useFormReset } from "./field.js";
 import { Glide } from "./thumb.js";
 
 type Labelled = {
@@ -19,11 +20,11 @@ type Labelled = {
   description?: ReactNode;
 };
 
-function Choice({ label, description, disabled, end = false, className, children }: Labelled & { disabled?: boolean; end?: boolean; className?: string; children: ReactNode }) {
+function Choice({ label, description, end = false, className, children }: Labelled & { end?: boolean; className?: string; children: ReactNode }) {
   return (
-    <label className={cn("flex min-w-0 items-start gap-2.5 text-body touch:min-h-11 touch:items-center", disabled ? "cursor-not-allowed" : "cursor-pointer", end && "justify-between gap-4", className)}>
+    <label className={cn("group/choice flex min-w-0 cursor-pointer items-start gap-2.5 text-body has-disabled:cursor-not-allowed touch:min-h-11 touch:items-center", end && "justify-between gap-4", className)}>
       {!end && <span className="flex h-[1.375rem] shrink-0 items-center">{children}</span>}
-      <span className={cn("min-w-0 wrap-break-word", disabled && "opacity-60")}>
+      <span className="min-w-0 wrap-break-word group-has-disabled/choice:opacity-60">
         <span className="block text-ink">{label}</span>
         {description && <span className="block text-caption text-ink-3">{description}</span>}
       </span>
@@ -34,6 +35,12 @@ function Choice({ label, description, disabled, end = false, className, children
 
 /** Notes on the control whether its latest change came from the keyboard, and so should simply be there. */
 const noteHow = (control: HTMLElement | null) => control?.toggleAttribute("data-instant", keyboardInitiated());
+
+/** The browser resets the box by itself, and React doesn't notice: it would miss the next change, or go on drawing something else. */
+const useNoticedReset = (input: RefObject<HTMLInputElement | null>, checked: boolean | undefined) =>
+  useFormReset(input, () => {
+    if (input.current) input.current.checked = checked ?? input.current.checked;
+  });
 
 export type CheckboxProps = Omit<ComponentProps<"input">, "type" | "size" | "children"> & Labelled & {
   /** Some, but not all, of what it stands for. */
@@ -49,10 +56,11 @@ export function Checkbox({ label, description, indeterminate = false, onCheckedC
     noteHow(input.current);
     if (input.current) input.current.indeterminate = indeterminate;
   }, [indeterminate, props.checked]);
+  useNoticedReset(input, props.checked);
   const box = (
     <span className={cn("bisel-box", !label && className)}>
       <input
-        ref={mergeRefs(input, ref)}
+        ref={useMergedRefs(input, ref)}
         type="checkbox"
         onChange={(event) => {
           noteHow(event.target);
@@ -66,11 +74,10 @@ export function Checkbox({ label, description, indeterminate = false, onCheckedC
       <svg aria-hidden viewBox="0 0 24 24" className="bisel-tick"><g><path d="M-7.07 0H0" /><path d="M0 0H15.56" /></g></svg>
     </span>
   );
-  return label ? <Choice label={label} description={description} disabled={props.disabled} className={className}>{box}</Choice> : box;
+  return label ? <Choice label={label} description={description} className={className}>{box}</Choice> : box;
 }
 
-/** How far the thumb of a switch goes, and how much longer it is while it's held. The same as in choice.css. */
-const TRAVEL = 14;
+/** How much longer the thumb of a switch is while it's held. The same as in choice.css. */
 const STRETCH = 4;
 
 /**
@@ -88,8 +95,10 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
 
   return (event: PointerEvent<HTMLInputElement>) => {
     const element = input.current;
-    if (!element || element.disabled || event.button !== 0 || release.current) return;
+    if (!element || isOff(element) || event.button !== 0 || release.current) return;
     const forward = getComputedStyle(element).direction === "rtl" ? -1 : 1;
+    // The thumb is as wide as the track is high, less the room around it, so this is how far it goes at any size of text.
+    const travel = element.offsetWidth - element.offsetHeight;
     // Caught on its way across, it's taken from there.
     const from = Number(getComputedStyle(element).getPropertyValue("--bisel-at"));
     spring.current?.stop();
@@ -100,7 +109,7 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
     const draw = (value: number, held: boolean) => {
       const inside = Math.max(0, Math.min(value, 1));
       // It can't leave its track, so past an end it is pressed against it.
-      const squeeze = rubberband(Math.abs(value - inside) * TRAVEL, held ? 8 : 6, 0.4);
+      const squeeze = rubberband(Math.abs(value - inside) * travel, held ? 8 : 6, 0.4);
       element.style.setProperty("--bisel-at", String(inside));
       element.style.setProperty("--bisel-stretch", `${(held ? STRETCH : 0) - squeeze}px`);
     };
@@ -121,7 +130,7 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
         element.setAttribute("data-held", "");
       }
       speed.add(moved.timeStamp, moved.clientX * forward);
-      at = from + gone / (TRAVEL - STRETCH);
+      at = from + gone / (travel - STRETCH);
       draw(at, true);
     };
     const end = (cancelled: boolean) => {
@@ -134,7 +143,7 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
       if (!letGoCursor) return leave();
       const thrown = speed.velocity();
       if (!cancelled) {
-        if (at + project(thrown) / TRAVEL > 0.5 !== element.checked) element.click();
+        if (at + project(thrown) / travel > 0.5 !== element.checked) element.click();
         swallowClick();
       }
       const flicked = Math.abs(thrown) > 250;
@@ -143,7 +152,7 @@ function useThrow(input: RefObject<HTMLInputElement | null>) {
         if (value === settling.target && velocity === 0) leave();
       }, 0.002);
       spring.current = settling;
-      settling.to(element.checked ? 1 : 0, { response: 0.32, damping: flicked ? 0.8 : 1, velocity: Math.max(-12, Math.min(thrown / TRAVEL, 12)) });
+      settling.to(element.checked ? 1 : 0, { response: 0.32, damping: flicked ? 0.8 : 1, velocity: Math.max(-12, Math.min(thrown / travel, 12)) });
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId !== event.pointerId) return;
@@ -171,9 +180,10 @@ export function Switch({ label, description, end, onCheckedChange, onChange, onP
   const control = useField(props);
   const take = useThrow(input);
   useIsomorphicLayoutEffect(() => void noteHow(input.current), [props.checked]);
+  useNoticedReset(input, props.checked);
   const toggle = (
     <input
-      ref={mergeRefs(input, ref)}
+      ref={useMergedRefs(input, ref)}
       type="checkbox"
       role="switch"
       onPointerDown={(event) => {
@@ -189,13 +199,14 @@ export function Switch({ label, description, end, onCheckedChange, onChange, onP
       {...control}
     />
   );
-  return label ? <Choice label={label} description={description} disabled={props.disabled} end={end} className={className}>{toggle}</Choice> : toggle;
+  return label ? <Choice label={label} description={description} end={end} className={className}>{toggle}</Choice> : toggle;
 }
 
 export type RadioOption<T extends string = string> = { value: T; label: ReactNode; description?: ReactNode; icon?: ReactNode; disabled?: boolean };
 
-export type RadioGroupProps<T extends string = string> = {
-  label: ReactNode;
+export type RadioGroupProps<T extends string = string> = Omit<ComponentProps<"fieldset">, "children" | "defaultValue" | "onChange"> & {
+  /** What is being chosen, over the options. In a Field, whose label says so, it can be left out. */
+  label?: ReactNode;
   options: RadioOption<T>[];
   value?: T;
   defaultValue?: T;
@@ -210,17 +221,37 @@ export type RadioGroupProps<T extends string = string> = {
 
 /* A card is a surface and what it says, sinking together, with room for the selection to pass between them. The chosen one has nothing left to do, so it doesn't. */
 const cardPress = "transition-[scale,background-color] duration-(--bisel-duration-press) ease-settle";
-const cardSinks = "motion-safe:group-active/card:scale-[0.985]";
+const cardSinks = "motion-safe:group-active/card:group-has-enabled/card:scale-[0.985]";
+
+/** The browser puts radios back to how they were first drawn when their form is reset. This says which one it is instead. */
+export const checkOnly = (group: Element | null, chosen: string | undefined) => group?.querySelectorAll<HTMLInputElement>("input[type=radio]").forEach((radio) => (radio.checked = radio.value === chosen));
 
 /** One of a few, all of them visible. */
-export function RadioGroup<T extends string>({ label, options, value, defaultValue, onValueChange, name, variant = "list", hint, required, className }: RadioGroupProps<T>) {
+export function RadioGroup<T extends string>({ label, options, value, defaultValue, onValueChange, name, variant = "list", hint, required, className, ref, ...props }: RadioGroupProps<T>) {
   const id = useId();
+  const root = useRef<HTMLFieldSetElement>(null);
   const [own, setOwn] = useState(defaultValue);
   const chosen = value ?? own;
+  const { name: sent, ...group } = useFieldGroup({
+    ...props,
+    name,
+    "aria-labelledby": props["aria-labelledby"] ?? (label ? `${id}-label` : undefined),
+    "aria-describedby": [hint && `${id}-hint`, props["aria-describedby"]].filter(Boolean).join(" ") || undefined,
+  });
+  useFormReset(root, () => {
+    // A choice that the page keeps is the page's to put back, unless it says what to.
+    const back = defaultValue ?? value;
+    setOwn(back);
+    if (back !== undefined && back !== chosen) onValueChange?.(back);
+    checkOnly(root.current, back);
+  });
+  const picked = options.find((option) => option.value === chosen);
   const radio = (option: RadioOption<T>) => (
     <input
       type="radio"
-      name={name ?? id}
+      name={sent ?? id}
+      // Without a name of its own it's kept out of the form.
+      form={sent ? undefined : ""}
       value={option.value}
       checked={chosen === option.value}
       disabled={option.disabled}
@@ -233,24 +264,24 @@ export function RadioGroup<T extends string>({ label, options, value, defaultVal
     />
   );
   return (
-    <fieldset aria-describedby={hint ? `${id}-hint` : undefined} className={cn("min-w-0", className)}>
-      <legend className={cn("mb-2", labelClass)}>{label}</legend>
-      {hint && <p id={`${id}-hint`} className="-mt-1 mb-2.5 text-caption text-ink-3">{hint}</p>}
+    <fieldset ref={useMergedRefs(root, ref)} className={cn("min-w-0", className)} {...group}>
+      {label && <legend id={`${id}-label`} className={cn("mb-2", labelClass)}>{label}</legend>}
+      {hint && <p id={`${id}-hint`} className={cn("mb-2.5 text-caption text-ink-3", Boolean(label) && "-mt-1")}>{hint}</p>}
       <div className={variant === "cards" ? "relative isolate grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]" : "grid gap-2 touch:gap-0"}>
         {/* It passes over the cards and under what they say. */}
-        {variant === "cards" && options.some((option) => option.value === chosen) && <Glide watch={chosen} className="z-1 rounded-card bg-accent-soft shadow-[0_0_0_2px_var(--bisel-accent)]" />}
+        {variant === "cards" && picked && <Glide watch={chosen} className={cn("z-1 rounded-card bg-accent-soft shadow-[0_0_0_2px_var(--bisel-accent)] in-[fieldset:disabled]:opacity-60", picked.disabled && "opacity-60")} />}
         {options.map((option) =>
           variant === "cards" ? (
             <label
               key={option.value}
               data-selected={chosen === option.value || undefined}
               className={cn(
-                "group/card relative flex min-w-0 rounded-card has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent [&_input]:outline-none!",
-                option.disabled ? "cursor-not-allowed *:opacity-60" : chosen === option.value ? "" : "cursor-pointer",
+                "group/card relative flex min-w-0 rounded-card has-disabled:cursor-not-allowed has-disabled:*:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent [&_input]:outline-none!",
+                chosen !== option.value && "cursor-pointer",
               )}
             >
-              <span aria-hidden className={cn("absolute inset-0 rounded-card lifted", cardPress, chosen === option.value ? "not-in-data-thumb:bg-accent-soft not-in-data-thumb:shadow-[0_0_0_2px_var(--bisel-accent)]" : !option.disabled && ["group-hover/card:bg-surface-2", cardSinks])} />
-              <span className={cn("relative z-2 flex min-w-0 flex-1 items-start gap-2.5 p-3.5", cardPress, chosen !== option.value && !option.disabled && cardSinks)}>
+              <span aria-hidden className={cn("absolute inset-0 rounded-card lifted", cardPress, chosen === option.value ? "not-in-data-thumb:bg-accent-soft not-in-data-thumb:shadow-[0_0_0_2px_var(--bisel-accent)]" : ["group-hover/card:group-has-enabled/card:bg-surface-2", cardSinks])} />
+              <span className={cn("relative z-2 flex min-w-0 flex-1 items-start gap-2.5 p-3.5", cardPress, chosen !== option.value && cardSinks)}>
                 {option.icon && <span className={cn("mt-0.5 transition-colors duration-(--bisel-duration-base) [&_svg]:size-4.5", chosen === option.value ? "text-accent-ink" : "text-ink-3")}>{option.icon}</span>}
                 <span className="min-w-0 flex-1 wrap-break-word">
                   <span className="block text-body font-medium text-ink">{option.label}</span>
@@ -260,7 +291,7 @@ export function RadioGroup<T extends string>({ label, options, value, defaultVal
               </span>
             </label>
           ) : (
-            <Choice key={option.value} label={option.label} description={option.description} disabled={option.disabled}>{radio(option)}</Choice>
+            <Choice key={option.value} label={option.label} description={option.description}>{radio(option)}</Choice>
           ),
         )}
       </div>

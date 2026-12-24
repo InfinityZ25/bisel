@@ -19,6 +19,9 @@ Five depths, each with one meaning.
 - Red text on a raised button starts something destructive. A solid red button only confirms it, inside a dialog.
 - Don't draw a border around something that already has depth. Borders are for dividers and fields.
 - **An edge goes all the way round.** A well's outline is a real border, because an inner shadow is covered by whatever the well holds. A heading inside a well has no background and no line under it: it's part of the same recess, and what scrolls beneath it fades out with `fade-y`.
+- **What a card holds never covers its edge.** A header, a footer or a picture with a background of its own hides the light along the top, and in the dark the outline too. Give that card `edge` as well, which draws them over everything. `Card` has it.
+- **Every outline is inside its box**, a button's and a field's alike, so two of the same height line up to the pixel when they stand side by side.
+- Neighbours that are chosen together are one block with one outline, not a stack of boxes.
 - Where something could be told apart only by the colour of its dot, use a `Stage`: it says how far along it is by its shape.
 
 ## Corners
@@ -75,6 +78,11 @@ Motion answers someone or shows where something came from. Anything else is left
 | Side panels slide in | 260 ms | From the edge |
 | Sheets on a phone rise | 440 ms | From the bottom edge, on a spring |
 | A selection slides | 300 ms | On a spring. `Glide` |
+| The row under the pointer, in a menu or a list | 140 ms | The highlight goes from one to the next, a little behind the pointer |
+| A button's words change | 300 ms | It takes the width of the new ones |
+| A tick, a check | 220 ms | Drawn, in the direction of a pen |
+| A toast | 440 ms | The others stand behind it. Spread by the pointer or a tap |
+| Bars turn into other bars, a line into another | 440 ms | From where they are now, not from zero |
 | Something opens in the page | 300 ms | The rest makes room. `Reveal`, or `AutoSize` when it only changes height |
 | One thing replaces another | 200 ms | Forwards from the end, back from the start. `Swap` |
 | A list changes order | 440 ms | Each thing goes to its new place. `Rearrange` |
@@ -90,7 +98,10 @@ The spring never overshoots: it arrives fast and settles.
 - **Changed by something else, it glides; changed by the hand on it, it doesn't.** A slider moved by a button slides there. The figure beside a slider being dragged keeps up instead of rolling.
 - Anything can be interrupted. A new target starts from what's on screen, never from where the last one was going to end.
 - **From the keyboard nothing moves.** Someone who presses ⌘K a hundred times a day shouldn't wait a hundred times.
-- What a hand throws keeps its speed: a card on a board, a sheet sent back down.
+- What a hand throws keeps its speed: a card on a board, a sheet sent back down, a month, a picture, a drum of hours. Where it stops is decided by where it was going (`project`), not by where it was let go. Only then may it go a touch too far and come back.
+- Held still before it's let go, it isn't thrown.
+- **Holding is slow, letting go is quick.** A `HoldButton` fills in 1.2 seconds, so it can't happen by accident, and empties in a fifth of one.
+- What's typed is there at once. In a `PinInput` the character may settle into its box, but the next one never waits for it.
 - Name the properties that change. Never `transition: all`.
 - With reduced motion, movement becomes a fade. It doesn't disappear, because the change still needs to be seen.
 
@@ -103,7 +114,8 @@ Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, 
 - One focus ring: 2 pixels of accent, 2 pixels away. Inside something that clips, it's drawn inwards. It never fades in.
 - A field that's being typed in keeps its place: its outline turns to the accent, with a soft halo of 3 pixels.
 - With a coarse pointer every control is at least 44 pixels, whatever the screen's width. A tablet is wide and still has fingers.
-- Nothing is available only on hover, only by dragging, or only by colour.
+- Nothing is available only on hover, only by dragging, or only by colour. What can be dragged can also be moved with the arrows or from a menu.
+- Things that stay at the bottom of the screen make room for each other: a toast stands above a bar, and a bar above the navigation.
 
 ## Words
 
@@ -118,5 +130,7 @@ Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, 
 1. Is there an element for it? `<dialog>`, `popover`, `<details>`, `<input type="checkbox">`. Start from there.
 2. Take its depth, corner, type and motion from the tables. If none fits, the tables are wrong or the component is.
 3. It takes `className`, spreads the rest of its props on its main element, and works uncontrolled where a native one would.
-4. It works with the keyboard, at 320 pixels wide, in Spanish (words are a third longer), with a name that doesn't fit, and with nothing in it.
-5. It has a page in `site/demos`, and its props are explained where they're declared. The site is built from both.
+4. In a form it sends its value under its name, sends nothing when it's switched off, by itself or by a `<fieldset>`, and goes back when the form is reset. "Every control, in one form" on the Form page has them all: put it there too.
+5. A state that is only a background or a shadow is said again in `forced.css`, for people who bring their own colours.
+6. It works with the keyboard, at 320 pixels wide, in Spanish (words are a third longer), with a name that doesn't fit, and with nothing in it.
+7. It has a page in `site/demos`, and its props are explained where they're declared. The site is built from both.

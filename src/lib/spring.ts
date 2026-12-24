@@ -72,6 +72,16 @@ export function rubberband(overshoot: number, dimension: number, constant = 0.55
   return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
 }
 
+/**
+ * How far past the boundary the hand would have to be for the element to be
+ * drawn there. What is caught on its way back starts from this, so it doesn't
+ * jump under the finger. Same dimension and constant as the rubberband.
+ */
+export function unrubberband(drawn: number, dimension: number, constant = 0.55) {
+  const given = Math.min(Math.abs(drawn), dimension * 0.98);
+  return (Math.sign(drawn) * given * dimension) / (constant * (dimension - given));
+}
+
 /** The pointer's speed over its last 100ms, in px/s; older samples are dropped as it goes. */
 export function velocityTracker() {
   let samples: { time: number; value: number }[] = [];

@@ -1,4 +1,4 @@
-import { Disclosure, Kbd, TextLink, cn } from "bisel";
+import { Contents, Disclosure, Kbd, TextLink, cn } from "bisel";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { ComponentType } from "react";
 
@@ -51,13 +51,10 @@ export function componentPage(entry: Entry, demos: Record<string, ComponentType>
           </nav>
         </article>
         <div className="hidden xl:block">
-          <nav aria-label="On this page" className="sticky top-26 text-small">
-            <p className="pb-1.5 font-medium text-ink">On this page</p>
-            <ul className="space-y-1.5 text-ink-3">
-              {[...info.demos.map((demo) => [slug(demo.name), demo.title.split(/[,:.]/)[0]]), ...(entry.keys ? [["keyboard", "Keyboard"]] : []), ["props", "Props"]].map(([id, title]) => <li key={id}><a href={`#${id}`} className="focus-ring line-clamp-1 rounded-mark hover:text-ink">{title}</a></li>)}
-            </ul>
+          <div className="sticky top-26 text-small">
+            <Contents offset={64} items={[...info.demos.map((demo) => ({ id: slug(demo.name), label: demo.title.split(/[,:.]/)[0] })), ...(entry.keys ? [{ id: "keyboard", label: "Keyboard" }] : []), { id: "props", label: "Props" }]} />
             <p className="mt-5"><TextLink href={`${REPO}/blob/main/site/demos/${entry.slug}.tsx`}>Edit these examples</TextLink></p>
-          </nav>
+          </div>
         </div>
       </div>
     );
