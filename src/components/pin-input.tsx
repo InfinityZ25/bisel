@@ -86,12 +86,13 @@ export function PinInput({ length = 6, value, defaultValue, onValueChange, onCom
   const shown = focused && state !== "right" && state !== "checking";
   const wasShown = useRef(false);
   useIsomorphicLayoutEffect(() => {
+    if (!shown) return void (wasShown.current = false);
     const box = boxes()[at];
     if (!frame.current || !box) return;
     frame.current.toggleAttribute("data-instant", !wasShown.current);
     frame.current.style.width = `${box.offsetWidth}px`;
     frame.current.style.translate = `${box.offsetLeft}px 0`;
-    wasShown.current = shown;
+    wasShown.current = true;
   }, [at, shown, length, every]);
   // What's in the box is selected, so typing replaces it.
   useIsomorphicLayoutEffect(() => {

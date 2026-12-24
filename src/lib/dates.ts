@@ -3,6 +3,9 @@
  * nothing here ever builds a local Date from one: that is how the 1st becomes
  * the 31st for half of the world.
  */
+
+import { dateFormat, perLocale } from "./intl.js";
+
 export type DateString = string;
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -46,7 +49,7 @@ export const daysInMonth = (year: number, month: number) => new Date(Date.UTC(ye
 export const weekday = (iso: DateString) => utc(iso).getUTCDay();
 
 /** The first day of the week: Sunday in the US, Monday in most of the world. */
-export function weekStart(locale: string): number {
+export const weekStart = perLocale((locale): number => {
   try {
     const info = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
     const first = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay;
@@ -55,7 +58,7 @@ export function weekStart(locale: string): number {
     // An unknown locale falls through to the common answer.
   }
   return /^(en(-US)?|en-CA|pt-BR|ja|he|ko)$/i.test(locale) ? 0 : 1;
-}
+});
 
 /** Months counted one after another, so the next is always one more. */
 export const monthIndex = (iso: DateString): number => {
@@ -83,14 +86,7 @@ export function monthWeeks(index: number, startsOn: number): DateString[][] {
   return Array.from({ length: count }, (_, week) => days.slice(week * 7, week * 7 + 7));
 }
 
-// Making one costs far more than using it, and a month asks for a hundred.
-const formats = new Map<string, Intl.DateTimeFormat>();
-function format(locale: string, options: Intl.DateTimeFormatOptions) {
-  const key = `${locale} ${JSON.stringify(options)}`;
-  let made = formats.get(key);
-  if (!made) formats.set(key, (made = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" })));
-  return made;
-}
+const format = (locale: string, options: Intl.DateTimeFormatOptions) => dateFormat(locale, { ...options, timeZone: "UTC" });
 
 export function formatDate(iso: DateString, locale: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }): string {
   return format(locale, options).format(utc(iso));
@@ -103,13 +99,13 @@ export function formatRange(from: DateString, to: DateString, locale: string, op
 
 type Part = "day" | "month" | "year";
 /** The order and separator a locale writes dates in: month/day/year, day/month/year or year-month-day. */
-export function dateOrder(locale: string): { order: Part[]; separator: string } {
-  const parts = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).formatToParts(utc("2026-11-22"));
+export const dateOrder = perLocale((locale): { order: Part[]; separator: string } => {
+  const parts = dateFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).formatToParts(utc("2026-11-22"));
   return {
     order: parts.map((part) => part.type).filter((type): type is Part => type === "day" || type === "month" || type === "year"),
     separator: parts.find((part) => part.type === "literal")?.value.trim() || "/",
   };
-}
+});
 
 export function typedDate(iso: DateString, locale: string): string {
   const { order, separator } = dateOrder(locale);

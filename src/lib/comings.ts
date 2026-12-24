@@ -12,8 +12,10 @@ export function useFirstSeen(root: RefObject<Element | null>) {
   useIsomorphicLayoutEffect(() => {
     const element = root.current;
     if (!element || still()) return;
-    const box = element.getBoundingClientRect();
-    if (woken && box.top < innerHeight && box.bottom > 0) return;
+    if (woken) {
+      const box = element.getBoundingClientRect();
+      if (box.top < innerHeight && box.bottom > 0) return;
+    }
     element.setAttribute("data-unseen", "");
     let timer = 0;
     const observer = new IntersectionObserver(([entry]) => {

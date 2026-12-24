@@ -103,7 +103,7 @@
     }
   }
   /* Room at the end for the last one's shadow, which the scroll would leave out. */
-  .bisel-carousel-strip > * {
+  .bisel-slide {
     scroll-snap-align: start;
   }
   .bisel-carousel-strip::after {
@@ -267,14 +267,18 @@
   }
   .bisel-lightbox-thumb {
     -webkit-tap-highlight-color: transparent;
-    > :is(img, svg, picture) {
+    > img,
+    > svg,
+    > picture {
       display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
     /* Its picture is out. */
-    &[data-away] > * {
+    &[data-away] > img,
+    &[data-away] > svg,
+    &[data-away] > picture {
       visibility: hidden;
     }
   }

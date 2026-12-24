@@ -1,14 +1,14 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useDrawn, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { finder } from "../lib/names.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
-import { matches } from "./combobox.js";
 import { Modal } from "./dialog.js";
 import { Kbd } from "./kbd.js";
 import { optionClass } from "./menu.js";
@@ -80,12 +80,28 @@ function useFollowingHeight(open: boolean) {
   return { frame, list };
 }
 
+/** Where each group starts and ends, in a list where they're together. */
+function stretches(commands: Command[]) {
+  const found: { group?: string; from: number; to: number }[] = [];
+  commands.forEach(({ group }, index) => {
+    const last = found.at(-1);
+    if (last && last.group === group) last.to = index + 1;
+    else found.push({ group, from: index, to: index + 1 });
+  });
+  return found;
+}
+
+/** How many commands are drawn at a time: about five screens of them. */
+const STEP = 60;
+
 /** Everything, by name. From the keyboard, where it's called all day, it is simply there. */
 export function CommandPalette({ open, onOpenChange, commands, search, placeholder, hotkey = true }: CommandPaletteProps) {
   const { t, Link } = useBisel();
   const id = useId();
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
+  /** How many are drawn. The rest are as good as there, and come as someone scrolls down to them. */
+  const [room, setRoom] = useState(STEP);
   const [found, setFound] = useState<{ text: string; items: Command[] }>({ text: "", items: [] });
   const { frame, list } = useFollowingHeight(open);
   const latest = useRef({ open, onOpenChange });
@@ -98,6 +114,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
     if (open) {
       setText("");
       setActive(0);
+      setRoom(STEP);
     }
   }
 
@@ -128,12 +145,21 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
     };
   }, [search, asked]);
 
-  const known = asked ? commands.filter((command) => matches(`${command.label} ${command.detail ?? ""} ${command.group ?? ""} ${command.keywords ?? ""}`, asked)) : commands;
-  // The last answer stays while the next is on its way, so the list doesn't blink.
-  const all = [...known, ...(asked.length >= 2 ? found.items : [])];
-  const groups = [...new Set(all.map((command) => command.group))];
-  const ordered = groups.flatMap((group) => all.filter((command) => command.group === group));
+  const live = useDrawn(open);
+  const ordered = useMemo(() => {
+    if (!live) return [];
+    const known = asked ? commands.filter(finder(asked, (command) => `${command.label} ${command.detail ?? ""} ${command.group ?? ""} ${command.keywords ?? ""}`)) : commands;
+    const groups = new Map<string | undefined, Command[]>();
+    // The last answer stays while the next is on its way, so the list doesn't blink.
+    for (const command of asked.length >= 2 ? [...known, ...found.items] : known) {
+      const group = groups.get(command.group);
+      if (group) group.push(command);
+      else groups.set(command.group, [command]);
+    }
+    return [...groups.values()].flat();
+  }, [live, commands, asked, found]);
   const at = Math.min(active, Math.max(0, ordered.length - 1));
+  const drawn = ordered.slice(0, Math.max(room, at + STEP / 2));
   const waiting = Boolean(search) && asked.length >= 2 && found.text !== asked;
   // So does the word that there's nothing.
   const [nothing, setNothing] = useState(false);
@@ -144,6 +170,16 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
     // The pointer is already on something it can see.
     if (open && keyboardInitiated()) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: "nearest" });
   }, [at, open, id]);
+
+  // Before the last ones come into view there are more under them.
+  const end = useRef<HTMLSpanElement>(null);
+  const more = drawn.length < ordered.length;
+  useEffect(() => {
+    if (!more || !end.current) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setRoom(drawn.length + STEP), { root: end.current.parentElement, rootMargin: "0px 0px 480px" });
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [more, drawn.length]);
 
   const run = (command: Command) => {
     onOpenChange(false);
@@ -171,6 +207,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
           onChange={(event) => {
             setText(event.target.value);
             setActive(0);
+            setRoom(STEP);
           }}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -188,22 +225,25 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
       <div ref={frame} className="min-h-0 overflow-hidden">
         <div ref={list}>
           <div id={id} role="listbox" aria-label={placeholder ?? t.search} hidden={none} className="fade-y relative isolate max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-1.5">
-            {ordered.length > 0 && <Glide watch={`${at} ${ordered.map((command) => command.id).join(" ")}`} className="bisel-highlight rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] bg-surface-3" />}
-            {groups.map((group) => (
+            {ordered.length > 0 && <Glide watch={`${at} ${drawn.map((command) => command.id).join(" ")}`} className="bisel-highlight rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] bg-surface-3" />}
+            {stretches(drawn).map(({ group, from, to }) => (
               <div key={group ?? ""} role="group" aria-label={group}>
                 {group && <p aria-hidden className="px-3 pt-2 pb-1 text-caption font-medium text-ink-3">{group}</p>}
-                {ordered.map((command, index) => {
-                  if (command.group !== group) return null;
+                {drawn.slice(from, to).map((command, place) => {
+                  const index = from + place;
                   const shared = {
                     id: `${id}-${index}`,
                     role: "option",
                     "aria-selected": index === at,
+                    // Said when they aren't all there to be counted.
+                    "aria-posinset": more ? index + 1 : undefined,
+                    "aria-setsize": more ? ordered.length : undefined,
                     "data-active": index === at || undefined,
                     tabIndex: -1,
                     onPointerMove: () => index !== at && setActive(index),
                     onClick: () => run(command),
                     // The first of a group brings the group's name into view with it.
-                    className: cn(optionClass, "scroll-my-1.5 rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2 in-data-thumb:not-active:data-active:bg-transparent", ordered[index - 1]?.group !== group && "scroll-mt-10"),
+                    className: cn(optionClass, "scroll-my-1.5 rounded-[calc(var(--bisel-radius-dialog)-0.375rem)] px-3 py-2 in-data-thumb:not-active:data-active:bg-transparent", !place && "scroll-mt-10"),
                   };
                   const face = (
                     <>
@@ -217,6 +257,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
                 })}
               </div>
             ))}
+            {more && <span ref={end} aria-hidden className="block h-px" />}
           </div>
           {none && (
             <div className="px-5.5 py-11.5 text-center">

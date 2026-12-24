@@ -1,4 +1,5 @@
 import { keyboardInitiated } from "./modality.js";
+import { onSize } from "./size.js";
 import { prefersReducedMotion, springEasing } from "./spring.js";
 
 const places = new WeakMap<HTMLElement, { x: number; y: number }>();
@@ -46,17 +47,29 @@ export function glideMoved(elements: Iterable<HTMLElement>, { instant = still(),
  * Keeps the places right while nothing is rendered: the window changes width,
  * a phone turns, a panel opens beside the list. Without it the next change
  * would send everything back to where it was before that, to glide from there.
- * Call it in an effect after every change of elements; returns what ends it.
+ * Tell it after every layout what there is; it only starts over when that's new.
  */
-export function keepPlaces(container: HTMLElement, elements: () => Iterable<HTMLElement>, onChange?: () => void): () => void {
-  const observer = new ResizeObserver(() => {
-    // Something on its way goes on: it's drawn so far from its place, wherever that is.
-    for (const element of elements()) if (places.has(element)) places.set(element, { x: element.offsetLeft, y: element.offsetTop });
-    onChange?.();
-  });
-  observer.observe(container);
-  for (const element of elements()) observer.observe(element);
-  return () => observer.disconnect();
+export function placeKeeper() {
+  let kept: HTMLElement[] = [];
+  let stop = () => {};
+  let changed = () => {};
+  return {
+    keep(container: HTMLElement, elements: HTMLElement[], onChange: () => void = () => {}) {
+      changed = onChange;
+      if (elements.length === kept.length && elements.every((element, index) => element === kept[index])) return;
+      stop();
+      kept = elements;
+      stop = onSize([container, ...elements], () => {
+        // Something on its way goes on: it's drawn so far from its place, wherever that is.
+        for (const element of kept) if (places.has(element)) places.set(element, { x: element.offsetLeft, y: element.offsetTop });
+        changed();
+      });
+    },
+    stop() {
+      stop();
+      kept = [];
+    },
+  };
 }
 
 /**

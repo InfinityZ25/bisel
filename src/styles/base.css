@@ -39,10 +39,10 @@
     }
   }
   /* A tap never waits to see whether a second one follows. */
-  :is(a, button, label, summary, select, input, textarea, [role="button"]) {
+  a, button, label, summary, select, input, textarea, [role="button"] {
     touch-action: manipulation;
   }
-  :is(h1, h2, h3) {
+  h1, h2, h3 {
     text-wrap-style: balance;
   }
   p {

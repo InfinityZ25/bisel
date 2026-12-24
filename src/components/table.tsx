@@ -1,14 +1,16 @@
 "use client";
 
 import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type ComponentProps, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { memo, useMemo, useRef, useState, type ChangeEvent, type ComponentProps, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
-import { glideMoved, holdCursor, keepPlaces, still } from "../lib/flip.js";
+import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { collator } from "../lib/intl.js";
 import { springEasing } from "../lib/spring.js";
+import { useSteady } from "../lib/steady.js";
 
 import { GroupButton, ButtonGroup, buttonClass } from "./button.js";
 import { Checkbox } from "./choice.js";
@@ -79,23 +81,31 @@ function groundOf(element: HTMLElement) {
  * where they belong, and the ones that left close up as pictures of themselves.
  */
 function useRowMotion(body: RefObject<HTMLTableSectionElement | null>) {
-  const seen = useRef<Map<HTMLTableRowElement, Place> | null>(null);
+  const seen = useRef<Map<HTMLTableRowElement, Place> | "many" | null>(null);
+  const [keeper] = useState(placeKeeper);
+  useIsomorphicLayoutEffect(() => keeper.stop, [keeper]);
   useIsomorphicLayoutEffect(() => {
     const element = body.current;
     if (!element) {
       seen.current = null;
       return;
     }
+    // Nothing here will move, so there's nothing to measure, and the browser can lay it out in its own time.
+    if (element.rows.length > FOLLOWED) {
+      seen.current = "many";
+      return keeper.stop();
+    }
     const rows = [...element.rows];
-    const before = seen.current ?? new Map<HTMLTableRowElement, Place>();
+    const many = seen.current === "many";
+    const before = seen.current instanceof Map ? seen.current : new Map<HTMLTableRowElement, Place>();
     const now = new Map<HTMLTableRowElement, Place>();
-    /** Where the rows are, and how wide their cells, for as many as could be drawn again. */
+    /** Where the rows are, and how wide their cells, in case they have to be drawn again. */
     const measure = () => {
-      for (const row of rows) now.set(row, { top: row.offsetTop, height: row.offsetHeight, widths: rows.length > FOLLOWED ? [] : [...row.cells].map((cell) => cell.offsetWidth) });
+      for (const row of rows) now.set(row, { top: row.offsetTop, height: row.offsetHeight, widths: [...row.cells].map((cell) => cell.offsetWidth) });
     };
     measure();
     seen.current = now;
-    const quiet = still() || rows.length > FOLLOWED || before.size > FOLLOWED;
+    const quiet = many || still();
     const came = rows.filter((row) => !before.has(row));
     const went = [...before.keys()].filter((row) => !now.has(row));
     const another = came.length === rows.length || went.length === before.size || came.length + went.length > FEW;
@@ -126,7 +136,7 @@ function useRowMotion(body: RefObject<HTMLTableSectionElement | null>) {
         shut(element, row, place, closed(row, order, now) - place.top, options);
       }
     }
-    if (rows.length <= FOLLOWED) return keepPlaces(element, () => rows, measure);
+    keeper.keep(element, rows, measure);
   });
 }
 
@@ -147,22 +157,95 @@ function shut(body: HTMLTableSectionElement, row: HTMLTableRowElement, { top, he
   copy.animate([{ clipPath: "inset(0 0 0% 0)", translate: "0 0", opacity: 1 }, { clipPath: "inset(0 0 100% 0)", translate: `0 ${by}px`, opacity: 0 }], { ...options, fill: "forwards" }).finished.then(done, done);
 }
 
+const pad = "px-2 first:ps-5 last:pe-5 @md:px-3 @md:first:ps-5 @md:last:pe-5";
+/** The line under a row. The last has none, and nor do rows inside a block of chosen ones. */
+const line = "border-b border-line group-last/row:border-0 group-data-[run=first]/row:border-transparent group-data-[run=middle]/row:border-transparent";
+
+type RowActs<Row> = {
+  open: (row: Row) => void;
+  sweep: (event: PointerEvent, id: string) => void;
+  hold: (shift: boolean) => void;
+  tick: (id: string, on: boolean) => void;
+};
+type RowProps<Row> = {
+  row: Row;
+  id: string;
+  columns: TableColumn<Row>[];
+  acts: RowActs<Row>;
+  opens: boolean;
+  href?: string;
+  /** Whether it's chosen, where rows can be. */
+  on?: boolean;
+  /** Neighbours that are chosen are one block: where in it this one is. */
+  run?: string;
+  name: string;
+};
+
+function Tick<Row>({ id, name, on, acts, className }: Pick<RowProps<Row>, "id" | "name" | "on" | "acts"> & { className: string }) {
+  return (
+    <label onPointerDown={(event) => acts.sweep(event, id)} onKeyDown={(event) => acts.hold(event.shiftKey)} onMouseDown={(event) => event.shiftKey && event.preventDefault()} className={cn("relative z-1 flex cursor-pointer", className)}>
+      <Checkbox aria-label={name} checked={on} onChange={(event: ChangeEvent<HTMLInputElement>) => acts.tick(id, event.target.checked)} />
+    </label>
+  );
+}
+function Main<Row>({ row, href, opens, acts, children }: Pick<RowProps<Row>, "row" | "href" | "opens" | "acts"> & { children: ReactNode }) {
+  const { Link } = useBisel();
+  const stretched = "cursor-pointer rounded-mark text-start font-medium text-ink outline-none after:absolute after:inset-0";
+  return href !== undefined ? <Link data-row-open href={href} className={stretched}>{children}</Link> : opens ? <button data-row-open type="button" onClick={() => acts.open(row)} className={stretched}>{children}</button> : <span className="font-medium text-ink">{children}</span>;
+}
+
+/* A row is drawn again when something about it changes: not because another was chosen. */
+const WideRow = memo(function WideRow<Row>({ columns, ...props }: RowProps<Row>) {
+  const { row, id, on, run, opens } = props;
+  const picks = on !== undefined;
+  const face = <span aria-hidden className="bisel-row-face" />;
+  return (
+    <tr data-row={id} data-run={run} data-opens={opens || undefined} aria-selected={on} className="bisel-row group/row relative">
+      {picks && <td className={cn("p-0", line)}>{face}<Tick {...props} className="h-full min-h-11 items-center ps-5" /></td>}
+      {columns.map((column, index) => (
+        <td key={column.id} data-hide-below={column.hideBelow} className={cn("h-12 py-3 text-ink-2", line, pad, column.numeric && "text-end whitespace-nowrap tabular-nums")}>
+          {!picks && index === 0 && face}
+          {index === 0 ? <Main {...props}>{column.cell(row)}</Main> : column.cell(row)}
+        </td>
+      ))}
+    </tr>
+  );
+}) as <Row>(props: RowProps<Row>) => ReactNode;
+
+const NarrowRow = memo(function NarrowRow<Row>({ columns, narrow, ...props }: RowProps<Row> & { narrow: (row: Row) => ReactNode }) {
+  const { row, id, on, run, opens } = props;
+  const picks = on !== undefined;
+  return (
+    <li data-row={id} data-run={run} data-opens={opens || undefined} className="bisel-row relative flex items-start border-b border-line pe-5 last:border-0 data-[run=first]:border-transparent data-[run=middle]:border-transparent">
+      <span aria-hidden className="bisel-row-face" />
+      {picks && <Tick {...props} className="-me-1 items-start self-stretch ps-5 pe-3 pt-3.5" />}
+      <div className={cn("min-w-0 flex-1 py-3", !picks && "ps-5")}>
+        <Main {...props}>{columns[0].cell(row)}</Main>
+        {narrow(row)}
+      </div>
+    </li>
+  );
+}) as <Row>(props: RowProps<Row> & { narrow: (row: Row) => ReactNode }) => ReactNode;
+
 /** Records to compare. It answers to the room it has, so it works as well in a side panel as across a page. */
 export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected, onSelectedChange, rowLabel, sort, defaultSort, onSortChange, narrow, empty, maxHeight, className, ...props }: TableProps<Row>) {
-  const { t, locale, Link } = useBisel();
+  const { t, locale } = useBisel();
   const [own, setOwn] = useState<Sort | null>(defaultSort ?? null);
   const current = sort === undefined ? own : sort;
   const by = sort === undefined ? columns.find((column) => column.id === current?.column)?.sortBy : undefined;
-  const order = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
-  const sorted = by
-    ? rows.toSorted((a, b) => {
-        const [one, other] = [by(a), by(b)];
+  const way = current?.direction === "desc" ? -1 : 1;
+  const sorted = useMemo(() => {
+    if (!by) return rows;
+    const order = collator(locale, { numeric: true, sensitivity: "base" });
+    return rows
+      .map((row) => ({ row, key: by(row) }))
+      .sort(({ key: one }, { key: other }) => {
         // What's missing goes last, whichever way it's sorted.
         if (one == null || other == null) return Number(one == null) - Number(other == null);
-        const result = typeof one === "number" && typeof other === "number" ? one - other : order.compare(String(one), String(other));
-        return current?.direction === "desc" ? -result : result;
+        return way * (typeof one === "number" && typeof other === "number" ? one - other : order.compare(String(one), String(other)));
       })
-    : rows;
+      .map(({ row }) => row);
+  }, [rows, by, way, locale]);
   const change = (column: TableColumn<Row>) => {
     const next: Sort = { column: column.id, direction: current?.column === column.id ? (current.direction === "asc" ? "desc" : "asc") : column.numeric ? "desc" : "asc" };
     setOwn(next);
@@ -214,11 +297,6 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
     addEventListener("pointerup", end);
     addEventListener("pointercancel", end);
   };
-  const box = (row: Row, id: string, className: string) => (
-    <label onPointerDown={(event) => sweep(event, id)} onKeyDown={(event) => (shift.current = event.shiftKey)} onMouseDown={(event) => event.shiftKey && event.preventDefault()} className={cn("relative z-1 flex cursor-pointer", className)}>
-      <Checkbox aria-label={rowLabel?.(row) ?? id} checked={chosen.has(id)} onChange={(event: ChangeEvent<HTMLInputElement>) => tick(id, event.target.checked)} />
-    </label>
-  );
   /** Neighbours that are chosen are one block: where in it a row is. */
   const run = (index: number) => {
     if (!picks || !chosen.has(ids[index])) return undefined;
@@ -230,15 +308,9 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
   const quiet = useQuiet(ids.filter((id) => chosen.has(id)).join("\n"));
   const body = useRef<HTMLTableSectionElement>(null);
   useRowMotion(body);
-  const opens = Boolean(href || onOpen);
-  const pad = "px-2 first:ps-5 last:pe-5 @md:px-3 @md:first:ps-5 @md:last:pe-5";
-  /** The line under a row. The last has none, and nor do rows inside a block of chosen ones. */
-  const line = "border-b border-line group-last/row:border-0 group-data-[run=first]/row:border-transparent group-data-[run=middle]/row:border-transparent";
   const stays = maxHeight ? "sticky z-2" : "";
-  const main = (row: Row, content: ReactNode) => {
-    const stretched = "cursor-pointer rounded-mark text-start font-medium text-ink outline-none after:absolute after:inset-0";
-    return href ? <Link data-row-open href={href(row)} className={stretched}>{content}</Link> : onOpen ? <button data-row-open type="button" onClick={() => onOpen(row)} className={stretched}>{content}</button> : <span className="font-medium text-ink">{content}</span>;
-  };
+  const acts = useSteady<RowActs<Row>>({ open: (row) => onOpen?.(row), sweep, tick, hold: (held) => (shift.current = held) });
+  const about = (row: Row, at: number): RowProps<Row> => ({ row, id: ids[at], columns, acts, opens: Boolean(href || onOpen), href: href?.(row), on: picks ? chosen.has(ids[at]) : undefined, run: run(at), name: rowLabel?.(row) ?? ids[at] });
 
   return (
     <AutoSize data-instant={quiet || undefined} className={cn("bisel-table-box min-w-0", className)} {...props}>
@@ -274,21 +346,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
                 </tr>
               </thead>
               <tbody ref={body}>
-                {sorted.map((row, at) => {
-                  const id = ids[at];
-                  const face = <span aria-hidden className="bisel-row-face" />;
-                  return (
-                    <tr key={id} data-row={id} data-run={run(at)} data-opens={opens || undefined} aria-selected={picks ? chosen.has(id) : undefined} className="bisel-row group/row relative">
-                      {picks && <td className={cn("p-0", line)}>{face}{box(row, id, "h-full min-h-11 items-center ps-5")}</td>}
-                      {columns.map((column, index) => (
-                        <td key={column.id} data-hide-below={column.hideBelow} className={cn("h-12 py-3 text-ink-2", line, pad, column.numeric && "text-end whitespace-nowrap tabular-nums")}>
-                          {!picks && index === 0 && face}
-                          {index === 0 ? main(row, column.cell(row)) : column.cell(row)}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
+                {sorted.map((row, at) => <WideRow key={ids[at]} {...about(row, at)} />)}
               </tbody>
               {columns.some((column) => column.footer !== undefined) && (
                 <tfoot>
@@ -302,16 +360,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
           </div>
           {narrow && (
             <Rearrange as="ul" data-narrow aria-label={label}>
-              {sorted.map((row, at) => (
-                <li key={ids[at]} data-row={ids[at]} data-run={run(at)} data-opens={opens || undefined} className="bisel-row relative flex items-start border-b border-line pe-5 last:border-0 data-[run=first]:border-transparent data-[run=middle]:border-transparent">
-                  <span aria-hidden className="bisel-row-face" />
-                  {picks && box(row, ids[at], "-me-1 items-start self-stretch ps-5 pe-3 pt-3.5")}
-                  <div className={cn("min-w-0 flex-1 py-3", !picks && "ps-5")}>
-                    {main(row, columns[0].cell(row))}
-                    {narrow(row)}
-                  </div>
-                </li>
-              ))}
+              {sorted.map((row, at) => <NarrowRow key={ids[at]} {...about(row, at)} narrow={narrow} />)}
             </Rearrange>
           )}
         </>
@@ -331,7 +380,7 @@ export type PaginationProps = Omit<ComponentProps<"nav">, "children"> & {
   className?: string;
 };
 
-const offClass = "aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent aria-disabled:*:scale-100";
+const offClass = "aria-disabled:cursor-not-allowed aria-disabled:text-ink-3/50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent aria-disabled:[&>span]:scale-100";
 const GAP = 0;
 /** Seven places and never more or fewer, so nothing moves as the pages go by: the first, the last, and the ones around this one. */
 function slots(page: number, pages: number): number[] {

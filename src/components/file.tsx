@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 import { cn } from "../lib/cn.js";
 import { isOff } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { numberFormat } from "../lib/intl.js";
 import { formatBytes } from "../lib/numbers.js";
 import { useMergedRefs } from "../lib/refs.js";
 
@@ -78,7 +79,7 @@ export function FileRow({ name, size, note, href, progress, onRemove, actions, c
       </div>
       {progress !== undefined && (
         <span className="grid h-6 min-w-9 shrink-0 items-center justify-items-end text-caption text-ink-3">
-          <span aria-hidden data-hidden={done || undefined} className="bisel-file-share"><Ticker>{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(share / 100)}</Ticker></span>
+          <span aria-hidden data-hidden={done || undefined} className="bisel-file-share"><Ticker>{numberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(share / 100)}</Ticker></span>
           <svg viewBox="0 0 16 16" role="img" aria-label={done ? t.stepDone : undefined} aria-hidden={!done || undefined} data-done={done || undefined} className="bisel-file-tick size-4 text-good">
             <circle cx="8" cy="8" r="7.5" fill="currentColor" />
             <path d="M4.8 8.2 7 10.4 11.3 5.8" fill="none" stroke="var(--bisel-surface)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" pathLength={100} />
@@ -100,7 +101,7 @@ export function FileRow({ name, size, note, href, progress, onRemove, actions, c
 export function FileList({ label, children, className, ...props }: ComponentProps<"div"> & { label: string }) {
   return (
     <AutoSize className={cn("rounded-card lifted", className)} {...props}>
-      <Rearrange as="ul" aria-label={label} className="divide-y divide-line">{children}</Rearrange>
+      <Rearrange as="ul" aria-label={label} className="[&>li]:border-line [&>li:not(:last-child)]:border-b">{children}</Rearrange>
     </AutoSize>
   );
 }
@@ -247,7 +248,7 @@ export function FileUpload({ value, onValueChange, accept, multiple = true, maxS
         />
       </label>
       <Reveal open={problems.length > 0} className="pt-2">
-        <ul id={id} role="alert" className="space-y-0.5 text-caption text-bad">{said.map((problem) => <li key={problem}>{problem}</li>)}</ul>
+        <ul id={id} role="alert" className="grid gap-0.5 text-caption text-bad">{said.map((problem) => <li key={problem}>{problem}</li>)}</ul>
       </Reveal>
       {/* Room for the card's shadow, which would be cut while it opens. */}
       <Reveal open={files.length > 0} className="-mx-4 -mb-6 px-4 pt-3 pb-6">

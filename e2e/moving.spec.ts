@@ -258,8 +258,8 @@ test("a press the browser takes away leaves the edge between two pictures at its
 test("a figure is never squeezed, however narrow the screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, "/components/ticker");
-  const digits = (await demo(page, "Formats")).locator(".bisel-digit");
-  const widths = () => digits.evaluateAll((all) => all.map((digit) => Math.round(digit.getBoundingClientRect().width * 10) / 10));
+  const figures = (await demo(page, "Formats")).locator(".bisel-ticker");
+  const widths = () => figures.evaluateAll((all) => all.map((figure) => Math.round(figure.getBoundingClientRect().width * 10) / 10));
   const roomy = await widths();
   await page.setViewportSize({ width: 320, height: 800 });
   await twoFrames(page);

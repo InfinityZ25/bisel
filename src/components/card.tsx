@@ -51,9 +51,9 @@ export type FactsProps = ComponentProps<"dl"> & {
 /** The facts about one thing: a name and a value each. Empty ones show a dash, so a gap is never a mystery. */
 export function Facts({ items, layout = "row", className, ...props }: FactsProps) {
   return (
-    <dl className={cn(layout === "grid" ? "grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-4" : "divide-y divide-line", className)} {...props}>
+    <dl className={cn(layout === "grid" && "grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-4", className)} {...props}>
       {items.map((item, index) => (
-        <div key={index} className={cn("min-w-0", layout === "row" && "flex items-baseline justify-between gap-6 py-2.5 first:pt-0 last:pb-0")}>
+        <div key={index} className={cn("min-w-0", layout === "row" && "flex items-baseline justify-between gap-6 border-line py-2.5 first:pt-0 not-last:border-b last:pb-0")}>
           <dt className="shrink-0 text-small text-ink-3">{item.label}</dt>
           <dd className={cn("min-w-0 text-body text-ink wrap-anywhere", layout === "row" && "text-end")}>{item.value ?? "–"}</dd>
         </div>

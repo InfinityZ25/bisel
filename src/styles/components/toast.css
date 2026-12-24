@@ -60,7 +60,9 @@
     translate: -50% calc(var(--y) + 1rem);
     transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), translate var(--bisel-duration-enter) var(--bisel-ease-out);
   }
-  .bisel-toasts[data-still] :is(.bisel-toast, .bisel-toast-face, [data-body]) {
+  .bisel-toasts[data-still] .bisel-toast,
+  .bisel-toasts[data-still] .bisel-toast-face,
+  .bisel-toasts[data-still] [data-body] {
     transition: none;
   }
 
@@ -74,7 +76,7 @@
     width: max-content;
     max-width: 22rem;
   }
-  .bisel-toast-icon .bisel-swapped > * {
+  .bisel-toast-icon .bisel-swapped > .bisel-turn {
     transition-property: opacity, translate, scale, filter;
   }
   .bisel-toast-icon .bisel-swapped > [data-leave] {

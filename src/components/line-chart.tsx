@@ -6,6 +6,7 @@ import { useId, useRef } from "react";
 import { cn } from "../lib/cn.js";
 import { useComings, useFirstSeen, useQuiet } from "../lib/comings.js";
 import { keepApart, linePath, ticks } from "../lib/curve.js";
+import { numberFormat } from "../lib/intl.js";
 
 import { Ticker } from "./motion.js";
 import { Plot, cardFaces, heightOn, inkOf, useLines, useReading, type ChartSeries, type Ink } from "./plot.js";
@@ -54,7 +55,7 @@ export function LineChart({ label, series, data, height = 220, format, zero = tr
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const lines = useRef<HTMLDivElement>(null);
-  const say = format ?? ((value: number) => new Intl.NumberFormat(locale).format(value));
+  const say = format ?? ((value: number) => numberFormat(locale).format(value));
   const reader = useReading({ count: data.length, slots: false, stretches: true, onRead });
   const { reading } = reader;
   const all = [...data.flatMap((entry) => entry.values), baseline?.value ?? null].filter((value) => value !== null);
@@ -85,7 +86,7 @@ export function LineChart({ label, series, data, height = 220, format, zero = tr
     if (start === null || end === null) return { name: each.name, ink: inkOf(series, index), by: null, share: null };
     return { name: each.name, ink: inkOf(series, index), by: end - start, share: start ? (end - start) / Math.abs(start) : null };
   });
-  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+  const percent = numberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
   const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${say(Math.abs(value))}`;
   const span = stretch && `${data[stretch[0]].label} – ${data[stretch[1]].label}`;
 

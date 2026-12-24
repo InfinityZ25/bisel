@@ -8,11 +8,28 @@
   .bisel-shell[data-sidebar="collapsed"] {
     --bisel-sidebar: 3.75rem;
   }
+  /* What stands beside the logo goes when there's no room for it. */
+  .bisel-sidebar-head > :not(:first-child) {
+    opacity: var(--bisel-beside, 1);
+    transition: opacity var(--bisel-beside-duration, var(--bisel-duration-enter)) var(--bisel-ease-out);
+  }
+  [data-sidebar="collapsed"] .bisel-sidebar-head {
+    --bisel-beside: 0;
+    --bisel-beside-duration: var(--bisel-duration-leave);
+  }
   .bisel-shell-grid {
     transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
-  .bisel-shell[data-instant] :is(.bisel-shell-grid, nav *) {
+  .bisel-shell[data-instant] .bisel-shell-grid,
+  .bisel-shell[data-instant] nav svg {
     transition: none;
+  }
+  .bisel-shell[data-instant] nav {
+    --bisel-duration-press: 0ms;
+    --bisel-duration-enter: 0ms;
+    --bisel-duration-leave: 0ms;
+    --bisel-duration-base: 0ms;
+    --bisel-duration-spring-fast: 0ms;
   }
   /* It slides from link to link, but its width is the sidebar's, at every moment of folding. */
   .bisel-sidebar-thumb {

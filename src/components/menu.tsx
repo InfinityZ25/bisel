@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Com
 
 import { cn } from "../lib/cn.js";
 import { both } from "../lib/events.js";
-import { controlIn, useFloating, useIsomorphicLayoutEffect, type Align, type Anchor } from "../lib/floating.js";
+import { controlIn, useDrawn, useFloating, useIsomorphicLayoutEffect, type Align, type Anchor } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { fold } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
@@ -20,13 +20,14 @@ export const optionClass =
 /**
  * What the pointer or the arrows are on, in a list of choices: it goes from
  * entry to entry under the pointer, and is there at once from the keyboard.
- * Put it first in a positioned, isolated list, and give it the entry.
+ * Put it first in a positioned, isolated list, and give it the entry or its id.
  */
-export function Highlight({ at, className }: { at: HTMLElement | null; className?: string }) {
+export function Highlight({ at: given, className }: { at: HTMLElement | string | null; className?: string }) {
   const face = useRef<HTMLSpanElement>(null);
   useIsomorphicLayoutEffect(() => {
     const element = face.current;
     if (!element) return;
+    const at = typeof given === "string" ? document.getElementById(given) : given;
     const appearing = element.hidden;
     element.hidden = !at;
     element.parentElement?.toggleAttribute("data-thumb", Boolean(at));
@@ -218,6 +219,7 @@ export function Menu({ label, trigger, align = "end", area, children, open: give
     button()?.focus({ preventScroll: true });
   };
   const panel = useFloating({ open, anchor: () => at ?? button(), align: at ? "start" : align, gap: at ? 2 : undefined, onDismiss: (reason) => (reason === "escape" ? close() : setOpen(false)) });
+  const drawn = useDrawn(open);
   const areaRef = useRef(area);
   const openNow = useRef(setOpen);
   useEffect(() => {
@@ -302,7 +304,7 @@ export function Menu({ label, trigger, align = "end", area, children, open: give
         </Button>
       )}
       <div ref={panel} popover="manual" className="bisel-floating">
-        <MenuList {...props} id={id} label={label} open={open} close={close}>{children}</MenuList>
+        {drawn && <MenuList {...props} id={id} label={label} open={open} close={close}>{children}</MenuList>}
       </div>
     </span>
   );
@@ -330,6 +332,7 @@ export function ContextMenu({ label, menu, children }: ContextMenuProps) {
       if (reason === "escape") returnTo.current?.focus({ preventScroll: true });
     },
   });
+  const drawn = useDrawn(open);
   useEffect(() => {
     if (open) focusMenu(panel.current);
   }, [open, at, panel]);
@@ -348,7 +351,7 @@ export function ContextMenu({ label, menu, children }: ContextMenuProps) {
     >
       {children}
       <div ref={panel} popover="manual" className="bisel-floating">
-        <MenuList
+        {drawn && <MenuList
           id={id}
           label={label}
           open={open}
@@ -358,7 +361,7 @@ export function ContextMenu({ label, menu, children }: ContextMenuProps) {
           }}
         >
           {menu}
-        </MenuList>
+        </MenuList>}
       </div>
     </span>
   );
@@ -445,6 +448,7 @@ export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
     row.current?.focus({ preventScroll: true });
   };
   const panel = useFloating({ open, anchor: () => row.current, side: "right", onDismiss: (reason) => (reason === "escape" ? back() : setSub(null)) });
+  const drawn = useDrawn(open);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!open || !row.current || !panel.current) return;
@@ -484,7 +488,7 @@ export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
         <ChevronRight aria-hidden className="icon-strong -me-1 size-3.5 rtl:-scale-x-100" />
       </button>
       <div ref={panel} popover="manual" className="bisel-floating -mt-1">
-        <MenuList id={id} label={name} open={open} close={close} back={back}>{children}</MenuList>
+        {drawn && <MenuList id={id} label={name} open={open} close={close} back={back}>{children}</MenuList>}
       </div>
     </>
   );

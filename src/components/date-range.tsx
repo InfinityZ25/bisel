@@ -256,7 +256,7 @@ export function RangeCalendar({ value, defaultValue = null, onValueChange, prese
         </div>
       )}
       <div className="relative flow-root" onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove}>
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-1 flex justify-between *:pointer-events-auto">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-1 flex justify-between">
           <Turn way={-1} label={t.previousMonth} end={index <= limits.min} onTurn={() => setFirst(index - 1)} />
           <Turn way={1} label={t.nextMonth} end={index + show - 1 >= limits.max} onTurn={() => setFirst(index + 1)} />
         </div>

@@ -1,17 +1,18 @@
 "use client";
 
 import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
 import { cn } from "../lib/cn.js";
-import { glideMoved, holdCursor, keepPlaces, still } from "../lib/flip.js";
+import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 import { createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "../lib/spring.js";
+import { useSteady } from "../lib/steady.js";
 
 import { Count, Stage, type Tone } from "./badge.js";
 import { ButtonGroup, GroupButton, IconButton } from "./button.js";
@@ -78,6 +79,7 @@ type Point = { x: number; y: number };
 /** The copy of a card that goes with the hand, and then to wherever the card now is. */
 type Flight = Point & { ghost: HTMLElement; put: (x: number, y: number) => void; stop: () => void };
 const dots: Record<Tone, string> = { neutral: "bg-ink-3", accent: "bg-accent", highlight: "bg-highlight", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
+const anywhere = () => true;
 const cardSelector = (id: string) => `[data-card="${CSS.escape(id)}"]`;
 
 /** The cards as they'd be if this one were let go there. */
@@ -106,7 +108,7 @@ function inView(element: HTMLElement) {
  * columns snap into place one at a time, and a card comes up once a finger has
  * rested on it.
  */
-export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = () => true, ordered = false, menu, collapseEmpty = false, className, ref, ...props }: BoardProps<Card>) {
+export function Board<Card extends { id: string; column: string }>({ label, columns, cards, renderCard, cardName, onMove, canMove = anywhere, ordered = false, menu, collapseEmpty = false, className, ref, ...props }: BoardProps<Card>) {
   const { t } = useBisel();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -266,6 +268,8 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
    * moved it. A card in the hand is the hand's.
    */
   const known = useRef(new Map<string, { column: string; x: number; y: number }>());
+  const [keeper] = useState(placeKeeper);
+  useIsomorphicLayoutEffect(() => keeper.stop, [keeper]);
   useIsomorphicLayoutEffect(() => {
     const board = root.current;
     if (!board) return;
@@ -298,7 +302,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
         land(element.dataset.card!);
       }
     }
-    return keepPlaces(board, () => elements, measure);
+    keeper.keep(board, elements, measure);
   });
 
   const announce = (card: Card, to: BoardMove) => {
@@ -552,6 +556,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
   };
   const scrolls = ends.start || ends.end;
   const shown = ordered && dragged && over ? placed(cards, dragged, over) : cards;
+  const acts = useSteady({ send, take: onPointerDown });
 
   return (
     <div ref={useMergedRefs(root, ref)} role="group" aria-label={label} className={cn("relative flex min-h-80 min-w-0 flex-col gap-3", className)} {...props}>
@@ -601,20 +606,7 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
                     </header>
                     <ul data-cards className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-[9px] pt-1 pb-[9px] fade-y [scrollbar-width:thin]">
                       {own.map((card) => (
-                        <LaneCard
-                          key={card.id}
-                          card={card}
-                          name={cardName(card)}
-                          held={dragged?.id === card.id}
-                          flying={aloft.includes(card.id)}
-                          moves={onMove ? columns.filter((each) => each.id !== card.column && canMove(card, each.id)) : []}
-                          extra={menu?.(card)}
-                          movable={Boolean(onMove)}
-                          onSend={(to) => send(card, to)}
-                          onPointerDown={(event) => onPointerDown(event, card)}
-                        >
-                          {renderCard(card)}
-                        </LaneCard>
+                        <LaneCard key={card.id} {...{ card, columns, renderCard, menu, acts }} canMove={onMove && canMove} name={cardName(card)} held={dragged?.id === card.id} flying={aloft.includes(card.id)} />
                       ))}
                       {own.length === 0 && <li className="grid flex-1 place-items-center px-4 py-8 text-center text-small text-balance text-ink-3">{takes ? <span className="text-accent-ink">{t.letGoHere}</span> : (column.hint ?? t.noResults)}</li>}
                     </ul>
@@ -632,39 +624,42 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
   );
 }
 
-type LaneCardProps = {
-  card: { id: string };
+type LaneCardProps<Card> = {
+  card: Card;
   name: string;
+  columns: BoardColumn[];
   held: boolean;
   /** Its copy is in the air, so it keeps its place and no more. */
   flying: boolean;
-  movable: boolean;
-  moves: BoardColumn[];
-  extra: ReactNode;
-  onSend: (column: string) => void;
-  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
-  children: ReactNode;
+  /** Left out, nothing here moves. */
+  canMove?: (card: Card, column: string) => boolean;
+  renderCard: (card: Card) => ReactNode;
+  menu?: (card: Card) => ReactNode;
+  acts: { send: (card: Card, column: string) => void; take: (event: PointerEvent<HTMLElement>, card: Card) => void };
 };
 
-function LaneCard({ card, name, held, flying, movable, moves, extra, onSend, onPointerDown, children }: LaneCardProps) {
+/* Drawn again when something about it changes, and not because another is being carried over it. */
+const LaneCard = memo(function LaneCard<Card extends { id: string; column: string }>({ card, name, columns, held, flying, canMove, renderCard, menu, acts }: LaneCardProps<Card>) {
   const { t } = useBisel();
   const item = useRef<HTMLLIElement>(null);
+  const moves = canMove ? columns.filter((each) => each.id !== card.column && canMove(card, each.id)) : [];
+  const extra = menu?.(card);
   return (
     <li
       ref={item}
       data-card={card.id}
       data-dragging={held || undefined}
       data-flying={(flying && !held) || undefined}
-      onPointerDown={onPointerDown}
+      onPointerDown={(event) => acts.take(event, card)}
       onDragStart={(event) => event.preventDefault()}
-      className={cn("bisel-lane-card group/card relative shrink-0 rounded-card", movable && "cursor-grab")}
+      className={cn("bisel-lane-card group/card relative shrink-0 rounded-card", canMove && "cursor-grab")}
     >
-      <article className="rounded-card p-3.5 lifted select-none">{children}</article>
+      <article className="rounded-card p-3.5 lifted select-none">{renderCard(card)}</article>
       {(moves.length > 0 || extra) && (
         <span className="absolute end-2 top-2">
           <Menu label={`${t.actions}: ${name}`} area={() => item.current} trigger={<IconButton size="sm" tip={false} label={`${t.actions}: ${name}`} className="size-8 cursor-pointer touch:size-9"><MoreHorizontal aria-hidden /></IconButton>}>
             {moves.length > 0 && <MenuLabel>{t.moveTo}</MenuLabel>}
-            {moves.map((each) => <MenuItem key={each.id} icon={<ArrowRight aria-hidden className="rtl:-scale-x-100" />} onSelect={() => onSend(each.id)}>{each.title}</MenuItem>)}
+            {moves.map((each) => <MenuItem key={each.id} icon={<ArrowRight aria-hidden className="rtl:-scale-x-100" />} onSelect={() => acts.send(card, each.id)}>{each.title}</MenuItem>)}
             {moves.length > 0 && extra && <MenuSeparator />}
             {extra}
           </Menu>
@@ -672,7 +667,7 @@ function LaneCard({ card, name, held, flying, movable, moves, extra, onSend, onP
       )}
     </li>
   );
-}
+}) as <Card extends { id: string; column: string }>(props: LaneCardProps<Card>) => ReactNode;
 
 export type BoardCardProps = {
   title: ReactNode;

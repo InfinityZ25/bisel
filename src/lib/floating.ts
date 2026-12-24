@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type RefObject } from "react";
 
 import { keyboardInitiated } from "./modality.js";
 
@@ -39,9 +39,11 @@ export type FloatingOptions = {
 /** The control inside a wrapper that takes no room itself, however many such wrappers there are: a Tooltip around a Menu's button, or the other way round. */
 export function controlIn(wrapper: Element | null | undefined) {
   let element = wrapper?.firstElementChild ?? null;
-  while (element && getComputedStyle(element).display === "contents") element = element.firstElementChild;
+  while (element && takesNoRoom(element)) element = element.firstElementChild;
   return element as HTMLElement | null;
 }
+/** Asking the browser how something is displayed makes it work out all the styles that are waiting, so that comes last. */
+const takesNoRoom = (element: Element) => element.classList.contains("contents") || (!element.matches("button, a, input, select, textarea, [tabindex]") && getComputedStyle(element).display === "contents");
 
 /**
  * Whether the focus has just been taken out of here with the keyboard, which
@@ -78,6 +80,23 @@ function leave(element: HTMLElement) {
     if (element.matches(":popover-open")) element.hidePopover();
     stay(element);
   });
+}
+
+/** Longer than any panel takes to leave. */
+const GONE_MS = 500;
+/**
+ * Whether what's in a panel has to be there: while it's open, and until it has
+ * been seen to go. A page can have hundreds of menus, and one of them open.
+ */
+export function useDrawn(open: boolean): boolean {
+  const [drawn, setDrawn] = useState(open);
+  if (open && !drawn) setDrawn(true);
+  useEffect(() => {
+    if (open || !drawn) return;
+    const timer = setTimeout(() => setDrawn(false), GONE_MS);
+    return () => clearTimeout(timer);
+  }, [open, drawn]);
+  return open || drawn;
 }
 
 /**

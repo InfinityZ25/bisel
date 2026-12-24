@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type ComponentProps, type ElementType, type Key, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
-import { digitAt, restTicker, startTicker, turnTicker } from "../lib/digits.js";
-import { glideMoved, keepPlaces, still } from "../lib/flip.js";
+import { digitAt, restTicker, turnTicker } from "../lib/digits.js";
+import { glideMoved, placeKeeper, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { useMergedRefs } from "../lib/refs.js";
+import { onSize } from "../lib/size.js";
 import { springEasing } from "../lib/spring.js";
 
 export type TickerProps = Omit<ComponentProps<"span">, "children"> & {
@@ -21,18 +22,19 @@ export type TickerProps = Omit<ComponentProps<"span">, "children"> & {
  */
 export function Ticker({ children, className, ...props }: TickerProps) {
   const text = String(children);
-  const [state, setState] = useState(() => startTicker(text));
+  const [state, setState] = useState(() => restTicker(text));
   if (state.text !== text) setState(turnTicker(state, text, performance.now(), still()));
   useEffect(() => {
-    if (state.instant) return;
-    const timer = setTimeout(() => setState(restTicker), 600);
+    if (!state.parts) return;
+    const timer = setTimeout(() => setState((now) => restTicker(now.text, now.at)), 600);
     return () => clearTimeout(timer);
   }, [state]);
 
   return (
     <span className={cn("bisel-ticker", className)} {...props}>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden data-instant={state.instant || undefined} className="bisel-ticker-face">
+      {/* The same element either way, so that a change is read aloud once. */}
+      <span className={state.parts ? "sr-only" : "bisel-ticker-face"}>{text}</span>
+      {state.parts && <span aria-hidden className="bisel-ticker-face">
         {state.parts.map((part) => {
           const shown = { "data-enter": part.entering || undefined, "data-leave": part.leaving || undefined };
           if (part.roll === null) return <span key={part.key} className="bisel-ticker-text" {...shown}><span>{part.char}</span></span>;
@@ -41,14 +43,14 @@ export function Ticker({ children, className, ...props }: TickerProps) {
             <span key={part.key} className="bisel-digit" {...shown}>
               <span>
                 <span className="bisel-digit-room">0</span>
-                <span className="bisel-digit-strip" style={{ "--roll": part.roll - base } as React.CSSProperties}>
+                <span className="bisel-digit-strip" style={{ "--roll": part.roll - base, "--was": (part.was ?? part.roll) - base } as React.CSSProperties}>
                   {Array.from({ length: part.high! - low + 1 }, (_, index) => <span key={low + index} style={{ "--at": low + index - base } as React.CSSProperties}>{digitAt(low + index)}</span>)}
                 </span>
               </span>
             </span>
           );
         })}
-      </span>
+      </span>}
     </span>
   );
 }
@@ -83,7 +85,7 @@ export function Reveal({ open, className, children, ref, ...props }: RevealProps
   if (!mounted) return null;
   return (
     <div {...props} ref={merged} inert={!open} data-open={open || undefined} data-enter={played || undefined} className="bisel-reveal">
-      <div className={className}>{children}</div>
+      <div className={cn("bisel-reveal-body", className)}>{children}</div>
     </div>
   );
 }
@@ -104,19 +106,20 @@ export function AutoSize({ className, children, ref, ...props }: AutoSizeProps) 
     if (!frame || !content) return;
     let last: { width: number; height: number } | null = null;
     let motion: Animation | null = null;
-    const observer = new ResizeObserver(() => {
+    const stop = onSize([content], () => {
       const next = { width: content.offsetWidth, height: content.offsetHeight };
       const before = last;
       last = next;
       if (!before || before.height === next.height) return;
       const from = motion?.playState === "running" ? frame.offsetHeight : before.height;
-      motion?.cancel();
-      if (before.width !== next.width || still()) return;
-      motion = frame.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${next.height}px`, overflow: "clip" }], { duration: 360, easing: springEasing });
+      return () => {
+        motion?.cancel();
+        if (before.width !== next.width || still()) return;
+        motion = frame.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${next.height}px`, overflow: "clip" }], { duration: 360, easing: springEasing });
+      };
     });
-    observer.observe(content);
     return () => {
-      observer.disconnect();
+      stop();
       motion?.cancel();
     };
   }, []);
@@ -142,6 +145,8 @@ export function Rearrange<As extends ElementType = "div">({ as, className, child
   const Tag: ElementType = as ?? "div";
   const root = useRef<HTMLElement>(null);
   const seen = useRef<Map<HTMLElement, DOMRect> | null>(null);
+  const [keeper] = useState(placeKeeper);
+  useIsomorphicLayoutEffect(() => keeper.stop, [keeper]);
   useIsomorphicLayoutEffect(() => {
     const parent = root.current;
     if (!parent) return;
@@ -158,7 +163,7 @@ export function Rearrange<As extends ElementType = "div">({ as, className, child
       seen.current = new Map(present.map((child) => [child, new DOMRect(child.offsetLeft, child.offsetTop, exact(child), child.offsetHeight)]));
     };
     measure();
-    return keepPlaces(parent, () => present, measure);
+    keeper.keep(parent, present, measure);
   });
   return <Tag ref={useMergedRefs<HTMLElement>(root, ref)} className={cn("relative", className)} {...props}>{children}</Tag>;
 }
@@ -198,12 +203,31 @@ export type SwapProps = {
 type Shown = { id: Key; children: ReactNode };
 
 /**
+ * What this was at first, once it has become something else, and null until
+ * then. Most things never change, and those can stay as plain as they are.
+ */
+export function useTurned(id: Key, children: ReactNode): Shown | null {
+  const [first] = useState<Shown>({ id, children });
+  const [turned, setTurned] = useState(false);
+  if (!turned && id !== first.id) setTurned(true);
+  return turned ? first : null;
+}
+
+/**
  * One thing taking the place of another: a step of a form, a label that
  * changes, the panel of a tab. The old one goes as the new one arrives, and
  * can be interrupted by a third. Put it in an AutoSize when they differ in height.
  */
-export function Swap({ id, direction = 0, as: Tag = "div", className, children }: SwapProps) {
-  const [{ now, old, animated }, setShown] = useState<{ now: Shown; old: Shown | null; animated: boolean }>({ now: { id, children }, old: null, animated: false });
+export function Swap(props: SwapProps) {
+  return <Turn {...props} />;
+}
+
+/** A Swap that can start with a change: from what was there before it. */
+export function Turn({ id, direction = 0, as: Tag = "div", className, children, from = null }: SwapProps & { from?: Shown | null }) {
+  const [{ now, old, animated }, setShown] = useState<{ now: Shown; old: Shown | null; animated: boolean }>(() => {
+    const animated = from !== null && !still();
+    return { now: { id, children }, old: animated ? from : null, animated };
+  });
   if (now.id !== id) {
     const quiet = still();
     setShown({ now: { id, children }, old: quiet ? null : now, animated: !quiet });
@@ -215,8 +239,8 @@ export function Swap({ id, direction = 0, as: Tag = "div", className, children }
   }, [old]);
   return (
     <Tag className={cn("bisel-swapped", className)} style={{ "--way": direction } as React.CSSProperties}>
-      {old && <Tag key={String(old.id)} inert aria-hidden data-leave>{old.children}</Tag>}
-      <Tag key={String(now.id)} data-enter={animated || undefined}>{children}</Tag>
+      {old && <Tag key={String(old.id)} inert aria-hidden data-leave className="bisel-turn">{old.children}</Tag>}
+      <Tag key={String(now.id)} data-enter={animated || undefined} className="bisel-turn">{children}</Tag>
     </Tag>
   );
 }

@@ -105,7 +105,8 @@
   .bisel-sort-arrow {
     transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
-  .bisel-sort:focus-visible :is(.bisel-sort-arrow, .bisel-swap > *) {
+  .bisel-sort:focus-visible .bisel-sort-arrow,
+  .bisel-sort:focus-visible .bisel-swap > span {
     transition: none;
   }
   @media (prefers-reduced-motion: reduce) {

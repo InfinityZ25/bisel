@@ -18,5 +18,20 @@ export function tagColorFor(name: string): TagColor {
 
 /** Matches "jose" with "José": what someone types rarely carries the accents. */
 export function fold(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
+  const lower = text.toLowerCase();
+  // Most words have none, and then there's nothing to take apart.
+  return /^[\0-\x7f]*$/.test(lower) ? lower : lower.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+
+const folded = new WeakMap<object, { text: string; plain: string }>();
+/** Says which things to list for what's typed: every word of it must appear somewhere, accents and case aside. */
+export function finder<Thing extends object>(typed: string, textOf: (thing: Thing) => string): (thing: Thing) => boolean {
+  const words = fold(typed).split(/\s+/).filter(Boolean);
+  return (thing) => {
+    const text = textOf(thing);
+    let known = folded.get(thing);
+    // The next letter goes through the same things.
+    if (known?.text !== text) folded.set(thing, (known = { text, plain: fold(text) }));
+    return words.every((word) => known!.plain.includes(word));
+  };
 }

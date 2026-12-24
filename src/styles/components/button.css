@@ -14,7 +14,7 @@
         display: none;
       }
     }
-    & > .bisel-swapped > * {
+    & > .bisel-swapped > .bisel-turn {
       display: grid;
       /* Around the middle, also when the space for it has closed. */
       align-content: center;
@@ -37,11 +37,11 @@
     align-items: center;
     gap: inherit;
     & > .bisel-swapped,
-    & > .bisel-swapped > * {
+    & > .bisel-swapped > .bisel-turn {
       min-width: 0;
       gap: inherit;
     }
-    & > .bisel-swapped > * {
+    & > .bisel-swapped > .bisel-turn {
       display: flex;
       align-items: center;
     }
@@ -60,12 +60,14 @@
     }
   }
   /* A button used as a field, its words at one end and an arrow at the other. */
-  .justify-between > .bisel-face-words {
+  .justify-between > .bisel-face-words,
+  .justify-between > .bisel-face-text {
     flex: 1;
-    & > .bisel-swapped {
-      flex: 1;
-    }
-    & > .bisel-swapped > * {
+    justify-content: space-between;
+  }
+  .justify-between > .bisel-face-words > .bisel-swapped {
+    flex: 1;
+    & > .bisel-turn {
       justify-content: space-between;
     }
   }
@@ -73,6 +75,10 @@
     .bisel-face-icon > .bisel-swapped > [data-enter]:not(:has(.lucide-check)) {
       scale: 0.5;
       filter: blur(2px);
+    }
+    .bisel-face-icon > .bisel-swapped > [data-leave] {
+      scale: 1;
+      filter: blur(0);
     }
   }
 
@@ -96,7 +102,8 @@
       stroke-dashoffset: -24;
     }
   }
-  .bisel-swap[data-instant] :is(*, path) {
+  .bisel-swap[data-instant] > svg,
+  .bisel-swap[data-instant] path {
     transition: none;
   }
 
@@ -134,6 +141,20 @@
         inset 0 calc(-1px - var(--bisel-edge-width)) 0 var(--bisel-bevel-shade),
         inset 0 0 0 calc(var(--bisel-edge-width) + 1px) var(--bisel-bevel-inner);
     }
+  }
+  /* A line between one and the next. */
+  .bisel-group > button:not(:first-child),
+  .bisel-group > a:not(:first-child) {
+    position: relative;
+  }
+  .bisel-group > button:not(:first-child)::before,
+  .bisel-group > a:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.5rem;
+    inset-inline-start: -1px;
+    width: 1px;
+    background: var(--bisel-line-strong);
   }
 
   /*

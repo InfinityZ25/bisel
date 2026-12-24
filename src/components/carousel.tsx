@@ -321,7 +321,7 @@ export function Carousel({ label, value, defaultValue = 0, onValueChange, width 
         >
           <div className="bisel-carousel-strip flex gap-3">
             {slides.map((slide, index) => (
-              <div key={(slide as { key?: string }).key ?? index} role="group" aria-roledescription={t.slide} aria-label={t.progress(index + 1, slides.length)} className="min-w-0 shrink-0" style={{ width }}>{slide}</div>
+              <div key={(slide as { key?: string }).key ?? index} role="group" aria-roledescription={t.slide} aria-label={t.progress(index + 1, slides.length)} className="bisel-slide min-w-0 shrink-0" style={{ width }}>{slide}</div>
             ))}
           </div>
         </div>

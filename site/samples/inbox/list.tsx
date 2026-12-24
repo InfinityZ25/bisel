@@ -87,7 +87,7 @@ const Row = memo(function Row({ thread, draft, current, picked, choosing, held, 
 });
 
 /** On the narrowest phones four words fit in the bar, without their pictures. */
-const plain = "min-w-fit @max-md:flex-1 max-[23rem]:gap-0 max-[23rem]:px-2.5 max-[23rem]:[&_.bisel-face-icon]:hidden";
+const plain = "min-w-fit @max-md:flex-1 max-[23rem]:gap-0 max-[23rem]:px-2.5 max-[23rem]:[&_svg]:hidden";
 
 /** The second pane: what a folder holds. */
 export function List({ held, onHold, restore }: { held: string[]; onHold: RowProps["onHold"]; /** Where to put the scroll once the list has changed. */ restore: { current: number | null } }) {

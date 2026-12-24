@@ -7,6 +7,7 @@ import { cn } from "../lib/cn.js";
 import { both, isOff } from "../lib/events.js";
 import { holdCursor } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { numberFormat } from "../lib/intl.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
@@ -128,7 +129,7 @@ export function Rating({ label, value, defaultValue, onValueChange, count = 5, s
     release.current = end;
   };
 
-  const say = (each: number) => t.progress(...([each, count].map((part) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(part)) as unknown as [number, number]));
+  const say = (each: number) => t.progress(...([each, count].map((part) => numberFormat(locale, { maximumFractionDigits: 1 }).format(part)) as unknown as [number, number]));
   const touched = pressed && preview ? Math.ceil(preview) - 1 : -1;
   const row = (kind: string) => (
     <span aria-hidden className={kind}>

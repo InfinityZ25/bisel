@@ -159,7 +159,9 @@ test("a menu's entries line up, also with ticks in the menu beside it", async ({
   await open(page, "menu");
   await demo(page, "Nested").getByRole("button").first().click();
   await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
-  const starts = await Promise.all(["Edit", "Hand over to", "Duplicate"].map((name) => page.getByRole("menuitem", { name }).locator("svg").first().evaluate((icon) => Math.round(icon.getBoundingClientRect().left))));
+  // In one go: the menu is still growing as it opens, so a moment later each is somewhere else.
+  const starts = await page.getByRole("menuitem", { name: /^(Edit|Hand over to|Duplicate)/ }).evaluateAll((entries) => entries.map((entry) => Math.round(entry.querySelector("svg")!.getBoundingClientRect().left)));
+  expect(starts).toHaveLength(3);
   expect(new Set(starts).size).toBe(1);
 });
 

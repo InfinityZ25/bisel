@@ -21,7 +21,7 @@
     display: inline-grid;
     align-items: center;
     justify-items: end;
-    & > * {
+    & > span {
       grid-area: 1 / 1;
       transition: opacity var(--bisel-duration-press) var(--bisel-ease-out), scale var(--bisel-duration-press) var(--bisel-ease-out);
     }
@@ -75,12 +75,16 @@
       }
     }
   }
-  :focus-visible > .bisel-eye :is(g, path, circle) {
+  :focus-visible > .bisel-eye g,
+  :focus-visible > .bisel-eye path,
+  :focus-visible > .bisel-eye circle {
     transition: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bisel-eye :is(g, path, circle) {
+    .bisel-eye g,
+    .bisel-eye path,
+    .bisel-eye circle {
       transition: opacity var(--bisel-duration-press) !important;
     }
     .bisel-clear > [data-hidden] {

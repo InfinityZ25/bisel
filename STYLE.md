@@ -164,6 +164,18 @@ Lucide, 16 pixels beside text and 18 in navigation, with a 1.75 stroke. Checks, 
 - Three dots on a button mean it will ask for something first.
 - The library's own words live in `src/lib/messages.ts`, in English and Spanish. No component has a word of its own.
 
+## Cost
+
+A component is drawn hundreds of times on a page it doesn't know, on a phone four times slower than the computer it was made on.
+
+- **What isn't happening isn't there.** A closed menu has no list, a button has no parts for changing until it changes, and a figure is plain text until its digits turn.
+- **Measure together, then write together.** `onSize` tells everyone their size after the browser's own layout, all the reads before all the writes. A hundred segmented controls ask for one layout, not a hundred.
+- **A row is drawn again when that row changes.** Rows, cards and branches are remembered, and what they're given to call stays the same function (`useSteady`).
+- **What runs on its own is a transform or an opacity**, so the graphics card moves it while the page is busy. On an svg that means `transform`, not `rotate`.
+- **A selector ends in a class, an attribute or a tag.** One that ends in `*`, `:not()` or a list inside `:is()` is tried on every element of the page, ours or not. The build stops at a new one.
+- Formatters and collators are dear to make and are kept: `numberFormat`, `dateFormat`, `collator`. Nothing says `new Intl` in a component.
+- Three commands hold it there: `npm run check:size` for what's downloaded, `npm run bench:counts` for elements, styles and layouts, and `npm run bench` and `bench:moves` for time, with `--against` to compare with an earlier run.
+
 ## Building a new component
 
 1. Is there an element for it? `<dialog>`, `popover`, `<details>`, `<input type="checkbox">`. Start from there.

@@ -78,7 +78,7 @@
     display: grid;
     place-content: center;
     overflow: clip;
-    & > :first-child {
+    & > .bisel-tip-words {
       width: var(--words);
     }
   }
@@ -120,7 +120,7 @@
     left: 50%;
     translate: -50% -50%;
   }
-  .bisel-floating-bar-body > .bisel-swapped > * {
+  .bisel-floating-bar-body > .bisel-swapped > .bisel-turn {
     scale: var(--after, 1);
     transition-property: opacity, filter;
     transition-delay: 40ms;

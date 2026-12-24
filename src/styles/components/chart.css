@@ -23,7 +23,8 @@
     --cut-end: calc(100% - var(--at) - var(--wide));
     position: absolute;
     inset: 0;
-    background: var(--bisel-chart-1);
+    /* As a picture and not as a colour: a contrast checker doesn't see the cut, and would take it for what's behind the figure over the bar. */
+    background: linear-gradient(var(--fill, var(--bisel-chart-1)) 0 0);
     clip-path: inset(calc(100% - var(--high)) var(--cut-end) var(--low) var(--at) round var(--ends, 0px));
     transition: clip-path var(--glide), opacity var(--bisel-duration-press) var(--bisel-ease-out);
     &[data-end="up"] {
@@ -34,13 +35,13 @@
     }
     &[data-ink="muted"],
     &[data-ink="echo"] {
-      background: var(--bisel-chart-2);
+      --fill: var(--bisel-chart-2);
     }
     &[data-ink="highlight"] {
-      background: var(--bisel-highlight);
+      --fill: var(--bisel-highlight);
     }
     &[data-ink="third"] {
-      background: var(--bisel-third);
+      --fill: var(--bisel-third);
     }
     /* What hasn't happened yet: hatched inside its own outline, which goes all the way round. */
     &:is([data-ink="estimate"], [data-ink="echo"])::after {
@@ -65,9 +66,10 @@
     &[data-leave],
     [data-unseen] > & {
       clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at) round var(--ends, 0px));
-      &::after {
-        clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at));
-      }
+    }
+    &[data-leave]::after,
+    [data-unseen] > &::after {
+      clip-path: inset(calc(100% - var(--zero)) var(--cut-end) var(--zero) var(--at));
     }
     &[data-leave] {
       opacity: 0;
@@ -203,12 +205,14 @@
       opacity: 0;
       transition-duration: var(--bisel-duration-leave);
     }
-    :has(> [data-unseen]) > & {
-      opacity: 0;
-    }
-    :has(> [data-arriving]) > & {
-      transition-delay: 420ms;
-    }
+  }
+  :has(> [data-unseen]) > .bisel-point:not([data-open]),
+  :has(> [data-unseen]) > .bisel-name {
+    opacity: 0;
+  }
+  :has(> [data-arriving]) > .bisel-point:not([data-open]),
+  :has(> [data-arriving]) > .bisel-name {
+    transition-delay: 420ms;
   }
   @starting-style {
     .bisel-line[data-enter],
@@ -239,7 +243,10 @@
     }
   }
 
-  .bisel-plot[data-quiet] :is(.bisel-bar, .bisel-scale, .bisel-place, .bisel-print) {
+  .bisel-plot[data-quiet] .bisel-bar,
+  .bisel-plot[data-quiet] .bisel-scale,
+  .bisel-plot[data-quiet] .bisel-place,
+  .bisel-plot[data-quiet] .bisel-print {
     transition-property: opacity;
   }
   .bisel-plot[data-quiet] .bisel-bar::after {

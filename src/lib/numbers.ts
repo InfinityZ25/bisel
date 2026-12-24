@@ -1,11 +1,13 @@
+import { numberFormat, perLocale } from "./intl.js";
+
 /** How a locale writes decimals and thousands: "," and "." in Spanish, the reverse in English. */
-export function separators(locale: string): { decimal: string; group: string } {
-  const parts = new Intl.NumberFormat(locale).formatToParts(1234567.8);
+export const separators = perLocale((locale): { decimal: string; group: string } => {
+  const parts = numberFormat(locale).formatToParts(1234567.8);
   return {
     decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
     group: parts.find((part) => part.type === "group")?.value ?? ",",
   };
-}
+});
 
 /**
  * Reads an amount the way someone types it: currency signs and spaces are
@@ -37,22 +39,22 @@ export function parseAmount(text: string, locale = "en"): number | null {
 
 /** An amount with its locale's separators and a fixed number of decimals. */
 export function formatAmount(value: number, locale = "en", decimals = 2): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+  return numberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
 }
 
 /** The amount that formatAmount writes: rounded the same way, and to the same decimals. */
 export function roundAmount(value: number, decimals = 2): number {
-  return Number(new Intl.NumberFormat("en", { maximumFractionDigits: decimals, useGrouping: false }).format(value)) || 0;
+  return Number(numberFormat("en", { maximumFractionDigits: decimals, useGrouping: false }).format(value)) || 0;
 }
 
 /** 1,240 → "1.2K": for a chart's axis, where the exact figure is a hover away. */
 export function formatCompact(value: number, locale = "en"): string {
-  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return numberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 export function formatBytes(bytes: number, locale = "en"): string {
   const step = bytes < 1 ? 0 : Math.min(UNITS.length - 1, Math.floor(Math.log10(bytes) / 3));
   const value = bytes / 1000 ** step;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: step < 2 ? 0 : 1 }).format(value)} ${UNITS[step]}`;
+  return `${numberFormat(locale, { maximumFractionDigits: step < 2 ? 0 : 1 }).format(value)} ${UNITS[step]}`;
 }

@@ -7,6 +7,7 @@ import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
 import { both } from "../lib/events.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { numberFormat } from "../lib/intl.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import type { Tone } from "./badge.js";
@@ -34,7 +35,7 @@ export function Delta({ value, lowerIsBetter = false, children }: DeltaProps) {
     <span className="inline-flex items-center gap-1 text-small text-ink-3">
       <span className={cn("inline-flex items-center gap-0.5 font-medium tabular-nums transition-colors duration-200", flat ? "text-ink-2" : good ? "text-good" : "text-bad")}>
         <ArrowRight aria-hidden data-instant={quiet || undefined} className="bisel-way icon-strong size-3.5 shrink-0" style={{ "--turn": `${way}deg` } as React.CSSProperties} />
-        <Ticker>{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(flat ? 0 : value)}</Ticker>
+        <Ticker>{numberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(flat ? 0 : value)}</Ticker>
       </span>
       {children}
     </span>

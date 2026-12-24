@@ -7,7 +7,7 @@ import { glideMoved, still } from "../lib/flip.js";
 import { springEasing } from "../lib/spring.js";
 
 import type { ButtonSize } from "./button.js";
-import { Swap } from "./motion.js";
+import { Turn, useTurned } from "./motion.js";
 import { Spinner } from "./spinner.js";
 
 const DURATION = 300;
@@ -100,18 +100,24 @@ export type FaceProps = {
 /**
  * The icon and the words of a button. When either changes, the old one goes as
  * the new one comes, the button takes its new width, and the words glide to
- * their new place. A figure inside the words changes where it stands.
+ * their new place. A figure inside the words changes where it stands. Until
+ * something changes there's only the icon and one element for the words.
  */
 export function Face({ icon, loading = false, size, children }: FaceProps) {
   const words = useRef<HTMLSpanElement>(null);
   const mark = loading ? "loading" : pictured(icon);
+  const picture = loading ? <Spinner /> : icon;
   const text = said(children);
+  const form = text.replace(/\d/g, "0");
   // Words and nothing else can end in dots where there isn't room for them.
   const plain = Children.toArray(children).every((child) => typeof child !== "object");
+  const spoken = plain ? <span className="bisel-face-text">{children}</span> : children;
+  const before = useTurned(mark, picture);
+  const earlier = useTurned(form, spoken);
   return (
     <Settle watch={`${mark}|${text}`} side="width" element={() => words.current?.parentElement ?? null} follower={() => words.current}>
-      <span data-empty={!mark || undefined} className={cn("bisel-face-icon", !mark && noGap[size])}><Swap id={mark}>{loading ? <Spinner /> : icon}</Swap></span>
-      <span ref={words} className="bisel-face-words"><Swap id={text.replace(/\d/g, "0")}>{plain ? <span className="bisel-face-text">{children}</span> : children}</Swap></span>
+      {before ? <span data-empty={!mark || undefined} className={cn("bisel-face-icon", !mark && noGap[size])}><Turn id={mark} from={before}>{picture}</Turn></span> : picture}
+      {earlier ? <span ref={words} className="bisel-face-words"><Turn id={form} from={earlier}>{spoken}</Turn></span> : <span ref={words} className={plain ? "bisel-face-text" : "bisel-face-words"}>{children}</span>}
     </Settle>
   );
 }

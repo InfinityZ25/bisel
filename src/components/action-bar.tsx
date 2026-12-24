@@ -110,9 +110,9 @@ export function ActionBar({ count, onClear, children, className, ref, onFocus, .
     >
       <div className="flex min-h-0 min-w-0 items-start justify-center pt-3">
         {/* In a narrow place the actions get a line of their own, shared evenly, within a thumb's reach. */}
-        <div role="group" aria-label={t.selected(shown)} className="floating-surface pointer-events-auto flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-dialog p-1.5 @max-md:w-full @md:flex-nowrap @md:rounded-control">
+        <div role="group" aria-label={t.selected(shown)} className="bisel-action-bar-face floating-surface pointer-events-auto flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-dialog p-1.5 @max-md:w-full @md:flex-nowrap @md:rounded-control">
           <p role="status" className="shrink-0 ps-3 pe-1.5 text-small font-medium whitespace-nowrap text-ink"><Ticker>{t.selected(shown)}</Ticker></p>
-          <div className="fade-x -m-1.5 flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:none] @max-md:order-last @max-md:flex-[1_0_calc(100%+0.75rem)] *:min-w-fit @max-md:*:flex-1">{children}</div>
+          <div className="fade-x -m-1.5 grid min-w-0 auto-cols-max grid-flow-col items-center gap-1.5 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:none] @max-md:order-last @max-md:flex-[1_0_calc(100%+0.75rem)] @max-md:auto-cols-[minmax(max-content,1fr)]">{children}</div>
           <span aria-hidden className="h-5 w-px shrink-0 bg-line @max-md:hidden" />
           <IconButton size="sm" label={t.clearSelection} onClick={onClear} className="ms-auto"><X aria-hidden /></IconButton>
         </div>

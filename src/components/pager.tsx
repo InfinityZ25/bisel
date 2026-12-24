@@ -195,7 +195,7 @@ export function Pager({ index, onIndexChange, min = -Infinity, max = Infinity, s
 export function Turn({ way, label, end, onTurn }: { way: -1 | 1; label: string; end: boolean; onTurn: () => void }) {
   const Chevron = way < 0 ? ChevronLeft : ChevronRight;
   return (
-    <IconButton size="sm" label={label} aria-disabled={end || undefined} onClick={() => end || onTurn()} className="aria-disabled:bg-transparent aria-disabled:opacity-50">
+    <IconButton size="sm" label={label} aria-disabled={end || undefined} onClick={() => end || onTurn()} className="pointer-events-auto aria-disabled:bg-transparent aria-disabled:opacity-50">
       <Chevron aria-hidden className="rtl:-scale-x-100" />
     </IconButton>
   );

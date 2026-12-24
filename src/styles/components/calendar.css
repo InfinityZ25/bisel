@@ -64,7 +64,8 @@
     will-change: translate;
   }
   /* Off with the fieldset around it, like the arrows over it. */
-  fieldset:disabled :is(.bisel-pager, .bisel-presets) {
+  fieldset:disabled .bisel-pager,
+  fieldset:disabled .bisel-presets {
     opacity: 0.5;
   }
   .bisel-pager-page {
@@ -210,7 +211,8 @@
       background-color: color-mix(in oklab, var(--event) 24%, var(--bisel-surface));
     }
   }
-  :is(.bisel-event, .bisel-event-bar):active {
+  .bisel-event:active,
+  .bisel-event-bar:active {
     background-color: color-mix(in oklab, var(--event) 32%, var(--bisel-surface));
     transition-duration: 0ms;
   }

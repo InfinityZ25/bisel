@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const open = async (page: Page, path: string) => {
   await page.goto(`/bisel${path.replace(/(?=#|$)/, "/")}`.replace("//", "/"));
@@ -100,12 +100,36 @@ test("the two ends of a range meet but never cross", async ({ page }) => {
   await expect(high).toHaveValue("3400");
 });
 
-test("a ticker reads as its number while the digits turn", async ({ page }) => {
+/** Where each digit of a figure stands while it's plain text. */
+const digitsOf = (figure: Locator) =>
+  figure.evaluate((element) => {
+    const text = element.querySelector(".bisel-ticker-face")!.firstChild as Text;
+    return [...text.data].flatMap((char, index) => {
+      if (!/\d/.test(char)) return [];
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      return [{ x, y, width, height }];
+    });
+  });
+
+test("a ticker is plain text until it turns, and reads as its number while it does", async ({ page }) => {
+  await page.clock.install();
   await open(page, "/components/ticker");
   const figure = demo(page, "Basic").locator(".bisel-ticker").first();
+  await expect(figure.locator("*")).toHaveCount(1);
+  await page.clock.pauseAt(Date.now() + 60_000);
   await page.getByRole("button", { name: "Get paid" }).click();
   await expect(figure.locator(".sr-only")).toHaveText("$3,153.25");
-  await expect.poll(() => figure.locator(".bisel-digit-strip").evaluateAll((strips) => strips.map((strip) => strip.textContent).join(""))).toBe("315325");
+  await expect(figure.locator(".bisel-digit")).toHaveCount(6);
+  await figure.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((motion) => motion.finished)));
+  const turned = await figure.locator(".bisel-digit").evaluateAll((digits) => digits.map((digit) => digit.getBoundingClientRect().x));
+  // Its text takes over from the digits without anything moving. Safari only says to the pixel.
+  await page.clock.runFor(700);
+  await expect(figure.locator("*")).toHaveCount(1);
+  await expect(figure).toHaveText("$3,153.25");
+  (await digitsOf(figure)).forEach(({ x }, index) => expect(Math.abs(x - turned[index])).toBeLessThan(1));
 });
 
 test("no digit goes missing on the way, as the window shows it", async ({ page }) => {
@@ -122,7 +146,7 @@ test("no digit goes missing on the way, as the window shows it", async ({ page }
   }
   await page.screencast.stop();
   // Four figures and two decimals, all the way through.
-  const cells = await figure.locator(".bisel-digit").evaluateAll((digits) => digits.map((digit) => { const { x, y, width, height } = digit.getBoundingClientRect(); return { x, y, width, height }; }));
+  const cells = await digitsOf(figure);
   expect(cells).toHaveLength(6);
   const missing = await page.evaluate(async ({ frames, cells }) => {
     const found: string[] = [];

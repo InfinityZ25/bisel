@@ -109,13 +109,13 @@ export function Sidebar({ header, children, footer, label }: SidebarProps) {
   return (
     <Current value={setCurrent}>
       <nav aria-label={label ?? t.main} className="flex h-full min-w-0 flex-col overflow-hidden">
-        {header && <div className="flex h-16 shrink-0 items-center gap-3 overflow-hidden border-b border-line px-4 whitespace-nowrap [&>:not(:first-child)]:transition-opacity [&>:not(:first-child)]:duration-(--bisel-duration-enter) rail:[&>:not(:first-child)]:opacity-0 rail:[&>:not(:first-child)]:duration-(--bisel-duration-leave)">{header}</div>}
-        <div className="fade-y relative isolate min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-3.5 in-data-inline:overscroll-auto [scrollbar-width:none]">
+        {header && <div className="bisel-sidebar-head flex h-16 shrink-0 items-center gap-3 overflow-hidden border-b border-line px-4 whitespace-nowrap">{header}</div>}
+        <div className="fade-y relative isolate grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-3.5 in-data-inline:overscroll-auto [scrollbar-width:none]">
           {current !== null && <Glide watch={current} className="bisel-sidebar-thumb raised rounded-item" />}
           {children}
         </div>
         {(footer || toggle) && (
-          <div className="shrink-0 space-y-1 px-2.5 py-3">
+          <div className="grid shrink-0 grid-cols-1 gap-1 px-2.5 py-3">
             {footer}
             {toggle && (
               <button ref={button} type="button" aria-label={name} aria-keyshortcuts="[" onClick={toggle} className="focus-ring-inset flex h-9 w-full cursor-pointer overflow-hidden rounded-item text-body text-ink-3 transition-colors hover:bg-surface-3 hover:text-ink active:bg-line">
@@ -147,7 +147,7 @@ export function SidebarGroup({ label, children }: { label?: string; children: Re
           <span className={cn("absolute inset-x-2.5 top-2 h-px bg-line", whenFolded)} />
         </div>
       )}
-      <ul className="space-y-0.5">{children}</ul>
+      <ul className="grid grid-cols-1 gap-0.5">{children}</ul>
     </div>
   );
 }

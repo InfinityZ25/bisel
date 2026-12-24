@@ -1,23 +1,6 @@
-import { extendTailwindMerge } from "tailwind-merge";
+import { merge } from "./merge.js";
 
 type ClassValue = string | number | null | undefined | false | ClassValue[];
-
-const merge = extendTailwindMerge<"material" | "press" | "ring-focus">({
-  extend: {
-    theme: {
-      text: ["micro", "caption", "small", "body", "title", "heading", "display", "control"],
-      radius: ["control", "area", "mark", "item", "float", "card", "dialog", "well"],
-      shadow: ["card", "well", "float"],
-      spacing: ["control-sm", "control-md", "control-lg"],
-      ease: ["settle", "move", "drawer", "spring"],
-    },
-    classGroups: {
-      material: ["raised", "raised-fill", "well", "lifted", "floating-surface", "field-control", "frosted"],
-      press: ["press", "press-wide"],
-      "ring-focus": ["focus-ring", "focus-ring-inset"],
-    },
-  },
-});
 
 function flat(values: ClassValue[]): string {
   let out = "";
@@ -28,7 +11,16 @@ function flat(values: ClassValue[]): string {
   return out;
 }
 
+/** A page asks for the same few hundred again and again. */
+let known = new Map<string, string>();
+
 /** Joins class names; when two set the same thing, the last one wins. */
 export function cn(...values: ClassValue[]): string {
-  return merge(flat(values));
+  const names = flat(values);
+  let merged = known.get(names);
+  if (merged === undefined) {
+    if (known.size > 2000) known = new Map();
+    known.set(names, (merged = merge(names)));
+  }
+  return merged;
 }

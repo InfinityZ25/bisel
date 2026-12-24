@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { cn } from "../lib/cn.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
+import { onSize } from "../lib/size.js";
 
 const SELECTED = ":is([aria-selected=true], [aria-checked=true], [aria-current=page], [data-selected])";
 
@@ -38,29 +39,33 @@ export type GlideProps = {
  */
 export function Glide({ className, watch }: GlideProps) {
   const thumb = useRef<HTMLSpanElement>(null);
-  const place = useRef<(resized?: boolean) => void>(() => {});
+  const place = useRef<(() => void) | null>(null);
 
+  // Before the effect below, so that at first there's nothing to call: the size that comes in places it.
+  useIsomorphicLayoutEffect(() => place.current?.(), [watch]);
   useIsomorphicLayoutEffect(() => {
     const element = thumb.current;
     const group = element?.parentElement;
     if (!element || !group) return;
-    const observer = new ResizeObserver(() => place.current(true));
     let seen: HTMLElement | null = null;
+    let leave = () => {};
     let sent = 0;
     let last = "";
-    place.current = (resized = false) => {
+    const measure = (resized: boolean) => {
       const selected = group.querySelector<HTMLElement>(SELECTED);
       const appearing = element.hidden;
       if (selected !== seen) {
-        if (seen) observer.unobserve(seen);
-        if (selected) observer.observe(selected);
+        leave();
+        // The group's own children are being watched already.
+        leave = selected && selected.parentElement !== group ? onSize([selected], resize) : () => {};
         seen = selected;
       }
-      element.hidden = !selected;
-      group.toggleAttribute("data-thumb", Boolean(selected));
       if (!selected) {
-        delete element.dataset.ready;
-        return;
+        return () => {
+          element.hidden = true;
+          group.toggleAttribute("data-thumb", false);
+          delete element.dataset.ready;
+        };
       }
       const { x, y } = placeWithin(selected, group);
       const [width, height] = [selected.offsetWidth, selected.offsetHeight];
@@ -71,19 +76,27 @@ export function Glide({ className, watch }: GlideProps) {
       if (!resized && !appearing && next !== last) sent = now;
       last = next;
       // It slides to a new choice. When only the room changes it stays with the one it's on, unless it's still on its way there.
-      element.toggleAttribute("data-instant", keyboardInitiated() || (resized && now - sent > SLIDE));
-      element.style.width = `${width}px`;
-      element.style.height = `${height}px`;
-      element.style.translate = `${x}px ${y}px`;
-      // Appearing is in place; only moves slide.
-      if (appearing) requestAnimationFrame(() => (element.dataset.ready = ""));
+      const instant = keyboardInitiated() || (resized && now - sent > SLIDE);
+      return () => {
+        element.hidden = false;
+        group.toggleAttribute("data-thumb", true);
+        element.toggleAttribute("data-instant", instant);
+        element.style.width = `${width}px`;
+        element.style.height = `${height}px`;
+        element.style.translate = `${x}px ${y}px`;
+        // Appearing is in place; only moves slide.
+        if (appearing) requestAnimationFrame(() => (element.dataset.ready = ""));
+      };
     };
-    place.current();
-    observer.observe(group);
-    for (const child of group.children) if (child !== element) observer.observe(child);
-    return () => observer.disconnect();
+    const resize = () => measure(true);
+    place.current = () => measure(false)?.();
+    const stop = onSize([group, ...[...group.children].filter((child) => child !== element)], resize);
+    return () => {
+      place.current = null;
+      stop();
+      leave();
+    };
   }, []);
-  useIsomorphicLayoutEffect(() => place.current(), [watch]);
 
   return <span ref={thumb} aria-hidden hidden className={cn("bisel-thumb", className)} />;
 }

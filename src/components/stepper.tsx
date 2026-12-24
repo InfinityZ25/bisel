@@ -7,6 +7,7 @@ import { cn } from "../lib/cn.js";
 import { isOff } from "../lib/events.js";
 import { holdCursor, still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { numberFormat } from "../lib/intl.js";
 import { parseAmount } from "../lib/numbers.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, prefersReducedMotion, rubberband, type LiveSpring } from "../lib/spring.js";
@@ -41,8 +42,8 @@ export function NumberStepper({ value, defaultValue, onValueChange, min = 0, max
   const [own, setOwn] = useState(defaultValue ?? between(0, min, max));
   const now = value ?? own;
   const decimals = (String(step).split(".")[1] ?? "").length;
-  const plain = (each: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: Math.max(decimals, 6), useGrouping: false }).format(each);
-  const print = format ?? ((each: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: decimals }).format(each));
+  const plain = (each: number) => numberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: Math.max(decimals, 6), useGrouping: false }).format(each);
+  const print = format ?? ((each: number) => numberFormat(locale, { minimumFractionDigits: decimals }).format(each));
   /** What's being typed; null while the figure is on show. */
   const [text, setText] = useState<string | null>(null);
   /** Whether that has been typed, and not yet counted. The focus going through isn't an answer. */

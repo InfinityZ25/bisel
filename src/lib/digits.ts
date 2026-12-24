@@ -8,6 +8,8 @@ export type TickerPart = {
   char: string;
   /** Which way up its strip of digits is, counted on without wrapping: 9 going up to 0 is 10. Null for anything that isn't a digit. */
   roll: number | null;
+  /** Where its strip was before this turn, for one that's only drawn now. */
+  was?: number;
   /** The digit it last stood still on, which its strip is laid out from. Far from its own beginning, Safari takes a strip for out of sight and doesn't draw it. */
   base?: number;
   /** The stretch of the strip that can be seen on the way. */
@@ -17,7 +19,8 @@ export type TickerPart = {
   leaving?: boolean;
 };
 
-export type TickerState = { text: string; parts: TickerPart[]; instant: boolean; at: number };
+/** The parts are only there while they turn. Standing still, it's plain text. */
+export type TickerState = { text: string; parts: TickerPart[] | null; at: number };
 
 // Thousands come in threes; whatever follows the last separator otherwise is decimals.
 const NUMBER = /\d+(?:[.,'’\u00a0\u202f]\d{3})*(?:[.,]\d+)?/g;
@@ -51,22 +54,17 @@ export const digitAt = (roll: number) => ((roll % 10) + 10) % 10;
 
 const settled = (key: string, char: string): TickerPart => (isDigit(char) ? { key, char, roll: Number(char), base: Number(char), low: Number(char), high: Number(char) } : { key, char, roll: null });
 
-export function startTicker(text: string): TickerState {
-  return { text, at: Number.NEGATIVE_INFINITY, instant: true, parts: tokens(text).list.map(({ key, char }) => settled(key, char)) };
-}
-
-/** Everything where it is, with only what's in view left on the strips. */
-export function restTicker(state: TickerState): TickerState {
-  return { ...startTicker(state.text), at: state.at };
-}
+/** Standing still. */
+export const restTicker = (text: string, at = Number.NEGATIVE_INFINITY): TickerState => ({ text, at, parts: null });
 
 /** The same number, moved on: digits turn the way the number went, the short way round. */
 export function turnTicker(state: TickerState, text: string, at: number, quiet: boolean): TickerState {
   // Changing many times a second it's following a hand, and has to keep up with it rather than roll.
-  if (quiet || at - state.at < 140) return { ...startTicker(text), at };
+  if (quiet || at - state.at < 140) return restTicker(text, at);
   const { list, sizes } = tokens(text);
-  const before = tokens(state.text).sizes;
-  const old = new Map(state.parts.map((part) => [part.key, part]));
+  const { list: earlier, sizes: before } = tokens(state.text);
+  const standing = state.parts ?? earlier.map(({ key, char }) => settled(key, char));
+  const old = new Map(standing.map((part) => [part.key, part]));
   const parts: TickerPart[] = list.map(({ key, char, number }) => {
     const was = old.get(key);
     if (!was || was.leaving || (was.roll === null) === isDigit(char)) return { ...settled(key, char), entering: true };
@@ -75,15 +73,15 @@ export function turnTicker(state: TickerState, text: string, at: number, quiet: 
     const from = digitAt(was.roll);
     const up = (sizes[number] ?? 0) >= (before[number] ?? 0);
     const roll = was.roll + (up ? (digit - from + 10) % 10 : -((from - digit + 10) % 10));
-    return { key, char, roll, base: was.base, low: Math.min(was.low!, roll), high: Math.max(was.high!, roll) };
+    return { key, char, roll, was: was.roll, base: was.base, low: Math.min(was.low!, roll), high: Math.max(was.high!, roll) };
   });
   // What the number no longer has closes up where it stood.
   const kept = new Set(parts.map((part) => part.key));
-  state.parts.forEach((part, index) => {
+  standing.forEach((part, index) => {
     if (kept.has(part.key) || part.key.startsWith("t")) return;
-    const next = state.parts.slice(index + 1).find((each) => kept.has(each.key));
+    const next = standing.slice(index + 1).find((each) => kept.has(each.key));
     const place = next ? parts.findIndex((each) => each.key === next.key) : parts.length;
     parts.splice(place, 0, { ...part, entering: false, leaving: true });
   });
-  return { text, at, parts, instant: false };
+  return { text, at, parts };
 }

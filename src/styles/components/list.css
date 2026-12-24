@@ -61,7 +61,7 @@
       opacity: 0;
       transition: translate var(--bisel-duration-base) var(--bisel-ease-out), opacity var(--bisel-duration-leave) var(--bisel-ease-out);
     }
-    & > div > * {
+    & .bisel-action-bar-face {
       scale: 0.97;
       transition: scale var(--bisel-duration-base) var(--bisel-ease-out);
     }
@@ -73,7 +73,7 @@
         opacity: 1;
         transition: translate var(--bisel-duration-spring) var(--bisel-ease-spring), opacity var(--bisel-duration-enter) var(--bisel-ease-out);
       }
-      & > div > * {
+      & .bisel-action-bar-face {
         scale: none;
         transition: scale var(--bisel-duration-spring) var(--bisel-ease-spring);
       }
@@ -86,7 +86,7 @@
         translate: 0 1.25rem;
         opacity: 0;
       }
-      & > div > * {
+      & .bisel-action-bar-face {
         scale: 0.97;
       }
     }
@@ -175,14 +175,16 @@
   }
 
   /* ---- Trees. A folder opens as its branch does. ---- */
-  .bisel-tree-folder > * {
+  .bisel-tree-folder > svg {
     grid-area: 1 / 1;
     transition: opacity var(--bisel-duration-press) var(--bisel-ease-out);
-    &[data-hidden] {
-      opacity: 0;
-    }
   }
-  .bisel-tree-row:focus-visible :is(.bisel-chevron, .bisel-swap > *, .bisel-tree-folder > *) {
+  .bisel-tree-folder > [data-hidden] {
+    opacity: 0;
+  }
+  .bisel-tree-row:focus-visible .bisel-chevron,
+  .bisel-tree-row:focus-visible .bisel-swap > span,
+  .bisel-tree-row:focus-visible .bisel-tree-folder > svg {
     transition: none;
   }
 
@@ -208,17 +210,19 @@
     .bisel-action-bar,
     .bisel-action-bar[data-open] {
       transition: none;
-      & > div,
-      & > div > * {
-        translate: none;
-        scale: none;
-        transition-property: opacity;
-      }
+    }
+    .bisel-action-bar > div,
+    .bisel-action-bar[data-open] > div,
+    .bisel-action-bar .bisel-action-bar-face,
+    .bisel-action-bar[data-open] .bisel-action-bar-face {
+      translate: none;
+      scale: none;
+      transition-property: opacity;
     }
     @starting-style {
       .bisel-action-bar[data-open][data-enter] {
         & > div,
-        & > div > * {
+        & .bisel-action-bar-face {
           translate: none;
           scale: none;
         }

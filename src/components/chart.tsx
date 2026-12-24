@@ -5,6 +5,7 @@ import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";
 import { useComings, useFirstSeen, useQuiet } from "../lib/comings.js";
 import { linePath, ticks } from "../lib/curve.js";
+import { numberFormat } from "../lib/intl.js";
 
 import { Ticker } from "./motion.js";
 import { Plot, heightOn, inkOf, nameOf, useLines, useReading, type ChartSeries, type Ink } from "./plot.js";
@@ -43,7 +44,7 @@ type Bar = { key: string; at: number; ink: Ink; x: string; foot: number; tip: nu
  */
 export function BarChart({ label, series, data, stacked = false, height = 200, format, values = false, onRead, className }: BarChartProps) {
   const { locale } = useBisel();
-  const say = format ?? ((value: number) => new Intl.NumberFormat(locale).format(value));
+  const say = format ?? ((value: number) => numberFormat(locale).format(value));
   const bars = useRef<HTMLDivElement>(null);
   const reader = useReading({ count: data.length, slots: true, onRead: onRead && ((reading) => onRead(reading?.at ?? null)) });
   const sums = data.map((entry) => ({
@@ -147,7 +148,7 @@ export function Sparkline({ label, values, labels, format, width = 80, height = 
   const root = useRef<HTMLSpanElement>(null);
   const lines = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<number | null>(null);
-  const say = format ?? ((value: number) => new Intl.NumberFormat(locale).format(value));
+  const say = format ?? ((value: number) => numberFormat(locale).format(value));
   // Room all round for the dot and for half the line's own width.
   const inset = 4;
   const [wide, tall] = [width - inset * 2, height - inset * 2];

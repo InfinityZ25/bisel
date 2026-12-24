@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } f
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
+import { dateFormat, relativeFormat } from "../lib/intl.js";
 
 import { Avatar } from "./avatar.js";
 import { IconButton } from "./button.js";
@@ -25,15 +26,15 @@ export function RelativeTime({ date, className, ...props }: RelativeTimeProps) {
   const now = useSyncExternalStore(minute, thisMinute, () => null);
   const instant = new Date(date);
   const seconds = now === null ? null : (instant.getTime() - now) / 1000;
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", ...(now === null ? { timeZone: "UTC" } : {}) }).format(instant);
+  const day = dateFormat(locale, { day: "numeric", month: "short", year: "numeric", ...(now === null ? { timeZone: "UTC" } : {}) }).format(instant);
   let text = day;
   if (seconds !== null && Math.abs(seconds) < 7 * 86_400) {
-    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "long" });
+    const relative = relativeFormat(locale, { numeric: "auto", style: "long" });
     const size = Math.abs(seconds);
     text = size < 60 ? relative.format(0, "second") : size < 3600 ? relative.format(Math.round(seconds / 60), "minute") : size < 86_400 ? relative.format(Math.round(seconds / 3600), "hour") : relative.format(Math.round(seconds / 86_400), "day");
   }
   // A date worked out from the present is another one by the time the page is read. It's put right as soon as it's there, so it isn't a mistake.
-  return <time suppressHydrationWarning dateTime={instant.toISOString()} title={now === null ? undefined : new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(instant)} className={cn("whitespace-nowrap", className)} {...props}>{text}</time>;
+  return <time suppressHydrationWarning dateTime={instant.toISOString()} title={now === null ? undefined : dateFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(instant)} className={cn("whitespace-nowrap", className)} {...props}>{text}</time>;
 }
 
 export type ActivityItem = {

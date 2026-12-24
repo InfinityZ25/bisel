@@ -106,7 +106,7 @@ export function Disclosure({ title, aside, open, ref, className, children, ...pr
         <span className="min-w-0 flex-1">{title}</span>
         {aside && <span className="shrink-0 text-small font-normal text-ink-3">{aside}</span>}
       </summary>
-      <div className="pt-1 pb-3 ps-[1.375rem] text-body text-ink-2">{children}</div>
+      <div className="bisel-details-body pt-1 pb-3 ps-[1.375rem] text-body text-ink-2">{children}</div>
     </details>
   );
 }
@@ -121,9 +121,9 @@ export type AccordionProps = {
 /** Several disclosures as one surface. With a name, one closes as another opens, in one movement. */
 export function Accordion({ name, items, className }: AccordionProps) {
   return (
-    <div className={cn("divide-y divide-line overflow-clip rounded-card px-4 lifted", className)}>
+    <div className={cn("overflow-clip rounded-card px-4 lifted", className)}>
       {items.map((item, index) => (
-        <Disclosure key={index} name={name} title={item.title} aside={item.aside} open={item.defaultOpen} className="py-1">{item.content}</Disclosure>
+        <Disclosure key={index} name={name} title={item.title} aside={item.aside} open={item.defaultOpen} className="border-line py-1 not-last:border-b">{item.content}</Disclosure>
       ))}
     </div>
   );

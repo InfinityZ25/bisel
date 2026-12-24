@@ -2,6 +2,7 @@ import { useRef, type RefObject } from "react";
 
 import { still } from "./flip.js";
 import { useIsomorphicLayoutEffect } from "./floating.js";
+import { onSize } from "./size.js";
 
 /**
  * Scrolls a row sideways until one of the things in it is in the middle, or as
@@ -17,8 +18,15 @@ export function centre(row: HTMLElement, child: HTMLElement, instant = still()) 
 export function useCentred(row: RefObject<HTMLElement | null>, watch: unknown) {
   const placed = useRef(false);
   useIsomorphicLayoutEffect(() => {
-    const chosen = row.current?.querySelector<HTMLElement>(":is([aria-selected=true], [aria-checked=true], [aria-current=page])");
-    if (row.current && chosen) centre(row.current, chosen, !placed.current || still());
-    placed.current = true;
+    const element = row.current;
+    const chosen = element?.querySelector<HTMLElement>(":is([aria-selected=true], [aria-checked=true], [aria-current=page])");
+    if (!element || !chosen) return;
+    if (placed.current) return centre(element, chosen);
+    const stop = onSize([element], () => {
+      stop();
+      placed.current = true;
+      if (element.scrollWidth > element.clientWidth) return () => centre(element, chosen, true);
+    });
+    return stop;
   }, [watch]);
 }

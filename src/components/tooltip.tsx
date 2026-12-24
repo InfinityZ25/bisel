@@ -69,7 +69,7 @@ export function TipBubble({ anchor, children, side = "top", id, lazy = false }: 
   if (!seen) return null;
   return (
     <span ref={panel} id={id} popover="manual" role="tooltip" className="bisel-floating pointer-events-none">
-      <span className="bisel-tip max-w-64 rounded-item bg-inverse text-caption font-medium text-inverse-ink shadow-float"><span className="block px-2 py-1 text-pretty">{children}</span></span>
+      <span className="bisel-tip max-w-64 rounded-item bg-inverse text-caption font-medium text-inverse-ink shadow-float"><span className="bisel-tip-words block px-2 py-1 text-pretty">{children}</span></span>
     </span>
   );
 }

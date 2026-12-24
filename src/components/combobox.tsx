@@ -1,13 +1,13 @@
 "use client";
 
 import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "../lib/cn.js";
 import { both, isOff } from "../lib/events.js";
-import { useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useDrawn, useFloating, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
-import { fold, tagColorFor, type TagColor } from "../lib/names.js";
+import { finder, fold, tagColorFor, type TagColor } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { prefersReducedMotion, springEasing } from "../lib/spring.js";
 
@@ -29,24 +29,11 @@ export type ComboboxOption = {
   disabled?: boolean;
 };
 
-/** Every word typed must appear somewhere, accents and case aside. */
-export function matches(text: string, typed: string): boolean {
-  const haystack = fold(text);
-  return fold(typed).split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
-}
-
 /** A list under a text field: whether it's open and the option the arrows are on. */
 function useListbox({ open, setOpen, count, onDismiss }: { open: boolean; setOpen: (open: boolean) => void; count: number; onDismiss: () => void }) {
   const [active, setActive] = useState(0);
-  const [marked, setMarked] = useState<HTMLElement | null>(null);
   /** The panel has been shown, so what's in it can be measured. */
   const [placed, setPlaced] = useState(false);
-  const [wasOpen, setWasOpen] = useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    // Opening, the highlight is where it belongs from the start.
-    if (open) setMarked(null);
-  }
   const anchor = useRef<HTMLDivElement>(null);
   const id = useId();
   const panel = useFloating({
@@ -61,9 +48,6 @@ function useListbox({ open, setOpen, count, onDismiss }: { open: boolean; setOpe
   const at = Math.min(active, Math.max(0, count - 1));
   useIsomorphicLayoutEffect(() => setPlaced(open), [open]);
   useIsomorphicLayoutEffect(() => {
-    if (open) setMarked(document.getElementById(`${id}-${at}`));
-  });
-  useIsomorphicLayoutEffect(() => {
     // Just opened it shows the choice there is; after that, only the arrows can leave the list's view.
     if (open && (!placed || keyboardInitiated())) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: "nearest" });
   }, [at, open, id]);
@@ -77,7 +61,7 @@ function useListbox({ open, setOpen, count, onDismiss }: { open: boolean; setOpe
       choose(at);
     }
   };
-  return { active: at, setActive, anchor, panel, id, onKeyDown, list: { id, placed, marked, count } };
+  return { active: at, setActive, anchor, panel, id, onKeyDown, list: { id, placed, marked: open && !placed ? null : `${id}-${at}`, count }, drawn: useDrawn(open) };
 }
 
 /** The form hears of a choice as it does of anything typed. */
@@ -94,7 +78,8 @@ type ListboxProps = {
   id: string;
   label: string;
   placed: boolean;
-  marked: HTMLElement | null;
+  /** The id of the option the highlight is on. Opening there's none, so that it's where it belongs from the start. */
+  marked: string | null;
   count: number;
   /** Changes when what's listed does. */
   watch: string;
@@ -170,9 +155,9 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
   const [found, setFound] = useState<{ text: string; options: ComboboxOption[]; failed?: boolean } | null>(null);
   const [open, setOpen] = useState(false);
   const asked = useKept(open, typed?.trim() ?? "");
-  const list = search ? (found?.options ?? []) : asked ? options.filter((option) => matches(`${option.label} ${option.detail ?? ""}`, asked)) : options;
+  const list = useMemo(() => (search ? (found?.options ?? []) : asked ? options.filter(finder(asked, (option) => `${option.label} ${option.detail ?? ""}`)) : options), [search, found, asked, options]);
   const shown = list.slice(0, SHOWN);
-  const { active, setActive, anchor, panel, id, onKeyDown: onListKey, list: listed } = useListbox({ open, setOpen, count: shown.length, onDismiss: () => setTyped(null) });
+  const { active, setActive, anchor, panel, id, onKeyDown: onListKey, list: listed, drawn } = useListbox({ open, setOpen, count: shown.length, onDismiss: () => setTyped(null) });
   const waiting = Boolean(search) && open && found?.text !== asked;
   const note = useKept(open, !found && waiting ? "waiting" : found?.failed ? "failed" : !shown.length ? "none" : list.length > shown.length ? "more" : "");
   const words = { waiting: t.loading, failed: t.loadFailed, none: t.noResults, more: t.moreItems(list.length - shown.length), "": "" }[note];
@@ -282,7 +267,7 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
       {field.name && <input type="hidden" name={field.name} value={current?.value ?? ""} disabled={disabled} form={field.form} />}
       <p role="status" className="sr-only">{open ? words : ""}</p>
       <div ref={panel} popover="manual" className="bisel-floating">
-        <Listbox
+        {drawn && <Listbox
           {...listed}
           label={props["aria-label"] ?? placeholder ?? t.choose}
           watch={`${note} ${shown.map((option) => option.value).join(" ")}`}
@@ -311,7 +296,7 @@ export function Combobox({ options = [], search, value, defaultValue, selected, 
               </div>
             );
           })}
-        </Listbox>
+        </Listbox>}
       </div>
     </div>
   );
@@ -344,10 +329,10 @@ export function TagPicker({ options, value, defaultValue, onValueChange, onCreat
   const merged = useMergedRefs(input, ref);
   const [open, setOpen] = useState(false);
   const text = useKept(open, typed.trim());
-  const shown = options.filter((option) => matches(option.name, text));
+  const shown = options.filter(finder(text, (option) => option.name));
   const creates = Boolean(onCreate && text && !options.some((option) => fold(option.name) === fold(text)));
   const count = shown.length + (creates ? 1 : 0);
-  const { active, setActive, anchor, panel, id, onKeyDown: onListKey, list: listed } = useListbox({ open, setOpen, count, onDismiss: () => setTyped("") });
+  const { active, setActive, anchor, panel, id, onKeyDown: onListKey, list: listed, drawn } = useListbox({ open, setOpen, count, onDismiss: () => setTyped("") });
   const colorOf = (tag: string) => options.find((option) => option.name === tag)?.color ?? tagColorFor(tag);
   const set = (next: string[]) => {
     setOwn(next);
@@ -426,7 +411,7 @@ export function TagPicker({ options, value, defaultValue, onValueChange, onCreat
       {fieldName && chosen.map((tag) => <input key={tag} type="hidden" name={fieldName} value={tag} disabled={disabled} form={field.form} />)}
       <p role="status" className="sr-only">{open && !count ? t.noResults : ""}</p>
       <div ref={panel} popover="manual" className="bisel-floating">
-        <Listbox {...listed} label={props["aria-label"] ?? placeholder ?? t.choose} multiple watch={`${creates} ${shown.map((option) => option.name).join(" ")}`} footer={count ? undefined : t.noResults}>
+        {drawn && <Listbox {...listed} label={props["aria-label"] ?? placeholder ?? t.choose} multiple watch={`${creates} ${shown.map((option) => option.name).join(" ")}`} footer={count ? undefined : t.noResults}>
           {shown.map((option, index) => {
             const on = chosen.includes(option.name);
             return (
@@ -442,7 +427,7 @@ export function TagPicker({ options, value, defaultValue, onValueChange, onCreat
               <span className="truncate">{t.create(text)}</span>
             </div>
           )}
-        </Listbox>
+        </Listbox>}
       </div>
     </div>
   );

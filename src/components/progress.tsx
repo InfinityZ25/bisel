@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { numberFormat } from "../lib/intl.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 import { Swap, Ticker } from "./motion.js";
@@ -30,7 +31,7 @@ export function Progress({ label, value, max = 100, detailed = false, tone = "ac
   const { locale, t } = useBisel();
   const share = value === undefined ? undefined : Math.min(1, Math.max(0, value / max));
   const done = share === 1 && tone === "accent";
-  const figure = share === undefined ? t.loading : new Intl.NumberFormat(locale, { style: "percent" }).format(share);
+  const figure = share === undefined ? t.loading : numberFormat(locale, { style: "percent" }).format(share);
   const says = done ? t.stepDone : figure;
 
   const root = useRef<HTMLDivElement>(null);

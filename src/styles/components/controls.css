@@ -294,7 +294,7 @@
     cursor: ew-resize;
     touch-action: pan-y;
     user-select: none;
-    & > * {
+    & > span {
       grid-area: 1 / 1;
     }
     & > input {
@@ -577,7 +577,8 @@
      */
     contain: inline-size;
     contain-intrinsic-inline-size: 17rem;
-    &:is([data-disabled], fieldset:disabled *) :is(.bisel-color-area, .bisel-color-dot) {
+    &:is([data-disabled], fieldset:disabled *) .bisel-color-area,
+    &:is([data-disabled], fieldset:disabled *) .bisel-color-dot {
       opacity: 0.5;
     }
   }

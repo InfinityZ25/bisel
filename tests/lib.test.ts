@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { ticks } from "../src/components/chart.js";
-import { matches } from "../src/components/combobox.js";
 import { cn } from "../src/lib/cn.js";
 import { accentFromHex, contrast } from "../src/lib/color.js";
 import { addMonths, isDate, monthGrid, parseDate, typedDate, weekStart } from "../src/lib/dates.js";
 import { en, es } from "../src/lib/messages.js";
-import { initials, tagColorFor } from "../src/lib/names.js";
+import { finder, initials, tagColorFor } from "../src/lib/names.js";
 import { formatAmount, formatBytes, parseAmount } from "../src/lib/numbers.js";
 
 describe("amounts", () => {
@@ -59,7 +58,14 @@ describe("dates", () => {
 describe("words", () => {
   it("takes initials", () => expect([initials("Ada Lovelace"), initials("  cher "), initials("María del Mar Núñez"), initials("李 小龙"), initials("—")]).toEqual(["AL", "CH", "MN", "李小", "?"]));
   it("gives a word the same colour however it is written", () => expect(tagColorFor("Oak")).toBe(tagColorFor(" oak ")));
-  it("finds without accents, in any order", () => expect([matches("José Peña", "pena jose"), matches("José Peña", "pepe")]).toEqual([true, false]));
+  it("finds without accents, in any order", () => {
+    const people = [{ name: "José Peña" }, { name: "ANA Lima" }];
+    const typed = (text: string) => people.filter(finder(text, (person) => person.name)).map((person) => person.name);
+    expect([typed("pena jose"), typed("pepe"), typed("ana"), typed("")]).toEqual([["José Peña"], [], ["ANA Lima"], ["José Peña", "ANA Lima"]]);
+    // Kept from the last search, unless it's called something else by now.
+    people[1].name = "Eva Lima";
+    expect(typed("eva")).toEqual(["Eva Lima"]);
+  });
   it("has every message in both languages", () => {
     expect(Object.keys(es)).toEqual(Object.keys(en));
     for (const [key, value] of Object.entries(es)) expect(typeof value).toBe(typeof en[key as keyof typeof en]);

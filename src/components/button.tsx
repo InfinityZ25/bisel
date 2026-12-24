@@ -119,7 +119,7 @@ export function ButtonGroup({ label, className, ...props }: ButtonGroupProps) {
     <div
       role="group"
       aria-label={label}
-      className={cn("bisel-group raised inline-flex w-fit shrink-0 rounded-control [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-y-2 [&>*+*]:before:-start-px [&>*+*]:before:w-px [&>*+*]:before:bg-line-strong", className)}
+      className={cn("bisel-group raised inline-flex w-fit shrink-0 rounded-control", className)}
       {...props}
     />
   );

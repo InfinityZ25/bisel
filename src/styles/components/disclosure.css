@@ -9,15 +9,15 @@
   .bisel-details[data-moving] {
     overflow: clip;
   }
-  .bisel-details > :not(summary) {
+  .bisel-details-body {
     transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
   }
-  .bisel-details:is(:not([open]), [data-closing]) > :not(summary) {
+  .bisel-details:is(:not([open]), [data-closing]) > .bisel-details-body {
     opacity: 0;
     transition-duration: var(--bisel-duration-leave);
   }
   @starting-style {
-    .bisel-details[data-moving] > :not(summary) {
+    .bisel-details[data-moving] > .bisel-details-body {
       opacity: 0;
     }
   }
@@ -27,7 +27,8 @@
   .bisel-chevron {
     transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
-  .bisel-details[data-instant] > :is(:not(summary), summary .bisel-chevron) {
+  .bisel-details[data-instant] > .bisel-details-body,
+  .bisel-details[data-instant] > summary .bisel-chevron {
     transition: none;
   }
 }

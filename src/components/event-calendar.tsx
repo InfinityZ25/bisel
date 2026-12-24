@@ -161,9 +161,9 @@ export function EventCalendar({ events, month, weekStartsOn, actions, className,
     }
     if (!days.size) return <p className="p-6 text-center text-small text-ink-3">{t.noResults}</p>;
     return (
-      <ol className="divide-y divide-line">
+      <ol>
         {[...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, on]) => (
-          <li key={day} className="flex gap-3 p-3">
+          <li key={day} className="flex gap-3 border-line p-3 not-last:border-b">
             <time dateTime={day} className="w-11 shrink-0 pt-0.5 text-center">
               <span className={cn("block text-title font-semibold tabular-nums", day === now ? "text-accent-ink" : "text-ink")}>{splitISO(day).day}</span>
               <span className="block text-micro text-ink-3">{formatDate(day, locale, { weekday: "short" })}</span>

@@ -107,10 +107,12 @@ const read = (hex: string): Hsva => {
 };
 
 /** The rail of hues, in the order and with the room the eye gives them. Its ends sit under the thumb's middle. */
-const HUES = (() => {
+let hues = "";
+const hueRail = () => {
+  if (hues) return hues;
   const stops = Array.from({ length: 73 }, (_, index) => `${toHex(okhsvToRgb({ h: index * 5, s: 1, v: 1 }))} calc(var(--cap) / 2 + (100% - var(--cap)) * ${(index / 72).toFixed(4)})`);
-  return `linear-gradient(to right, ${stops.join(", ")})`;
-})();
+  return (hues = `linear-gradient(to right, ${stops.join(", ")})`);
+};
 
 /** What it shows when it's given nothing: a plain blue. */
 const START = toHex(okhsvToRgb({ h: 241, s: 0.8, v: 0.68 }));
@@ -333,7 +335,7 @@ export function ColorPicker({ value, defaultValue, onValueChange, onValueCommit,
       <div ref={useMergedRefs(root, ref)} role="group" data-disabled={disabled || undefined} className={cn("bisel-color grid w-full max-w-68 min-w-0 gap-3", className)} style={{ "--colour": hex, "--pure": pure, ...style } as React.CSSProperties} {...group}>
         <Area hsv={hsv} disabled={disabled} describe={hex} onChange={(s, v) => change({ s, v })} onCommit={commit} />
         <div dir="ltr" className="grid gap-1.5">
-          <Slider aria-label={t.hue} max={360} value={Math.round(hsv.h)} onValueChange={(h) => change({ h })} onValueCommit={commit} format={(h) => `${h}°`} track={HUES} disabled={disabled} className="bisel-color-rail" style={{ "--under": pure } as React.CSSProperties} />
+          <Slider aria-label={t.hue} max={360} value={Math.round(hsv.h)} onValueChange={(h) => change({ h })} onValueCommit={commit} format={(h) => `${h}°`} track={hueRail()} disabled={disabled} className="bisel-color-rail" style={{ "--under": pure } as React.CSSProperties} />
           {alpha && <Slider aria-label={t.opacity} max={100} value={Math.round(hsv.a * 100)} onValueChange={(a) => change({ a: a / 100 })} onValueCommit={commit} format={(a) => `${a} %`} track={`linear-gradient(to right, transparent calc(var(--cap) / 2), ${solid} calc(100% - var(--cap) / 2)), var(--checks)`} disabled={disabled} className="bisel-color-rail" style={{ "--under": `linear-gradient(${hex}, ${hex}), var(--checks), white` } as React.CSSProperties} />}
         </div>
         <div className="flex items-center gap-2">

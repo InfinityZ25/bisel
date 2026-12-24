@@ -2,10 +2,27 @@
   .bisel-spinner {
     animation: bisel-spin 700ms linear infinite;
   }
-  /* One light passes over all of them, as if they were cut from the same sheet. */
+  /*
+   * One light passes over all of them, as if they were cut from the same sheet.
+   * Each has its own strip of it, which only moves, so it goes on while the page
+   * is busy with what's coming. light.ts says where it stands and how late it is.
+   */
   .bisel-skeleton {
-    background: linear-gradient(100deg, transparent 42%, var(--bisel-skeleton-light, light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.05))) 50%, transparent 58%) 0 0 / 200vw 100% fixed var(--bisel-surface-3);
-    animation: bisel-shimmer 2.4s linear infinite;
+    position: relative;
+    overflow: clip;
+    background: var(--bisel-surface-3);
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      width: 32vw;
+      background: linear-gradient(100deg, transparent, var(--bisel-skeleton-light, light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.05))), transparent);
+      animation: bisel-shimmer 2.4s var(--late, 0ms) linear infinite;
+    }
+    &[data-away]::after {
+      content: none;
+    }
   }
   /* Cut out of a full bar, so both its ends are round at any length, and one per cent is still a dot. */
   .bisel-progress-bar {
@@ -30,9 +47,11 @@
     stroke: var(--bisel-well-edge);
     stroke-width: 1px;
   }
-  .bisel-meter :is(.bisel-meter-part, .bisel-meter-key) {
+  .bisel-meter-part,
+  .bisel-meter-key {
     --ink: var(--bisel-chart-1);
-    &:is([data-ink="muted"], [data-ink="echo"]) {
+    &[data-ink="muted"],
+    &[data-ink="echo"] {
       --ink: var(--bisel-chart-2);
     }
     &[data-ink="highlight"] {
@@ -86,29 +105,32 @@
     stroke-linecap: round;
   }
   @media (forced-colors: active) {
-    .bisel-meter :is(.bisel-meter-part, .bisel-meter-key) {
+    .bisel-meter .bisel-meter-part,
+    .bisel-meter .bisel-meter-key {
       forced-color-adjust: none;
       --ink: Highlight;
-      &:is([data-ink="muted"], [data-ink="echo"]) {
-        --ink: GrayText;
-      }
+    }
+    .bisel-meter [data-ink="muted"],
+    .bisel-meter [data-ink="echo"] {
+      --ink: GrayText;
     }
     .bisel-meter-rail {
       border: 1px solid CanvasText;
     }
   }
 
+  /* As a transform: on an svg, Chrome hands only that to the graphics card, and turns the rest itself. */
   @keyframes bisel-spin {
     to {
-      rotate: 1turn;
+      transform: rotate(1turn);
     }
   }
   @keyframes bisel-shimmer {
     from {
-      background-position: 100vw 0;
+      transform: translateX(calc(184vw - var(--x, 0px)));
     }
     to {
-      background-position: -100vw 0;
+      transform: translateX(calc(-16vw - var(--x, 0px)));
     }
   }
   @keyframes bisel-slide {

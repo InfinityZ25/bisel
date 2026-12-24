@@ -8,7 +8,7 @@ import { tagColorFor, type TagColor } from "../lib/names.js";
 import { useMergedRefs } from "../lib/refs.js";
 
 import { Settle } from "./face.js";
-import { Swap } from "./motion.js";
+import { Turn, useTurned } from "./motion.js";
 import { useBisel } from "./provider.js";
 
 /** What a colour means, the same everywhere: badges, notices, stats and toasts. Highlight says look here, and nothing about good or bad. */
@@ -36,6 +36,7 @@ export type BadgeProps = ComponentProps<"span"> & {
 export function Badge({ tone = "neutral", dot = false, size = "md", icon, className, children, ref, ...props }: BadgeProps) {
   const root = useRef<HTMLSpanElement>(null);
   const words = typeof children === "string" || typeof children === "number" ? String(children) : null;
+  const before = useTurned(words ?? "", <span className="bisel-face-text block">{words}</span>);
   return (
     <Settle watch={words ?? ""} side="width" element={() => root.current}>
       <span
@@ -50,7 +51,7 @@ export function Badge({ tone = "neutral", dot = false, size = "md", icon, classN
       >
         {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--dot) transition-colors duration-(--bisel-duration-base)" />}
         {icon}
-        {words === null ? children : <Swap as="span" id={words} className="min-w-0"><span className="bisel-face-text block">{words}</span></Swap>}
+        {words === null ? children : before ? <Turn as="span" id={words} from={before} className="min-w-0"><span className="bisel-face-text block">{words}</span></Turn> : <span className="bisel-face-text">{words}</span>}
       </span>
     </Settle>
   );

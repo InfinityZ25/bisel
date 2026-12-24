@@ -114,7 +114,8 @@
     opacity: 0;
     transition: opacity var(--bisel-duration-leave) var(--bisel-ease-out), display var(--bisel-duration-leave) allow-discrete;
     /* What it was stays until it has faded. */
-    & :is(g, path) {
+    & g,
+    & path {
       transition: translate 0s var(--bisel-duration-leave), rotate 0s var(--bisel-duration-leave), stroke-dashoffset 0s var(--bisel-duration-leave);
     }
     & g {
@@ -178,7 +179,8 @@
   .bisel-check:is([data-instant], :focus-visible),
   .bisel-check:is([data-instant], :focus-visible)::before,
   .bisel-check:is([data-instant], :focus-visible) + .bisel-tick,
-  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick :is(g, path) {
+  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick g,
+  .bisel-check:is([data-instant], :focus-visible) + .bisel-tick path {
     transition: none !important;
   }
   @media (forced-colors: active) {
@@ -315,7 +317,8 @@
       scale: none;
       transition: opacity var(--bisel-duration-leave);
     }
-    .bisel-tick :is(g, path) {
+    .bisel-tick g,
+    .bisel-tick path {
       transition: none !important;
     }
     .bisel-switch {

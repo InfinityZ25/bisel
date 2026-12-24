@@ -6,7 +6,9 @@ import { cn } from "../lib/cn.js";
 import { useComings, useQuiet } from "../lib/comings.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { numberFormat } from "../lib/intl.js";
 import { arcPath, pack } from "../lib/ring.js";
+import { onSize } from "../lib/size.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 
 import { Ticker } from "./motion.js";
@@ -57,7 +59,7 @@ const RAIL = 2;
 export function Meter({ label, value, parts, max = 100, limit, tone, format, detailed = false, shape = "bar", size = 128, children, className }: MeterProps) {
   const { locale } = useBisel();
   const id = useId();
-  const say = format ?? ((amount: number) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(max > 0 ? amount / max : 0));
+  const say = format ?? ((amount: number) => numberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(max > 0 ? amount / max : 0));
   const single = !parts;
   const given: MeterPart[] = parts ?? [{ label, value: value ?? 0, tone }];
   const total = given.reduce((sum, part) => sum + part.value, 0);
@@ -88,7 +90,8 @@ export function Meter({ label, value, parts, max = 100, limit, tone, format, det
   const drawRing = (place: ReturnType<typeof face>[number]) => arcPath(place.from, place.to, middle, thick * Math.min(1, (place.to - place.from) / Math.min(6, thick)), place.start, place.end);
   const atFirst = ring ? face(shown.map((part) => (part.leaving ? 0 : part.share)), around) : [];
 
-  const draw = useRef(() => {});
+  /** Measures, and gives back what draws it. */
+  const draw = useRef((): void | (() => void) => {});
   useIsomorphicLayoutEffect(() => {
     draw.current = () => {
       const element = root.current;
@@ -96,7 +99,7 @@ export function Meter({ label, value, parts, max = 100, limit, tone, format, det
       const drawn = [...element.querySelectorAll<HTMLElement | SVGElement>("[data-part]")];
       const shares = drawn.map((part) => springs.current.get(part.dataset.part!)?.value ?? 0);
       const places = face(shares, ring ? around : element.clientWidth - RAIL * 2);
-      drawn.forEach((part, index) => {
+      return () => drawn.forEach((part, index) => {
         const place = places[index];
         if (ring) return part.setAttribute("d", drawRing(place));
         part.style.setProperty("--from", `${place.from.toFixed(2)}px`);
@@ -115,20 +118,20 @@ export function Meter({ label, value, parts, max = 100, limit, tone, format, det
     for (const part of shown) {
       const goal = part.leaving ? 0 : part.share;
       // Drawn together, once a frame, by whichever of them moved.
-      if (!live.has(part.key)) live.set(part.key, createSpring(begun && !quiet ? 0 : goal, () => draw.current(), 0.0004));
+      if (!live.has(part.key)) live.set(part.key, createSpring(begun && !quiet ? 0 : goal, () => draw.current()?.(), 0.0004));
       const spring = live.get(part.key)!;
       if (spring.target === goal) continue;
       if (still()) spring.jump(goal);
       else spring.to(goal, { response: 0.42 });
     }
-    draw.current();
+    // At first it's drawn once its size has come in.
+    if (begun) draw.current()?.();
   }, [goals, size, shape]);
   useIsomorphicLayoutEffect(() => {
-    const observer = new ResizeObserver(() => draw.current());
-    observer.observe(root.current!);
+    const stop = onSize([root.current!], () => draw.current());
     const live = springs.current;
     return () => {
-      observer.disconnect();
+      stop();
       live.forEach((spring) => spring.stop());
       live.clear();
     };

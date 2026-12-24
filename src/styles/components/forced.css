@@ -27,7 +27,7 @@
     }
     .bisel-tool-on,
     .bisel-step-done,
-    .bisel-day-mark > *,
+    .bisel-day-mark > span,
     .bisel-band {
       background: Highlight !important;
       forced-color-adjust: none;

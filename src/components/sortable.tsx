@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
@@ -11,6 +11,7 @@ import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { useMergedRefs } from "../lib/refs.js";
 import { scrollerOf } from "../lib/scroll.js";
 import { createSpring, prefersReducedMotion, project, velocityTracker, type LiveSpring } from "../lib/spring.js";
+import { useSteady } from "../lib/steady.js";
 
 import { Rearrange } from "./motion.js";
 import { useBisel } from "./provider.js";
@@ -44,6 +45,64 @@ const HOLD_MS = 240;
 type Point = { x: number; y: number };
 /** The copy of a row that goes with the hand, and where it's drawn. */
 type Flight = Point & { id: string; ghost: HTMLElement; put: (x: number, y: number) => void; end: () => void };
+
+type FaceProps<Item> = {
+  item: Item;
+  index: number;
+  name: string;
+  renderItem: (item: Item, place: number) => ReactNode;
+  layout: "list" | "strip" | "grid";
+  handle: boolean;
+  lifted: boolean;
+  /** The id of what says which keys move it. */
+  keys: string;
+  acts: { take: (event: PointerEvent<HTMLElement>, item: Item) => void; key: (event: KeyboardEvent<HTMLElement>, item: Item) => void; leave: (item: Item) => void };
+  className?: string;
+};
+
+function SortableFace<Item>({ item, index, name, renderItem, layout, handle, lifted, keys, acts, className, copy = false }: FaceProps<Item> & { /** The one that goes with the hand. */ copy?: boolean }) {
+  const { t } = useBisel();
+  return (
+    <div
+      className={cn(
+        "bisel-sortable-face relative flex h-full min-w-0 items-center gap-2 rounded-card lifted in-data-held:bg-well in-data-held:shadow-[inset_0_0_0_1px_var(--bisel-well-edge),var(--bisel-shadow-well)] in-data-lifted:shadow-float in-data-up:shadow-float has-[[data-handle]:focus-visible]:outline-2 has-[[data-handle]:focus-visible]:outline-offset-2 has-[[data-handle]:focus-visible]:outline-focus",
+        layout === "list" ? "min-h-12 px-3 py-2" : "p-3",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        data-handle
+        aria-label={t.reorder(name)}
+        aria-describedby={copy ? undefined : keys}
+        aria-pressed={lifted}
+        onKeyDown={(event) => acts.key(event, item)}
+        onBlur={() => acts.leave(item)}
+        className={handle ? cn("-ms-1.5 grid h-9 w-7 shrink-0 cursor-grab touch-none place-items-center rounded-item outline-none in-data-held:opacity-0 touch:size-11", copy ? "text-ink-2" : "text-ink-3 hover:bg-surface-3 hover:text-ink") : "sr-only"}
+      >
+        {handle && <GripVertical aria-hidden className="size-4" />}
+      </button>
+      <div className="min-w-0 flex-1 in-data-held:opacity-0">{renderItem(item, index)}</div>
+    </div>
+  );
+}
+
+/* Drawn again when its own place changes, and not every time something is carried past another. */
+const SortableRow = memo(function SortableRow<Item extends { id: string }>({ held, ...props }: FaceProps<Item> & { held: boolean }) {
+  const { item, layout, handle, lifted, acts } = props;
+  return (
+    <li
+      data-item={item.id}
+      data-held={held || undefined}
+      data-lifted={lifted || undefined}
+      onPointerDown={(event) => acts.take(event, item)}
+      onDragStart={(event) => event.preventDefault()}
+      className={cn("bisel-sortable-item relative min-w-0", layout === "strip" && "shrink-0", !handle && "cursor-grab select-none")}
+    >
+      <SortableFace {...props} />
+    </li>
+  );
+}) as <Item extends { id: string }>(props: FaceProps<Item> & { held: boolean }) => ReactNode;
 
 /**
  * Things in an order someone decides. Pick one up by its handle and the others
@@ -407,29 +466,8 @@ export function SortableList<Item extends { id: string }>({ label, items, render
     requestAnimationFrame(() => rowElement(item.id)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
   };
 
-  const face = (item: Item, index: number, copy = false) => (
-    <div
-      className={cn(
-        "bisel-sortable-face relative flex h-full min-w-0 items-center gap-2 rounded-card lifted in-data-held:bg-well in-data-held:shadow-[inset_0_0_0_1px_var(--bisel-well-edge),var(--bisel-shadow-well)] in-data-lifted:shadow-float in-data-up:shadow-float has-[[data-handle]:focus-visible]:outline-2 has-[[data-handle]:focus-visible]:outline-offset-2 has-[[data-handle]:focus-visible]:outline-focus",
-        layout === "list" ? "min-h-12 px-3 py-2" : "p-3",
-        itemClassName,
-      )}
-    >
-      <button
-        type="button"
-        data-handle
-        aria-label={t.reorder(itemName(item))}
-        aria-describedby={copy ? undefined : `${id}-keys`}
-        aria-pressed={lifted === item.id}
-        onKeyDown={(event) => onKeyDown(event, item)}
-        onBlur={() => lifted === item.id && putDown(item.id)}
-        className={handle ? cn("-ms-1.5 grid h-9 w-7 shrink-0 cursor-grab touch-none place-items-center rounded-item outline-none in-data-held:opacity-0 touch:size-11", copy ? "text-ink-2" : "text-ink-3 hover:bg-surface-3 hover:text-ink") : "sr-only"}
-      >
-        {handle && <GripVertical aria-hidden className="size-4" />}
-      </button>
-      <div className="min-w-0 flex-1 in-data-held:opacity-0">{renderItem(item, index)}</div>
-    </div>
-  );
+  const acts = useSteady({ take: onPointerDown, key: onKeyDown, leave: (item: Item) => lifted === item.id && putDown(item.id) });
+  const about = (item: Item, index: number): FaceProps<Item> => ({ item, index, name: itemName(item), renderItem, layout, handle, lifted: lifted === item.id, keys: `${id}-keys`, acts, className: itemClassName });
   const inHand = held && shown.findIndex((item) => item.id === held.id);
 
   return (
@@ -445,21 +483,9 @@ export function SortableList<Item extends { id: string }>({ label, items, render
           layout === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5",
         )}
       >
-        {shown.map((item, index) => (
-          <li
-            key={item.id}
-            data-item={item.id}
-            data-held={held?.id === item.id || undefined}
-            data-lifted={lifted === item.id || undefined}
-            onPointerDown={(event) => onPointerDown(event, item)}
-            onDragStart={(event) => event.preventDefault()}
-            className={cn("bisel-sortable-item relative min-w-0", across && "shrink-0", !handle && "cursor-grab select-none")}
-          >
-            {face(item, index)}
-          </li>
-        ))}
+        {shown.map((item, index) => <SortableRow key={item.id} {...about(item, index)} held={held?.id === item.id} />)}
       </Rearrange>
-      {held && inHand !== null && shown[inHand] && createPortal(face(shown[inHand], inHand, true), held.ghost)}
+      {held && inHand !== null && shown[inHand] && createPortal(<SortableFace {...about(shown[inHand], inHand)} copy />, held.ghost)}
       {name && items.map((item) => <input key={item.id} type="hidden" name={name} value={item.id} />)}
       <span id={`${id}-keys`} hidden>{t.reorderKeys}</span>
       <p role="status" className="sr-only">{said}</p>

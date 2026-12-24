@@ -125,8 +125,11 @@ export function velocityTracker() {
   };
 }
 
+let reduced: MediaQueryList | undefined;
 export function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof window === "undefined") return false;
+  reduced ??= matchMedia("(prefers-reduced-motion: reduce)");
+  return reduced.matches;
 }
 
 export type LiveSpring = {
