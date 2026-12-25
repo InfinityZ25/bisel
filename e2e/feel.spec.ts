@@ -879,6 +879,12 @@ test.describe("what the hand feels", () => {
     test.skip(browserName !== "webkit", "Only Safari has a switch that ticks.");
     // Safari ticks when a finger's own click gets to one of its switches. A script's click has been worth nothing since iOS 26.5.
     await page.addInitScript(() => {
+      // Only Apple's builds have that switch. Anywhere else the machine plays the part, so that all we do for it is still tried.
+      if (!("switch" in HTMLInputElement.prototype)) {
+        Object.defineProperty(HTMLInputElement.prototype, "switch", { value: false });
+        const ask = window.matchMedia.bind(window);
+        window.matchMedia = (query) => ask(query === "(pointer: coarse)" ? "all" : query);
+      }
       const felt = Object.assign(window, { ticks: [] as unknown[], clicks: 0 });
       addEventListener("click", (event) => {
         const box = event.target as HTMLInputElement;
