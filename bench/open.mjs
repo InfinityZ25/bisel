@@ -5,7 +5,7 @@ import { chromium } from "@playwright/test";
 import react from "@vitejs/plugin-react";
 import { build, preview } from "vite";
 
-export async function open({ dist = "dist", port = 4179, named = false } = {}) {
+export async function open({ dist = "dist", port = 4179, named = false, card = false } = {}) {
   const root = import.meta.dirname;
   const from = resolve(root, "..", dist);
   // Versions before 0.6 had one stylesheet.
@@ -23,7 +23,7 @@ export async function open({ dist = "dist", port = 4179, named = false } = {}) {
   const browsers = [];
   /** A page in a browser of its own, ready to be told what to show. A browser can only be traced once at a time. */
   const another = async () => {
-    const browser = await chromium.launch({ args: ["--js-flags=--expose-gc"] });
+    const browser = await chromium.launch({ ...(card && { channel: "chromium" }), args: ["--js-flags=--expose-gc", ...(card ? ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] : [])] });
     browsers.push(browser);
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.on("pageerror", (error) => console.error(error.message));

@@ -6,7 +6,9 @@
  * out, which is good enough to find what's slow, and makes the heaviest up to a
  * fifth slower than they are. For a figure to go by, name a few moves and say
  * --pages 1 --repeats 3. --detail shows every frame, and what the time went on.
- * --profile says which functions the script's part of it was.
+ * --profile says which functions the script's part of it was. --card has the
+ * graphics card draw, as it does for people: without it what's drawn on a canvas
+ * is painted by the page's own thread, and counted as paint.
  *
  * npm run bench:threads doesn't time anything. It lists the animations the page's
  * own thread has to move, which stop whenever the page is busy, and fails when
@@ -20,10 +22,10 @@ import { FRAME, animations, costs, frames, portion, restyled, traced } from "./t
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
-const [threads, write, detail, profile] = [flag("--threads"), flag("--write"), flag("--detail"), flag("--profile")];
+const [threads, write, detail, profile, card] = [flag("--threads"), flag("--write"), flag("--detail"), flag("--profile"), flag("--card")];
 const [save, against, dist, port, repeats = 1, pages = threads ? 5 : 3] = ["save", "against", "dist", "port", "repeats", "pages"].map((name) => option(args, name));
 const KNOWN = `${import.meta.dirname}/threads.json`;
-const bench = await open({ dist, port: Number(port ?? 4180), named: profile });
+const bench = await open({ dist, port: Number(port ?? 4180), named: profile, card });
 
 const DESK = { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 3, mobile: true };
@@ -195,10 +197,11 @@ const scripts = {
   Sankey: async ({ glideOver }) => glideOver(),
   Treemap: async ({ glideOver }) => glideOver(),
   Atlas: async ({ glideOver }) => glideOver(),
-  Web: async ({ glideOver, wait }) => {
+  "Web, pulling": { at: "once", does: ({ wait }) => wait(1700) },
+  "Web, pointing": {
     // It has to have been pulled into place first, or this would be about that.
-    await wait(4500);
-    await glideOver();
+    before: ({ wait }) => wait(4500),
+    does: ({ glideOver }) => glideOver(),
   },
   Overlaps: async ({ glideOver }) => glideOver(),
   Spans: async ({ readAndPull }) => readAndPull(),
@@ -325,15 +328,21 @@ for (const arg of args) if (!names.some((name) => asked(name, arg))) throw new E
 /** Does one of them, and gives back what the browser did meanwhile. */
 async function doing(hand, devtools, start, slower) {
   const { page } = hand;
-  const { on = DESK, does = scripts[start] } = scripts[start];
+  // `before` is what isn't measured. "once" has it measured from when it comes, and not once it's there.
+  const { on = DESK, at, before, does = scripts[start] } = scripts[start];
   await devtools.send("Emulation.setDeviceMetricsOverride", on);
   await devtools.send("Emulation.setCPUThrottlingRate", { rate: slower });
   const name = await page.evaluate((each) => window.moves.find((one) => one.startsWith(each)), start);
   await page.mouse.move(1, on.height - 10);
-  await page.evaluate((each) => window.steps.mount(each), name);
-  await page.waitForTimeout(slower > 1 ? 300 : 120);
+  const mount = () => page.evaluate((each) => window.steps.mount(each), name);
+  if (at !== "once") {
+    await mount();
+    await page.waitForTimeout(slower > 1 ? 300 : 120);
+    await before?.(hand);
+  }
   await page.evaluate(() => gc());
   const events = await traced(devtools, async () => {
+    if (at === "once") await mount();
     await does(hand);
     await page.waitForTimeout(slower > 1 ? 350 : 150);
   });

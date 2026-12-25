@@ -159,6 +159,15 @@ describe("what's tied together", () => {
     // Four times as many. Everybody against everybody would be sixteen times the work.
     expect(middle(all.turns) / middle(few.turns)).toBeLessThan(10);
   });
+  it("is moved apart in pieces to where it would have been in one go", () => {
+    const random = seeded(5);
+    const places = Float64Array.from({ length: 240 }, () => random() * 90);
+    const radius = (node: number) => 2 + (node % 5);
+    let pieces: Float64Array = places;
+    for (let turn = 0; turn < 8; turn += 1) pieces = apart(pieces, radius, 3, 5);
+    expect([...pieces]).toEqual([...apart(places, radius, 3, 40)]);
+    expect(pieces).not.toEqual(places);
+  });
   it("can be moved apart until nothing lies on anything", () => {
     const random = seeded(2);
     const places = Float64Array.from({ length: 120 }, () => random() * 60);
