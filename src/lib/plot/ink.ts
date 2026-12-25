@@ -87,8 +87,10 @@ export function createInk(host: HTMLElement): Ink {
 /** Calls back when the theme may be another one: light or dark, a knob turned on anything the element stands in, the reader's own colours, a stylesheet that's only come now. */
 export function onTheme(element: Element, listener: () => void): () => void {
   const over = new AbortController();
-  const themes = new MutationObserver(listener);
-  for (let at: Element | null = element; at; at = at.parentElement) themes.observe(at, { attributeFilter: ["class", "style", "data-appearance"] });
+  // As for a backdrop (gl.ts): one that's only being moved has the theme it had, and so has a chart that shows another cursor, which is each time a hand comes over something in it.
+  const look = (style: string | null) => String(style?.match(/(--|color-scheme|font)[^;]*/g));
+  const themes = new MutationObserver((changes) => changes.some(({ attributeName, oldValue, target }) => attributeName !== "style" || look(oldValue) !== look((target as Element).getAttribute("style"))) && listener());
+  for (let at: Element | null = element; at; at = at.parentElement) themes.observe(at, { attributeFilter: ["class", "style", "data-appearance"], attributeOldValue: true });
   for (const query of ["prefers-color-scheme: dark", "forced-colors: active", "prefers-contrast: more"]) matchMedia(`(${query})`).addEventListener("change", listener, over);
   // A page that fetches its charts later may have drawn before their colours were there.
   document.addEventListener("load", ({ target }) => target instanceof Element && target.matches('link[rel~="stylesheet"], style') && listener(), { capture: true, signal: over.signal });
