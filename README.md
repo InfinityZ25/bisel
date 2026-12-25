@@ -24,7 +24,7 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 
 ```sh
 echo "allow-remote=root" >> .npmrc
-npm install https://github.com/InfinityZ25/bisel/releases/download/v0.6.1/bisel-0.6.1.tgz
+npm install https://github.com/InfinityZ25/bisel/releases/download/v0.7.0/bisel-0.7.0.tgz
 ```
 
 The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn't need it.
@@ -160,7 +160,7 @@ npm run bench:moves                 # and what each frame costs while it's used
 npm run bench:pages                 # the same for the built site's pages, in Safari's engine
 ```
 
-Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.6.1`.
+Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.7.0`.
 
 ## Licence
 
