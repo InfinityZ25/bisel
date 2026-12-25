@@ -15,7 +15,7 @@ import { Focused, Score, type GameProps } from "./play.js";
  * machine plays it too, when nobody's there. Whoever comes along then has the
  * tower as it stands, and goes on with it.
  */
-export function Overhang({ itself, onLeave }: GameProps) {
+export function Overhang({ sizes, itself, onLeave }: GameProps) {
   const { light, by } = useConsole();
   const save = useSave();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,6 +28,9 @@ export function Overhang({ itself, onLeave }: GameProps) {
   const best = save.players[save.who ?? "guest"].high;
   const view = useRef<View>({ width: 0, height: 0, foot: 0, low: 0, unit: 1, up: 0, sink: 0, dark: true, hue: 212 });
   const goes = useRef<() => void>(() => {});
+  const fit = useRef<() => void>(() => {});
+  const room = useRef(sizes);
+  room.current = sizes;
   const running = state !== "over";
   // What the loop asks, whoever is playing by now.
   const plays = useRef<{ itself: boolean; letGo: () => void; again: () => void }>(null);
@@ -66,11 +69,10 @@ export function Overhang({ itself, onLeave }: GameProps) {
       last = 0;
       frame ||= requestAnimationFrame(tick);
     };
-    const stop = onSize([element], () => {
+    const measure = () => {
       const { clientWidth: width, clientHeight: height } = element;
       const style = getComputedStyle(element);
-      const unit = parseFloat(getComputedStyle(main).getPropertyValue("--u")) || 1;
-      const [front, face] = ["--front", "--machine"].map((name) => parseFloat(getComputedStyle(main).getPropertyValue(name)) || 0);
+      const { unit, front, face } = room.current;
       return () => {
         const sharp = Math.min(2, devicePixelRatio);
         Object.assign(element, { width: Math.round(width * sharp), height: Math.round(height * sharp) });
@@ -78,7 +80,9 @@ export function Overhang({ itself, onLeave }: GameProps) {
         Object.assign(now, { width, height, foot: front - 15 * unit, low: Math.max(0, face - 70), unit: Math.min(unit, width / 560), dark: style.color.includes("255"), hue: Number(style.getPropertyValue("--bisel-hue")) || 212 });
         draw();
       };
-    });
+    };
+    const stop = onSize([element], measure);
+    fit.current = () => (measure()(), goes.current());
     land.current = (much) => sink.to(0, { response: 0.22, damping: 0.4, velocity: much });
     goes.current();
     return () => {
@@ -90,6 +94,8 @@ export function Overhang({ itself, onLeave }: GameProps) {
     };
   }, []);
   const land = useRef<(much: number) => void>(() => {});
+  // A phone that's turned has another machine for the tower to stand on.
+  useEffect(() => fit.current(), [sizes]);
 
   const again = useCallback(() => {
     tower.current = raise();

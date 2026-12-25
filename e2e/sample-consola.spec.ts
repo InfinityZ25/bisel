@@ -439,6 +439,19 @@ test("two of its own are played in the machine, and it keeps the score", async (
   await expect(page.getByText(/^2 of \d+ gone/)).toBeVisible();
 });
 
+test("the tower stays on the machine when a phone is turned", async ({ page }) => {
+  const [upright, lying] = [{ width: 390, height: 844 }, { width: 844, height: 390 }];
+  // Held upright the machine is tall, and goes down to make room for a tower. Lying down it has no need to.
+  const down = () => page.locator(".con-home > .con-lower").evaluate((machine) => Math.round(new DOMMatrix(getComputedStyle(machine).transform).f));
+  await page.setViewportSize(upright);
+  await open(page, "#overhang");
+  await expect.poll(down).toBeGreaterThan(60);
+  await page.setViewportSize(lying);
+  await expect.poll(down).toBe(0);
+  await page.setViewportSize(upright);
+  await expect.poll(down).toBeGreaterThan(60);
+});
+
 test("left alone it plays by itself, and whatever wakes it only wakes it", async ({ page }) => {
   await open(page, "#shelf", 12);
   await expect(page.getByText("Press anything")).toBeVisible({ timeout: 30_000 });
