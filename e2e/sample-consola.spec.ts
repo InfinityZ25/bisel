@@ -123,6 +123,8 @@ test("one is taken, turned over, put back, taken again and pushed in, and the ma
 
 test("whoever goes somewhere else has put back what was in their hand", async ({ page }) => {
   await open(page);
+  // Before there's a light, Enter is for nobody.
+  await expect(light(page)).toHaveAccessibleName(/^Nido,/);
   for (const name of ["Friends", "Shop"]) {
     await page.keyboard.press("Enter");
     await expect(hand(page)).toBeVisible();
