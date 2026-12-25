@@ -125,6 +125,34 @@ test("the web lies still once it has found its place, and is the same each time"
   expect(await where()).toBe(once);
 });
 
+test("a hand over the web doesn't have its colours read again, and another theme does", async ({ page }) => {
+  // Each colour is read from a mark of its own that nobody sees.
+  await page.addInitScript(() => {
+    const [own, read] = [window.getComputedStyle, [] as Element[]];
+    Object.assign(window, { read });
+    window.getComputedStyle = (element, pseudo) => {
+      if (element.matches("[hidden] > i")) read.push(element);
+      return own(element, pseudo);
+    };
+  });
+  await open(page, "web");
+  const chart = await chartOf(page, "Kitchen");
+  const asked = () => chart.evaluate((root) => (window as unknown as { read: Element[] }).read.filter((each) => root.contains(each)).length);
+  await page.waitForTimeout(1500);
+  const before = await asked();
+  expect(before).toBeGreaterThan(0);
+  for (const at of [0, 1, 2]) {
+    await chart.locator(".bisel-label:not([data-leave])").nth(at).hover({ force: true });
+    await expect(cardOf(chart)).toBeVisible();
+    await expect(chart).toHaveCSS("cursor", "pointer");
+    await page.mouse.move(0, 0);
+    await expect(chart).not.toHaveCSS("cursor", "pointer");
+  }
+  expect(await asked()).toBe(before);
+  await chart.evaluate((root) => root.parentElement!.style.setProperty("--bisel-radius", "1rem"));
+  await expect.poll(asked).toBeGreaterThan(before);
+});
+
 test("what chance explains least comes first, and a column says how many it would give", async ({ page }) => {
   await open(page, "overlaps");
   const chart = await chartOf(page, "Gardens");
