@@ -352,23 +352,50 @@ test("what comes to mind is punched into the paper, and can be heard again", asy
   await page.keyboard.up("KeyA");
 });
 
-test("with less movement both lie still, and can be played all the same", async ({ page }) => {
+/** What a piece of a canvas looks like: where it begins and how big it is, in shares of the whole. */
+const piece = (page: Page, what: string, ...place: [x: number, y: number, wide: number, tall: number]) => page.locator(what).evaluate((canvas: HTMLCanvasElement, [x, y, wide, tall]) => {
+  const { width, height } = canvas;
+  return [...canvas.getContext("2d")!.getImageData(Math.round(width * x), Math.round(height * y), Math.round(width * wide), Math.round(height * tall)).data].reduce((all, each, index) => (all * 31 + each * (index % 7)) % 1_000_003, 7);
+}, place);
+
+test("with less movement the strings are a sheet that lies still, and can be played all the same", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "plectrum");
   const until = await begin(page);
-  /** What a strip of the sheet looks like, well away from the line that shows where it is. */
-  const sheet = () => page.locator(".ple-road").evaluate((canvas: HTMLCanvasElement) => {
-    const { width, height } = canvas;
-    return [...canvas.getContext("2d")!.getImageData(Math.round(width * 0.55), Math.round(height * 0.2), 40, Math.round(height * 0.5)).data].reduce((all, each, index) => (all * 31 + each * (index % 7)) % 1_000_003, 7);
-  });
+  // Well away from the line that shows where it is.
+  const sheet = () => piece(page, ".ple-road", 0.55, 0.2, 0.03, 0.5);
+  const [first] = kettle.notes;
   await until(-0.6);
   const before = await sheet();
-  await until(kettle.notes[0].at);
+  await until(first.at - 0.4);
   expect(await sheet()).toBe(before);
-  await page.keyboard.press(letters[kettle.notes[0].lane]);
+  // The first note begins the second line, and just then the first makes room for the third. With a picture every 16 ms, one has been drawn since.
+  await until(first.at + 0.03);
+  expect(await sheet()).not.toBe(before);
+  await page.keyboard.press(letters[first.lane]);
   await expect(points(page)).toHaveText("100");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Stopped" })).toBeVisible();
+});
+
+test("with less movement the roll goes on in one step, and lies still until the next", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "spinet");
+  await hold(page);
+  await page.getByRole("button", { name: /^Crumbs on the Lid/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(next(page)).toHaveAccessibleName("E 4");
+  // Above what lights up where a key is pressed.
+  const paper = () => piece(page, ".spi-paper", 0.2, 0.2, 0.6, 0.4);
+  await go(page, 1);
+  const before = await paper();
+  await page.keyboard.press("KeyD");
+  await go(page, 0.04);
+  const stepped = await paper();
+  expect(stepped).not.toBe(before);
+  await go(page, 0.7);
+  expect(await paper()).toBe(stepped);
+  await expect(next(page)).toHaveAccessibleName("G 4");
 });
 
 test("at rest neither of them does anything", async ({ page }) => {
