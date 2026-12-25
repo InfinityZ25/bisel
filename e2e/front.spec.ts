@@ -53,6 +53,33 @@ test("turned by hand, it goes a step at a time", async ({ page }) => {
   await expect.poll(() => knob(page, "sun")).toBe("0");
 });
 
+test("under a hand only what's seen is dressed, and the page takes it over once the hand has gone", async ({ page }) => {
+  await open(page);
+  const box = (await page.locator(".bisel-dial").filter({ has: page.getByRole("slider", { name: "Loudness" }) }).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.evaluate(() => {
+    const told = ((window as unknown as { told: string[] }).told = []) as string[];
+    // Written there, Safari works out every element on the page again: a quarter of a second.
+    new MutationObserver(() => told.push(document.documentElement.style.getPropertyValue("--bisel-glow"))).observe(document.documentElement, { attributeFilter: ["style"] });
+  });
+  const told = () => page.evaluate(() => (window as unknown as { told: string[] }).told);
+  // What's large holds a lot, and is given its look without wearing the theme.
+  const well = page.locator("main .well").first();
+  const before = await well.evaluate((element) => getComputedStyle(element).boxShadow);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y - 20, { steps: 12 });
+  await expect(page.locator("header[data-dressed]")).toHaveCount(1);
+  if ((await well.boundingBox())!.y < page.viewportSize()!.height) await expect.poll(() => well.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe(before);
+  expect(await told()).toEqual([]);
+  await page.mouse.up();
+  // It leaves nothing behind, and looks as it did in the hand.
+  await expect(page.locator("[data-dressed], [data-lent]")).toHaveCount(0);
+  expect(await told()).toHaveLength(1);
+  expect(await well.getAttribute("style")).toBeFalsy();
+  expect(await page.evaluate(() => Object.entries((JSON.parse(localStorage.getItem("bisel-site-theme")!) as { vars: Record<string, string> }).vars).filter(([name, value]) => document.documentElement.style.getPropertyValue(name) !== value))).toEqual([]);
+});
+
 test("the engine room answers to the lever, and the page to the switch", async ({ page }) => {
   await open(page);
   await page.getByRole("heading", { name: "And it has a loud side" }).scrollIntoViewIfNeeded();

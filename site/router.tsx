@@ -4,6 +4,7 @@ import { createContext, startTransition, useContext, useEffect, useMemo, useRef,
 import { morph } from "bisel";
 import { loadInfo, places } from "virtual:docs-index";
 
+import { dressRest } from "./dress.js";
 import { whole } from "./parts/later.js";
 import { samples } from "./samples.js";
 
@@ -77,8 +78,12 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
   const show = async (route: Route, after: () => void, going = false) => {
     const Page = await prepare(route);
     // One page turns into the next. Going back is the browser's own gesture, and often has a motion already.
-    if (going) morph(() => setNow({ route, Page }));
-    else startTransition(() => setNow({ route, Page }));
+    const change = () => {
+      dressRest();
+      setNow({ route, Page });
+    };
+    if (going) morph(change);
+    else startTransition(change);
     document.title = route.title;
     document.querySelector('link[type="text/markdown"]')?.setAttribute("href", `${base}${(route.canonical ?? route.path).replace(/^\/$/, "/index")}.md`);
     requestAnimationFrame(() => requestAnimationFrame(after));
@@ -136,18 +141,27 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
   return <Location value={value}>{route.bare ? content : <Frame>{content}</Frame>}</Location>;
 }
 
+/** How long a hand is over a link before it's on its way there, and not past it. In milliseconds. */
+const MEANT = 60;
+
 /** Bisel's link prop: site paths go through the router, the rest are the browser's. */
 export function Link({ href = "", onClick, ...props }: ComponentProps<"a">) {
   const { go } = useContext(Location);
   const inside = href.startsWith("/");
   const target = url(href);
+  const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const fetch = () => {
+    clearTimeout(soon.current);
+    const route = inside && find(target);
+    if (route) void prepare(route);
+  };
   return (
     <a
       href={target}
-      onPointerEnter={() => {
-        const route = inside && find(target);
-        if (route) void prepare(route);
-      }}
+      // Reading a page's script holds up a frame or two: not for every link the hand goes past.
+      onPointerEnter={(event) => event.pointerType === "mouse" && (soon.current = setTimeout(fetch, MEANT))}
+      onPointerLeave={() => clearTimeout(soon.current)}
+      onPointerDown={fetch}
       onClick={(event) => {
         onClick?.(event);
         // The demos' own links lead nowhere, and shouldn't move the page.

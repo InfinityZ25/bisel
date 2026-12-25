@@ -82,6 +82,8 @@ export function Backdrop({ kind, strength = 1, calm = 0, quiet, tones = kind.ton
       style={{ "--a": lampColor(tones[0]), "--b": lampColor(tones[1]), "--c": lampColor(tones[2]), background: `linear-gradient(color-mix(in srgb, var(--bisel-canvas) ${100 - strength * 100}%, transparent) 0 0), ${kind.still}, var(--bisel-canvas)`, ...(children ? undefined : style) } as CSSProperties}
     >
       <canvas ref={canvas} className="block size-full" />
+      {/* Behind the page is in front of the body's own colour. Said here, it's there before any script is, and only on a page that has one. */}
+      {page && <style>{"body{isolation:isolate}"}</style>}
     </div>
   );
   if (!children) return layer;

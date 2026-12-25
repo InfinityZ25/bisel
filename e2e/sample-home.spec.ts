@@ -155,6 +155,23 @@ test("the bell rings, and whoever is let in is at home", async ({ page }) => {
   await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
+test("the page is told how high the bar is once, and not all the way there", async ({ page }) => {
+  await open(page);
+  const bar = page.getByRole("group", { name: "Going on now" });
+  const before = (await bar.boundingBox())!.height;
+  await page.evaluate(() => {
+    const page = window as unknown as { seen: number };
+    page.seen = 0;
+    new MutationObserver(() => page.seen++).observe(document.documentElement, { attributeFilter: ["style"] });
+  });
+  await page.getByRole("button", { name: "Set a timer" }).click();
+  await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(before + 40);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBeLessThan(3);
+  const space = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bisel-bar-space")));
+  expect(space).toBeGreaterThan(before + 40);
+});
+
 test("a timer is set on wheels, counts, and waits for the door to say it's done", async ({ page }) => {
   await page.clock.install();
   await open(page);

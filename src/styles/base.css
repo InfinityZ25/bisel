@@ -24,9 +24,23 @@
   .bisel-theme {
     font-family: var(--bisel-font);
   }
-  ::selection {
+  /*
+   * Said where a theme begins, and what's inside takes it from there. Said of
+   * everything, Chrome works it out for every element each time it does the
+   * element's own styles, which is a third of what opening a dialog costs.
+   */
+  html::selection,
+  [data-appearance]::selection,
+  .bisel-theme::selection {
     background: var(--bisel-accent-muted);
     color: var(--bisel-ink);
+  }
+  /* Where it isn't taken from above. These work it out when something is selected, and not before. */
+  @supports not selector(::scroll-marker) {
+    ::selection {
+      background: var(--bisel-accent-muted);
+      color: var(--bisel-ink);
+    }
   }
   /* What was searched for, wherever it's found. */
   mark {

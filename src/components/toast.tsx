@@ -309,6 +309,8 @@ function standOver(layer: HTMLElement, host: Element | null) {
   const above = foot ? innerHeight - foot.top - ((host as HTMLElement).offsetTop - host!.getBoundingClientRect().top) : 0;
   const under = foot && above - foot.height < 64 && foot.left < innerWidth / 2 + 200 && foot.right > innerWidth / 2 - 200;
   const put = (name: string, value: number) => (inDialog ? layer.style.setProperty(name, `${Math.max(0, value)}px`) : layer.style.removeProperty(name));
+  // Over the page it goes along with the bars there (bottom.ts).
+  layer.toggleAttribute("data-over-bars", !inDialog);
   put("--bisel-nav-space", under ? above : 0);
   put("--bisel-bar-space", 0);
 }

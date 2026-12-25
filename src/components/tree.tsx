@@ -69,7 +69,8 @@ const Branch = memo(function Branch({ node, depth, at, siblings, now, acts }: Br
   const failed = now.states[node.id] === "failed";
   const waiting = now.states[node.id] === "loading";
   return (
-    <li role="none">
+    // Kept to itself, a branch that's moved by one that opens above it isn't gone through row by row, on every frame.
+    <li role="none" className="contain-content">
       <div
         role="treeitem"
         data-node={node.id}
@@ -93,7 +94,7 @@ const Branch = memo(function Branch({ node, depth, at, siblings, now, acts }: Br
         <span data-toggle={branch || undefined} aria-hidden className="grid size-5 shrink-0 place-items-center text-ink-3">
           {branch && (
             <span className="bisel-swap place-items-center">
-              <span data-hidden={waiting || undefined} className="grid"><ChevronRight className={cn("bisel-chevron icon-strong size-3.5", open ? "rotate-90" : "rtl:rotate-180")} /></span>
+              <span data-hidden={waiting || undefined} className="grid"><ChevronRight className={cn("bisel-chevron icon-strong size-3.5", open ? "[transform:rotate(90deg)]" : "rtl:[transform:rotate(180deg)]")} /></span>
               <span data-hidden={!waiting || undefined} className="grid">{waiting && <Spinner className="size-3.5" />}</span>
             </span>
           )}

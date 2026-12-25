@@ -37,7 +37,7 @@
       }
     }
     .bisel-swap > [data-hidden] {
-      scale: none;
+      transform: none;
       filter: none;
     }
     .bisel-thumb[data-ready],

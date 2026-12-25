@@ -89,7 +89,7 @@
     transition: stroke-dashoffset 280ms var(--bisel-ease-out) 50ms;
   }
   .bisel-swap > .lucide-check[data-hidden] {
-    scale: none;
+    transform: none;
     filter: none;
     transition-duration: var(--bisel-duration-leave);
     & path {
@@ -163,6 +163,10 @@
    * it's held, so the words change exactly where the colour does.
    */
   .bisel-hold-fill {
+    /* The light and the shadow it throws would be cut where it is. */
+    --bisel-glow: 0;
+    --bisel-cast-near: 0;
+    --bisel-cast-wide: 0;
     position: absolute;
     inset: 0;
     display: flex;
@@ -177,6 +181,19 @@
     &:dir(rtl) {
       clip-path: inset(-3px -3px -3px calc(100% + 4px));
     }
+  }
+  /* The light of raised-fill, by itself: it grows with how much of the colour is uncovered. */
+  .bisel-hold-light {
+    --lamp: oklch(from var(--raised-fill, var(--bisel-accent)) calc(l + 0.19) min(0.21, c * 1.55) h);
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      0 0 calc(7px * var(--bisel-glow)) color-mix(in oklab, var(--lamp) 42%, transparent),
+      0 0 calc(18px * var(--bisel-glow)) color-mix(in oklab, var(--lamp) 38%, transparent),
+      0 0 calc(48px * var(--bisel-glow)) calc(2px * var(--bisel-glow)) color-mix(in oklab, var(--lamp) 22%, transparent);
+    opacity: 0;
+    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

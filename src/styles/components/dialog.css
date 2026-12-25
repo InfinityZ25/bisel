@@ -1,5 +1,6 @@
 @layer components {
-  html:has(.bisel-modal[open]) {
+  /* Something covers the page (scrollbar.ts). */
+  html[data-bisel-covered] {
     overflow: hidden;
     &[data-bisel-scrollbar] {
       scrollbar-gutter: stable;
@@ -112,6 +113,10 @@
   /* On a phone a sheet rises from the bottom edge. Its surface runs on below the
      screen, so pulling it up or springing it back never shows a gap. */
   @media (width < 40rem) {
+    /* The shade is enough. A phone would blur the whole screen again for every step it darkens by, and for every one a sheet moves in the hand. */
+    .bisel-modal {
+      --blur: none;
+    }
     /* Important, because a sheet is a sheet whatever width the dialog was given for a desk. */
     .bisel-modal[data-sheet] {
       margin: auto 0 0 !important;

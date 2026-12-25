@@ -289,9 +289,9 @@
     }
   }
   .bisel-nav-chevron {
-    transition: rotate var(--bisel-duration-base) var(--bisel-ease-out);
+    transition: transform var(--bisel-duration-base) var(--bisel-ease-out);
     [aria-expanded="true"] > & {
-      rotate: -180deg;
+      transform: rotate(-180deg);
     }
     [data-instant] & {
       transition: none;

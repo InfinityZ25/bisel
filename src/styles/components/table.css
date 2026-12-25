@@ -109,7 +109,7 @@
 
   /* The arrow of the column in order: up, or turned over. */
   .bisel-sort-arrow {
-    transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    transition: transform var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
   .bisel-sort:focus-visible .bisel-sort-arrow,
   .bisel-sort:focus-visible .bisel-swap > span {

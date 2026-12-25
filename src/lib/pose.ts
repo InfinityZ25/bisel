@@ -1,3 +1,4 @@
+import { since } from "./clock.js";
 import { prefersReducedMotion, type Spring } from "./spring.js";
 
 /*
@@ -14,7 +15,7 @@ let before = 0;
 
 function tick(now: number) {
   // As the other springs count: a hitch carries on from where it was, and a slow device shows fewer pictures of the same movement.
-  const took = last ? (now - last) / 1000 : 1 / 60;
+  const took = since(last, now);
   const seconds = Math.min(took, Math.max(before, 0.064), 1);
   last = now;
   before = took;

@@ -439,6 +439,8 @@ test("it fills the window, and comes back to where it was", async ({ page }) => 
   await expect(figure).toBeVisible();
   await expect.poll(() => figure.evaluate((element) => [Math.round(element.getBoundingClientRect().width - document.documentElement.clientWidth), Math.round(element.getBoundingClientRect().height - innerHeight)])).toEqual([0, 0]);
   await expect(chart).toBeFocused();
+  const held = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY === "hidden");
+  expect(await held()).toBe(true);
   const full = await range(within);
   expect(full.bars).toBeGreaterThan(before.bars);
   expect(full.stretch.split("–")[1]).toBe(before.stretch.split("–")[1]);
@@ -455,6 +457,7 @@ test("it fills the window, and comes back to where it was", async ({ page }) => 
   await expect(figure).toHaveCount(0);
   await expect(within.getByRole("button", { name: "Fill the window" })).toBeFocused();
   expect(await after.evaluate((element) => Boolean(element.closest("[inert]")))).toBe(false);
+  expect(await held()).toBe(false);
   expect((await chart.boundingBox())!.height).toBe(box.height);
 });
 

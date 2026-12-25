@@ -9,7 +9,7 @@ import { useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { ChevronLeft, ChevronRight, X } from "../lib/icons.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
-import { mindScrollbar } from "../lib/scrollbar.js";
+import { cover, mindScrollbar, uncover } from "../lib/scrollbar.js";
 import { createSpring, prefersReducedMotion, project, rubberband, unrubberband, velocityTracker } from "../lib/spring.js";
 
 import { QuietIconButton } from "./button.js";
@@ -547,6 +547,7 @@ export function Lightbox({ label, className, children, ...props }: LightboxProps
       mindScrollbar();
       element.showModal();
     }
+    cover(element);
     // The cross has the focus only for those who will use it: Safari would ring it for a pointer too.
     if (!keyboardInitiated()) element.focus({ preventScroll: true });
     stage.open();
@@ -558,6 +559,7 @@ export function Lightbox({ label, className, children, ...props }: LightboxProps
       observer.disconnect();
       element.removeEventListener("wheel", onWheel);
       stage.release();
+      uncover(element);
     };
   }, [open]);
   // New neighbours are put in their places before they're seen.

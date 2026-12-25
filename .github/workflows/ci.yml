@@ -27,6 +27,7 @@ jobs:
       - run: npx publint
       - run: npx playwright install --with-deps chromium
       - run: npm run bench:counts
+      - run: npm run bench:threads
 
   site:
     runs-on: ubuntu-latest

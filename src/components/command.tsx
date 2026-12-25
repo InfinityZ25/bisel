@@ -93,7 +93,8 @@ function stretches(commands: Command[]) {
   return found;
 }
 
-/** How many commands are drawn at a time: about five screens of them. */
+/** How many commands are drawn to begin with, for every letter that's typed: about three screens. And how many come at a time under them. */
+const FIRST = 30;
 const STEP = 60;
 
 const commandPaletteWords = { loading: say.loading, noResults: say.noResults, search: say.search, tryAnother: say.tryAnother };
@@ -106,7 +107,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   /** How many are drawn. The rest are as good as there, and come as someone scrolls down to them. */
-  const [room, setRoom] = useState(STEP);
+  const [room, setRoom] = useState(FIRST);
   const [found, setFound] = useState<{ text: string; items: Command[] }>({ text: "", items: [] });
   /** Enter was pressed before the answer was here. */
   const [early, setEarly] = useState(false);
@@ -121,7 +122,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
     if (open) {
       setText("");
       setActive(0);
-      setRoom(STEP);
+      setRoom(FIRST);
     }
     setEarly(false);
   }
@@ -167,7 +168,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
     return [...groups.values()].flat();
   }, [live, commands, asked, found]);
   const at = Math.min(active, Math.max(0, ordered.length - 1));
-  const drawn = ordered.slice(0, Math.max(room, at + STEP / 2));
+  const drawn = ordered.slice(0, Math.max(room, at + FIRST));
   const waiting = Boolean(search) && asked.length >= 2 && found.text !== asked;
   // So does the word that there's nothing.
   const [nothing, setNothing] = useState(false);
@@ -223,7 +224,7 @@ export function CommandPalette({ open, onOpenChange, commands, search, placehold
           onChange={(event) => {
             setText(event.target.value);
             setActive(0);
-            setRoom(STEP);
+            setRoom(FIRST);
             setEarly(false);
           }}
           onKeyDown={(event) => {

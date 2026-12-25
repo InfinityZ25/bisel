@@ -1,9 +1,5 @@
 /* What's behind everything: a still in CSS, and the picture that comes up over it once there is one. */
 @layer components {
-  /* Behind the page is in front of the body's own colour. */
-  html:has(.bisel-backdrop[data-page]) body {
-    isolation: isolate;
-  }
   .bisel-backdrop {
     /* Nothing in it can move anything outside, and a card's corners are its corners. */
     contain: strict;

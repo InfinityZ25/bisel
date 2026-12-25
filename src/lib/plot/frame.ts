@@ -4,6 +4,8 @@
  * same frame, in all the charts that share it. It stops when nobody asks.
  */
 
+import { since } from "../clock.js";
+
 /** Seconds since the frame before, and the time now in milliseconds. Give back true to be asked again on the next one. */
 export type Work = (elapsed: number, now: number) => boolean | void;
 
@@ -30,7 +32,7 @@ function turn(works: Set<Work>, elapsed: number, now: number) {
 
 function tick(now: number) {
   // A long frame is a hitch. What moves goes on from where it was last seen.
-  const elapsed = last ? Math.min((now - last) / 1000, 0.064) : 1 / 60;
+  const elapsed = Math.min(since(last, now), 0.064);
   last = now;
   frame = 0;
   drawing = true;

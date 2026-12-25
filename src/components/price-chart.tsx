@@ -20,7 +20,7 @@ import { createMarket, firstLook, LEAST, type Look, type Mark, type Market, type
 import { PlotTable } from "../lib/plot/table.js";
 import { clockOf, type Clock } from "../lib/plot/time.js";
 import { reword } from "../lib/reword.js";
-import { mindScrollbar } from "../lib/scrollbar.js";
+import { cover, mindScrollbar, uncover } from "../lib/scrollbar.js";
 
 import { IconButton } from "./button.js";
 import { Menu, MenuItem, MenuSeparator } from "./menu.js";
@@ -487,7 +487,9 @@ export function PriceChart({
       back.current = null;
       return;
     }
-    const undo = fillWindow(figure.current!);
+    const element = figure.current!;
+    const undo = fillWindow(element);
+    cover(element, "window");
     // Safari gives a button that's pressed no focus, and then it's still the button that is gone back to.
     back.current = figure.current!.contains(document.activeElement) ? (document.activeElement as HTMLElement) : filler.current;
     // In the whole window the keys and the wheel are the chart's from the first moment.
@@ -501,6 +503,7 @@ export function PriceChart({
     document.addEventListener("keydown", leave);
     return () => {
       document.removeEventListener("keydown", leave);
+      uncover(element);
       undo();
     };
   }, [isFull]);
@@ -591,7 +594,7 @@ export function PriceChart({
                 {over.length > 1 && (
                   <button type="button" aria-expanded={!isFolded} aria-label={t.indicatorCount(over.length)} onClick={() => setFolded(!isFolded)} className="focus-ring pointer-events-auto relative order-5 flex h-5 cursor-pointer items-center gap-0.5 rounded-mark px-1 text-ink-3 hover:bg-surface-3 hover:text-ink touch:before:absolute touch:before:-inset-3">
                     {isFolded && over.length}
-                    <ChevronDown aria-hidden className={cn("size-3 transition-[rotate] duration-(--bisel-duration-press)", !isFolded && "rotate-180")} />
+                    <ChevronDown aria-hidden className={cn("size-3 transition-[transform] duration-(--bisel-duration-press)", !isFolded && "[transform:rotate(180deg)]")} />
                   </button>
                 )}
               </span>
@@ -688,7 +691,7 @@ export function PriceChart({
           <div className={cn("min-w-0 flex-1 basis-24 @max-[32.5rem]:text-caption", spans.length > 0 ? "ps-1 @min-[32.5rem]:@max-3xl:hidden @max-[32.5rem]:order-2 @max-[32.5rem]:basis-20 @max-[32.5rem]:ps-0 @max-[16rem]:order-1 @max-[16rem]:basis-full" : "@max-[32.5rem]:basis-full")}>{bars && market && <Shown market={market} bars={bars} clock={clock} until={replay} />}</div>
           <button type="button" aria-expanded={open} aria-controls={`${id}figures`} onClick={figuresPressed} className={cn(toggle, "ms-auto gap-1 @max-[32.5rem]:hidden")}>
             {t.figures}
-            <ChevronDown aria-hidden className={cn("size-3.5 transition-[rotate] duration-(--bisel-duration-press)", open && "rotate-180")} />
+            <ChevronDown aria-hidden className={cn("size-3.5 transition-[transform] duration-(--bisel-duration-press)", open && "[transform:rotate(180deg)]")} />
           </button>
           <div className="flex @max-[32.5rem]:hidden">
             {scales.map(({ name, short, on, off, how, press }) => <button key={name} type="button" aria-pressed={on} aria-label={short && name} title={how} disabled={off} onClick={press} className={toggle}>{short ?? name}</button>)}

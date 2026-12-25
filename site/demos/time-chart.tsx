@@ -2,6 +2,7 @@ import { Button, Card, ChartHeader, Combobox, Segmented, TimeChart, columns, use
 import { useEffect, useRef, useState } from "react";
 
 import { KILN, kiln } from "./data/kiln.js";
+import { useNear } from "./data/near.js";
 import { BANK, YEAR, floods, rain, river, riverEvents } from "./data/river.js";
 import { SHUT, timber, timbers } from "./data/timber.js";
 import { allWarmth, machines, minutes } from "./data/workshop.js";
@@ -47,13 +48,13 @@ export function Machines() {
   const [data, setData] = useState<{ times: typeof minutes; values: Float32Array[] } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const link = useChartLink();
-  useEffect(() => {
+  const frame = useNear(() => {
     let gone = false;
     void allWarmth(() => gone).then((values) => values && setData({ times: minutes, values }));
     return () => void (gone = true);
-  }, []);
+  });
   return (
-    <Card className="w-full">
+    <Card ref={frame} className="w-full">
       <ChartHeader
         title="Main bearings in the workshop"
         value="Which one is wearing out?"

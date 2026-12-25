@@ -1,3 +1,4 @@
+import { since } from "./clock.js";
 import { feelOf } from "./feel.js";
 import { keyboardInitiated } from "./modality.js";
 import { prefersReducedMotion } from "./spring.js";
@@ -66,7 +67,7 @@ const middleOf = (at: Element | Point): Point => {
 };
 
 function tick(now: number) {
-  const took = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+  const took = Math.min(since(last, now), 0.05);
   last = now;
   // Everything is read here, before anyone writes: at most one layout, and mostly none.
   if (stale || now - read > TRUST) {

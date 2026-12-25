@@ -38,12 +38,12 @@
     grid-area: 1 / 1;
     transition:
       opacity 300ms cubic-bezier(0.2, 0, 0, 1),
-      scale 300ms cubic-bezier(0.2, 0, 0, 1),
+      transform 300ms cubic-bezier(0.2, 0, 0, 1),
       filter 300ms cubic-bezier(0.2, 0, 0, 1);
   }
   .bisel-swap > [data-hidden] {
     opacity: 0;
-    scale: 0.25;
+    transform: scale(0.25);
     filter: blur(4px);
   }
 

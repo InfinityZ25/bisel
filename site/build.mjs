@@ -11,7 +11,7 @@ const here = import.meta.dirname;
 const configFile = resolve(here, "vite.config.ts");
 const base = process.env.BISEL_BASE ?? "/bisel/";
 
-await build({ configFile, logLevel: "warn" });
+const { output } = await build({ configFile, logLevel: "warn" });
 await build({ configFile, logLevel: "warn", build: { ssr: "server.tsx", outDir: ".ssr", copyPublicDir: false } });
 
 const { render, paths, known, early } = await import(pathToFileURL(resolve(here, ".ssr/server.js")).href);
@@ -34,6 +34,36 @@ function styles(html, path) {
   ].map((tag) => `\n    ${tag}`).join("");
 }
 
+/*
+ * The start only finds out what its page is made of once it's here and has run.
+ * Said in the page, that's on its way from the beginning: on a slow connection
+ * the page answers one trip there and back sooner. A script written in the page
+ * waits for the styles above it, so none of this is asked for before they're
+ * here, and it takes nothing from them.
+ */
+const files = new Map(output.filter((each) => each.type === "chunk").map((chunk) => [chunk.fileName, chunk]));
+const together = (names, found = new Set()) => {
+  for (const name of names) if (files.has(name) && !found.has(name)) together(files.get(name).imports, found.add(name));
+  return found;
+};
+const always = together([...files.values()].filter((chunk) => chunk.isEntry).map((chunk) => chunk.fileName));
+/** The files router.tsx loads for an address. */
+function sources(path) {
+  const [, place, name] = path.split("/");
+  if (place === "components" && name) return [resolve(here, "pages/component.tsx"), resolve(here, `demos/${name}.tsx`), `\0virtual:docs/${name}`];
+  if (place === "samples" && name) return [resolve(here, `samples/${name}/index.tsx`)];
+  return [resolve(here, `pages/${{ "": "home", 404: "missing", docs: name }[place] ?? place}.tsx`)];
+}
+function scripts(path) {
+  const own = sources(path).map((id) => {
+    const chunk = [...files.values()].find((each) => each.moduleIds.includes(id));
+    if (!chunk) throw new Error(`Nothing in the build is ${id}, which ${path} is made of. Where router.tsx gets it from is said again in build.mjs.`);
+    return chunk.fileName;
+  });
+  const names = [...together(own)].filter((name) => !always.has(name)).map((name) => name.replace("assets/", ""));
+  return `<script>for(const name of ${JSON.stringify(names.join(" "))}.split(" "))document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",crossOrigin:"",href:"${base}assets/"+name}))</script>`;
+}
+
 async function write(path, file) {
   const { html, title, about, canonical } = await render(path);
   const url = home + (canonical === "/" ? "/" : `${canonical}/`);
@@ -48,7 +78,7 @@ async function write(path, file) {
     <meta property="og:image" content="${home}/og.png" />
     <meta name="twitter:card" content="summary_large_image" />`;
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, template.replace("<!--head-->", () => head).replace("</head>", (end) => `${styles(html, path)}\n  ${end}`).replace("<!--app-->", () => html));
+  writeFileSync(file, template.replace("<!--head-->", () => head).replace("</head>", (end) => `${styles(html, path)}\n  ${end}`).replace("</body>", (end) => `  ${scripts(path === "/404" ? path : canonical)}\n  ${end}`).replace("<!--app-->", () => html));
 }
 for (const path of paths) await write(path, resolve(here, "dist", `.${path}`, "index.html"));
 await write("/404", resolve(here, "dist/404.html"));

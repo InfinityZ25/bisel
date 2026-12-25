@@ -48,12 +48,12 @@ An effect may only do these while it runs:
 And they hold to this:
 
 - An idle page does nothing: no frame loop, no timers under a second, no layout.
-- Under 4 ms of script a frame with the processor slowed four times, with everything on.
+- A frame is 8.3 ms, for screens that show 120 a second. Under 4 of them are script, with the processor slowed four times and everything on.
 - `backdrop-filter` on at most three surfaces at once on a phone, and never on something the size of the screen that has something moving behind it.
 - Whoever doesn't import it doesn't download it. No component brings the sound or the canvas along: the app passes a handler, or mounts `Soundscape`.
 - The same goes for styles. `styles.css` is on every page, so it only has what everyday components need. The rest is in `loud.css` and `charts.css`, and a component's own rules go in one of the three. Which component needs which is read from its classes by `scripts/needs.ts`, never written down. A utility only those components say goes with them by itself.
 
-`npm run check:size`, `npm run bench:counts` and `npm run bench:moves` hold the line. A limit goes up only for something worth more than it weighs, and the commit says what.
+`npm run check:size`, `npm run bench:counts`, `npm run bench:threads` and `npm run bench:moves` hold the line, and `npm run bench:pages` in Safari's engine: what's quick in one can stall in the other. A limit goes up only for something worth more than it weighs, and the commit says what.
 
 ## Every screen, every hand
 
@@ -95,7 +95,7 @@ And they hold to this:
 | `npm run check` | Types, the style rules and the unit tests |
 | `npm run build && npm run check:size` | The package, and what it weighs |
 | `npm run build:site && npm run e2e` | The site as it's published, and the browser tests on it. `BISEL_STRICT=1` on the build also stops at classes that fight |
-| `npm run bench` | Time. `bench:moves` for frames, `bench:counts` for elements and layouts |
+| `npm run bench` | Time. `bench:moves` for frames, `bench:counts` for elements and layouts, `bench:threads` for the animations the page has to move itself, `bench:load` for how the built site arrives on a slow phone, `bench:pages` for whole pages in Safari's engine |
 
 ## Words
 

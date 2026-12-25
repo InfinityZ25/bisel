@@ -439,7 +439,7 @@ export function TimeChart({ label, series, data, height = 260, format, scale = "
           <div className="min-w-0 flex-1 basis-24">{columns && <Shown view={view} clock={clock} />}</div>
           <button type="button" aria-expanded={open} aria-controls={`${id}figures`} onClick={() => setOpen(!open)} className="focus-ring press inline-flex h-control-sm cursor-pointer items-center gap-1 rounded-control px-2 text-ink-2 hover:bg-surface-3 hover:text-ink">
             {t.figures}
-            <ChevronDown aria-hidden className={cn("size-3.5 transition-[rotate] duration-(--bisel-duration-press)", open && "rotate-180")} />
+            <ChevronDown aria-hidden className={cn("size-3.5 transition-[transform] duration-(--bisel-duration-press)", open && "[transform:rotate(180deg)]")} />
           </button>
           <Zooms link={link} measuring={measuring} onMeasure={() => setMeasuring(!measuring)} />
         </div>
