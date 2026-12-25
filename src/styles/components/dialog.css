@@ -91,6 +91,9 @@
       margin-inline-start: auto;
       height: 100dvh;
       max-height: none;
+      /* On a phone lying down the camera is at one side, and it can be this one. */
+      padding-block-end: env(safe-area-inset-bottom);
+      padding-inline-end: max(env(safe-area-inset-left), env(safe-area-inset-right));
       border-start-start-radius: var(--bisel-radius-dialog);
       border-end-start-radius: var(--bisel-radius-dialog);
       opacity: 1;
@@ -125,7 +128,8 @@
       max-height: calc(100dvh - max(env(safe-area-inset-top), 0.75rem) - 0.5rem);
       padding-bottom: env(safe-area-inset-bottom);
       border-radius: var(--bisel-radius-dialog) var(--bisel-radius-dialog) 0 0 !important;
-      box-shadow: 0 50vh 0 0 var(--bisel-surface), var(--bisel-shadow-float) !important;
+      /* In steps, or under a short one there'd be nothing until the furthest begins. */
+      box-shadow: 0 10vh 0 0 var(--bisel-surface), 0 28vh 0 0 var(--bisel-surface), 0 50vh 0 0 var(--bisel-surface), var(--bisel-shadow-float) !important;
       /* Solid, whatever the theme's made of: it's most of the screen, it moves with the finger, and a phone would blur the page again for each step. */
       background-color: var(--bisel-surface) !important;
       backdrop-filter: none !important;

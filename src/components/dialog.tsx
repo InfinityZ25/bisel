@@ -101,7 +101,9 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       // showModal focuses the first thing it can, often the cross. A form starts on its first field instead, but not
       // a record that is there to be read, nor on a phone, where that would raise the keyboard over it.
       const preferred = element.querySelector<HTMLElement>("[data-autofocus]");
-      if (preferred) preferred.focus();
+      // Safari would put a ring on what a press has brought the focus to, and move the page to where a field is as its sheet sets off.
+      const typed = preferred?.matches(FIELD);
+      if (preferred) preferred.focus({ focusVisible: keyboardInitiated() || typed, preventScroll: typed && element.dataset.sheet !== undefined } as FocusOptions);
       else if (!element.dataset.dismissible && !matchMedia(PHONE).matches && document.activeElement?.closest("[data-dialog-close]")) element.querySelector<HTMLElement>(FIELD)?.focus();
       else {
         const first = document.activeElement;

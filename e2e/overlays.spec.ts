@@ -113,6 +113,56 @@ test("a sheet rests half-way, opens to its full height and can be thrown away", 
   await expect(sheet).toHaveCount(0);
 });
 
+test.describe("a sheet, with a finger on what's in it", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "Only Chromium can be told where the fingers are.");
+  test.use({ viewport: { width: 390, height: 480 }, hasTouch: true, isMobile: true });
+  const pull = async (page: Page, y: number, by: number) => {
+    const hand = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", at = 0) => hand.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 195, y: at }] });
+    await send("touchStart", y);
+    for (let step = 1; step <= 10; step++) {
+      await send("touchMove", y + (by * step) / 10);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    await send("touchEnd");
+    await hand.detach();
+  };
+
+  test("goes down with it from the start of what's in it, and scrolls from anywhere else", async ({ page }) => {
+    await open(page, "panel");
+    await page.getByRole("button", { name: "Open job 0142" }).tap();
+    const sheet = page.locator("dialog[open]");
+    const body = sheet.locator("[data-panel-body]");
+    await atRest(sheet);
+    const rest = await top(sheet);
+    // Up, it's the words that move.
+    await pull(page, 380, -160);
+    await expect.poll(() => body.evaluate((each) => each.scrollTop)).toBeGreaterThan(60);
+    expect(await top(sheet)).toBe(rest);
+    // Down again, they go back to their start and no further, however far the finger goes on.
+    await pull(page, 240, 300);
+    await expect.poll(() => body.evaluate((each) => each.scrollTop)).toBe(0);
+    await expect(sheet).toHaveCount(1);
+    await atRest(sheet);
+    expect(await top(sheet)).toBe(rest);
+    // From there it's the sheet.
+    await pull(page, 240, 300);
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test("stays, where a slip would lose what was typed", async ({ page }) => {
+    await open(page, "dialog");
+    await page.getByRole("button", { name: "Rename", exact: true }).first().tap();
+    const sheet = page.locator("dialog[open]");
+    await atRest(sheet);
+    const rest = await top(sheet);
+    await pull(page, rest + 70, 250);
+    await atRest(sheet);
+    await expect(sheet).toHaveCount(1);
+    expect(await top(sheet)).toBe(rest);
+  });
+});
+
 test("toasts stand behind each other, spread under the pointer and can be thrown away", async ({ page }) => {
   await open(page, "toast");
   await page.getByRole("button", { name: "Come back from lunch" }).click();
