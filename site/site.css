@@ -5,6 +5,16 @@
 @import "../src/styles/theme.css";
 @import "./.bisel/components.css";
 
+/** What's between a page and the edges of the screen: more on a phone lying down, whose camera is at one of them. */
+@utility page-x {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  @media (width >= 40rem) {
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+}
+
 pre {
   --code-foreground: var(--bisel-ink);
   --code-background: transparent;

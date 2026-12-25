@@ -72,22 +72,36 @@ const Location = createContext<{ route: Route; go: (href: string) => void }>({ r
 export const useRoute = () => useContext(Location).route;
 export const useGo = () => useContext(Location).go;
 
+/** Something stands over the page, or is on its way from it. */
+const covered = () => document.querySelector("dialog:modal, dialog[data-leaving]") !== null;
+/** The page is read from its start. Under something that's open it can't have the focus until that has given it back. */
+const begin = () => {
+  const start = () => document.getElementById("main")?.focus({ preventScroll: true });
+  const over = document.querySelector("dialog:modal");
+  if (over) over.addEventListener("close", start, { once: true });
+  else start();
+};
+
 export function Router({ initial, page, frame: Frame }: { initial: Route; page: ComponentType; frame: ComponentType<{ children: ReactNode }> }) {
-  const [now, setNow] = useState({ route: initial, Page: page });
+  const [now, setNow] = useState<{ route: Route; Page: ComponentType; /** What's to be done once it's there. */ settle?: () => void }>({ route: initial, Page: page });
   const current = useRef(initial);
   const show = async (route: Route, after: () => void, going = false) => {
     const Page = await prepare(route);
     // One page turns into the next. Going back is the browser's own gesture, and often has a motion already.
-    const change = () => {
+    const change = (settle?: () => void) => {
       dressRest();
-      setNow({ route, Page });
+      setNow({ route, Page, settle });
     };
-    if (going) morph(change);
-    else startTransition(change);
+    // Nobody sees it turn under a sheet or the search. It has changed by the time they've gone from over it, and holds up none of their movement.
+    const under = going && covered();
+    if (under) startTransition(() => change(after));
+    else if (going) morph(change);
+    else startTransition(() => change());
     document.title = route.title;
     document.querySelector('link[type="text/markdown"]')?.setAttribute("href", `${base}${(route.canonical ?? route.path).replace(/^\/$/, "/index")}.md`);
-    requestAnimationFrame(() => requestAnimationFrame(after));
+    if (!under) requestAnimationFrame(() => requestAnimationFrame(after));
   };
+  useEffect(() => void now.settle?.(), [now]);
   const go = (href: string) => {
     const target = new URL(href, location.href);
     const route = find(target.pathname);
@@ -98,7 +112,7 @@ export function Router({ initial, page, frame: Frame }: { initial: Route; page: 
       const goal = target.hash && document.getElementById(decodeURIComponent(target.hash.slice(1)));
       if (goal) goal.scrollIntoView();
       else scrollTo(0, 0);
-      document.getElementById("main")?.focus({ preventScroll: true });
+      begin();
     }, true);
   };
   useEffect(() => {
