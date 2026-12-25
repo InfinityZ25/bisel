@@ -12,6 +12,9 @@ const open = async (page: Page, hash = "", size = { width: 1080, height: 640 }) 
 const figure = (page: Page, nth: number) => page.locator(".detent-figures dd").nth(nth - 1);
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const bench = (page: Page) => page.getByRole("application");
+const blind = (page: Page) => page.getByText("This browser can’t draw it");
+/** Firefox has no WebGL on a machine without a screen, and what isn't drawn can't be taken hold of. The others have to draw it. */
+const handless = async (page: Page, browserName: string) => test.skip(browserName === "firefox" && await blind(page).isVisible(), "nothing is drawn here");
 /** Whether anything is drawn in the next while. */
 const draws = (page: Page) => page.evaluate(() => new Promise<boolean>((done) => {
   let frames = 0;
@@ -55,8 +58,9 @@ test("the balance is turned with the arrow keys, and says where it is", async ({
   await expect(button(page, "Hold it")).toBeVisible();
 });
 
-test("the crank is taken by hand, and the motor gives way", async ({ page }) => {
+test("the crank is taken by hand, and the motor gives way", async ({ page, browserName }) => {
   await open(page, "#gear");
+  await handless(page, browserName);
   const motor = page.getByRole("switch", { name: "Motor" });
   await expect(motor).toBeChecked();
   const box = (await bench(page).boundingBox())!;
@@ -102,8 +106,9 @@ test("each machine and each part has an address, and the way back works", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Strain wave gear");
 });
 
-test("the ball goes where the plate is pressed, and stops there", async ({ page }) => {
+test("the ball goes where the plate is pressed, and stops there", async ({ page, browserName }) => {
   await open(page, "#ball");
+  await handless(page, browserName);
   await expect(page.getByRole("radio", { name: "An eight" })).toBeChecked();
   const box = (await bench(page).boundingBox())!;
   await page.mouse.click(box.x + (box.width - 340) / 2 + 60, box.y + box.height * 0.27);
@@ -114,6 +119,28 @@ test("the ball goes where the plate is pressed, and stops there", async ({ page 
   await expect(page.locator(".detent").getByRole("status")).toHaveText("The ball goes to the middle");
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".detent").getByRole("status")).toHaveText("The ball goes 10 centimetres right of the middle");
+});
+
+test("without WebGL it says so, and everything but the picture works", async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith("webgl") ? null : get.call(this, kind, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await open(page, "#ball");
+  await expect(blind(page)).toBeVisible();
+  // The machine goes on, and the arrow keys still move it.
+  await bench(page).focus();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("radio", { name: "My hand" })).toBeChecked();
+  await expect(page.locator(".detent").getByRole("status")).toHaveText("The ball goes to the middle");
+  await expect(figure(page, 2)).toHaveText("0 cm", { timeout: 30_000 });
+  // A hand can't take what it can't see.
+  await page.getByRole("radio", { name: "Gear" }).check({ force: true });
+  const box = (await bench(page).boundingBox())!;
+  await page.mouse.click(box.x + (box.width - 340) / 2 - 120, box.y + box.height * 0.4);
+  await expect(page.getByRole("switch", { name: "Motor" })).toBeChecked();
 });
 
 test("with less motion all three are still until somebody starts them", async ({ page }) => {
