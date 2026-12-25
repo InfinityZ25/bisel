@@ -281,7 +281,8 @@ export function Scatter({ label, x, y, from = null, xAxis, yAxis, kind, kinds, s
   // Given from outside it's a list of them, drawn round by nobody.
   useEffect(() => {
     if (picked === undefined) return;
-    if (picked === null) return things.filter(drawnOf(inX, inY), null);
+    // Nothing to lift where none were picked, and no column of that name to ask.
+    if (picked === null) return things.filters.has(drawnOf(inX, inY)) ? things.filter(drawnOf(inX, inY), null) : undefined;
     const these = new Uint8Array(things.count);
     for (let index = 0; index < picked.length; index += 1) these[picked[index]] = 1;
     things.filter(drawnOf(inX, inY), { these });

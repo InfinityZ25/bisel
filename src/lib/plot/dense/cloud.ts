@@ -450,6 +450,7 @@ export function createCloud(parts: Parts, latest: () => CloudOf, across: View, u
   const plain = (layer: Layer, { xs, ys, sizes, kinds, failed, across, up, width, height, behind, peak, ramp, colours, grey }: FogOf) => {
     const { context } = layer;
     const few = crowdIn(known!.square.counts, across, up).many < 6000;
+    const rest = behind !== null && crowdIn(known!.square.whole.counts, across, up).many < 6000 ? new Path2D() : null;
     context.save();
     context.beginPath();
     context.rect(0, 0, width, height);
@@ -463,7 +464,11 @@ export function createCloud(parts: Parts, latest: () => CloudOf, across: View, u
       if (gone && behind === null) continue;
       const [left, top] = [(xs[index] - across[0]) * kx, height - (ys[index] - up[0]) * ky];
       if (!(left >= 0 && top >= 0 && left < width && top < height)) continue;
-      if (few && !gone) {
+      if (gone && rest) {
+        const size = sizes ? Math.max(1.2, behind! * Math.sqrt(sizes[index])) : behind!;
+        rest.moveTo(left + size, top);
+        rest.arc(left, top, size, 0, Math.PI * 2);
+      } else if (few && !gone) {
         const look = kinds?.[index] ?? 9;
         let path = looks.get(look);
         if (!path) looks.set(look, (path = new Path2D()));
@@ -482,6 +487,12 @@ export function createCloud(parts: Parts, latest: () => CloudOf, across: View, u
     }
     const canvas = Object.assign(document.createElement("canvas"), { width: wide, height: tall });
     canvas.getContext("2d")!.putImageData(image, 0, 0);
+    if (rest) {
+      context.fillStyle = `rgb(${grey.join(" ")})`;
+      context.globalAlpha = 0.24;
+      context.fill(rest);
+      context.globalAlpha = 1;
+    }
     context.drawImage(canvas, 0, 0);
     for (const [look, path] of looks) {
       context.fillStyle = look === 9 ? layer.ink("ramp-5") : `rgb(${colours[look].join(" ")})`;
