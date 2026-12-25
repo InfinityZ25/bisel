@@ -1,0 +1,128 @@
+/* What a utility can't say: the bench under the machine, and where the panel is on a screen of any shape. */
+.detent {
+  --panel: 21rem;
+  --gap: 1rem;
+  container: detent / size;
+  position: relative;
+  height: 100%;
+  overflow: clip;
+}
+.detent-room {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--panel);
+}
+/* It's under the panel too, so that the machine's shadow isn't cut where the panel begins. */
+.detent-stage {
+  grid-area: 1 / 1 / 2 / 3;
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+}
+/* The light on the table, wherever the machine stands. */
+.detent-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(58cqmax 46cqmax at calc(50% - var(--aside, 0px) / 2 + var(--bisel-sun) * 9%) 52%, light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.075)), transparent);
+}
+.detent-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+  cursor: move;
+}
+.detent-canvas[data-over] { cursor: grab; }
+.detent-canvas[data-holds] { cursor: grabbing; }
+.detent-canvas:focus-visible ~ .detent-focus { opacity: 1; }
+.detent-focus {
+  position: absolute;
+  inset: 0.375rem;
+  z-index: 1;
+  border-radius: var(--bisel-radius-card);
+  box-shadow: 0 0 0 2px var(--bisel-focus);
+  opacity: 0;
+  pointer-events: none;
+}
+.detent-which {
+  position: absolute;
+  inset: var(--gap) auto auto var(--gap);
+}
+.detent-tools {
+  position: absolute;
+  inset: auto auto max(var(--gap), env(safe-area-inset-bottom)) var(--gap);
+  display: flex;
+  gap: 0.5rem;
+}
+.detent-blind {
+  position: absolute;
+  inset: 0 var(--aside, 0px) 0 0;
+  display: grid;
+  place-content: center;
+  padding: 2rem;
+  text-align: center;
+}
+.detent-column {
+  grid-area: 1 / 2;
+  position: relative;
+  min-height: 0;
+  padding: var(--gap) var(--gap) var(--gap) 0;
+  pointer-events: none;
+}
+.detent-panel {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: var(--bisel-radius-dialog);
+  background: var(--bisel-surface);
+  box-shadow: var(--bisel-shadow-float);
+  pointer-events: auto;
+}
+.detent-doing { display: grid; align-content: start; gap: 1rem; padding: 1.25rem; }
+.detent-closer { border-top: 1px solid var(--bisel-line); padding: 1rem 1.25rem 0.75rem; }
+.detent-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  contain: layout paint;
+}
+.detent-figures > div {
+  display: grid;
+  align-content: space-between;
+  gap: 0.25rem;
+  padding: 0.625rem 0.5rem 0.5rem 0.75rem;
+}
+.detent-figures > div + div { border-inline-start: 1px solid var(--bisel-line); }
+.detent-figures dt { font-size: var(--bisel-text-caption); line-height: 1.25; color: var(--bisel-ink-3); }
+.detent-figures dd { font-size: var(--bisel-text-title); line-height: 1.4; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bisel-ink); }
+
+/* Taller than it's wide: the bench above, and what there is to read and press under it. */
+@container detent (width < 64rem) and (aspect-ratio < 1.1) {
+  .detent-room { grid-template: minmax(0, 53fr) minmax(0, 47fr) / minmax(0, 1fr); }
+  .detent-stage { grid-area: 1 / 1; }
+  .detent-column { grid-area: 2 / 1; padding: 0; }
+  .detent-panel { height: 100%; border-radius: var(--bisel-radius-dialog) var(--bisel-radius-dialog) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .detent-which { inset: 0.75rem 0.75rem auto; display: grid; justify-content: center; }
+  .detent-tools { inset: auto 0.75rem 0.75rem auto; }
+}
+/* With room for both, a closer look is beside what there is to do. */
+@container detent (40rem <= width < 64rem) and (aspect-ratio < 1.1) {
+  .detent-room { grid-template-rows: minmax(0, 1fr) minmax(0, 25rem); }
+  .detent-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 0 1rem; padding-inline: 0.75rem; }
+  .detent-closer { border-top: 0; padding-top: 1.5rem; }
+}
+/* A phone lying down. */
+@container detent (height < 30rem) and (aspect-ratio >= 1.15) {
+  .detent-room { --panel: min(19rem, 46cqw); --gap: 0.625rem; }
+}
+@media (forced-colors: active) {
+  .detent-panel { border: 1px solid CanvasText; }
+}

@@ -253,4 +253,24 @@ export const sampleNotes: Record<string, SampleNote> = {
       "It still answers at once with everything open and the market at its quickest.",
     ],
   },
+  detent: {
+    goal: "Build a bench with three working machines on it, a watch’s escapement, a strain wave gear and a ball on six legs, to be taken hold of and understood.",
+    shape: [
+      "The machine has the whole screen, drawn in 3D on one canvas, with the page’s own sun on it and its own shadow under it.",
+      "A `Segmented` changes the machine, and each has an address. In a corner, `IconButton`s turn the bench and look at it from above, beside a `SoundToggle`.",
+      "Floating at the side, one panel: what it is in two sentences, three figures that are never still, one primary `Button`, and a `Slider` or two.",
+      "Under those, a `Disclosure` for each part. Opening one goes nearer to it and has the rest step back.",
+      "On a phone the bench is the upper half, and the panel the lower.",
+    ],
+    good: [
+      "Nothing is played back. Each is worked out from how it works, so it can be stopped, turned the wrong way, slowed down or let go of anywhere.",
+      "The accent is only on what matters: the rubies, the painted tooth, the mark on the ball, and what can be pressed. Metals are the colour metals are.",
+      "It gives in the hand as it should: the crank follows the finger, the balance swings back when it’s let go, the ball is late.",
+    ],
+    check: [
+      "Everything the hand does the arrow keys do, and what came of it is said to a screen reader.",
+      "Held, it draws nothing at all. With less motion it’s still until somebody starts it.",
+      "Without a graphics card it’s coarser, and the page still answers.",
+    ],
+  },
 };
