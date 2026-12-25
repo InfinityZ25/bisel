@@ -12,6 +12,8 @@ const openAt = async (page: Page, hash = "", size = DESK) => {
   await page.clock.install({ time: NIGHT });
   await open(page, hash, size);
 };
+/** From here on time only goes when it's sent. Without a graphics card every frame of a film is dear, and one that runs by itself is drawn all the while a test looks for a button. */
+const hold = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
 type Kept = { who: string; profiles: { id: string; name: string; watched: Record<string, { at: number; done: boolean }>; list: string[] }[]; subtitles: boolean };
 const kept = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("bisel-nocturne") ?? "null") as Kept | null);
 const me = async (page: Page) => (await kept(page))!.profiles.find(({ id }) => id === "wren")!;
@@ -58,13 +60,16 @@ test("a film goes on from where it was left, here and tomorrow", async ({ page }
   await button(page, "Carry on from 1:37").click();
   await page.clock.runFor(600);
   await running(page);
+  await hold(page);
   const from = await second(page);
   expect(from).toBeGreaterThanOrEqual(96);
-  await page.clock.runFor(1500);
+  // The reel goes by whole seconds.
+  await page.clock.runFor(1100);
   await expect.poll(() => second(page)).toBeGreaterThan(from);
   await page.keyboard.press("l");
   await page.keyboard.press("l");
   await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(50);
   await expect.poll(() => second(page)).toBeGreaterThanOrEqual(from + 25);
   await page.keyboard.press(" ");
   await expect(button(page, "Play")).toBeVisible();
@@ -74,16 +79,19 @@ test("a film goes on from where it was left, here and tomorrow", async ({ page }
   expect(await second(page)).toBe(stopped);
   expect(Math.abs((await me(page)).watched.lamp.at - stopped)).toBeLessThan(1.5);
 
+  // Nothing's playing, and a page has to have time to arrive.
+  await page.clock.resume();
   await page.keyboard.press("Escape");
   await expect(button(page, /^Carry on from 2:0/)).toBeVisible();
   await page.reload();
   await page.locator("html[data-ready]").waitFor();
   await expect(button(page, /^Carry on from 2:0/)).toBeVisible();
   // Watched to the end, it's been seen, and it starts at the start.
-  await page.goto("/bisel/samples/nocturne/#watch/lamp?at=202.8");
+  await hold(page);
+  await page.goto("/bisel/samples/nocturne/#watch/lamp?at=203.2");
   await page.clock.runFor(600);
   await running(page);
-  await page.clock.runFor(1200);
+  await page.clock.runFor(900);
   await expect(page.getByText("The end", { exact: true })).toBeVisible();
   // The lights come up by themselves.
   await expect(page.getByRole("switch", { name: "House lights" })).toBeChecked();
@@ -282,24 +290,27 @@ test("the sleep timer dims the room, stops the film and keeps the place", async 
   await openAt(page, "#watch/delayed?at=100");
   await page.clock.runFor(800);
   await running(page);
+  await hold(page);
   await button(page, "Sleep timer").click();
   await page.clock.runFor(300);
   await page.getByText("At the end of the film").click();
+  await page.clock.runFor(100);
   const dark = () => page.locator(".noct-dark").evaluate((it) => Number(getComputedStyle(it).opacity));
   expect(await dark()).toBeLessThan(0.05);
   await reel(page).evaluate((input: HTMLInputElement) => input.focus());
-  // To where it's wanted, and not so many times: the film runs meanwhile, on a slow machine to its end, and a key would wake it again.
-  const onTo = async (at: number) => {
-    while ((await second(page)) < at) await page.keyboard.press("ArrowRight");
-  };
-  await onTo(204);
-  await expect.poll(dark).toBeGreaterThan(0.3);
-  await onTo(211);
-  await page.clock.runFor(9500);
+  // Nine tenths of it are 3:18, and it's 3:40 long: twelve seconds to go, and then two.
+  await page.keyboard.press("9");
+  for (let step = 0; step < 2; step++) await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(100);
+  expect(await dark()).toBeGreaterThan(0.3);
+  expect(await dark()).toBeLessThan(0.9);
+  for (let step = 0; step < 2; step++) await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(2200);
   await expect(page.getByText("Good night.")).toBeVisible();
   await expect(button(page, "Pause")).toHaveCount(0);
   await button(page, "I was only resting my eyes").click();
   await expect(page.getByText("Good night.")).toHaveCount(0);
+  await page.clock.runFor(100);
   await expect.poll(dark).toBeLessThan(0.05);
 });
 
@@ -307,6 +318,7 @@ test("asleep at the very end of a film, nothing comes after it", async ({ page }
   await openAt(page, "#watch/delayed?at=100");
   await page.clock.runFor(800);
   await running(page);
+  await hold(page);
   await button(page, "Sleep timer").click();
   await page.clock.runFor(300);
   await page.getByText("At the end of the film").click();

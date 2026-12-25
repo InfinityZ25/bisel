@@ -13,8 +13,8 @@ const openAt = async (page: Page, hash = "", size = DESK) => {
   await page.clock.install({ time: new Date("2026-11-16T21:00:00Z") });
   await open(page, hash, size);
 };
-/** From here on time only goes when it's sent: a slow machine would get to the end of a chapter by itself. */
-const hold = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+/** From here on time only goes when it's sent: a slow machine would get to the end of a chapter by itself, or of an interval, while it looks for a button. */
+const hold = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const reel = (page: Page) => page.getByRole("slider", { name: /^Where you are in/ });
 const second = (page: Page) => reel(page).evaluate((input: HTMLInputElement) => Number(input.value));
@@ -309,9 +309,11 @@ test("an evening has an interval, and the lights go down for what's next", async
   await button(page, "Start the evening").click();
   await page.clock.runFor(1200);
   await running(page);
+  await hold(page);
+  // It's 3:36 long. Nine tenths and twenty seconds leave less than two.
   await page.keyboard.press("9");
   for (let step = 0; step < 4; step++) await page.keyboard.press("ArrowRight");
-  await page.clock.runFor(3200);
+  await page.clock.runFor(2000);
   await expect(page.getByText("Interval", { exact: true })).toBeVisible();
   await expect(page.getByText("Then The Cardboard King")).toBeVisible();
   await expect(room(page)).toHaveAttribute("data-lights", "up");
