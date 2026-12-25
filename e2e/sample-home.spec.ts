@@ -155,7 +155,25 @@ test("the bell rings, and whoever is let in is at home", async ({ page }) => {
   await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
-test("the page is told how high the bar is once, and not all the way there", async ({ page }) => {
+for (const late of [0, 200]) test(`the page is told how high the bar is once, and not all the way there${late ? ", however late its frames are" : ""}`, async ({ page }) => {
+  // A machine that's slow to draw: whoever asks for a frame gets it this much later, and timers run out in between.
+  if (late) await page.addInitScript((late) => {
+    const ask = window.requestAnimationFrame.bind(window);
+    const wanted = new Set<number>();
+    let [next, last] = [0, 0];
+    window.requestAnimationFrame = (call) => {
+      const mine = ++last;
+      wanted.add(mine);
+      const given = (now: number) => {
+        if (!wanted.delete(mine)) return;
+        next = Math.max(next, performance.now() + late);
+        call(now);
+      };
+      setTimeout(() => ask(given), Math.max(0, next - performance.now()));
+      return mine;
+    };
+    window.cancelAnimationFrame = (mine) => void wanted.delete(mine);
+  }, late);
   await open(page);
   const bar = page.getByRole("group", { name: "Going on now" });
   const before = (await bar.boundingBox())!.height;
@@ -166,10 +184,11 @@ test("the page is told how high the bar is once, and not all the way there", asy
   });
   await page.getByRole("button", { name: "Set a timer" }).click();
   await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(before + 40);
-  await page.waitForTimeout(500);
+  const space = () => page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bisel-bar-space")));
+  // As high as it is, and 8 pixels to breathe.
+  await expect.poll(async () => Math.round(await space() - (await bar.boundingBox())!.height), { timeout: 15_000 }).toBe(8);
+  expect(await space()).toBeGreaterThan(before + 40);
   expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBeLessThan(3);
-  const space = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bisel-bar-space")));
-  expect(space).toBeGreaterThan(before + 40);
 });
 
 test("a timer is set on wheels, counts, and waits for the door to say it's done", async ({ page }) => {

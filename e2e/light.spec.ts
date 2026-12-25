@@ -88,11 +88,13 @@ test("three hundred things follow the lamp in under a millisecond a frame, and r
 });
 
 test("the light is on the edge itself, and the shadow falls away from it", async ({ page }) => {
+  await countFrames(page);
   await open(page, "/components/lit/");
   const card = demo(page, "Corners").locator(".bisel-lit").nth(1);
   const light = await point(page, card, 0.1, 0.5);
   await expect(card).toHaveAttribute("data-lit", "");
-  await page.waitForTimeout(600);
+  // The lamp takes no more than so much of the way in a frame: a slow machine gets it there later.
+  await rests(page);
   const drawn = await card.evaluate((element) => {
     const box = element.getBoundingClientRect();
     const edge = element.querySelector<HTMLElement>(":scope > .bisel-lamp-edge")!;
