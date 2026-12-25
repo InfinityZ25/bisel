@@ -59,14 +59,14 @@ export function createProjector() {
     const turning = picture.pass(took);
     if (showing.playing) {
       if (showing.mode === "film") {
-        const { long } = filmOf(showing.film!);
-        at = Math.min(long, at + took * showing.speed);
+        at = Math.min(filmOf(showing.film!).long, at + took * showing.speed);
         if (Math.abs(at - noted) > NOTE) note();
-        if (at >= long) end();
       } else if (showing.mode === "trailer" && (along += took) >= trailerLong(showing.film!)) rest();
     }
     picture.draw();
     for (const tick of ticks) tick(at);
+    // Only now: the sleep timer may have stopped it there, and then nothing comes after it.
+    if (showing.playing && showing.mode === "film" && at >= filmOf(showing.film!).long) end();
     if (showing.playing || turning || picture.turning) run();
     else before = 0;
   };
