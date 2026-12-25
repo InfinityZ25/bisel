@@ -1,4 +1,4 @@
-import { Accordion, Activity, Avatar, AvatarGroup, Badge, BarChart, Board, BoardCard, Button, Card, Carousel, ChartHeader, CommentBox, Compare, Count, Delta, Disclosure, Distribution, EventCalendar, Facts, Flame, Heatmap, Horizon, Kbd, LineChart, LitText, Meter, Pagination, Person, PriceChart, RelativeTime, Sankey, Scatter, SortableList, Sparkline, Stage, Stat, StatGrid, Steps, SwipeRow, Table, Tag, TimeChart, Tree, Treemap, Well, columns, useCrossfilter, useNarrowed, type Crossfilter } from "bisel";
+import { Accordion, Activity, Atlas, Avatar, AvatarGroup, Badge, BarChart, Board, BoardCard, Button, Card, Carousel, ChartHeader, CommentBox, Compare, Count, Delta, Disclosure, Distribution, EventCalendar, Facts, Flame, Heatmap, Horizon, Kbd, LineChart, LitText, Meter, Overlaps, Pagination, Person, PriceChart, RelativeTime, Sankey, Scatter, SortableList, Spans, Sparkline, Stage, Stat, StatGrid, Steps, SwipeRow, Table, Tag, TimeChart, Tree, Treemap, Web, Well, columns, useCrossfilter, useNarrowed, type Crossfilter } from "bisel";
 import { Archive } from "lucide-react";
 import { useState } from "react";
 
@@ -10,6 +10,17 @@ const months = [{ label: "Oct", values: [7400] }, { label: "Nov", values: [9100]
 /** How many hours each chair took. Every one of them, in any order: it does the counting. */
 const hours = [6.2, 7.1, 6.8, 7.4, 9.6, 6.9, 7.2, 5.8, 7.7, 6.5, 7.0, 10.2, 7.3, 6.6, 8.1, 7.5, 6.9, 7.8, 9.9, 7.1, 6.4, 7.6, 8.4, 7.2];
 const oak = [{ from: "Harbour mill", to: "The rack", value: 62 }, { from: "An old barn", to: "The rack", value: 18 }, { from: "The rack", to: "Tables", value: 48 }, { from: "The rack", to: "Shelves", value: 21 }, { from: "The rack", to: "Offcuts", value: 11 }];
+/** Corner after corner: x, y, x, y. Two that touch have the same ones where they do. */
+const quarters = [
+  { id: "quay", name: "The quay", outline: [0, 60, 70, 50, 80, 110, 0, 120] },
+  { id: "old", name: "Old town", outline: [70, 50, 150, 40, 160, 110, 80, 110] },
+  { id: "hill", name: "The hill", outline: [0, 60, 10, 0, 140, 0, 150, 40, 70, 50] },
+];
+/** A bit for each of the woods a client has asked for: 1 is oak, 2 ash, 4 walnut. */
+const asked = [1, 1, 3, 3, 3, 4, 1, 2, 3, 4, 5, 1, 3, 2, 1, 4, 3, 1, 7, 1];
+const HOUR = 3_600_000;
+/** Three jobs, from drawing them to handing them over. Two of them waited for the same boards. */
+const course = { lane: [0, 0, 0, 1, 1, 1, 2, 2], from: [0, 6, 30, 2, 9, 30, 10, 16].map((at) => at * HOUR), to: [6, 30, 41, 9, 30, 38, 16, 27].map((at) => at * HOUR), kind: [0, 1, 2, 0, 1, 2, 0, 2] };
 /** One for each day, the oldest first. */
 const pellets = [
   { time: Date.UTC(2027, 1, 1), open: 41.2, high: 42.6, low: 40.8, close: 42.1, volume: 620 },
@@ -131,6 +142,19 @@ export const examples = {
     );
   },
   Treemap: () => <Treemap label="What the workshop spent this year. Timber is more than half." name="Spent" items={spent} format={(value) => `$${value.toLocaleString("en-US")}`} />,
+  Atlas: () => <Atlas label="Orders for every hundred homes, by quarter. The hill orders most." areas={quarters} values={[34, 58, 41]} per={[1200, 1900, 600]} measure="of the homes" format={(share) => `${(share * 100).toFixed(1)}%`} height={280} />,
+  Web: () => (
+    <Web
+      label="Who the workshop buys from, and for which pieces. Both tables wait for the harbour mill."
+      nodes={[{ id: "Harbour mill", kind: 1 }, { id: "Lantern Glass", kind: 1 }, { id: "Dining table", kind: 0 }, { id: "Low table", kind: 0 }, { id: "Bookcase", kind: 0 }]}
+      links={[{ from: "Harbour mill", to: "Dining table", weight: 6 }, { from: "Harbour mill", to: "Low table", weight: 3 }, { from: "Lantern Glass", to: "Bookcase", weight: 2 }, { from: "Harbour mill", to: "Bookcase", weight: 4 }]}
+      kinds={["Pieces", "Suppliers"]}
+      defaultKept={["Dining table", "Low table"]}
+      height={320}
+    />
+  ),
+  Overlaps: () => <Overlaps label="Which woods clients ask for together. Oak and ash go together more than chance would have it." sets={["Oak", "Ash", "Walnut"]} members={asked} defaultOrder="surprise" />,
+  Spans: () => <Spans label="Three jobs from drawing to finish. Two of them waited until the thirtieth hour, when the oak came." spans={course} lanes={["Dining table", "Bookcase", "Stool"]} kinds={["Drawing", "Waiting", "Making"]} orders={[{ name: "By when it began", by: [0, 2, 10] }, { name: "By how long it took", by: [41, 36, 17] }]} marks={[{ at: 30 * HOUR, name: "The oak came" }]} format={(time) => `${Math.round(time / HOUR)} h`} height={200} />,
   Horizon: () => <Horizon label="How loud each machine was today. The lathe got louder from eleven." series={["Table saw", "Lathe", "Planer"]} data={loudness} defaultOrder="odd" format={(value, decimals = 0) => `${value.toFixed(decimals)} dB`} />,
   Flame: () => <Flame label="What saving a photograph does. Shrinking it takes half of the time." calls={saving} strip={false} />,
   Meter: () => <Meter label="Oak on the rack" value={18} max={40} format={(value) => `${value} boards`} detailed />,

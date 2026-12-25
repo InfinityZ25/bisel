@@ -1,10 +1,10 @@
 /* What is measured while something is being done to it, by moves.mjs. Sizes are in style: the stylesheet only has the classes the components use. */
 import {
-  Accordion, AppShell, AutoSize, Badge, BarChart, Board, BoardCard, Button, Calendar, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, CoverFlow, DateInput, Deck, Dial, Dialog, Dock, DockTile, Flip, FloatingBar, Gauge, HoldButton, Island, IslandActivity, Level, Lever, Lightbox, LightboxPicture, LineChart, Lit, LitGroup, Menu, MenuItem, Meter, MobileNav, NavBar, NumberStepper, PinInput, Popover, PriceChart, Progress, RadialMenu, RadioGroup, Rail, Rating, Readout, Rearrange, Reveal, Sankey, Scene, SceneLayer, Segmented, Sidebar, SidebarGroup, SidebarLink, SlideTo, Slider, SortableList, Splitter, SplitterPane, Stat, SwipeRow, Swap, Switch, TabBar, Table, Tabs, Tilt, TiltLayer, TimeChart, Tooltip, TopBar, Tree, Treemap, Vessel, WheelPicker, burst, setAppearance, shakeScreen, toast,
+  Accordion, AppShell, Atlas, AutoSize, Badge, BarChart, Board, BoardCard, Button, Calendar, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, CoverFlow, DateInput, Deck, Dial, Dialog, Dock, DockTile, Flip, FloatingBar, Gauge, HoldButton, Island, IslandActivity, Level, Lever, Lightbox, LightboxPicture, LineChart, Lit, LitGroup, Menu, MenuItem, Meter, MobileNav, NavBar, NumberStepper, Overlaps, PinInput, Popover, PriceChart, Progress, RadialMenu, RadioGroup, Rail, Rating, Readout, Rearrange, Reveal, Sankey, Scene, SceneLayer, Segmented, Sidebar, SidebarGroup, SidebarLink, SlideTo, Slider, SortableList, Spans, Splitter, SplitterPane, Stat, SwipeRow, Swap, Switch, TabBar, Table, Tabs, Tilt, TiltLayer, TimeChart, Tooltip, TopBar, Tree, Treemap, Vessel, Web, WheelPicker, burst, setAppearance, shakeScreen, toast,
 } from "bisel";
 import { useState, type ReactNode } from "react";
 
-import { cards, columns, commands, few, files, flows, items, lanes, nodes, open, options, points, prices, readings, rows, series, times, wood, type Case } from "./cases.js";
+import { areas, cards, columns, commands, courses, few, files, flows, items, lanes, members, nodes, open, options, points, prices, readings, rows, series, shares, times, web, wood, type Case } from "./cases.js";
 
 const Dot = () => <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="6" /></svg>;
 /** Something for the page around it to have to lay out. */
@@ -92,6 +92,10 @@ export const moves: Case[] = [
   one("PriceChart, reading and pulling 10,000", () => <PriceChart label="Oak" bars={prices} height={600} />),
   one("Sankey, pointing at 72 bands", () => <Sankey label="Where timber goes" links={flows} height={600} />),
   one("Treemap, pointing at 2,000", () => <Treemap label="What fills the disk" items={files} />),
+  one("Atlas, pointing at 100", () => <Atlas label="How many in each" areas={areas} values={shares} height={600} />),
+  one("Web, pointing at 300", () => <Web label="Who supplies whom" nodes={web.nodes} links={web.links} height={600} />),
+  one("Overlaps, pointing at 20,000", () => <Overlaps label="What comes together" sets={few.slice(0, 8).map(({ label }) => label)} members={members} height={500} />),
+  one("Spans, reading and pulling 2,000", () => <Spans label="What each went through" spans={courses} lanes={2_000} format={String} height={600} />),
   // What comes, goes and becomes something else, in the middle of a page.
   one("Dialog, opening and closing", () => <Opened>{(open, close) => <Dialog open={open} onClose={close} title="Rename the piece">{page.slice(0, 6)}</Dialog>}</Opened>),
   one("Dialog, a sheet on a phone", () => <Opened>{(open, close) => <Dialog sheet open={open} onClose={close} title="Rename the piece">{page.slice(0, 6)}</Dialog>}</Opened>),

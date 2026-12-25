@@ -194,6 +194,14 @@ const scripts = {
   PriceChart: async ({ readAndPull }) => readAndPull(),
   Sankey: async ({ glideOver }) => glideOver(),
   Treemap: async ({ glideOver }) => glideOver(),
+  Atlas: async ({ glideOver }) => glideOver(),
+  Web: async ({ glideOver, wait }) => {
+    // It has to have been pulled into place first, or this would be about that.
+    await wait(4500);
+    await glideOver();
+  },
+  Overlaps: async ({ glideOver }) => glideOver(),
+  Spans: async ({ readAndPull }) => readAndPull(),
   "Dialog, opening": async ({ press }) => {
     for (let turn = 0; turn < 3; turn++) {
       await press("[data-go]", 0, 520);

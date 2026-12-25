@@ -101,7 +101,7 @@ It can't flash either, whatever an app asks for: the screen lights up once a sec
 
 ## Charts for a lot of data
 
-A trading chart with indicators you can write yourself and drawings that stay, a Sankey you can follow from end to end, maps of thousands of files, flame graphs, heatmaps, horizons, and a table that narrows as you brush the charts over it. Point at anything and it answers with figures, get closer until you see single values, and read all of it from the keyboard or as a table. They're drawn on canvas and need nothing else; one on the site holds four million readings. [See them →](https://component.jcedeno.us/components/price-chart/)
+A trading chart with indicators you can write yourself and drawings that stay, a Sankey you can follow from end to end, maps of places, webs of what's tied to what, sets that overlap, thousands of courses side by side, treemaps of thousands of files, flame graphs, heatmaps, horizons, and a table that narrows as you brush the charts over it. Point at anything and it answers with figures, get closer until you see single values, and read all of it from the keyboard or as a table. They're drawn on canvas and need nothing else; one on the site holds four million readings. [See them →](https://component.jcedeno.us/components/price-chart/)
 
 ## Whole sites
 

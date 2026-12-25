@@ -8,6 +8,11 @@ export const allOfThem: Both = ["All", "Todos"];
 export const amount: Both = ["Amount", "Cantidad"];
 export const andMore: Both<(count: number) => string> = [(count) => `and ${count} more`, (count) => `y ${count} más`];
 export const asBefore: Both = ["Back to how it began", "Como estaba al principio"];
+export const asLongAs: Both = ["How long", "Cuánto dura"];
+export const atlasKeys: Both = [
+  "The arrows go to the place beside it, Enter picks it, Home and End go to the most and the least, N goes through the points, plus and minus get closer and further, zero shows all of it",
+  "Las flechas van al lugar de al lado, Intro lo elige, Inicio y Fin van al que más y al que menos, N recorre los puntos, más y menos acercan y alejan, cero lo muestra todo",
+];
 export const average: Both = ["Average", "Media"];
 export const barClose: Both = ["Close", "Cierre"];
 export const barCount: Both<(count: number) => string> = [
@@ -20,7 +25,9 @@ export const barLow: Both = ["Low", "Mínimo"];
 export const barOpen: Both = ["Open", "Apertura"];
 export const barWidth: Both = ["How wide a bar is", "Anchura de cada barra"];
 export const beneath: Both<(count: string, value: string) => string> = [(count, value) => `${count} under ${value}`, (count, value) => `${count} menos de ${value}`];
+export const besideIt: Both = ["Beside it", "Al lado"];
 export const beyond: Both<(count: string, value: string) => string> = [(count, value) => `${count} over ${value}`, (count, value) => `${count} más de ${value}`];
+export const bySurprise: Both = ["By surprise", "Por sorpresa"];
 export const callsIt: Both = ["Calls it", "Quién la llama"];
 export const callsMade: Both<(count: string) => string> = [
   (count) => `${count} ${count === "1" ? "call" : "calls"}`,
@@ -30,6 +37,8 @@ export const callsThat: Both<(name: string, times: string) => string> = [
   (name, times) => `Calls ${name} ${times === "1" ? "once" : `${times} times`}`,
   (name, times) => `Llama a ${name} ${times === "1" ? "una vez" : `${times} veces`}`,
 ];
+export const chanceGives: Both<(count: string) => string> = [(count) => `${count} by chance`, (count) => `${count} por azar`];
+export const chanceName: Both = ["By chance", "Por azar"];
 export const changeSince: Both<(when: string) => string> = [
   (when) => (when ? `Change since ${when}` : "Change from where the view begins"),
   (when) => (when ? `Cambio desde el ${when}` : "Cambio desde donde empieza la vista"),
@@ -61,11 +70,13 @@ export const drawingName: Both<(kind: string) => string> = [
   (kind) => ({ point: "Crosshair", line: "Trend line", ray: "Ray", level: "Horizontal line", moment: "Vertical line", channel: "Channel", box: "Rectangle", fib: "Fibonacci", text: "Text", ruler: "Ruler" } as Record<string, string>)[kind] ?? kind,
   (kind) => ({ point: "Cruz", line: "Línea de tendencia", ray: "Rayo", level: "Línea horizontal", moment: "Línea vertical", channel: "Canal", box: "Rectángulo", fib: "Fibonacci", text: "Texto", ruler: "Regla" } as Record<string, string>)[kind] ?? kind,
 ];
+export const drawnAlike: Both = ["All alike", "Todos iguales"];
 export const drawnAs: Both = ["Drawn as", "Dibujado como"];
 export const drawnBars: Both = ["Bars", "Barras"];
 export const drawnBoxes: Both = ["Boxes", "Cajas"];
 export const drawnCurves: Both = ["Curves", "Curvas"];
 export const drawnLook: Both = ["How prices are drawn", "Cómo se dibujan los precios"];
+export const drawnTrue: Both = ["As they are", "Como son"];
 export const duplicate: Both = ["Duplicate", "Duplicar"];
 export const endsHere: Both = ["Goes no further", "No sigue"];
 export const endThere: Both<(amount: string) => string> = [(amount) => `${amount} end here`, (amount) => `${amount} no siguen`];
@@ -107,6 +118,7 @@ export const hideDrawings: Both = ["Hide what’s drawn", "Ocultar lo dibujado"]
 export const highest: Both = ["Highest", "Máximo"];
 export const idle: Both = ["Idle", "En reposo"];
 export const inAll: Both = ["In all", "En total"];
+export const inSteps: Both<(count: number) => string> = [(count) => (count === 1 ? "in one step" : `in ${count} steps`), (count) => (count === 1 ? "en un paso" : `en ${count} pasos`)];
 export const indicatorCount: Both<(count: number) => string> = [(count) => `${count} indicators`, (count) => `${count} indicadores`];
 export const indicatorName: Both<(kind: string) => string> = [
   (kind) => ({ sma: "Simple moving average", ema: "Exponential moving average", wma: "Weighted moving average", bollinger: "Bollinger bands", vwap: "Price by volume, VWAP", ichimoku: "Ichimoku cloud", supertrend: "Supertrend", profile: "Volume profile", volume: "Volume", rsi: "Relative strength, RSI", macd: "MACD", stochastic: "Stochastic", atr: "True range, ATR", obv: "On-balance volume, OBV" } as Record<string, string>)[kind] ?? kind,
@@ -122,10 +134,12 @@ export const inOrder: Both = ["In order", "En orden"];
 export const inSoMany: Both<(some: string, all: string) => string> = [(some, all) => `in ${some} of ${all}`, (some, all) => `en ${some} de ${all}`];
 export const itCalls: Both = ["It calls", "A quién llama"];
 export const keptIt: Both = ["Kept", "Guardado"];
+export const laneIn: Both<(some: string, all: string) => string> = [(some, all) => `${some} of ${all} have some of it`, (some, all) => `${some} de ${all} tienen parte`];
 export const largerMore: Both = ["The larger, the more there are", "Cuanto más grande, más hay"];
 export const latest: Both = ["Latest", "Lo último"];
 export const leaveWindow: Both = ["Back to the page", "Volver a la página"];
 export const lessThanBefore: Both = ["Less than before", "Menos que antes"];
+export const letGo: Both = ["Let go", "Soltar"];
 export const letGoIt: Both = ["Let go", "Soltado"];
 export const likeOthers: Both = ["Nothing sets them apart from the others.", "Nada los distingue de los demás."];
 export const lineCount: Both<(count: number) => string> = [
@@ -136,6 +150,8 @@ export const linesAround: Both<(name: string, above: number, below: number) => s
   (name, above, below) => `${above} above ${name}, ${below} below`,
   (name, above, below) => `${above} por encima de ${name}, ${below} por debajo`,
 ];
+export const listedAreas: Both = ["Places", "Lugares"];
+export const listedPoints: Both = ["Points", "Puntos"];
 export const lock: Both = ["Lock", "Bloquear"];
 export const logScale: Both = ["Log scale", "Escala logarítmica"];
 export const lookName: Both<(look: string) => string> = [
@@ -151,7 +167,10 @@ export const nameOfCall: Both = ["Call", "Llamada"];
 export const nameOfPart: Both = ["Name", "Nombre"];
 export const noCallFound: Both = ["None is called that", "Ninguna se llama así"];
 export const noFigures: Both = ["No figures yet", "Aún no hay cifras"];
+export const noWayThere: Both = ["There’s no way from one to the other", "No hay camino de uno a otro"];
 export const noneThere: Both = ["None of them are in there.", "Ahí no hay ninguno."];
+export const nothingThen: Both = ["Nothing then", "Nada entonces"];
+export const numberOf: Both<(rank: string, all: string) => string> = [(rank, all) => `Number ${rank} of ${all}`, (rank, all) => `Número ${rank} de ${all}`];
 export const oddTimes: Both<(times: string) => string> = [
   (times) => `${times} times as far from the others as usual`,
   (times) => `${times} veces más lejos de las demás que de costumbre`,
@@ -159,6 +178,7 @@ export const oddTimes: Both<(times: string) => string> = [
 export const ofAll: Both<(share: string) => string> = [(share) => `${share} of all`, (share) => `${share} del total`];
 export const ofWhat: Both<(share: string, name: string) => string> = [(share, name) => `${share} of ${name}`, (share, name) => `${share} de ${name}`];
 export const onAverage: Both<(what: string) => string> = [(what) => `${what}, on average`, (what) => `${what}, de media`];
+export const onItsOwn: Both<(count: string) => string> = [(count) => `${count} with nothing else`, (count) => `${count} sin nada más`];
 export const oneByOne: Both = ["One by one", "Uno a uno"];
 export const onlyOf: Both<(name: string, amount: string) => string> = [(name, amount) => `Only ${name}, ${amount}`, (name, amount) => `Solo ${name}, ${amount}`];
 export const onlyThis: Both = ["Only this", "Solo esto"];
@@ -175,6 +195,11 @@ export const orMore: Both<(value: string) => string> = [(value) => `${value} or 
 export const otherMany: Both<(count: number) => string> = [(count) => `Other ${count}`, (count) => `Otros ${count}`];
 export const otherwise: Both<(value: string) => string> = [(value) => `Otherwise ${value}`, (value) => `En lo demás, ${value}`];
 export const overPrices: Both = ["Over the prices", "Sobre los precios"];
+export const overlapsKeys: Both = [
+  "Left and right go from one combination to the next, up and down through the sets, Enter picks it and Escape lets go of them all",
+  "Izquierda y derecha pasan de una combinación a otra, arriba y abajo recorren los conjuntos, Intro la elige y Escape las suelta todas",
+];
+export const paleIsChance: Both = ["Pale is as many as chance gives", "En pálido, los que daría el azar"];
 export const pause: Both = ["Pause", "Pausa"];
 export const placeWith: Both = ["Arrows move, Enter places, Escape leaves it", "Las flechas mueven, Intro coloca, Escape lo deja"];
 export const play: Both = ["Play", "Reproducir"];
@@ -215,24 +240,40 @@ export const shownFrom: Both = ["Start of what’s shown", "Principio de lo que 
 export const shownTo: Both = ["End of what’s shown", "Final de lo que se ve"];
 export const shutAll: Both = ["Close all", "Cerrar todas"];
 export const shutIt: Both<(name: string) => string> = [(name) => `Close ${name}`, (name) => `Cerrar ${name}`];
+export const simplestFirst: Both = ["Simplest first", "Primero lo simple"];
 export const snapToBars: Both = ["Snap to open, high, low and close", "Ajustar a apertura, máximo, mínimo y cierre"];
 export const someOf: Both<(some: string, all: string) => string> = [(some, all) => `${some} of ${all}`, (some, all) => `${some} de ${all}`];
+export const spansKeys: Both = [
+  "Up and down go from lane to lane, left and right along one, Shift picks a stretch of time, Enter settles on a lane, O puts them in another order, plus and minus get closer and further, zero shows all of it",
+  "Arriba y abajo pasan de una línea a otra, izquierda y derecha la recorren, Mayúsculas elige un tramo de tiempo, Intro se queda con una línea, O cambia el orden, más y menos acercan y alejan, cero lo muestra todo",
+];
 export const spreadKeys: Both = [
   "Left and right go from bar to bar, up and down from group to group, Shift picks a stretch, plus and minus get closer and further, zero shows all of it",
   "Izquierda y derecha pasan de una barra a otra, arriba y abajo de un grupo a otro, Mayúsculas elige un tramo, más y menos acercan y alejan, cero lo muestra todo",
 ];
+export const startsAt: Both = ["Begins", "Empieza"];
 export const steppedInto: Both<(name: string) => string> = [(name) => `${name} fills it`, (name) => `${name} lo ocupa todo`];
+export const stepsFrom: Both<(count: number, name: string) => string> = [(count, name) => `${count === 1 ? "One step" : `${count} steps`} from ${name}`, (count, name) => `A ${count === 1 ? "un paso" : `${count} pasos`} de ${name}`];
+export const strongestTie: Both = ["Strongest tie", "Lazo más fuerte"];
 export const tapNames: Both = ["Tap a name for the average of its row or column.", "Toca un nombre para ver la media de su fila o columna."];
 export const theOthers: Both = ["The others", "Los demás"];
 export const theRest: Both = ["The rest", "El resto"];
 export const theseOnes: Both = ["These", "Estos"];
 export const thickness: Both = ["Thickness", "Grosor"];
+export const tiedTo: Both<(count: string) => string> = [(count) => `Tied to ${count}`.trimEnd(), (count) => `Unido a ${count}`.trimEnd()];
+export const tiesHow: Both = ["Press two of them for the way from one to the other", "Pulsa dos para ver el camino de uno a otro"];
+export const tiesKeys: Both = [
+  "The arrows go along a tie to the next, Enter keeps it, and with two kept there’s the way between them. Home goes to the largest, Escape lets go of the last, plus and minus get closer and further, zero shows all of it",
+  "Las flechas van por un lazo al siguiente, Intro lo retiene, y con dos retenidos se ve el camino entre ellos. Inicio va al más grande, Escape suelta el último, más y menos acercan y alejan, cero lo muestra todo",
+];
+export const tiesSecond: Both<(name: string) => string> = [(name) => `Press another for the way from ${name}`, (name) => `Pulsa otro para ver el camino desde ${name}`];
 export const tilesHow: Both = ["Press one to step into it", "Pulsa uno para entrar en él"];
 export const tilesKeys: Both = [
   "The arrows go to the one beside it, Enter steps into it and Escape back out. Escape at the top shows every colour again",
   "Las flechas van al de al lado, Intro entra en él y Escape vuelve a salir. Escape arriba del todo enseña otra vez todos los colores",
 ];
 export const timesCalled: Both = ["Times", "Veces"];
+export const timesChance: Both<(times: string) => string> = [(times) => `${times} that`, (times) => `${times} eso`];
 export const toLatest: Both = ["To the last bar", "Ir a la última barra"];
 export const toolBox: Both = ["Box", "Recuadro"];
 export const toolLasso: Both = ["Lasso", "Lazo"];
@@ -244,6 +285,7 @@ export const underPrices: Both = ["Below them", "Debajo"];
 export const unlock: Both = ["Unlock", "Desbloquear"];
 export const usual: Both = ["Usual", "Lo normal"];
 export const whatIsListed: Both = ["What’s listed", "Qué se ve en la lista"];
+export const whatItIs: Both = ["What it is", "Qué es"];
 export const whatsInIt: Both = ["What’s in it", "Lo que hay dentro"];
 export const when: Both = ["When", "Cuándo"];
 export const whereBegins: Both = ["Beginnings", "Orígenes"];

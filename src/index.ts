@@ -2,6 +2,7 @@ export * from "./components/action-bar.js";
 export * from "./components/activity.js";
 export { AppearanceToggle, type AppearanceToggleProps } from "./components/appearance.js";
 export * from "./components/appearance-picker.js";
+export { Atlas, type AtlasArea, type AtlasPoint, type AtlasProps } from "./components/atlas.js";
 export { Aura, type AuraProps } from "./components/aura.js";
 export * from "./components/avatar.js";
 export { Backdrop, type BackdropHandle, type BackdropProps } from "./components/backdrop.js";
@@ -66,6 +67,7 @@ export { Meter, type MeterPart, type MeterProps, type MeterTone } from "./compon
 export { NavBar, type NavBarProps } from "./components/nav-bar.js";
 export * from "./components/nav-menu.js";
 export * from "./components/notice.js";
+export { Overlaps, type OverlapsOrder, type OverlapsProps } from "./components/overlaps.js";
 export * from "./components/page.js";
 export * from "./components/pin-input.js";
 export * from "./components/popover.js";
@@ -86,6 +88,7 @@ export * from "./components/skeleton.js";
 export { Fader, RangeSlider, Slider, type FaderProps, type RangeSliderProps, type SliderMark, type SliderProps } from "./components/slider.js";
 export { SlideTo, type SlideToProps } from "./components/slide-to.js";
 export * from "./components/sortable.js";
+export { Spans, type SpansColumns, type SpansMark, type SpansOrder, type SpansProps } from "./components/spans.js";
 export * from "./components/spinner.js";
 export * from "./components/splitter.js";
 export * from "./components/stat.js";
@@ -105,6 +108,7 @@ export { HoverCard, InfoTip, Tooltip, type HoverCardProps, type InfoTipProps, ty
 export * from "./components/tree.js";
 export { Treemap, type TreemapItem, type TreemapProps, type TreemapShade } from "./components/treemap.js";
 export { Vessel, type VesselHandle, type VesselProps } from "./components/vessel.js";
+export { Web, type WebLink, type WebNode, type WebProps } from "./components/web.js";
 export * from "./components/wheel-picker.js";
 
 export { appearanceScript, getAppearance, lendAppearance, setAppearance, useAppearance, type Appearance } from "./lib/appearance.js";

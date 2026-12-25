@@ -68,5 +68,9 @@
   "Flip, turning": [],
   "Vessel, filling": [],
   "Lightbox, opening and closing": [],
-  "Appearance, dark and light": []
+  "Appearance, dark and light": [],
+  "Atlas, pointing at 100": [".bisel-plot-card: visibility"],
+  "Web, pointing at 300": [".bisel-plot-card: visibility"],
+  "Overlaps, pointing at 20,000": [],
+  "Spans, reading and pulling 2,000": [".bisel-plot-card: visibility"]
 }
