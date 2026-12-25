@@ -288,15 +288,33 @@ test("the sleep timer dims the room, stops the film and keeps the place", async 
   const dark = () => page.locator(".noct-dark").evaluate((it) => Number(getComputedStyle(it).opacity));
   expect(await dark()).toBeLessThan(0.05);
   await reel(page).evaluate((input: HTMLInputElement) => input.focus());
-  for (let step = 0; step < 21; step++) await page.keyboard.press("ArrowRight");
+  // To where it's wanted, and not so many times: the film runs meanwhile, on a slow machine to its end, and a key would wake it again.
+  const onTo = async (at: number) => {
+    while ((await second(page)) < at) await page.keyboard.press("ArrowRight");
+  };
+  await onTo(204);
   await expect.poll(dark).toBeGreaterThan(0.3);
-  for (let step = 0; step < 2; step++) await page.keyboard.press("ArrowRight");
-  await page.clock.runFor(5500);
+  await onTo(211);
+  await page.clock.runFor(9500);
   await expect(page.getByText("Good night.")).toBeVisible();
   await expect(button(page, "Pause")).toHaveCount(0);
   await button(page, "I was only resting my eyes").click();
   await expect(page.getByText("Good night.")).toHaveCount(0);
   await expect.poll(dark).toBeLessThan(0.05);
+});
+
+test("asleep at the very end of a film, nothing comes after it", async ({ page }) => {
+  await openAt(page, "#watch/delayed?at=100");
+  await page.clock.runFor(800);
+  await running(page);
+  await button(page, "Sleep timer").click();
+  await page.clock.runFor(300);
+  await page.getByText("At the end of the film").click();
+  // All the way in one go, as a slow frame would.
+  await reel(page).press("End");
+  await page.clock.runFor(300);
+  await expect(page.getByText("Good night.")).toBeVisible();
+  await expect(page.locator(".noct-over")).toHaveCount(0);
 });
 
 test("on a phone it's all under a thumb, and the film goes up into the island", async ({ page }) => {
