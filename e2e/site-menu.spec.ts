@@ -46,6 +46,18 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Crossfilter");
   });
 
+  test("opened as soon as the page is there, it stays open on a phone that draws slowly", async ({ page }) => {
+    await page.addInitScript(() => {
+      const soon = requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (then) => soon(() => setTimeout(() => then(performance.now()), 400));
+    });
+    await visit(page, "/components/overlaps/");
+    await page.getByRole("button", { name: "Open the menu" }).tap();
+    await expect(menu(page)).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(menu(page)).toBeVisible();
+  });
+
   test("another group is one press away, and says which one you came from", async ({ page }) => {
     await visit(page, "/components/overlaps/");
     await open(page);

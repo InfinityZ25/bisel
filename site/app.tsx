@@ -62,8 +62,12 @@ function Frame({ children }: { children: ReactNode }) {
   if (searching && !searched) setSearched(true);
   /** The menu has gone ahead of a page that's slow to come. */
   const early = useRef(false);
+  const shown = useRef(route.path);
   // The menu goes once the page under it has changed and been drawn: there's something to go away from, and nothing left to hold it up on its way.
   useEffect(() => {
+    // Nobody came to the first page by the menu. On a slow phone it can be open before that page has been drawn twice.
+    if (shown.current === route.path) return;
+    shown.current = route.path;
     // It may be open again by now, and that's for somewhere else.
     if (early.current) return void (early.current = false);
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setMenu(null))));
