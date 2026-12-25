@@ -10,7 +10,7 @@ export function Components() {
   const wanted = fold(text.trim());
   const groups = catalog.map(({ group, entries }) => ({ group, entries: entries.filter((entry) => fold(`${entry.name} ${entry.exports.join(" ")} ${entry.about}`).includes(wanted)) })).filter((each) => each.entries.length);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-7xl page-x py-10 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <h1 className="text-[2.25rem] leading-tight font-semibold tracking-[-0.03em] text-ink">Components</h1>

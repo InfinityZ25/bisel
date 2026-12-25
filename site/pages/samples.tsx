@@ -7,7 +7,7 @@ import { setDress, useSite } from "../theme.js";
 export function Samples() {
   const { dress } = useSite();
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-7xl page-x py-10 sm:py-12">
       <h1 className="text-[2.25rem] leading-tight font-semibold tracking-[-0.03em] text-ink">Samples</h1>
       <p className="mt-1.5 max-w-xl text-title text-ink-2">Finished things, made only of Bisel. Same components, another light and another subject. They remember what you do in them.</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">

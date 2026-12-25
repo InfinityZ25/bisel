@@ -4,6 +4,7 @@ import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useS
 
 import { looks, type Look } from "../looks.js";
 import { HarmonyTiles, Tiles, rules, snug } from "../parts/harmony.js";
+import { Language } from "../parts/language.js";
 import { CopyPrompt } from "../parts/prompt.js";
 import { ThemePreview, useOuting } from "../parts/theme-preview.js";
 import { CastTiles, MaterialTiles, MotionTiles, Sun, some, sunName } from "../parts/theme-tiles.js";
@@ -67,7 +68,7 @@ export function Themes() {
   const settled = useDeferredValue(theme);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-7xl page-x pt-10 sm:pt-12">
       <h1 className="text-[2.25rem] leading-tight font-semibold tracking-[-0.03em] text-ink">Themes</h1>
       <p className="mt-1.5 max-w-2xl text-title text-pretty text-ink-2">Pick one colour and turn the wheel for the rest. A theme keeps the angles, so when you change the colour everything else stays in proportion. This whole site wears what you make.</p>
 
@@ -108,6 +109,8 @@ export function Themes() {
           <Material theme={theme} lock={lock("material", "the material")} />
           <Shape theme={theme} lock={lock("shape", "the shape")} />
           <Motion theme={theme} lock={lock("motion", "the motion")} />
+          {/* Where there's room it's behind the palette at the top of every page. */}
+          <Card className="grid gap-3 sm:hidden"><Language /></Card>
         </div>
       </div>
 
