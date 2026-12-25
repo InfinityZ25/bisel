@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { hold } from "./clock.js";
+
 /* What the house promises about itself: that the name in the window can be read, that what's pressed answers at once, that a room is a room all the way down, and that the film goes along wherever it's taken. */
 
 const [PHONE, SMALL, DESK, LOW] = [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1280, height: 800 }, { width: 1366, height: 640 }];
@@ -13,8 +15,6 @@ const openAt = async (page: Page, hash = "", size = DESK) => {
   await page.clock.install({ time: new Date("2026-11-16T21:00:00Z") });
   await open(page, hash, size);
 };
-/** From here on time only goes when it's sent: a slow machine would get to the end of a chapter by itself, or of an interval, while it looks for a button. */
-const hold = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const reel = (page: Page) => page.getByRole("slider", { name: /^Where you are in/ });
 const second = (page: Page) => reel(page).evaluate((input: HTMLInputElement) => Number(input.value));
