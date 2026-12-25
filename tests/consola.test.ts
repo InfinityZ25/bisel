@@ -57,8 +57,8 @@ describe("where the light goes", () => {
 });
 
 describe("the shelf", () => {
-  it("holds every sample there is, and the machine's own two", () => {
-    expect(games).toHaveLength(samples.length - 1 + 2);
+  it("holds every sample there is, and the machine's own four", () => {
+    expect(games).toHaveLength(samples.length - 1 + 4);
     expect(games.some(({ slug }) => slug === "consola")).toBe(false);
     expect(new Set(games.map(({ slug }) => slug)).size).toBe(games.length);
   });
@@ -133,7 +133,18 @@ describe("what it remembers", () => {
     let save = change(seated(), { type: "insert", slug: "home", now: 5 });
     save = change(save, { type: "win", trophy: "clicks", now: 6 });
     save = change(save, { type: "score", score: 4, tower: [[0, 1], [0.1, 0.9]] });
+    save = change(save, { type: "song", song: "plectrum/kettle", score: 7200 });
     expect(recall(JSON.stringify(save))).toEqual(save);
+  });
+  it("keeps the best of each song, and nothing that isn't a score", () => {
+    let save = change(seated(), { type: "song", song: "plectrum/kettle", score: 7200 });
+    save = change(save, { type: "song", song: "plectrum/kettle", score: 900 });
+    save = change(save, { type: "song", song: "spinet/crumbs/heart", score: 6 });
+    expect(save.players.vera.songs).toEqual({ "plectrum/kettle": 7200, "spinet/crumbs/heart": 6 });
+    const rubbish = recall('{"version":1,"players":{"vera":{"songs":{"plectrum/kettle":"lots","plectrum/lift":12}},"nan":{"songs":7}}}');
+    expect(rubbish.players.vera.songs).toEqual({ "plectrum/lift": 12 });
+    // Somebody who has never been here since they came along still has what there is to beat.
+    expect(rubbish.players.nan.songs["plectrum/lift"]).toBeGreaterThan(0);
   });
   it("sells what can be paid for, once, and only has it when it has come down", () => {
     let save = seated();

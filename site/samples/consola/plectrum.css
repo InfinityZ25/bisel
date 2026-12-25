@@ -1,0 +1,45 @@
+/* ---- Plectrum ---- */
+/* All of it can be struck: a finger that looks at the road doesn't look at itself. */
+.ple-stage { position: absolute; inset: 0; z-index: 2; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.ple-stage:not([data-going]) { pointer-events: none; }
+.ple-stage[data-going] { cursor: pointer; }
+/* Four keys set into the face of the machine, one at the end of each string. */
+.ple-keys {
+  position: absolute;
+  top: calc(var(--front) + 27 * var(--u));
+  bottom: calc(13 * var(--u));
+  left: 50%;
+  width: var(--ple-wide, 600px);
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(10 * var(--u));
+}
+.ple-key {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border-radius: calc(20 * var(--u));
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  /* Under the finger, and not a moment later: it goes down at once and comes up in its own time. */
+  transition: transform 0.12s var(--bisel-ease-out);
+  &[data-down] { transform: translateY(calc(3 * var(--u))) scale(0.985); transition-duration: 0s; }
+  & > i { position: absolute; inset: calc(9 * var(--u)) 24% auto; height: calc(6 * var(--u)); border-radius: 99px; background: var(--lane); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px light-dark(rgb(27 26 24 / 0.16), rgb(0 0 0 / 0.5)); }
+  & > i::after { content: ""; position: absolute; inset: calc(-26 * var(--u)) -34%; border-radius: inherit; background: radial-gradient(closest-side, var(--lane), transparent); opacity: 0; transition: opacity 0.22s var(--bisel-ease-out); }
+  &[data-down] > i::after { opacity: 0.75; transition-duration: 0s; }
+  & > span { position: absolute; inset: calc(18 * var(--u)) 0 0; display: grid; place-items: center; font-size: max(15px, calc(19 * var(--u))); font-weight: 600; color: var(--bisel-ink-2); }
+}
+.consola[data-kind="tall"] .ple-keys { top: calc(var(--front) + 30px); bottom: max(14px, env(safe-area-inset-bottom)); width: calc(100% - 20px); gap: 8px; & .ple-key { background-image: linear-gradient(var(--bisel-ray), transparent, var(--bisel-bevel-shade)); } }
+/* On a phone the far end of the neck would be under the words. */
+.consola[data-kind="tall"] .ple-road[data-choosing] { clip-path: inset(190px 0 0); }
+/* Lying down, a thumb is at either end. */
+.consola[data-kind="low"] .ple-keys { top: calc(var(--front) + 9px); bottom: 5px; width: auto; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); transform: none; gap: 10px; & .ple-key { border-radius: 14px; & > i { inset: 7px 30% auto; height: 4px; } & > span { inset-block-start: 9px; } } }
+
+.ple-streak { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: max(var(--bisel-text-body), calc(15 * var(--u))); color: var(--bisel-ink-2); & b { min-width: 1.6em; font-size: max(var(--bisel-text-heading), calc(20 * var(--u))); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--bisel-ink); } }
+/* Ten notches to the next one up, lit from the left. */
+.ple-notches { display: flex; gap: 4px; & > i { position: relative; width: max(6px, calc(6 * var(--u))); height: max(13px, calc(13 * var(--u))); border-radius: 2px 2px 4px 4px; background: light-dark(rgb(27 26 24 / 0.17), rgb(255 255 255 / 0.17)); } & > i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(light-dark(oklch(0.72 0.17 40), oklch(0.93 0.09 70)), light-dark(oklch(0.62 0.2 345), oklch(0.75 0.18 345))); opacity: 0; transition: opacity 0.2s var(--bisel-ease-out); } & > i[data-on]::after { opacity: 1; } }
+.consola[data-kind="tall"] { & .ple-streak { gap: 8px; margin-top: 4px; } & .ple-notches { gap: 3px; & > i { width: 5px; height: 11px; } } }
+.consola[data-kind="low"] .ple-streak { margin-top: 2px; }
+@media (forced-colors: active) { .ple-key > i, .ple-notches > i[data-on]::after { forced-color-adjust: none; } .ple-key[data-down] { outline: 3px solid Highlight; } }

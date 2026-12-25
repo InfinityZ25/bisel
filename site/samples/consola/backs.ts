@@ -14,6 +14,8 @@ const words: Record<string, string> = {
   nocturne: "Rewind before returning. There is nothing to rewind.",
   apogee: "If it leaves the machine by itself, stand back.",
   embers: "Keep away from water, and from the other cards.",
+  plectrum: "Blisters are not covered by the guarantee.",
+  spinet: "Please wash your hands. The keys remember.",
   overhang: "The machine has never been beaten by a machine.",
   wrap: "Each bubble tested once, at the factory. We’re sorry.",
 };

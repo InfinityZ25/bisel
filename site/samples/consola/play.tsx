@@ -1,19 +1,34 @@
 import { IconButton } from "bisel";
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 
 import { useConsole } from "./console.js";
 import { useControls } from "./controls.js";
 import { Hint } from "./front.js";
 import type { Game } from "./games.js";
 import { getSave, tell } from "./memory.js";
-import { Overhang } from "./overhang.view.js";
 import css from "./play.css?inline";
-import { Wrap } from "./wrap.view.js";
+import type { Sizes } from "./shelf.js";
 
-/** One of the two that came with the machine, played on top of it. */
-export default function Play({ game, itself, onLeave }: { game: Game; /** The machine is playing, with nobody there. */ itself: boolean; onLeave: () => void }) {
+export type GameProps = { sizes: Sizes; /** How wide the room is. */ room: number; /** The machine is playing, with nobody there. */ itself: boolean; onLeave: () => void };
+/** Each comes when it's opened, and not along with another. */
+const views: Record<string, ComponentType<GameProps>> = {
+  overhang: lazy(() => import("./overhang.view.js").then(({ Overhang }) => ({ default: Overhang }))),
+  wrap: lazy(() => import("./wrap.view.js").then(({ Wrap }) => ({ default: Wrap }))),
+  plectrum: lazy(() => import("./plectrum.view.js").then(({ Plectrum }) => ({ default: Plectrum }))),
+  spinet: lazy(() => import("./spinet.view.js").then(({ Spinet }) => ({ default: Spinet }))),
+};
+
+/** The way out of any of them. It's before the game, so that the game is asked first: Escape may only be meant for what's open in it. */
+function Out({ onLeave }: { onLeave: () => void }) {
   useControls({ back: () => (onLeave(), true) });
+  return null;
+}
+
+/** One of those that came with the machine, played on top of it. */
+export default function Play({ game, ...own }: GameProps & { game: Game }) {
+  const { itself, onLeave } = own;
+  const View = views[game.slug];
   // It counts as played even when it didn't come off the shelf. When it did, that has just been counted.
   useEffect(() => {
     if (itself) return;
@@ -24,18 +39,27 @@ export default function Play({ game, itself, onLeave }: { game: Game; /** The ma
   return (
     <section aria-label={game.name} className="con-game">
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      {game.slug === "wrap" ? <Wrap onLeave={onLeave} /> : <Overhang itself={itself} onLeave={onLeave} />}
+      <Out onLeave={onLeave} />
+      <Suspense><View {...own} /></Suspense>
     </section>
   );
 }
 
-/** Over the game: how it's going, and the way out. */
-export function Score({ children, onLeave }: { children: ReactNode; onLeave: () => void }) {
+/** Over the game: how it's going, and the way out, or whatever stands in its place while it's going. */
+export function Score({ children, onLeave, word = "Leave", label = "Leave the game", icon = <X aria-hidden /> }: { children: ReactNode; onLeave: () => void; word?: string; label?: string; icon?: ReactNode }) {
   const { by } = useConsole();
   return (
     <header className="con-score">
       <div className="min-w-0">{children}</div>
-      <span className="flex items-center gap-3"><Hint by={by} on={{ keys: "Esc", pad: "B" }}>Leave</Hint><IconButton label="Leave the game" variant="secondary" size="lg" onClick={onLeave}><X aria-hidden /></IconButton></span>
+      <span className="flex items-center gap-3"><Hint by={by} on={{ keys: "Esc", pad: "B" }}>{word}</Hint><IconButton label={label} variant="secondary" size="lg" onClick={onLeave}>{icon}</IconButton></span>
     </header>
   );
+}
+
+/** The light goes to it as it appears. */
+export function Focused({ children }: { children: ReactNode }) {
+  const { light } = useConsole();
+  const root = useRef<HTMLSpanElement>(null);
+  useEffect(() => light()?.put(root.current?.querySelector("button")), [light]);
+  return <span ref={root} className="contents">{children}</span>;
 }
