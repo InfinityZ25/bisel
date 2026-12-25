@@ -10,6 +10,8 @@ import type { Ties } from "./ties.js";
 export type Pull = {
   /** x, y, x, y. */
   readonly places: Float64Array;
+  /** There's more to do. */
+  readonly busy: boolean;
   /** Goes on for so many milliseconds. True while there's more to do. */
   work: (budget: number) => boolean;
 };
@@ -21,20 +23,14 @@ const CROWD = 260;
 /** How far, for how wide a square of them is. */
 const FAR = 0.9;
 
-/** Squares in squares, each with how many are in it and where their middle is. */
+/** Squares in squares, each with how many are in it and where their middle is. The lists are the same ones every round: they're all it needs, and it's asked for hundreds. */
 function squares(places: Float64Array, many: number) {
-  let [low, high] = [Infinity, -Infinity];
-  for (let at = 0; at < many * 2; at += 1) {
-    low = Math.min(low, places[at]);
-    high = Math.max(high, places[at]);
-  }
-  const width = high - low || 1;
+  let [low, width] = [0, 1];
   // Four children, how many, and the sum of where they are.
   let kids = new Int32Array(many * 16);
   let sums = new Float64Array(many * 12);
   let used = 1;
-  const alone = new Int32Array(many * 4).fill(-1);
-  let ones = alone;
+  let ones = new Int32Array(many * 4);
   const grow = () => {
     if (used * 4 + 4 < kids.length) return;
     const more = new Int32Array(kids.length * 2);
@@ -48,25 +44,32 @@ function squares(places: Float64Array, many: number) {
     ones = longer;
   };
   const put = (node: number) => {
-    const [x, y] = [places[node * 2], places[node * 2 + 1]];
-    let [at, left, top, size] = [0, low, low, width];
+    const x = places[node * 2];
+    const y = places[node * 2 + 1];
+    let at = 0;
+    let left = low;
+    let top = low;
+    let size = width;
     for (let deep = 0; ; deep += 1) {
-      const [count, other] = [sums[at * 3], ones[at]];
+      const count = sums[at * 3];
+      const other = ones[at];
       sums[at * 3] += 1;
       sums[at * 3 + 1] += x;
       sums[at * 3 + 2] += y;
       if (!count) return void (ones[at] = node);
       // Two in the very same place would be cut in four for ever.
       if (deep > 24) return;
-      const into = (px: number, py: number) => Number(px > left + size / 2) + 2 * Number(py > top + size / 2);
+      const [across, down] = [left + size / 2, top + size / 2];
       if (other >= 0) {
         ones[at] = -1;
         grow();
-        const kid = (kids[at * 4 + into(places[other * 2], places[other * 2 + 1])] = used++);
-        sums.set([1, places[other * 2], places[other * 2 + 1]], kid * 3);
+        const kid = (kids[at * 4 + Number(places[other * 2] > across) + 2 * Number(places[other * 2 + 1] > down)] = used++);
+        sums[kid * 3] = 1;
+        sums[kid * 3 + 1] = places[other * 2];
+        sums[kid * 3 + 2] = places[other * 2 + 1];
         ones[kid] = other;
       }
-      const which = into(x, y);
+      const which = Number(x > across) + 2 * Number(y > down);
       grow();
       const next = (kids[at * 4 + which] ||= used++);
       left += which & 1 ? size / 2 : 0;
@@ -75,8 +78,21 @@ function squares(places: Float64Array, many: number) {
       at = next;
     }
   };
-  for (let node = 0; node < many; node += 1) put(node);
-  return { width, kids: () => kids, sums: () => sums, ones: () => ones };
+  return () => {
+    let high = -Infinity;
+    low = Infinity;
+    for (let at = 0; at < many * 2; at += 1) {
+      low = Math.min(low, places[at]);
+      high = Math.max(high, places[at]);
+    }
+    width = high - low || 1;
+    kids.fill(0, 0, used * 4);
+    sums.fill(0, 0, used * 3);
+    ones.fill(-1);
+    used = 1;
+    for (let node = 0; node < many; node += 1) put(node);
+    return { width, kids, sums, ones };
+  };
 }
 
 export function createPull({ nodes, from, to, weight, beside }: Ties, seed = 1): Pull {
@@ -92,6 +108,9 @@ export function createPull({ nodes, from, to, weight, beside }: Ties, seed = 1):
   });
   const strongest = weight.reduce((most, each) => Math.max(most, each), 0) || 1;
   let round = 0;
+  const tree = squares(places, many);
+  const stack = new Int32Array(256);
+  const sizes = new Float64Array(256);
 
   const pushAll = () => {
     if (many < CROWD) {
@@ -106,20 +125,20 @@ export function createPull({ nodes, from, to, weight, beside }: Ties, seed = 1):
         }
       return;
     }
-    const tree = squares(places, many);
-    const [kids, sums, ones] = [tree.kids(), tree.sums(), tree.ones()];
-    const stack = new Int32Array(256);
-    const sizes = new Float64Array(256);
+    const { width, kids, sums, ones } = tree();
     for (let node = 0; node < many; node += 1) {
       const [x, y] = [places[node * 2], places[node * 2 + 1]];
       let top = 0;
       stack[top] = 0;
-      sizes[top++] = tree.width;
+      sizes[top++] = width;
       while (top) {
-        const [at, size] = [stack[--top], sizes[top]];
+        top -= 1;
+        const at = stack[top];
+        const size = sizes[top];
         const count = sums[at * 3];
         if (!count || ones[at] === node) continue;
-        const [dx, dy] = [x - sums[at * 3 + 1] / count, y - sums[at * 3 + 2] / count];
+        const dx = x - sums[at * 3 + 1] / count;
+        const dy = y - sums[at * 3 + 2] / count;
         const away = dx * dx + dy * dy;
         if (ones[at] >= 0 || size * size < away * FAR * FAR) {
           const by = count / Math.max(0.01, away);
@@ -187,13 +206,14 @@ export function createPull({ nodes, from, to, weight, beside }: Ties, seed = 1):
 
   return {
     places,
+    get busy() { return round < ROUNDS && many > 1; },
     work(budget) {
       const end = performance.now() + budget;
       while (round < ROUNDS && many > 1) {
         turn();
         if (performance.now() >= end) break;
       }
-      return round < ROUNDS && many > 1;
+      return this.busy;
     },
   };
 }
@@ -202,33 +222,48 @@ export function createPull({ nodes, from, to, weight, beside }: Ties, seed = 1):
 export function apart(places: Float64Array, radius: (node: number) => number, gap: number, turns = 40): Float64Array {
   const now = places.slice();
   const many = now.length / 2;
-  const reach = 2 * Array.from({ length: many }, (_, node) => radius(node)).reduce((most, each) => Math.max(most, each), 0) + gap || 1;
+  const radii = Float64Array.from({ length: many }, (_, node) => radius(node));
+  const reach = 2 * radii.reduce((most, each) => Math.max(most, each), 0) + gap || 1;
+  /** Who's next in the same square, after the first one there. */
+  const next = new Int32Array(many);
   for (let turn = 0, moved = true; moved && turn < turns; turn += 1) {
     moved = false;
-    const cells = new Map<string, number[]>();
-    const cell = (value: number) => Math.floor(value / reach);
+    let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
     for (let node = 0; node < many; node += 1) {
-      const key = `${cell(now[node * 2])} ${cell(now[node * 2 + 1])}`;
-      const here = cells.get(key);
-      if (here) here.push(node);
-      else cells.set(key, [node]);
+      left = Math.min(left, now[node * 2]);
+      right = Math.max(right, now[node * 2]);
+      top = Math.min(top, now[node * 2 + 1]);
+      bottom = Math.max(bottom, now[node * 2 + 1]);
+    }
+    const [edge, roof] = [Math.floor(left / reach), Math.floor(top / reach)];
+    const down = Math.floor(bottom / reach) - roof + 1;
+    const first = new Int32Array(down * (Math.floor(right / reach) - edge + 1) || 0).fill(-1);
+    for (let node = many - 1; node >= 0; node -= 1) {
+      const at = (Math.floor(now[node * 2] / reach) - edge) * down + Math.floor(now[node * 2 + 1] / reach) - roof;
+      next[node] = first[at];
+      first[at] = node;
     }
     for (let one = 0; one < many; one += 1)
       for (let i = -1; i <= 1; i += 1)
-        for (let j = -1; j <= 1; j += 1)
-          for (const other of cells.get(`${cell(now[one * 2]) + i} ${cell(now[one * 2 + 1]) + j}`) ?? []) {
+        for (let j = -1; j <= 1; j += 1) {
+          // One that's pushed past an edge looks into squares that aren't there, or into some at the other end: whoever's in those is too far away to matter.
+          const at = (Math.floor(now[one * 2] / reach) - edge + i) * down + Math.floor(now[one * 2 + 1] / reach) - roof + j;
+          for (let other = at >= 0 && at < first.length ? first[at] : -1; other >= 0; other = next[other]) {
             if (other <= one) continue;
-            const [dx, dy] = [now[other * 2] - now[one * 2], now[other * 2 + 1] - now[one * 2 + 1]];
+            const dx = now[other * 2] - now[one * 2];
+            const dy = now[other * 2 + 1] - now[one * 2 + 1];
             const far = Math.hypot(dx, dy);
-            const over = radius(one) + radius(other) + gap - far;
+            const over = radii[one] + radii[other] + gap - far;
             if (over <= 1e-6) continue;
-            const [x, y] = far ? [dx / far, dy / far] : [1, 0];
-            now[one * 2] -= (x * over) / 2;
-            now[one * 2 + 1] -= (y * over) / 2;
-            now[other * 2] += (x * over) / 2;
-            now[other * 2 + 1] += (y * over) / 2;
+            const x = ((far ? dx / far : 1) * over) / 2;
+            const y = ((far ? dy / far : 0) * over) / 2;
+            now[one * 2] -= x;
+            now[one * 2 + 1] -= y;
+            now[other * 2] += x;
+            now[other * 2 + 1] += y;
             moved = true;
           }
+        }
   }
   return now;
 }

@@ -93,6 +93,7 @@ export const moves: Case[] = [
   one("Sankey, pointing at 72 bands", () => <Sankey label="Where timber goes" links={flows} height={600} />),
   one("Treemap, pointing at 2,000", () => <Treemap label="What fills the disk" items={files} />),
   one("Atlas, pointing at 100", () => <Atlas label="How many in each" areas={areas} values={shares} height={600} />),
+  one("Web, pulling 300 into place", () => <Web label="Who supplies whom" nodes={web.nodes} links={web.links} height={600} />),
   one("Web, pointing at 300", () => <Web label="Who supplies whom" nodes={web.nodes} links={web.links} height={600} />),
   one("Overlaps, pointing at 20,000", () => <Overlaps label="What comes together" sets={few.slice(0, 8).map(({ label }) => label)} members={members} height={500} />),
   one("Spans, reading and pulling 2,000", () => <Spans label="What each went through" spans={courses} lanes={2_000} format={String} height={600} />),

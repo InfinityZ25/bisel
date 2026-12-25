@@ -3,7 +3,7 @@ import { createCard } from "../card.js";
 import { teller, type Parts, type Works, RIM } from "../dense/stand.js";
 import { settle } from "../flow/flock.js";
 import { inksOn, light } from "../flow/legible.js";
-import { askMove } from "../frame.js";
+import { askDraw, askMove } from "../frame.js";
 import { attachHands, viewKeys, type Spot } from "../hands.js";
 import { forcedColors, kindToken } from "../ink.js";
 import { createLabels, type Label } from "../labels.js";
@@ -49,8 +49,8 @@ export type WebFacts = {
 export type WebWorks = Works<WebFacts> & { readonly keyed: boolean; readonly views: readonly [View, View]; leave: () => void };
 
 const NAME = "500 12px";
-/** For so many milliseconds of a frame it works out where they stand. */
-const BUDGET = 5;
+/** For so many milliseconds of a frame it works out where they stand. What's left of the 8.3 there are on a fast screen is for drawing it. */
+const BUDGET = 3;
 const WIDTHS = [0.75, 1.25, 2, 3, 4.5];
 
 export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
@@ -89,8 +89,13 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
     const largest = Math.min(26, Math.sqrt((size.width * size.height) / 8 / Math.PI / all));
     return Float64Array.from(much, (each) => Math.max(Math.min(3.5, largest), Math.sqrt(Math.max(0, each) / most) * largest));
   };
+  /** How often they're still to be moved apart. A few turns in each frame, or it would be the longest one there is. */
+  let parting = 0;
+  const part = (turns: number) => {
+    goal = apart(goal, (node) => discsTo[node], 3, turns);
+  };
   /** From where they were worked out to stand, to pixels. */
-  const lay = (jump: boolean) => {
+  const lay = () => {
     const { places: lying } = pull!;
     const many = lying.length / 2;
     // It lies down, as a page does. Where there's more height than width it stands up.
@@ -112,16 +117,28 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
       next[node * 2] = size.width / 2 + (places[node * 2] - (left + right) / 2) * bx;
       next[node * 2 + 1] = size.height / 2 - 4 + (places[node * 2 + 1] - (top + bottom) / 2) * by2;
     }
-    goal = jump ? next : apart(next, (node) => discsTo[node], 3);
+    goal = next;
     if (at.length !== goal.length) at = goal.slice();
     if (speed.length !== goal.length) speed = new Float64Array(goal.length);
   };
 
-  const radiusOf = (node: number) => discs[node] * grown();
+  const radiusOf = (node: number) => discs[node] * larger;
   const zoomed = () => (plane.x.whole[1] - plane.x.whole[0]) / (plane.x.to - plane.x.from || 1);
-  const grown = () => Math.min(2.2, Math.sqrt(zoomed()));
-  const xOf = (node: number) => plane.toX(at[node * 2]);
-  const yOf = (node: number) => plane.toY(at[node * 2 + 1]);
+  /** The same on the screen, worked out once for each picture: it's asked for thousands of times. */
+  let seen = new Float64Array(0);
+  let larger = 1;
+  const look = () => {
+    if (seen.length !== at.length) seen = new Float64Array(at.length);
+    const { scale } = plane;
+    const [left, top] = [plane.toX(0), plane.toY(0)];
+    for (let node = 0; node < seen.length; node += 2) {
+      seen[node] = left + at[node] * scale;
+      seen[node + 1] = top + at[node + 1] * scale;
+    }
+    larger = Math.min(2.2, Math.sqrt(zoomed()));
+  };
+  const xOf = (node: number) => seen[node * 2];
+  const yOf = (node: number) => seen[node * 2 + 1];
   /** Each by itself, though there are hundreds: all of them in one path take two and a half times as long, with a graphics card and without. */
   const strokes = (context: CanvasRenderingContext2D, some: Iterable<number>) => {
     for (const tie of some) {
@@ -134,21 +151,19 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
     context.moveTo(xOf(ties!.from[tie]), yOf(ties!.from[tie]));
     context.lineTo(xOf(ties!.to[tie]), yOf(ties!.to[tie]));
   };
-  /** Each by itself: a circle is what a browser draws quickest, and a path of three hundred isn't one. `rough` is for while they're being pulled about. */
-  const disc = ({ context, ink }: Layer, node: number, { plain, dark, rough = false }: { plain: boolean; dark: boolean; rough?: boolean }) => {
-    const [x, y, r] = [xOf(node), yOf(node), radiusOf(node)];
-    if (r <= 0 || x < -r - RIM || y < -r - RIM || x > size.width + r + RIM || y > size.height + r + RIM) return;
-    const { kind } = ties!.nodes[node];
-    const ring = (radius: number, color: string, down = 0) => {
+  type Look = { plain: boolean; dark: boolean; /** They're on their way. */ going?: boolean };
+  /** Each by itself: a circle is what a browser draws quickest, and a path of three hundred isn't one. */
+  const round = (context: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, surface: string, { plain, dark }: Look) => {
+    const ring = (radius: number, fill: string, down = 0) => {
       context.beginPath();
       context.arc(x, y + down, radius, 0, Math.PI * 2);
-      context.fillStyle = color;
+      context.fillStyle = fill;
       context.fill();
     };
-    if (!plain && !rough && r > 4) ring(r + 0.5, `rgb(0 0 0 / ${dark ? 0.5 : 0.18})`, 1.75);
-    ring(r + 1.25, ink("surface"));
-    ring(r, ink(kind === undefined ? "ink-2" : kindToken(kind)));
-    if (plain || rough || r < 5) return;
+    if (!plain && r > 4) ring(r + 0.5, `rgb(0 0 0 / ${dark ? 0.5 : 0.18})`, 1.75);
+    ring(r + 1.25, surface);
+    ring(r, color);
+    if (plain || r < 5) return;
     // Lit from above, as everything is: a line of light along its upper edge.
     context.beginPath();
     context.arc(x, y, r - 0.75, Math.PI * 1.12, Math.PI * 1.88);
@@ -156,13 +171,38 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
     context.strokeStyle = `rgb(255 255 255 / ${dark ? 0.35 : 0.55})`;
     context.stroke();
   };
+  /**
+   * While they're on their way every disc of a colour and a size is the same
+   * picture put down again, to the half pixel. That's a tenth of the work of
+   * drawing it, and nobody can tell until it's still. Then it's drawn.
+   */
+  const stamps = new Map<string, HTMLCanvasElement>();
+  const disc = ({ context, ink, ratio }: Layer, node: number, how: Look) => {
+    const [x, y, r] = [xOf(node), yOf(node), radiusOf(node)];
+    if (r <= 0 || x < -r - RIM || y < -r - RIM || x > size.width + r + RIM || y > size.height + r + RIM) return;
+    const { kind } = ties!.nodes[node];
+    const [color, surface] = [ink(kind === undefined ? "ink-2" : kindToken(kind)), ink("surface")];
+    if (!how.going) return round(context, x, y, r, color, surface, how);
+    const near = Math.round(r * 2) / 2;
+    const key = `${color} ${surface} ${near}`;
+    let stamp = stamps.get(key);
+    if (!stamp) {
+      stamp = document.createElement("canvas");
+      stamp.width = stamp.height = Math.ceil((near + 3) * 2 * ratio);
+      const on = stamp.getContext("2d")!;
+      on.scale(ratio, ratio);
+      round(on, near + 3, near + 3, near, color, surface, how);
+      stamps.set(key, stamp);
+    }
+    context.drawImage(stamp, x - near - 3, y - near - 3, stamp.width / ratio, stamp.width / ratio);
+  };
 
-  /** Working it out is worth more than showing how it goes: after each picture come two frames without one. On a slow phone it's there in half the time. */
+  /** Works on it in the frames to come, and has it drawn as often as that takes no more of the time than working it out. */
   let thinking = false;
-  const think = () => {
+  const think = (drew: number) => {
     if (thinking) return;
     thinking = true;
-    let left = 2;
+    let left = Math.min(3, drew / BUDGET);
     askMove(() => {
       left -= 1;
       if (!stopped && pull?.work(BUDGET) && left > 0) return true;
@@ -172,8 +212,12 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
     });
   };
   let stopped = false;
+  /** How many times it has been drawn, and for which of them and for whom there are names. */
+  let drawn = 0;
+  let [namedAt, named] = [0, ""];
 
   const base = (layer: Layer, elapsed: number) => {
+    const began = performance.now();
     const ask = latest();
     const { context, ratio, ink } = layer;
     size = { width: layer.width - RIM * 2, height: layer.height - RIM * 2 };
@@ -197,16 +241,19 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
     if (!ties || !pull || !ties.nodes.length) return labels.set([]);
     discsTo = radii(ties);
     if (discs.length !== discsTo.length) [discs, discing] = [discsTo.slice(), new Float64Array(discsTo.length)];
-    const working = pull.work(still() ? BUDGET * 3 : BUDGET);
-    unsettled = working;
     // Where less motion is wanted nobody sees it come undone: it's there once it's done.
+    if (still()) pull.work(BUDGET * 3);
+    const working = (unsettled = pull.busy);
     if (working && still()) return true;
     // While it's being worked out one sees it come undone. Unless there was one before: that one waits, and then goes.
     const sized = `${size.width} ${size.height}`;
     if (working ? quick : laidFor !== sized) {
       const again = laidFor !== "" && laidFor !== sized;
-      lay(working);
-      if (working || again || still()) {
+      lay();
+      const jump = again || still();
+      parting = working || jump ? 0 : 8;
+      if (jump && !working) part(40);
+      if (working || jump) {
         at.set(goal);
         speed.fill(0);
       }
@@ -219,9 +266,15 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
       at.set(goal);
       discs.set(discsTo);
     } else {
-      if (!working) moving = settle(at, goal, speed, elapsed, 0.6, 0.1);
+      if (parting) {
+        part(5);
+        parting -= 1;
+      }
+      if (!working) moving = settle(at, goal, speed, elapsed, 0.6, 0.1) || parting > 0;
       moving = settle(discs, discsTo, discing, elapsed, 0.42, 0.05) || moving;
     }
+    look();
+    drawn += 1;
 
     const plain = forcedColors();
     const dark = isDark(layer);
@@ -236,11 +289,15 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
       strokes(context, byWidth[width]);
     }
     context.globalAlpha = 1;
-    for (const node of order()) disc(layer, node, { plain, dark, rough: working });
-    if (working) think();
+    const going = working || moving;
+    for (const node of order()) disc(layer, node, { plain, dark, going });
+    if (!going) stamps.clear();
+    if (working) think(performance.now() - began);
     // What's over it is another canvas as large as the page. As long as there's nothing on it, only the names go along.
-    if (bare && !ask.kept.length && ask.lit === null && pointed < 0) names(ask, nobody);
-    else stage.redraw(1);
+    if (bare && !ask.kept.length && ask.lit === null && pointed < 0) {
+      names(ask, nobody);
+      namedAt = drawn;
+    } else stage.redraw(1);
     return moving;
   };
   const isDark = ({ ink }: Layer) => {
@@ -306,7 +363,11 @@ export function createWeb(parts: Parts, latest: () => WebOf): WebWorks {
       }
     }
     bare = !picked;
-    names(ask, members);
+    const whose = `${ask.kept} ${ask.lit} ${pointed}`;
+    if (namedAt !== drawn) names(ask, members);
+    // The same drawing, and another one is pointed at: its names come in the next frame. Nobody sees that, and with the card and the ties there's no time for them in this one.
+    else if (named !== whose) askDraw(() => void (!stopped && named === whose && names(latest(), members)));
+    [named, namedAt] = [whose, drawn];
 
     if (pointed < 0) {
       told.say(null);
