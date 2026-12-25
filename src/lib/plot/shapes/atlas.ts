@@ -12,7 +12,7 @@ import { crisp } from "../scale.js";
 import { createStage, type Layer } from "../stage.js";
 import type { View } from "../view.js";
 import { widthOf } from "../widths.js";
-import { around, boxOf, evenly, innermost, inside, resampled, ringsOf, roomAt, touching, type Box, type Point, type Ring } from "./outline.js";
+import { around, boxOf, edgesAt, evenly, innermost, inside, resampled, ringsOf, touching, type Box, type Point, type Ring } from "./outline.js";
 import { createPlane, nextTo } from "./plane.js";
 
 /*
@@ -428,10 +428,15 @@ export function createAtlas(parts: Parts, latest: () => AtlasOf): AtlasWorks {
     for (const index of order) {
       const { id, name, rings } = shapes[index];
       const at = middleOf(index);
-      const [x, y] = [plane.toX(at.x), plane.toY(at.y)];
+      let [x, y] = [plane.toX(at.x), plane.toY(at.y)];
       if (x < 0 || y < 0 || x > size.width || y > size.height) continue;
+      /** How far the edges are before and after the middle, for words so far down from it. */
+      const sidesOf = (down: number) => {
+        const [[a, b], [c, d]] = [down - 5, down + 5].map((by) => edgesAt(rings, at.x, at.y + by / plane.scale));
+        return [Math.min(a, c) * plane.scale, Math.min(b, d) * plane.scale];
+      };
       /** How wide words may be so far down from the middle, their top and their feet included. */
-      const roomFor = (down: number) => (form[0] > 0.5 ? even.size * 0.9 : Math.min(...[down - 5, down + 5].map((by) => roomAt(rings, at.x, at.y + by / plane.scale)))) * plane.scale - 8;
+      const roomFor = (down: number) => (form[0] > 0.5 ? even.size * 0.9 * plane.scale : 2 * Math.min(...sidesOf(down))) - 8;
       const deep = (form[0] > 0.5 ? even.size * 0.47 : shapes[index].middle.deep) * plane.scale;
       const value = values[index];
       const figure = value === null || deep < 19 ? "" : ask.say(value);
@@ -443,8 +448,16 @@ export function createAtlas(parts: Parts, latest: () => AtlasOf): AtlasWorks {
       // Too long for one line, and it's two words: one under the other.
       const halves = small && single > roomFor(0) ? inTwo(name) : null;
       const wide = halves ? Math.max(...halves.map((word) => widthOf(`${TINY} ${family}`, word))) : single;
-      if (halves ? wide > Math.min(roomFor(-7), roomFor(7)) : wide > roomFor(0) && small) continue;
       const tall = two ? 15 : halves ? 14 : small ? 7 : 8;
+      if (small && wide > (halves ? Math.min(roomFor(-7), roomFor(7)) : roomFor(0))) {
+        if (halves || form[0] > 0) continue;
+        // Off the middle, where the place is wider: a little to the side is better than nameless.
+        const down = [0, -7, 7, -14, 14].find((by) => sidesOf(by)[0] + sidesOf(by)[1] - 8 >= wide);
+        if (down === undefined) continue;
+        const [before, after] = sidesOf(down);
+        x += (after - before) / 2;
+        y += down;
+      }
       // Beside a point rather than under it, a little up or down if that's enough.
       const spot = [0, -14, 14, -24, 24].map((by) => y + by).find((top) => Math.abs(top - y) <= Math.max(0, deep - tall) && boxes.every(([l, t, r, b]) => x + wide / 2 + 2 < l || x - wide / 2 - 2 > r || top + tall < t || top - tall > b));
       if (spot === undefined) continue;

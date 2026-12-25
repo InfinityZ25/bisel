@@ -84,8 +84,8 @@ export function innermost(rings: readonly Ring[]): Point & { deep: number } {
   return { x: best.x, y: best.y, deep: best.deep };
 }
 
-/** How much room there is to both sides of a place before the first edge. */
-export function roomAt(rings: readonly Ring[], x: number, y: number): number {
+/** How far it is from a place to the first edge before it and the first one after. */
+export function edgesAt(rings: readonly Ring[], x: number, y: number): [before: number, after: number] {
   let [before, after] = [Infinity, Infinity];
   for (const ring of rings)
     for (let at = 0, last = ring.length - 2; at < ring.length; last = at, at += 2) {
@@ -96,8 +96,10 @@ export function roomAt(rings: readonly Ring[], x: number, y: number): number {
       else after = Math.min(after, cross);
     }
   // From outside there's an edge on one side only, or on neither.
-  return before + after < Infinity ? 2 * Math.min(before, after) : 0;
+  return before + after < Infinity ? [before, after] : [0, 0];
 }
+/** How much room there is to both sides of a place before the first edge. */
+export const roomAt = (rings: readonly Ring[], x: number, y: number) => 2 * Math.min(...edgesAt(rings, x, y));
 
 /** Which touch which: those that have at least two corners in the same place. */
 export function touching(all: readonly (readonly Ring[])[]): number[][] {
