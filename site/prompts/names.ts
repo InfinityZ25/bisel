@@ -143,6 +143,7 @@ export const names: { group: string; names: Name[] }[] = [
       { theirs: "useSpring, react-spring", ours: ["createSpring", "animateSpring"] },
       { theirs: "layoutId, a sliding highlight", ours: ["Glide"] },
       { theirs: "ScrambleText", ours: ["Decode"] },
+      { theirs: "Spoiler, Redacted, BlurReveal", ours: ["Veil"] },
       { theirs: "Glass, GlassCard", ours: ["Surface"], how: "`material=\"glass\"`." },
       { theirs: "BorderBeam, ShineBorder", ours: ["Beam"] },
       { theirs: "MagicCard, Spotlight card", ours: ["Lit", "LitGroup"] },

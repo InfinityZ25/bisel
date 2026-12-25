@@ -1,4 +1,4 @@
-import { ActionBar, AppShell, AppearancePicker, AppearanceToggle, AutoSize, BackLink, BiselProvider, Breadcrumbs, Button, Card, ConfirmDialog, Contents, Decode, Dialog, Dock, DockTile, Field, FloatingBar, Form, FormActions, Glide, HoverCard, IconButton, InfoTip, Input, Island, IslandActivity, IslandPiece, Lightbox, LightboxPicture, MobileNav, Modal, NavBar, NavMenu, NavMenuLink, PageHeader, Panel, PanelSection, Places, Popover, Rail, Rearrange, Reveal, Sidebar, SidebarGroup, SidebarLink, Splitter, SplitterPane, SubmitButton, Swap, TabBar, TabLinks, Tabs, Ticker, Tooltip, TopBar } from "bisel";
+import { ActionBar, AppShell, AppearancePicker, AppearanceToggle, AutoSize, BackLink, BiselProvider, Breadcrumbs, Button, Card, ConfirmDialog, Contents, Decode, Dialog, Dock, DockTile, Field, FloatingBar, Form, FormActions, Glide, HoverCard, IconButton, InfoTip, Input, Island, IslandActivity, IslandPiece, Lightbox, LightboxPicture, MobileNav, Modal, NavBar, NavMenu, NavMenuLink, PageHeader, Panel, PanelSection, Places, Popover, Rail, Rearrange, Reveal, Sidebar, SidebarGroup, SidebarLink, Splitter, SplitterPane, SubmitButton, Swap, TabBar, TabLinks, Tabs, Ticker, Tooltip, TopBar, Veil } from "bisel";
 import { Clock, Hammer, Home, Settings, Users } from "lucide-react";
 import { useState } from "react";
 
@@ -22,6 +22,7 @@ export const examples = {
     const [step, setStep] = useState(1);
     return <AutoSize><Swap id={step}>Step {step}</Swap><Button onClick={() => setStep(step + 1)}>Next</Button></AutoSize>;
   },
+  Veil: () => <p>Signed in as <Veil label="the address" className="font-mono text-ink">mara@alder.example</Veil></p>,
   AutoSize: () => <AutoSize>As tall as whatever is in it</AutoSize>,
   Rearrange: () => {
     const [names, setNames] = useState(["Oak", "Ash", "Elm"]);

@@ -174,6 +174,7 @@ Motion answers someone or shows where something came from. Anything else is left
 | Bars turn into other bars, a line into another | 440 ms | From where they are now, not from zero |
 | Something opens in the page | 300 ms | The rest makes room. `Reveal`, or `AutoSize` when it only changes height |
 | One thing replaces another | 200 ms | Forwards from the end, back from the start. `Swap` |
+| What was kept from sight is shown | 200 ms | It comes clear out of its blur, and goes back into it. `Veil` |
 | A list changes order | 440 ms | Each thing goes to its new place. `Rearrange` |
 | A figure changes | 520 ms | Digits roll the way the number went. `Ticker` |
 | A page becomes another | 440 ms | What is the same travels, the rest cross-fades. `morph()` |

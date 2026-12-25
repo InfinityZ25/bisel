@@ -123,6 +123,7 @@ export const wants: { title: string; rows: [want: string, names: string, page: s
       ["Open, swap or resize", "Reveal, Swap, AutoSize", "reveal"],
       ["A new order, a sliding selection", "Rearrange, Glide", "rearrange"],
       ["Letters that come clear", "Decode", "decode"],
+      ["A value hidden until it’s asked for", "Veil", "veil"],
     ],
   },
   {

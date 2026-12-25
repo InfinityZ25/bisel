@@ -82,6 +82,7 @@ export const next: Both = ["Next", "Siguiente"];
 export const nextMonth: Both = ["Next month", "Mes siguiente"];
 export const nextPage: Both = ["Next page", "Página siguiente"];
 export const noResults: Both = ["No matches", "Sin resultados"];
+export const notShown: Both<(name: string) => string> = [(name) => `${name}, not shown`, (name) => `${name}, sin mostrar`];
 export const notifications: Both = ["Notifications", "Notificaciones"];
 export const onThisPage: Both = ["On this page", "En esta página"];
 export const opacity: Both = ["Opacity", "Opacidad"];

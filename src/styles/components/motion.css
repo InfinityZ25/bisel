@@ -170,7 +170,7 @@
       position: absolute;
       inset: 0;
       opacity: 0;
-      filter: blur(3px);
+      filter: blur(var(--bisel-swap-blur, 3px));
       translate: calc(var(--way) * var(--bisel-dir, 1) * -0.75rem * var(--bisel-reach)) 0;
       transition-duration: var(--bisel-duration-press);
       pointer-events: none;
@@ -179,7 +179,7 @@
   @starting-style {
     .bisel-swapped > [data-enter] {
       opacity: 0;
-      filter: blur(3px);
+      filter: blur(var(--bisel-swap-blur, 3px));
       translate: calc(var(--way) * var(--bisel-dir, 1) * 0.75rem * var(--bisel-reach)) 0;
     }
     /* What was there before there was anything to swap: it goes from where it stood. */
@@ -187,6 +187,64 @@
       opacity: 1;
       filter: blur(0);
       translate: 0 0;
+    }
+  }
+
+  /*
+   * Kept from sight until it's asked for. The value comes out of the same blur
+   * its stand-in is in, so it looks like one thing coming clear.
+   */
+  .bisel-veil {
+    --bisel-swap-blur: 0.36em;
+    position: relative;
+    /* Over the button that fills a table's row. */
+    z-index: 1;
+    display: inline-grid;
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    &[data-asks] {
+      cursor: pointer;
+    }
+    & .bisel-turn[data-leave] {
+      /* A hair wider, or a rounding would send its last letter to another line. */
+      inset-inline-end: -1px;
+    }
+  }
+  .bisel-veil-words {
+    min-width: 0;
+  }
+  .bisel-veil-cover {
+    opacity: 0.6;
+    filter: blur(var(--bisel-swap-blur));
+    transition: opacity var(--bisel-duration-base) var(--bisel-ease-out);
+    /* Drawn and not written: it can't be selected or found. */
+    &::before {
+      content: attr(data-stand-in);
+    }
+  }
+  .bisel-veil-button {
+    position: absolute;
+    inset: 0 -0.125rem;
+    z-index: 1;
+    cursor: pointer;
+    &:focus-visible + .bisel-veil-words .bisel-veil-cover {
+      opacity: 1;
+    }
+  }
+  .bisel-veil[data-shown] > .bisel-veil-button {
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .bisel-veil[data-asks]:hover .bisel-veil-cover {
+      opacity: 1;
+    }
+  }
+  @media (pointer: coarse) {
+    .bisel-veil[data-asks]::before {
+      content: "";
+      position: absolute;
+      inset: -0.75rem -0.5rem;
     }
   }
 }

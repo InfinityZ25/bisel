@@ -20,6 +20,8 @@ type SettleProps = {
   element: () => HTMLElement | null;
   /** Something in it that has to follow to its new place. */
   follower?: () => HTMLElement | null;
+  /** For words on a line that are nearly as wide as the ones before: nothing is cut off on the way, and the line doesn't break. */
+  loose?: boolean;
   children: ReactNode;
 };
 
@@ -50,13 +52,13 @@ export class Settle extends Component<SettleProps> {
 
   componentDidUpdate(_before: SettleProps, _state: unknown, from: number | null) {
     if (from === null) return;
-    const { side, element } = this.props;
+    const { side, element, loose } = this.props;
     this.motion?.cancel();
     const to = this.size();
     if (!still() && Math.abs(from - to) > 0.5) {
       // Held to its start on the way, so what's inside stays put while the far edge moves.
       // Words that will fit once it's there aren't cut short meanwhile.
-      const way = side === "width" ? { overflowX: "clip", justifyContent: "flex-start", "--bisel-words": "visible" } : { overflowY: "clip" };
+      const way = loose ? { whiteSpace: "nowrap" } : side === "width" ? { overflowX: "clip", justifyContent: "flex-start", "--bisel-words": "visible" } : { overflowY: "clip" };
       this.motion = element()?.animate([{ [side]: `${from}px`, ...way }, { [side]: `${to}px`, ...way }], { duration: DURATION, easing: springEasing }) ?? null;
     }
     this.follow(still());

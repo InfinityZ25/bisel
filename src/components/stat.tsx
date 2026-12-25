@@ -78,7 +78,8 @@ export function Stat({ label, value, ticker = true, note, aside, tone = "neutral
       <span className={cn("relative z-2 flex min-w-0 flex-1 items-start gap-3 p-4", press, pressed && sinks)}>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-small text-ink-3">{label}</span>
-          <span className={cn("mt-0.5 block truncate text-heading font-semibold tabular-nums transition-colors duration-200", inks[tone])}>{ticker && (typeof value === "string" || typeof value === "number") ? <Ticker>{value}</Ticker> : value}</span>
+          {/* What doesn't fit is cut off, and that would cut the blur of a Veil as well. So the cut is further out, and the figure where it was. */}
+          <span className={cn("-mx-3 -mt-1 -mb-1.5 block truncate px-3 py-1.5 text-heading font-semibold tabular-nums transition-colors duration-200", inks[tone])}>{ticker && (typeof value === "string" || typeof value === "number") ? <Ticker>{value}</Ticker> : value}</span>
           {note && <span className="mt-0.5 block text-small text-ink-3">{note}</span>}
         </span>
         {aside && <span className="shrink-0 self-center text-ink-3">{aside}</span>}
