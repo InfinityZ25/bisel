@@ -94,3 +94,49 @@ test("on a phone signing is on the same page as the map", async ({ page }) => {
   await expect(order(page)).toBeVisible();
   await expect(map(page)).toBeVisible();
 });
+
+for (const [width, height] of [[402, 700], [320, 568], [844, 390]])
+  test(`in a hand, at ${width} by ${height}, the end of every page is clear of the bar`, async ({ page }) => {
+    await open(page, "#sign", { width, height });
+    const places = page.getByRole("navigation", { name: "Places" });
+    for (const place of ["Town", "Clues", "Order"]) {
+      await places.getByText(place, { exact: true }).click();
+      await expect(places.getByRole("button", { name: place })).toHaveAttribute("aria-current", /.+/);
+      const over = await places.evaluate(async (bar) => {
+        const scroller = [...document.querySelectorAll<HTMLElement>("#bisel-main div")].find((each) => getComputedStyle(each).overflowY === "auto")!;
+        // Charts say how high they are a frame or two after they've come.
+        for (let frame = 0; frame < 20; frame += 1) {
+          scroller.scrollTo(0, scroller.scrollHeight);
+          await new Promise(requestAnimationFrame);
+        }
+        return scroller.firstElementChild!.lastElementChild!.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+      });
+      expect(over, place).toBeLessThanOrEqual(-8);
+    }
+    // Every corner of it, and not only its middle.
+    const hidden = await order(page).getByRole("button", { name: "Hold to sign" }).evaluate((sign) => {
+      const { left, right, top, bottom } = sign.getBoundingClientRect();
+      return [[left + 6, top + 6], [right - 6, top + 6], [left + 6, bottom - 6], [right - 6, bottom - 6]].filter(([x, y]) => !sign.contains(document.elementFromPoint(x, y))).length;
+    });
+    expect(hidden).toBe(0);
+  });
+
+test("the map is there in the first picture of its page", async ({ page }) => {
+  await open(page, "", { width: 402, height: 700 });
+  const places = page.getByRole("navigation", { name: "Places" });
+  await places.getByText("Clues", { exact: true }).click();
+  await expect(page.getByRole("radiogroup", { name: "Look at" })).toBeVisible();
+  const drawn = await places.getByRole("button", { name: "Order" }).evaluate((button) => new Promise<boolean>((done) => {
+    (button as HTMLElement).click();
+    // What's asked for in a frame comes once that frame has been painted, and before the next.
+    requestAnimationFrame(() => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => {
+        const canvas = document.querySelector<HTMLCanvasElement>(".miasma-town canvas")!;
+        done(canvas.width > 0 && canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean));
+      };
+      port2.postMessage(0);
+    });
+  }));
+  expect(drawn).toBe(true);
+});
