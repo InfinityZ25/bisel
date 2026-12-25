@@ -1,30 +1,24 @@
 import { useRef, type RefObject } from "react";
 
+import { settled } from "./clock.js";
 import { useIsomorphicLayoutEffect } from "./floating.js";
 
 type Name = "--bisel-nav-space" | "--bisel-bar-space";
-/** How long a bar has kept its height before the page hears of it, in milliseconds. */
-const SETTLED = 120;
-/** What the page was told last, and what it's about to be told: by whichever bar spoke last. */
+/** What the page was told last, and how to take back what it's about to be told: by whichever bar spoke last. */
 const said: Partial<Record<Name, string>> = {};
-const due: Partial<Record<Name, ReturnType<typeof setTimeout>>> = {};
-const above = () => document.querySelectorAll<HTMLElement>("[data-over-bars]");
-
-function say(name: Name, height: string) {
-  clearTimeout(due[name]);
-  if (said[name] !== height) document.documentElement.style.setProperty(name, (said[name] = height));
-  above().forEach((each) => each.style.removeProperty(name));
-}
+const unsay: Partial<Record<Name, () => void>> = {};
 /**
  * Everything on the page takes this from <html>, so each time it's said the
  * browser works out every element there is again. In Safari that's longer than a
  * frame, and a bar changes its height on each of them. So it's said once, when
- * the bar has settled. Only what stands over it goes along on the way.
+ * the bar has settled. Only what stands over it goes along on the way, with a
+ * height of its own, and then takes the page's again.
  */
-function follow(name: Name, height: string) {
-  clearTimeout(due[name]);
-  above().forEach((each) => each.style.setProperty(name, height));
-  due[name] = setTimeout(say, SETTLED, name, height);
+function tell(name: Name, height: string, now?: boolean) {
+  unsay[name]?.();
+  document.querySelectorAll<HTMLElement>("[data-over-bars]").forEach((each) => each.style.setProperty(name, now ? "" : height));
+  if (!now) unsay[name] = settled(() => tell(name, height, true));
+  else if (said[name] !== height) document.documentElement.style.setProperty(name, (said[name] = height));
 }
 
 /**
@@ -41,12 +35,12 @@ export function useBottomBar(bar: RefObject<HTMLElement | null>, name: Name, sho
     if (!element || !shown) return;
     // Hidden at this width it takes nothing.
     const height = () => (element.offsetHeight ? `${element.offsetHeight + 8}px` : "0px");
-    (now ? say : follow)(name, height());
-    const observer = new ResizeObserver(() => follow(name, height()));
+    tell(name, height(), now);
+    const observer = new ResizeObserver(() => tell(name, height()));
     observer.observe(element);
     return () => {
       observer.disconnect();
-      follow(name, "0px");
+      tell(name, "0px");
     };
   }, [bar, name, shown]);
 }

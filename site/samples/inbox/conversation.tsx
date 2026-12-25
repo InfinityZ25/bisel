@@ -2,6 +2,7 @@ import { Avatar, AvatarGroup, Button, FileIcon, FileName, HoverCard, IconButton,
 import { Archive, ChevronDown, ChevronLeft, ChevronUp, Clock, Inbox, Lock, Mail, MailOpen, Tags, UserRound } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 
+import { settled } from "../../../src/lib/clock.js";
 import { pictures } from "../../parts/pictures.js";
 import { LabelItems, Laters, Owners } from "./choices.js";
 import { Dock } from "./composer.js";
@@ -25,14 +26,14 @@ export function Conversation() {
     const root = pane.current!;
     const dock = root.querySelector<HTMLElement>(".bisel-floating-bar-face");
     if (!dock) return;
-    let telling: ReturnType<typeof setTimeout>;
+    let untell = () => {};
     const fit = () => {
       const scroller = root.querySelector<HTMLElement>("[data-letters]:not([data-leave] *)");
       const low = scroller ? scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 24 : false;
       root.style.setProperty("--dock", `${dock.offsetHeight + 36}px`);
       // A message that comes up at the bottom of the window comes up over it. All of the page takes this from there, so it's said once, when the bar has settled.
-      clearTimeout(telling);
-      telling = setTimeout(() => document.documentElement.style.setProperty("--bisel-nav-space", `${dock.offsetHeight + 8}px`), 120);
+      untell();
+      untell = settled(() => document.documentElement.style.setProperty("--bisel-nav-space", `${dock.offsetHeight + 8}px`));
       if (low) scroller!.scrollTop = scroller!.scrollHeight;
     };
     fit();
@@ -41,7 +42,7 @@ export function Conversation() {
     observer.observe(dock, { attributeFilter: ["style"] });
     return () => {
       observer.disconnect();
-      clearTimeout(telling);
+      untell();
       document.documentElement.style.removeProperty("--bisel-nav-space");
     };
   }, [Boolean(open)]);
