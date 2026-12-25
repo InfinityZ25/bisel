@@ -175,6 +175,42 @@ describe("the lamp", () => {
     expect(told).toHaveLength(before);
   });
 
+  it("scrolls with what it hangs from: nobody it lights there hears of it, and what stays behind does", () => {
+    const [post, card, fixed] = [new Thing(400, 300, 20, 20), new Thing(300, 300), new Thing(300, 100)];
+    const [lamplit, still] = [lit(card, { reach: 500 }), lit(fixed, { reach: 500 })];
+    lamp.moveLamp(post as unknown as Element);
+    settle();
+    expect(lamplit.told.at(-1)).toMatchObject({ x: 110, y: 10 });
+    const [before, was] = [lamplit.told.length, still.told.at(-1)!.y];
+    for (let step = 0; step < 6; step++) {
+      post.top -= 30;
+      card.top -= 30;
+      pointer("scroll");
+      draw();
+    }
+    settle();
+    expect(lamplit.told).toHaveLength(before);
+    expect(still.told.at(-1)!.y).toBe(was - 180);
+    // Moved by hand it has its weight again.
+    post.left += 200;
+    lamp.moveLamp(post as unknown as Element);
+    draw(2);
+    expect(lamplit.told.at(-1)!.x).toBeGreaterThan(110);
+    expect(lamplit.told.at(-1)!.x).toBeLessThan(300);
+    settle();
+    expect(lamplit.told.at(-1)!.x).toBe(310);
+  });
+
+  it("says nothing when a scroll has changed nothing", () => {
+    const { told } = lit(new Thing(0, 0));
+    pointer("pointermove", 10, 10);
+    settle();
+    const before = told.length;
+    pointer("scroll");
+    settle();
+    expect(told).toHaveLength(before);
+  });
+
   describe("under a finger", () => {
     const touch = (type: string, x: number, y: number) => pointer(type, x, y, "touch");
     it("is there once the finger has rested, goes as it's lifted, and doesn't fly to where it comes down next", () => {

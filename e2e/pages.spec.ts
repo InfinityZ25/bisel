@@ -8,6 +8,21 @@ import { samples } from "../site/samples.js";
 
 const paths = ["/", "/themes", "/components", "/samples", ...samples.map((sample) => `/samples/${sample.slug}`), ...guides.map((guide) => guide.path), ...entries.map((entry) => `/components/${entry.slug}`)];
 
+/** What stays while the page scrolls, with much in it that has no layer of its own. Safari would draw all of that again in every frame. */
+const drawnAgain = () =>
+  document.documentElement.scrollHeight < innerHeight + 200 ? [] : [...document.querySelectorAll<HTMLElement>("body *")].flatMap((bar) => {
+    if (!/sticky|fixed/.test(getComputedStyle(bar).position) || !bar.checkVisibility({ visibilityProperty: true })) return [];
+    // In something that scrolls by itself it's that which has to be looked at.
+    for (let at = bar.parentElement; at && at !== document.body; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return [];
+    const loose = (element: Element): number => {
+      const { transform, willChange, overflowY, overflowX, display } = getComputedStyle(element);
+      if (display === "none" || transform !== "none" || /transform/.test(willChange) || /auto|scroll/.test(overflowY + overflowX)) return 0;
+      return 1 + [...element.children].reduce((sum, each) => sum + loose(each), 0);
+    };
+    const many = [...bar.children].reduce((sum, each) => sum + loose(each), 0);
+    return /auto|scroll/.test(getComputedStyle(bar).overflowY) || many < 8 ? [] : [`${bar.tagName.toLowerCase()} ${bar.className}: ${many}`];
+  });
+
 for (const path of paths) {
   test(`${path} is quiet, fits and passes axe`, async ({ page }) => {
     const noise: string[] = [];
@@ -21,6 +36,7 @@ for (const path of paths) {
     for (const width of [1280, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `wider than ${width}`).toBeLessThanOrEqual(0);
+      if (width === 1280 || width === 390) expect(await page.evaluate(drawnAgain), `stays, and isn’t layered, at ${width}`).toEqual([]);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     // Colours fade between light and dark. Halfway they're neither.

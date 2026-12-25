@@ -4,7 +4,7 @@
  * the road disappears, a shadow by day and a reflection in the tarmac by night.
  * What passes is seen in the face, and the power comes up it from the ground.
  */
-import { fade, type Palette } from "./palette.js";
+import { fade, keeper, type Palette, type Tone } from "./palette.js";
 
 const FONT = '"Geist Variable", system-ui, sans-serif';
 /** How far one figure goes into the room of the next. */
@@ -37,6 +37,10 @@ export type Standing = {
   onGround: number;
 };
 
+const kept = keeper<HTMLCanvasElement>();
+/** What a figure is measured with. */
+let ruler: CanvasRenderingContext2D | undefined;
+
 /** `high` is how many pixels tall they're kept: as many as they'll ever be shown at. */
 export function makeFigure(palette: Palette, high: number) {
   const glyphs = new Map<string, Glyph>();
@@ -46,7 +50,12 @@ export function makeFigure(palette: Palette, high: number) {
   const glyph = (letter: string): Glyph => {
     let one = glyphs.get(letter);
     if (one) return one;
-    let broad = 1;
+    // Every figure has the room of a nought, or the plate would jump about; a wide one has more.
+    ruler ??= make(1, 1).getContext("2d")!;
+    ruler.font = `640 ${high / 0.72}px ${FONT}`;
+    const wide = Math.max(ruler.measureText("0").width, letter === "%" ? ruler.measureText("%").width : 0) / high;
+    const broad = wide + 0.08;
+    const cut = high * 0.0115;
     const paint = (height: number, colour: string, from?: string) => {
       const size = height / 0.72;
       const canvas = make(Math.round(height * broad), Math.round(height));
@@ -62,27 +71,26 @@ export function makeFigure(palette: Palette, high: number) {
       }
       return { canvas, pen, height, write: (dx = 0, dy = 0) => pen.fillText(letter, canvas.width / 2 + dx, height * 0.986 + dy) };
     };
-    // Every figure has the room of a nought, or the plate would jump about; a wide one has more.
-    const probe = paint(high, palette.ink).pen;
-    const wide = Math.max(probe.measureText("0").width, letter === "%" ? probe.measureText("%").width : 0) / high;
-    broad = wide + 0.08;
-    const cut = high * 0.0115;
+    const keep = (name: string, draw: (palette: Palette) => HTMLCanvasElement, of = palette) => kept(`${name} ${letter} ${high}`, of, draw);
 
-    // The cut along the edge: light where it faces the sun, shade where it doesn't, and the face between them.
-    const face = paint(high, palette.bevel);
-    face.write();
-    face.pen.globalCompositeOperation = "source-atop";
-    face.pen.fillStyle = palette.bevelShade;
-    face.write(cut * 1.35, cut * 1.5);
-    // The face is the figure without its edge: what's left of it when it's moved a little every way.
-    const inner = paint(high, palette.faceLow, palette.faceHigh);
-    inner.write();
-    inner.pen.globalCompositeOperation = "destination-in";
-    for (let way = 0; way < 12; way++) inner.write(Math.cos((way * Math.PI) / 6) * cut, Math.sin((way * Math.PI) / 6) * cut);
-    face.pen.drawImage(inner.canvas, 0, 0);
+    const faceIn = (of: Palette) => keep("face", (palette) => {
+      // The cut along the edge: light where it faces the sun, shade where it doesn't, and the face between them.
+      const face = paint(high, palette.bevel);
+      face.write();
+      face.pen.globalCompositeOperation = "source-atop";
+      face.pen.fillStyle = palette.bevelShade;
+      face.write(cut * 1.35, cut * 1.5);
+      // The face is the figure without its edge: what's left of it when it's moved a little every way.
+      const inner = paint(high, palette.faceLow, palette.faceHigh);
+      inner.write();
+      inner.pen.globalCompositeOperation = "destination-in";
+      for (let way = 0; way < 12; way++) inner.write(Math.cos((way * Math.PI) / 6) * cut, Math.sin((way * Math.PI) / 6) * cut);
+      face.pen.drawImage(inner.canvas, 0, 0);
+      return face.canvas;
+    }, of);
 
     /** The figure's own shape, in light that comes up from the ground. */
-    const glowing = (strong: number, top: number) => {
+    const glowing = (name: string, strong: number, top: number) => keep(name, (palette) => {
       const it = paint(high / 2, palette.lamp);
       it.write();
       it.pen.globalCompositeOperation = "source-in";
@@ -93,22 +101,26 @@ export function makeFigure(palette: Palette, high: number) {
       it.pen.fillStyle = up;
       it.pen.fillRect(0, 0, it.canvas.width, it.height);
       return it.canvas;
-    };
-    const glint = paint(high / 2, palette.head);
-    glint.write();
-    const flank = paint(high / 2, palette.flankLow, palette.flankHigh);
-    flank.write();
+    });
+    const plain = (name: string, colour: Tone, from?: Tone) => keep(name, (palette) => {
+      const it = paint(high / 2, palette[colour], from && palette[from]);
+      it.write();
+      return it.canvas;
+    });
     // On the ground it's its own reflection by night and its shade by day, gone before it gets to us.
-    const ground = paint(high / 2, palette.shade);
-    ground.write();
-    if (palette.night) ground.pen.drawImage(face.canvas, 0, 0, ground.canvas.width, ground.canvas.height);
-    ground.pen.globalCompositeOperation = "destination-in";
-    const thin = ground.pen.createLinearGradient(0, ground.height, 0, 0);
-    thin.addColorStop(0, fade(palette.shade, palette.night ? 0.42 : 0.34));
-    thin.addColorStop(palette.night ? 0.75 : 1, fade(palette.shade, 0));
-    ground.pen.fillStyle = thin;
-    ground.pen.fillRect(0, 0, ground.canvas.width, ground.height);
-    one = { face: face.canvas, lit: glowing(0.95, 0.18), glint: glint.canvas, flank: flank.canvas, flankLit: glowing(0.75, 0), ground: ground.canvas, wide: wide * (1 - TIGHT), broad };
+    const ground = keep("ground", (palette) => {
+      const it = paint(high / 2, palette.shade);
+      it.write();
+      if (palette.night) it.pen.drawImage(faceIn(palette), 0, 0, it.canvas.width, it.canvas.height);
+      it.pen.globalCompositeOperation = "destination-in";
+      const thin = it.pen.createLinearGradient(0, it.height, 0, 0);
+      thin.addColorStop(0, fade(palette.shade, palette.night ? 0.42 : 0.34));
+      thin.addColorStop(palette.night ? 0.75 : 1, fade(palette.shade, 0));
+      it.pen.fillStyle = thin;
+      it.pen.fillRect(0, 0, it.canvas.width, it.height);
+      return it.canvas;
+    });
+    one = { face: faceIn(palette), lit: glowing("lit", 0.95, 0.18), glint: plain("glint", "head"), flank: plain("flank", "flankLow", "flankHigh"), flankLit: glowing("flank lit", 0.75, 0), ground, wide: wide * (1 - TIGHT), broad };
     glyphs.set(letter, one);
     return one;
   };

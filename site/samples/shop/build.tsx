@@ -103,7 +103,7 @@ export function Builder({ lamp, onLamp, onMeasuring, light, onLight, onAdd, clas
           </Choice>
         </div>
       </div>
-      <div className="candil-till sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t border-line px-5 py-3.5">
+      <div className="candil-till sticky bottom-0 z-10 flex items-center *:layered justify-between gap-4 border-t border-line px-5 py-3.5">
         <p className="min-w-0"><span className="sr-only">Price </span><Ticker className="text-heading font-semibold text-ink">{money(priceOf(lamp))}</Ticker><span className="block text-caption text-ink-3">Delivery {money(DELIVERY)}, free from {money(FREE_FROM)}</span></p>
         <Button variant="primary" size="lg" icon={<ShoppingBasket aria-hidden />} onClick={onAdd}>Add to basket</Button>
       </div>

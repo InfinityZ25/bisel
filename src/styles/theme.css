@@ -332,6 +332,16 @@
 }
 
 /*
+ * For what's in a bar that stays while the page scrolls by. Safari draws such a
+ * bar again in every frame, with all there is on it: more work than the rest of
+ * the page put together. What's on a layer of its own was drawn once and only
+ * goes along.
+ */
+@utility layered {
+  transform: translateZ(0);
+}
+
+/*
  * The light on the page. A theme made of glass has it, or there would be glass
  * over nothing; so has one with the sun low. Everywhere else it's none. Put
  * `scene` on what stands for the page inside an app.

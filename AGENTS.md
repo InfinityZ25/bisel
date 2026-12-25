@@ -50,6 +50,7 @@ And they hold to this:
 - An idle page does nothing: no frame loop, no timers under a second, no layout.
 - A frame is 8.3 ms, for screens that show 120 a second. Under 4 of them are script, with the processor slowed four times and everything on.
 - `backdrop-filter` on at most three surfaces at once on a phone, and never on something the size of the screen that has something moving behind it.
+- What stays while the page scrolls holds one element, and that's `layered`. Safari draws anything sticky or fixed again in every frame, with all there is in it, unless that has a layer of its own.
 - Whoever doesn't import it doesn't download it. No component brings the sound or the canvas along: the app passes a handler, or mounts `Soundscape`.
 - The same goes for styles. `styles.css` is on every page, so it only has what everyday components need. The rest is in `loud.css` and `charts.css`, and a component's own rules go in one of the three. Which component needs which is read from its classes by `scripts/needs.ts`, never written down. A utility only those components say goes with them by itself.
 

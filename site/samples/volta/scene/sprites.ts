@@ -3,7 +3,7 @@
  * it's needed. All of it is cut from the same paper: a dark piece, and a light
  * one laid over it from the side the sun is on.
  */
-import { fade, type Palette, type Tone } from "./palette.js";
+import { fade, keeper, type Palette, type Tone } from "./palette.js";
 
 export type Sprite = { image: HTMLCanvasElement; /** In metres. */ wide: number; tall: number };
 export type Kind =
@@ -322,8 +322,10 @@ function board(pen: Pen, palette: Palette, text: string) {
 
 const paints: Tone[] = ["car", "carDark", "carTint", "wallShade"];
 
-/** Draws each the first time it's asked for. A new palette is a new set. */
-export function makeSprites(palette: Palette) {
+const kept = keeper<Sprite>();
+
+/** Draws each the first time it's asked for. */
+export function makeSprites(own: Palette) {
   const made = new Map<string, Sprite>();
   const draw = (width: number, height: number, tall: number, paint: (pen: Pen) => void): Sprite => {
     const image = document.createElement("canvas");
@@ -333,19 +335,19 @@ export function makeSprites(palette: Palette) {
     return { image, tall, wide: (tall * width) / height };
   };
   /** A house is lit on the other side by being turned round. */
-  const turned = (width: number, paint: (pen: Pen, palette: Palette) => void) => (pen: Pen) => {
+  const turned = (width: number, palette: Palette, paint: (pen: Pen, palette: Palette) => void) => (pen: Pen) => {
     if (side > 0) { pen.translate(width, 0); pen.scale(-1, 1); }
     paint(pen, palette);
   };
-  const make = (kind: Kind): Sprite => {
+  const make = (kind: Kind, palette: Palette): Sprite => {
     if (kind === "poplar") return draw(80, 240, 13, (pen) => trees.poplar(pen, palette));
     if (kind === "round") return draw(196, 180, 8, (pen) => trees.round(pen, palette));
     if (kind === "pine") return draw(120, 236, 11, (pen) => trees.pine(pen, palette));
     if (kind === "bush") return draw(152, 70, 1.9, (pen) => trees.bush(pen, palette));
     if (kind === "rock") return draw(154, 90, 3.4, (pen) => trees.rock(pen, palette));
-    if (kind === "cottage") return draw(200, 160, 7, turned(200, houses.cottage));
-    if (kind === "terrace") return draw(236, 240, 11.5, turned(236, houses.terrace));
-    if (kind === "barn") return draw(240, 140, 7.5, turned(240, houses.barn));
+    if (kind === "cottage") return draw(200, 160, 7, turned(200, palette, houses.cottage));
+    if (kind === "terrace") return draw(236, 240, 11.5, turned(236, palette, houses.terrace));
+    if (kind === "barn") return draw(240, 140, 7.5, turned(240, palette, houses.barn));
     if (kind === "lamppost") return draw(90, 240, 7.6, (pen) => houses.lamppost(pen, palette));
     if (kind === "pylon") return draw(140, 300, 34, (pen) => houses.pylon(pen, palette));
     if (kind === "boat") return draw(128, 140, 11, (pen) => boat(pen, palette));
@@ -366,8 +368,11 @@ export function makeSprites(palette: Palette) {
     const key = left ? kind : `${kind}>`;
     let sprite = made.get(key);
     if (!sprite) {
-      side = left ? -1 : 1;
-      made.set(key, (sprite = make(kind)));
+      sprite = kept(key, own, (palette) => {
+        side = left ? -1 : 1;
+        return make(kind, palette);
+      });
+      made.set(key, sprite);
     }
     return sprite;
   };

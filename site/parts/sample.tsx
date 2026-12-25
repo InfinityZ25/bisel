@@ -64,28 +64,30 @@ export function SampleFrame({ slug, app = false, children }: { slug: string; app
     <div style={built ? themeStyle(look) : undefined} className={cn("flex flex-col bg-canvas text-ink", built && "bisel-theme", app ? "h-dvh" : "min-h-dvh")}>
       <a href={app ? "#bisel-main" : "#main"} className="pointer-events-none fixed z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">Skip to content</a>
       {alone && <IconButton label="Leave full screen" variant="secondary" size="sm" onClick={() => setAlone(false)} className="fixed end-2 bottom-2 z-40 opacity-25 hover:opacity-100 focus-visible:opacity-100"><Minimize aria-hidden /></IconButton>}
-      <header className={cn("z-30 flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface-2 ps-3 pe-2", !app && "sticky top-0", alone && "hidden")}>
-        <Link href="/samples" aria-label="Bisel, all samples" className="focus-ring flex shrink-0 items-center gap-2 rounded-item text-small font-semibold text-ink [&_svg]:h-4.5 [&_svg]:w-auto"><Mark /><span className="max-sm:hidden">Bisel</span></Link>
-        <span aria-hidden className="ms-1 h-4 w-px shrink-0 bg-line-strong" />
-        <nav ref={names} aria-label="Samples" className="fade-x relative isolate flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] max-sm:hidden">
-          <Glide watch={slug} className="-z-1 rounded-item bg-surface-3" />
-          {samples.map((each) => (
-            <Link key={each.slug} href={to(each.slug)} title={each.kind} aria-current={each.slug === slug ? "page" : undefined} className={cn("focus-ring-inset flex h-7 shrink-0 items-center rounded-item px-2.5 text-small whitespace-nowrap touch:h-10", each.slug === slug ? "font-medium text-ink" : "text-ink-3 hover:text-ink")}>{each.name}</Link>
-          ))}
-        </nav>
-        {/* A phone has no room for the names in a row. */}
-        <div className="flex min-w-0 flex-1 sm:hidden">
-          <Menu label="Samples" trigger={<button type="button" className="focus-ring flex h-8 min-w-0 cursor-pointer items-center gap-1 rounded-item px-2 text-small font-medium text-ink touch:h-10"><span className="truncate">{sample.name}</span><ChevronDown aria-hidden className="size-4 shrink-0 text-ink-3" /></button>}>
-            <MenuLabel>Applications</MenuLabel>
-            {applications.map((each) => <MenuItem key={each.slug} href={to(each.slug)} checked={each.slug === slug}>{each.name}</MenuItem>)}
-            <MenuLabel>Small sites</MenuLabel>
-            {small.map((each) => <MenuItem key={each.slug} href={to(each.slug)} checked={each.slug === slug}>{each.name}</MenuItem>)}
-          </Menu>
+      <header className={cn("z-30 h-11 shrink-0 border-b border-line bg-surface-2", !app && "sticky top-0", alone && "hidden")}>
+        <div className="layered flex h-full items-center gap-2 ps-3 pe-2">
+          <Link href="/samples" aria-label="Bisel, all samples" className="focus-ring flex shrink-0 items-center gap-2 rounded-item text-small font-semibold text-ink [&_svg]:h-4.5 [&_svg]:w-auto"><Mark /><span className="max-sm:hidden">Bisel</span></Link>
+          <span aria-hidden className="ms-1 h-4 w-px shrink-0 bg-line-strong" />
+          <nav ref={names} aria-label="Samples" className="fade-x relative isolate flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] max-sm:hidden">
+            <Glide watch={slug} className="-z-1 rounded-item bg-surface-3" />
+            {samples.map((each) => (
+              <Link key={each.slug} href={to(each.slug)} title={each.kind} aria-current={each.slug === slug ? "page" : undefined} className={cn("focus-ring-inset flex h-7 shrink-0 items-center rounded-item px-2.5 text-small whitespace-nowrap touch:h-10", each.slug === slug ? "font-medium text-ink" : "text-ink-3 hover:text-ink")}>{each.name}</Link>
+            ))}
+          </nav>
+          {/* A phone has no room for the names in a row. */}
+          <div className="flex min-w-0 flex-1 sm:hidden">
+            <Menu label="Samples" trigger={<button type="button" className="focus-ring flex h-8 min-w-0 cursor-pointer items-center gap-1 rounded-item px-2 text-small font-medium text-ink touch:h-10"><span className="truncate">{sample.name}</span><ChevronDown aria-hidden className="size-4 shrink-0 text-ink-3" /></button>}>
+              <MenuLabel>Applications</MenuLabel>
+              {applications.map((each) => <MenuItem key={each.slug} href={to(each.slug)} checked={each.slug === slug}>{each.name}</MenuItem>)}
+              <MenuLabel>Small sites</MenuLabel>
+              {small.map((each) => <MenuItem key={each.slug} href={to(each.slug)} checked={each.slug === slug}>{each.name}</MenuItem>)}
+            </Menu>
+          </div>
+          <Wearing name={sample.name} from={from} look={look} address={`/samples/${slug}`} />
+          <a href={`${REPO}/tree/main/site/samples/${slug}`} className="focus-ring flex h-7 shrink-0 items-center gap-1.5 rounded-item px-2 text-small text-ink-3 hover:text-ink max-md:hidden"><Code2 aria-hidden className="size-4" />Source</a>
+          <CopyPrompt quiet brief id={`samples/${slug}`} about={`Something like ${sample.name}`} />
+          <span className="flex shrink-0 gap-1">{app && <IconButton label="Full screen" onClick={() => setAlone(true)} className={LITTLE}><Maximize aria-hidden /></IconButton>}<AppearanceToggle className={LITTLE} /></span>
         </div>
-        <Wearing name={sample.name} from={from} look={look} address={`/samples/${slug}`} />
-        <a href={`${REPO}/tree/main/site/samples/${slug}`} className="focus-ring flex h-7 shrink-0 items-center gap-1.5 rounded-item px-2 text-small text-ink-3 hover:text-ink max-md:hidden"><Code2 aria-hidden className="size-4" />Source</a>
-        <CopyPrompt quiet brief id={`samples/${slug}`} about={`Something like ${sample.name}`} />
-        <span className="flex shrink-0 gap-1">{app && <IconButton label="Full screen" onClick={() => setAlone(true)} className={LITTLE}><Maximize aria-hidden /></IconButton>}<AppearanceToggle className={LITTLE} /></span>
       </header>
       {app ? <div className="min-h-0 flex-1">{children}</div> : <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>}
     </div>

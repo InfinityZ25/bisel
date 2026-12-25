@@ -22,7 +22,7 @@ export type LampOptions = {
 };
 
 type Point = { x: number; y: number };
-type Reader = { read: (light: LampLight) => void; reach: number; hand: boolean; told: boolean };
+type Reader = { read: (light: LampLight) => void; reach: number; hand: boolean; /** What it heard last, while it's lit. */ told: LampLight | null };
 /** Something that's lit, and where it was when it was last looked at. */
 type Place = { element: HTMLElement; readers: Set<Reader>; left: number; top: number; width: number; height: number };
 
@@ -51,6 +51,10 @@ let read = 0;
 let stale = true;
 /** The light was somewhere else a moment ago and isn't going to travel from there. */
 let jump = false;
+/** The page has scrolled since the last frame. */
+let scrolled = false;
+/** What the light hangs over, and where that was in the last frame. */
+let over: { element: Element; at: Point } | null = null;
 
 const wake = () => {
   if (!frame && inView.size) frame = requestAnimationFrame(tick);
@@ -79,7 +83,11 @@ function tick(now: number) {
   const bright = goal ? feelOf("glow") * (held ? burns : 1) : 0;
   let resting = true;
   if (goal) {
-    const { x, y } = middleOf(goal);
+    const at = middleOf(goal);
+    const { x, y } = at;
+    // It hangs from something on the page, so it scrolls with that, and with all that it lights there. For them nothing has changed.
+    if (scrolled && over?.element === goal) Object.assign(light, { x: light.x + x - over.at.x, y: light.y + y - over.at.y });
+    over = goal instanceof Element ? { element: goal, at } : null;
     if (jump || !light.strength || prefersReducedMotion()) Object.assign(light, { x, y, vx: 0, vy: 0 });
     else {
       // A critically damped spring, solved: as steady at 20 frames a second as at 120.
@@ -95,7 +103,8 @@ function tick(now: number) {
       else resting = false;
     }
     jump = false;
-  }
+  } else over = null;
+  scrolled = false;
   // It comes up quicker than it dies away.
   light.strength += (bright - light.strength) * (1 - Math.exp(-took / (goal ? 0.06 : 0.11)));
   if (Math.abs(light.strength - bright) < 0.004) light.strength = bright;
@@ -115,11 +124,14 @@ function tell({ left, top, width, height }: Place, reader: Reader) {
     const away = Math.hypot(Math.max(-x, 0, x - width), Math.max(-y, 0, y - height));
     near = (away ? Math.max(0, 1 - away / reader.reach) : 1) * strength;
   }
-  if (!near && !reader.told) return;
-  reader.told = near > 0;
+  const { told } = reader;
+  if (!near && !told) return;
+  if (told && near === told.near && width === told.width && height === told.height && Math.abs(x - told.x) + Math.abs(y - told.y) < 0.05) return;
+  const now = { x, y, near, width, height };
+  reader.told = near ? now : null;
   // One of them failing doesn't put the light out for the rest.
   try {
-    reader.read({ x, y, near, width, height });
+    reader.read(now);
   } catch (error) {
     reportError(error);
   }
@@ -128,7 +140,7 @@ function tell({ left, top, width, height }: Place, reader: Reader) {
 const putOut = (place: Place) => {
   const { left, top, width, height } = place;
   for (const reader of place.readers) if (reader.told) {
-    reader.told = false;
+    reader.told = null;
     reader.read({ x: light.x - left, y: light.y - top, near: 0, width, height });
   }
 };
@@ -199,7 +211,10 @@ function start() {
   addEventListener("pointerup", lift, quiet);
   addEventListener("pointercancel", lift, quiet);
   document.documentElement.addEventListener("pointerleave", leave, { signal });
-  addEventListener("scroll", doubt, quiet);
+  addEventListener("scroll", () => {
+    scrolled = true;
+    doubt();
+  }, quiet);
   addEventListener("resize", doubt, quiet);
   // From the keyboard the light is wherever the focus is, and it's there at once.
   addEventListener("focusin", (event) => {
@@ -226,7 +241,7 @@ function start() {
  */
 export function underLamp(element: HTMLElement, read: (light: LampLight) => void, { reach = 240, hand: bare = false }: LampOptions = {}): () => void {
   if (!places.size) start();
-  const reader: Reader = { read, reach, hand: bare, told: false };
+  const reader: Reader = { read, reach, hand: bare, told: null };
   let place = places.get(element);
   if (!place) {
     places.set(element, (place = { element, readers: new Set(), left: 0, top: 0, width: 0, height: 0 }));
@@ -250,6 +265,7 @@ export function underLamp(element: HTMLElement, read: (light: LampLight) => void
     Object.assign(hand, { on: false });
     focused = null;
     light.strength = frame = last = 0;
+    over = null;
   };
 }
 
