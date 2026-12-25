@@ -12,6 +12,8 @@ import { Mark } from "./mark.js";
 import { CopyPrompt } from "./prompt.js";
 
 const never = () => () => {};
+/** Each button is told, and not all that's in the bar: a menu opens in there as well, and its rows would be as small. */
+const LITTLE = "size-8 touch:size-10";
 
 /** The sample alone, without the bar. Where the browser lets go of its own bars too, it's asked to; an iPhone doesn't, and only ours goes. */
 function useAlone(): [alone: boolean, change: (alone: boolean) => void] {
@@ -83,7 +85,7 @@ export function SampleFrame({ slug, app = false, children }: { slug: string; app
         <Wearing name={sample.name} from={from} look={look} address={`/samples/${slug}`} />
         <a href={`${REPO}/tree/main/site/samples/${slug}`} className="focus-ring flex h-7 shrink-0 items-center gap-1.5 rounded-item px-2 text-small text-ink-3 hover:text-ink max-md:hidden"><Code2 aria-hidden className="size-4" />Source</a>
         <CopyPrompt quiet brief id={`samples/${slug}`} about={`Something like ${sample.name}`} />
-        <span className="flex shrink-0 gap-1 [&_button]:size-8 touch:[&_button]:size-10">{app && <IconButton label="Full screen" onClick={() => setAlone(true)}><Maximize aria-hidden /></IconButton>}<AppearanceToggle /></span>
+        <span className="flex shrink-0 gap-1">{app && <IconButton label="Full screen" onClick={() => setAlone(true)} className={LITTLE}><Maximize aria-hidden /></IconButton>}<AppearanceToggle className={LITTLE} /></span>
       </header>
       {app ? <div className="min-h-0 flex-1">{children}</div> : <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>}
     </div>

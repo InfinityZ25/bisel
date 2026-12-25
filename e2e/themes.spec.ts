@@ -195,6 +195,23 @@ test("a link is only tried on, until it's kept", async ({ page }) => {
   await expect(page.getByText("You’re trying on the theme from the link")).toBeHidden();
 });
 
+for (const [size, viewport] of Object.entries({ "a laptop": { width: 1280, height: 800 }, "a phone": { width: 390, height: 844 } })) test(`over a sample, light and dark can be read and chosen on ${size}`, async ({ page }) => {
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, "/samples/detent/");
+  const button = page.getByRole("button", { name: /^Appearance/ });
+  // One of the small ones in the bar. What opens from it isn't.
+  expect((await button.boundingBox())!.width).toBeLessThanOrEqual(40);
+  await button.click();
+  for (const name of ["System", "Light", "Dark"]) {
+    const words = page.getByRole("menuitemcheckbox", { name }).getByText(name, { exact: true });
+    await expect.poll(async () => (await words.boundingBox())!.width, { message: `${name} has room` }).toBeGreaterThan(40);
+  }
+  await page.getByRole("menuitemcheckbox", { name: "Light" }).click();
+  await expect(page.getByRole("button", { name: "Appearance: Light" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
+});
+
 test("a sample can be opened in a theme, and goes back to its own", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /Chicle/ }).click();
