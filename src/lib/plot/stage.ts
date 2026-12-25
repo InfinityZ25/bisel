@@ -131,7 +131,15 @@ export function createStage(host: HTMLElement, draws: readonly Draw[], { sharp =
       else wake();
     };
   };
-  const sized = onSize([host], fit);
+  let met = false;
+  const sized = onSize([host], () => {
+    if (met) return fit();
+    // It's told what's in view only once there has been a picture, and that one would be empty: seen, when the chart came with a press.
+    met = true;
+    const { top, bottom } = host.getBoundingClientRect();
+    seen = bottom > 0 && top < innerHeight;
+    return fit() ?? (() => draw(0, performance.now()));
+  });
   const seer = new IntersectionObserver((entries) => {
     seen = entries.at(-1)!.isIntersecting;
     if (seen && (stale.size || doubt)) wake();
