@@ -387,7 +387,7 @@
 @utility fade-y {
   @supports (animation-timeline: scroll()) {
     mask-image: linear-gradient(transparent, #000 var(--bisel-fade-start), #000 calc(100% - var(--bisel-fade-end)), transparent);
-    animation: bisel-fade-start linear both, bisel-fade-end linear both;
+    animation: bisel-fade-start 1ms linear both, bisel-fade-end 1ms linear both;
     animation-timeline: scroll(self);
     animation-range: 0 2.5rem, calc(100% - 2.5rem) 100%;
   }
@@ -395,7 +395,7 @@
 @utility fade-x {
   @supports (animation-timeline: scroll()) {
     mask-image: linear-gradient(calc(90deg * var(--bisel-dir, 1)), transparent, #000 var(--bisel-fade-start), #000 calc(100% - var(--bisel-fade-end)), transparent);
-    animation: bisel-fade-start linear both, bisel-fade-end linear both;
+    animation: bisel-fade-start 1ms linear both, bisel-fade-end 1ms linear both;
     animation-timeline: scroll(self inline);
     animation-range: 0 2.5rem, calc(100% - 2.5rem) 100%;
   }

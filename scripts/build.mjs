@@ -21,7 +21,11 @@ const targets = { chrome: 125 << 16, safari: 18 << 16, ios_saf: 18 << 16, firefo
 function small(css) {
   // Twice, as Tailwind does: rules that only become neighbours the first time are joined the second.
   for (let time = 0; time < 2; time++) css = spreadOut(transform({ filename: "styles.css", code: Buffer.from(css), minify: true, targets, include: Features.Nesting }).code);
-  return transform({ filename: "styles.css", code: Buffer.from(css), minify: true }).code.toString();
+  return timed(transform({ filename: "styles.css", code: Buffer.from(css), minify: true }).code.toString());
+}
+/** What an animation goes by, said on its own. It's written into `animation` here, where no browser reads it: then there's no animation at all. */
+function timed(css) {
+  return css.replace(/([{;])animation:([^;{}]*?) (scroll\([^)]*\)|view\([^)]*\)|--[\w-]+)(?=[;}])/g, "$1animation:$2;animation-timeline:$3");
 }
 // For apps with Tailwind: the tokens as its utilities, and the components already compiled.
 mkdirSync("dist/styles");
