@@ -60,8 +60,8 @@ test("the front page brings little script, and the rest as it's read", async ({ 
   page.on("response", (response) => response.request().resourceType() === "script" && scripts.push(response.body().then((body) => gzipSync(body).length)));
   const weight = async () => (await Promise.all(scripts)).reduce((sum, each) => sum + each, 0) / 1000;
   await page.goto("/bisel/", { waitUntil: "networkidle" });
-  // React is 69 of them, and the class checker the tests are built with some 18.
-  expect(await weight()).toBeLessThan(178);
+  // React is 69 of them, and the class checker the tests are built with some 18. It knows where every part is, so each new one adds the names of its files: Atlas, Web, Overlaps, Spans and Miasma took it from 178.
+  expect(await weight()).toBeLessThan(179);
 
   await page.getByRole("button", { name: "Job actions" }).scrollIntoViewIfNeeded();
   await page.waitForLoadState("networkidle");

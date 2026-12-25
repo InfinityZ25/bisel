@@ -273,4 +273,25 @@ export const sampleNotes: Record<string, SampleNote> = {
       "Without a graphics card it’s coarser, and the page still answers.",
     ],
   },
+  miasma: {
+    goal: "Build the desk of a health officer on the night of an outbreak: 2,000 people who are ill, a dozen places it could be, and one closure order to sign.",
+    shape: [
+      "On one side the town: an `Atlas` of cases for every thousand who live there, and under it a `TimeChart` of who fell ill on each day and who still will.",
+      "On the other the question that’s being asked, in one line and two sentences, with a way to the next one.",
+      "Under it one chart at a time behind a `Segmented`: a `Heatmap` of wards by days, `Overlaps` of the symptoms, `Spans` from when people were somewhere until they fell ill beside a `Distribution` of how long that took, a `Scatter` of every place, and a `Web` of who supplies whom.",
+      "At the foot the order: a `Combobox` for who’s suspected, how many of the ill and of the well had been there, and a `HoldButton` to sign.",
+      "On a phone the three are a tab each, and signing is on the same page as the map.",
+    ],
+    good: [
+      "All of it is the same people, in one `useCrossfilter`. Pick a ward, a day or a symptom anywhere, and every other chart is of those.",
+      "Everybody who’s ill is compared with people who aren’t. Without them the wrong answer looks like the right one.",
+      "While the button is held the map fills with what’s coming, and once it’s signed the colour drains from it, outwards from the place that was closed.",
+      "The figures say whether it was right. Signing the wrong order is allowed, and nothing happens.",
+    ],
+    check: [
+      "With a wrong suspect the page says that it isn’t one, in words.",
+      "Every filter has its name at the top, and each can be taken off by itself.",
+      "Signing works from the keyboard, and what came of it is said to a screen reader.",
+    ],
+  },
 };

@@ -105,7 +105,7 @@ A trading chart with indicators you can write yourself and drawings that stay, a
 
 ## Whole sites
 
-[Ten applications](https://component.jcedeno.us/samples/), whole and working, that live on the loud side: a car, a launch, an auction, a cinema, a card game, the weather, a gym, a trading desk, three machines that really work, and a console that plays them all. And seven small sites on the quiet one: a workshop, a drum machine, a lamp shop, a smart home, a bank, train tickets and a shared inbox. Same parts, another theme.
+[Eleven applications](https://component.jcedeno.us/samples/), whole and working, that live on the loud side: a car, a launch, an auction, a cinema, a card game, the weather, a gym, a trading desk, three machines that really work, an outbreak with one order to sign, and a console that plays them all. And seven small sites on the quiet one: a workshop, a drum machine, a lamp shop, a smart home, a bank, train tickets and a shared inbox. Same parts, another theme.
 
 <p>
 <a href="https://component.jcedeno.us/samples/volta/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/volta/picture-dark.webp"><img width="49%" alt="Volta, the dashboard of an electric car" src="site/samples/volta/picture-light.webp"></picture></a>
