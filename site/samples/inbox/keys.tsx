@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { wantComposer } from "./composer.js";
 import type { Desk } from "./desk.js";
-import { focusRow } from "./rows.js";
+import { focusRow, goneToWrite } from "./rows.js";
 
 const sheet: { title: string; keys: [string[], string][] }[] = [
   { title: "Going about", keys: [[["J", "↓"], "The next one"], [["K", "↑"], "The one before"], [["↵"], "Read it"], [["Esc"], "Back to the list"], [["/"], "Search this folder"], [["⌘", "K"], "Do anything, by name"]] },
@@ -56,6 +56,8 @@ export function useKeys(desk: Desk) {
     const onKeyDown = (event: KeyboardEvent) => {
       const { act, meant, open, narrow, ask } = latest.current;
       const target = event.target as HTMLElement;
+      // The search field answers to this one by itself.
+      if (event.key === "/") goneToWrite();
       if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector("dialog[open]") || target.closest("textarea, select, [contenteditable=true], [popover], input:not([type=checkbox])")) return;
       const many = event.metaKey || event.ctrlKey;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;

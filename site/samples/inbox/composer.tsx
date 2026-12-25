@@ -8,7 +8,7 @@ import { saved, type Thread } from "./data.js";
 import { useDesk } from "./desk.js";
 import { byKeys } from "./hand.js";
 import { firstName, hasWords, type Draft, type Kind } from "./post.js";
-import { focusRow } from "./rows.js";
+import { focusRow, goneToWrite } from "./rows.js";
 
 /** Someone asked to write, so the next composer to open takes the focus. Coming back to one that was open doesn't. */
 let wanted = false;
@@ -20,6 +20,7 @@ export const wantComposer = () => {
 };
 const takeFocus = (field: HTMLTextAreaElement) => {
   wanted = false;
+  goneToWrite();
   field.focus({ preventScroll: true });
   field.setSelectionRange(field.value.length, field.value.length);
 };
