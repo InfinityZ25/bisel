@@ -425,6 +425,13 @@ test("a picture throws its colours on the wall, and a film only while it plays",
   await rests(page);
 });
 
+test("the light on the wall has a layer, or Safari leaves half of it as it was", async ({ page }) => {
+  await open(page, "/components/aura/");
+  // A screenshot draws the page again and hides it, so this asks for the layer and not for the colours.
+  for (const light of await page.locator(".bisel-aura-light").all()) expect(await light.evaluate((canvas) => getComputedStyle(canvas).transform)).not.toBe("none");
+  expect(await page.locator(".bisel-aura-light").count()).toBeGreaterThan(1);
+});
+
 test("the light on the wall is the film's, and not an icon's that comes before it", async ({ page }) => {
   await open(page, "/components/aura/");
   const aura = demo(page, "Film").locator(".bisel-aura");

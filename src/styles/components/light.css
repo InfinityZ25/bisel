@@ -760,7 +760,10 @@
     opacity: 0;
     /* The blur reaches past its box and the box doesn't: however far the light goes, the page gets no wider. */
     filter: blur(var(--spread)) saturate(1.6) brightness(1.15);
-    /* On a layer of its own it's blurred once. Without one, Safari blurs it again for whatever is painted near it: three frames in four while it scrolls by. */
+    /*
+     * On a layer of its own it's blurred once. Without one, Safari blurs it again for whatever is painted near it: three frames in four while it scrolls by.
+     * And when the picture changes it only draws the light again inside its box. What's past it stays the colour it was, and round corners look square.
+     */
     transform: translateZ(0);
     pointer-events: none;
     transition: opacity 600ms var(--bisel-ease-out);
