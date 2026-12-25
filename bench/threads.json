@@ -1,6 +1,6 @@
 {
   "Board, dragging over 200 cards": ["div: border-bottom-color","div: border-left-color","div: border-right-color","div: border-top-color"],
-  "Board, dragging into order": [".bisel-lane-card: from a script","div: border-bottom-color","div: border-left-color","div: border-right-color","div: border-top-color"],
+  "Board, dragging into order": [".bisel-lane-card: from a script","div: background-color","div: border-bottom-color","div: border-left-color","div: border-right-color","div: border-top-color"],
   "SortableList, dragging in 200 rows": [],
   "Table, choosing rows of 500": [".bisel-check: border-bottom-color",".bisel-check: border-left-color",".bisel-check: border-right-color",".bisel-check: border-top-color",".bisel-row-face: border-bottom-color",".bisel-row-face: border-bottom-left-radius",".bisel-row-face: border-bottom-right-radius",".bisel-row-face: border-left-color",".bisel-row-face: border-right-color",".bisel-row-face: border-top-color",".bisel-row-face: border-top-left-radius",".bisel-row-face: border-top-right-radius",".bisel-row-face: bottom",".bisel-row-face: top","path: stroke-dashoffset"],
   "Table, sorting 500 rows": [".bisel-sort: color","span: filter (a blur)"],
