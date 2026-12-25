@@ -30,30 +30,42 @@ const pixels = async (page: Page, clip: Box) => {
 };
 const apart = (one: number[], other: number[]) => Math.max(...one.map((value, index) => Math.abs(value - other[index])));
 const mean = (rows: number[][][]) => rows.flat(2).reduce((sum, value) => sum + value, 0) / rows.flat(2).length;
-/** What was asked of the next frames, and how long that took. */
+/** What was asked of the next frames, how long that took, and what's still waiting for one. */
 const countFrames = (page: Page) =>
   page.addInitScript(() => {
-    const counted = Object.assign(window, { frames: 0, spent: 0 });
-    const ask = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (draw) =>
-      ask((now) => {
+    const counted = Object.assign(window, { frames: 0, spent: 0, waiting: new Set<number>() });
+    const [ask, cancel] = [window.requestAnimationFrame.bind(window), window.cancelAnimationFrame.bind(window)];
+    window.requestAnimationFrame = (draw) => {
+      const id = ask((now) => {
+        counted.waiting.delete(id);
         counted.frames++;
         const start = performance.now();
         draw(now);
         counted.spent += performance.now() - start;
       });
+      counted.waiting.add(id);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => {
+      counted.waiting.delete(id);
+      cancel(id);
+    };
   });
-type Counted = { frames: number; spent: number };
+type Counted = { frames: number; spent: number; waiting: Set<number> };
 const start = (page: Page) => page.evaluate(() => void Object.assign(window, { frames: 0, spent: 0 }));
-/** Half a second in which nothing asks for a frame. */
+/** Half a second in which nothing asks for a frame, and nothing's waiting for one: a machine without a graphics card can take longer than that over a single one. */
 const rests = (page: Page) => expect.poll(async () => {
   await start(page);
   await page.waitForTimeout(500);
-  return (await counted(page)).frames;
+  const { frames, waiting } = await counted(page);
+  return frames + waiting;
 }).toBe(0);
 /** A computer without a graphics card draws in the same time this is counted in. */
 const slow = Boolean(process.env.CI || process.env.SLOW);
-const counted = (page: Page) => page.evaluate(() => ({ frames: (window as unknown as Counted).frames, spent: (window as unknown as Counted).spent }));
+const counted = (page: Page) => page.evaluate(() => {
+  const { frames, spent, waiting } = window as unknown as Counted;
+  return { frames, spent, waiting: waiting.size };
+});
 
 test("three hundred things follow the lamp in under a millisecond a frame, and rest when it does", async ({ page }) => {
   await countFrames(page);
