@@ -53,6 +53,21 @@ test("turned by hand, it goes a step at a time", async ({ page }) => {
   await expect.poll(() => knob(page, "sun")).toBe("0");
 });
 
+for (const width of [320, 375, 402, 700])
+  test(`however loud, at ${width} pixels nothing under the dial moves`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page);
+    const dial = page.getByRole("slider", { name: "Loudness" });
+    await dial.focus();
+    const heights = new Set<number>();
+    for (let level = 0; level <= 11; level++) {
+      await expect(dial).toHaveValue(String(level));
+      heights.add(await page.locator("[data-demo=loud]").evaluate((card) => (card as HTMLElement).offsetHeight));
+      await page.keyboard.press("ArrowRight");
+    }
+    expect([...heights]).toHaveLength(1);
+  });
+
 test("under a hand only what's seen is dressed, and the page takes it over once the hand has gone", async ({ page }) => {
   await open(page);
   const box = (await page.locator(".bisel-dial").filter({ has: page.getByRole("slider", { name: "Loudness" }) }).boundingBox())!;

@@ -35,9 +35,18 @@
         --way: 0deg;
       }
     }
+    /* The picture is all of it by now. The still is written on the element itself. */
+    &[data-covered] {
+      background: none !important;
+      &::before {
+        content: none;
+      }
+    }
     > canvas {
       position: absolute;
       inset: 0;
+      /* On a layer of its own, or Safari paints the still again for each new picture. */
+      will-change: transform;
       opacity: 0;
       transition: opacity 0.6s linear;
       &[data-drawn] {
