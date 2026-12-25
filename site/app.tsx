@@ -80,7 +80,10 @@ function Frame({ children }: { children: ReactNode }) {
       {open && <div className="fixed inset-x-0 top-16 bottom-0 z-20 overflow-y-auto overscroll-contain bg-canvas px-4 py-5 md:hidden"><DocsNav top /></div>}
       {docs ? (
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] px-4 sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
-          <div data-docs-nav data-travels style={{ "--travels": "site-nav" } as CSSProperties} className="fade-y sticky top-16 hidden h-[calc(100dvh-4rem)] -mx-1.5 overflow-y-auto overscroll-contain px-1.5 py-8 [scrollbar-width:none] md:block"><DocsNav /></div>
+          {/* What stays isn't what travels: Safari loses the picture of a sticky thing with a list in it that's scrolled far, for as long as one page turns into the next. */}
+          <div className="sticky top-16 hidden h-[calc(100dvh-4rem)] -mx-1.5 md:block">
+            <div data-docs-nav data-travels style={{ "--travels": "site-nav" } as CSSProperties} className="fade-y layered h-full overflow-y-auto overscroll-contain px-1.5 py-8 [scrollbar-width:none]"><DocsNav /></div>
+          </div>
           <main id="main" tabIndex={-1} className="min-w-0 py-8 outline-none sm:py-10">{children}</main>
         </div>
       ) : <main id="main" tabIndex={-1} className="outline-none">{children}</main>}

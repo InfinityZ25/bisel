@@ -193,3 +193,26 @@ test("a browser that never takes its picture of the page doesn't keep the change
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await expect(page.locator("html")).not.toHaveAttribute("data-bisel-spreading");
 });
+
+test("what goes from page to page by itself doesn't both stay and scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await open(page, "/components/filter-bar");
+  // Safari draws nothing of such a thing while one page turns into the next, once it's scrolled far. Playwright's own Safari leaves out more than that, so it's the cause that's looked for and not the picture.
+  const lost = () =>
+    [...document.querySelectorAll<HTMLElement>("[data-travels]")].filter((each) => {
+      const scrolls = (element: Element) => /auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight;
+      return /sticky|fixed/.test(getComputedStyle(each).position) && [each, ...each.querySelectorAll("*")].some(scrolls);
+    }).map((each) => each.style.getPropertyValue("--travels"));
+  expect(await page.evaluate(lost)).toEqual([]);
+
+  // And the list still stays where it was left, with the page that was chosen marked in it.
+  const list = page.locator("[data-docs-nav]");
+  const top = await list.evaluate((element) => element.scrollTop);
+  expect(top).toBeGreaterThan(300);
+  await list.getByRole("link", { name: "File upload" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "File upload" })).toBeVisible();
+  await expect(list.getByRole("link", { name: "File upload" })).toHaveAttribute("aria-current", "page");
+  expect(await list.evaluate((element) => element.scrollTop)).toBe(top);
+  await page.evaluate(() => scrollTo(0, 600));
+  await expect.poll(() => list.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBe(64);
+});
