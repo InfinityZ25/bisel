@@ -37,7 +37,11 @@ export function cn(...values: Parameters<typeof join>): string {
   for (const own of [words.flatMap((word) => said.get(word) ?? []), words.filter((word) => !said.has(word))]) {
     const left = new Set(merge(own.join(" ")).split(" "));
     const lost = own.filter((word) => word && !left.has(word));
-    if (lost.length) throw new Error(`These classes fight: ${lost.join(" ")}, among ${own.join(" ")}`);
+    if (!lost.length) continue;
+    const fight = new Error(`These classes fight: ${lost.join(" ")}, among ${own.join(" ")}`);
+    // React draws again what threw, and by then it's been checked. On a quick machine nobody would hear of it.
+    globalThis.reportError?.(fight);
+    throw fight;
   }
   return all;
 }

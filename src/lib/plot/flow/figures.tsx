@@ -75,7 +75,7 @@ export function Figures({ label, columns, count, row, sort = 0, height = 290 }: 
             <tr key={index} aria-rowindex={from + place + 2}>
               {row(index).map((cell, at) => at === 0
                 ? <th key={at} scope="row" className="sticky start-0 h-7 bg-surface px-3 text-start font-normal whitespace-nowrap text-ink-2">{cell}</th>
-                : <td key={at} className={cn("h-7 px-3 whitespace-nowrap", columns[at]?.words ? "max-w-48 truncate text-start text-ink-2" : "text-end text-ink")}>{cell}</td>)}
+                : <td key={at} className={cn("h-7 px-3", columns[at]?.words ? "max-w-48 truncate text-start text-ink-2" : "text-end whitespace-nowrap text-ink")}>{cell}</td>)}
             </tr>
           ))}
           {to < count && <tr aria-hidden><td colSpan={columns.length} style={{ height: after, padding: 0 }} /></tr>}
