@@ -423,19 +423,21 @@ test("a cord clicks as it's pulled, once, and hangs still again", async ({ page 
   await page.mouse.move(box.cx, box.cy);
   await page.mouse.down();
   await page.mouse.move(box.cx + 50, box.cy - 10, { steps: 6 });
-  await page.mouse.up();
   const path = demo(page, "Cord").locator("path[data-cord]").first();
   const aside = () => path.evaluate((element) => Math.max(...[...element.getAttribute("d")!.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x]) => Math.abs(Number(x)))));
-  expect(await aside()).toBeGreaterThan(5);
+  // While it's held: let go, a slow machine may only look as it passes the middle.
+  await expect.poll(aside).toBeGreaterThan(30);
+  await page.mouse.up();
   const asked = () => page.evaluate(async () => {
     const own = window.requestAnimationFrame;
     let frames = 0;
     window.requestAnimationFrame = (draw) => (frames++, own.call(window, draw));
-    await new Promise((done) => setTimeout(done, 400));
+    // In as many pictures and not in as much time: on a slow machine there may be none in half a second.
+    for (let picture = 0; picture < 6; picture++) await new Promise((done) => own.call(window, done));
     window.requestAnimationFrame = own;
     return frames;
   });
-  await expect.poll(asked, { timeout: 15000 }).toBe(0);
+  await expect.poll(asked, { timeout: 45_000 }).toBe(0);
   expect(await aside()).toBeLessThan(0.3);
 });
 

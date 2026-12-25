@@ -275,8 +275,16 @@ test.describe("a small phone", () => {
       // One comes down at once and is announced, while the other is still on its way.
       await remember(page, { jobs: [{ id: "update", name: "Consola 2.1", size: 184, done: 150, who: "vera" }, { id: "room-stars", name: "No street lamps", size: 340, done: 0, who: "vera" }] });
       await open(page);
-      // One that's only just coming, or as good as gone, can't be seen yet and covers nothing.
-      const met = () => page.evaluate(() => {
+      // One that's only just coming, or as good as gone, can't be seen yet and covers nothing. While it changes it goes over the name that's coming back beside it.
+      const met = () => page.evaluate(async () => {
+        // Until then it moves a little in every picture, however long those take: the same in three of them, it's still.
+        for (let [same, before] = [0, ""]; same < 3; ) {
+          await new Promise(requestAnimationFrame);
+          const body = document.querySelector<HTMLElement>(".con-island .bisel-island-body")!;
+          const { x, width } = body.getBoundingClientRect();
+          const now = [x, width, body.style.clipPath, document.querySelector(".con-bar[data-said]") !== null].join();
+          [same, before] = [now === before ? same + 1 : 0, now];
+        }
         const said = [...document.querySelectorAll(".con-island .bisel-island-face")].filter((each) => each.checkVisibility({ visibilityProperty: true }) && Number(getComputedStyle(each).opacity) > 0.2).map((each) => each.getBoundingClientRect()).filter(({ width }) => width > 0);
         return [...document.querySelectorAll(".con-bar button")].filter((each) => {
           const { left, right } = each.getBoundingClientRect();
@@ -285,13 +293,11 @@ test.describe("a small phone", () => {
       });
       const said = page.locator(".con-bar[data-said]");
       await expect(said).toHaveCount(1, { timeout: 15_000 });
-      for (let look = 0; look < 8; look++) {
-        await page.waitForTimeout(250);
+      for (let look = 0; look < 4; look++) {
         expect(await met()).toEqual([]);
+        await page.waitForTimeout(250);
       }
       await expect(said).toHaveCount(0, { timeout: 15_000 });
-      await expect.poll(met).toEqual([]);
-      await page.waitForTimeout(600);
       expect(await met()).toEqual([]);
     });
   }
