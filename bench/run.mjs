@@ -27,9 +27,9 @@ try {
     for (let round = 0; round <= Number(repeats); round++) {
       await page.evaluate(() => gc());
       const before = await metrics();
-      const mount = await page.evaluate((each) => window.steps.mount(each), name);
+      // Counted in the same breath: a chart draws more once it has measured itself, and on a slow machine a frame fits in between.
+      const [mount, nodes] = await page.evaluate((each) => [window.steps.mount(each), window.steps.nodes()], name);
       const after = await metrics();
-      const nodes = await page.evaluate(() => window.steps.nodes());
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 30))));
       const again = await page.evaluate(([each, tick]) => window.steps.again(each, tick), [name, round + 1]);
       const theme = await page.evaluate(() => window.steps.theme());
