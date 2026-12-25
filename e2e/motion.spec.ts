@@ -216,3 +216,75 @@ test("what goes from page to page by itself doesn't both stay and scroll", async
   await page.evaluate(() => scrollTo(0, 600));
   await expect.poll(() => list.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBe(64);
 });
+
+test("a value behind a veil isn't in the page until it's asked for, and nothing beside it moves", async ({ page }) => {
+  await open(page, "/components/veil");
+  const card = demo(page, "Basic");
+  const veil = card.locator(".bisel-veil");
+  const line = card.locator("p");
+  const after = () => line.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element.lastChild!);
+    return range.getBoundingClientRect().x;
+  });
+  await expect(line).toHaveText("Signed in as  · Yearly plan");
+  // What's drawn in its place has its shape and not its letters.
+  const stand = await veil.locator(".bisel-veil-cover").getAttribute("data-stand-in");
+  expect(stand).toMatch(/^\w{4}@\w{5}\.\w{7}$/);
+  expect(stand).not.toBe("mara@alder.example");
+  expect(await page.locator("main").evaluate((main) => [...main.querySelectorAll('[data-demo="Basic"] *')].some((each) => [...each.attributes].some(({ value }) => value.includes("mara@"))))).toBe(false);
+  const before = await after();
+  await veil.click();
+  await expect(line).toHaveText("Signed in as mara@alder.example · Yearly plan");
+  expect(Math.abs((await after()) - before)).toBeLessThan(0.5);
+  await expect(card.getByRole("button", { name: "Hide the address" })).toBeAttached();
+  await veil.click();
+  await expect(line).toHaveText("Signed in as  · Yearly plan");
+  expect(Math.abs((await after()) - before)).toBeLessThan(0.5);
+});
+
+test("from the keyboard a veil lifts at once, and keeps the focus", async ({ page }) => {
+  await open(page, "/components/veil");
+  const card = demo(page, "Basic");
+  await card.getByRole("button", { name: "Show the address" }).focus();
+  await page.keyboard.press("Space");
+  // Nothing left behind to fade.
+  await expect(card.locator(".bisel-turn")).toHaveCount(1);
+  await expect(card.locator(".bisel-turn")).toHaveText("mara@alder.example");
+  await expect(card.getByRole("button", { name: "Hide the address" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(card.getByRole("button", { name: "Show the address" })).toBeFocused();
+  await expect(card.getByText("mara@alder.example")).toHaveCount(0);
+});
+
+test("a value that's shown can be selected without hiding it", async ({ page }) => {
+  await open(page, "/components/veil");
+  const veil = demo(page, "Key").locator(".bisel-veil");
+  await veil.scrollIntoViewIfNeeded();
+  await veil.click();
+  await expect(veil).toHaveAttribute("data-shown", "true");
+  await expect(veil.locator(".bisel-turn")).toHaveCount(1);
+  const box = (await veil.boundingBox())!;
+  await page.mouse.move(box.x + 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 80, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => getSelection()!.toString())).toMatch(/^alder_l/);
+  await expect(veil).toHaveAttribute("data-shown", "true");
+  // The next press lets go of it and is an ordinary one.
+  await page.evaluate(() => getSelection()!.removeAllRanges());
+  await veil.click();
+  await expect(veil).not.toHaveAttribute("data-shown");
+});
+
+test("one switch lifts them all, and then none is a button", async ({ page }) => {
+  await open(page, "/components/veil");
+  const card = demo(page, "Together");
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expect(card.getByText("Everyday, not shown")).toBeAttached();
+  await card.locator(".bisel-veil").first().click();
+  await expect(card.getByText("$4,218.60")).toHaveCount(0);
+  await card.getByRole("switch").click();
+  for (const balance of ["$4,218.60", "$12,930.00", "$7,405.25"]) await expect(card.getByText(balance)).toBeVisible();
+  await expect(card.getByText("not shown")).toHaveCount(0);
+});

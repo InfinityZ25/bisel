@@ -140,6 +140,7 @@ export const catalog: { group: string; entries: Entry[] }[] = [
       { slug: "ticker", name: "Ticker", about: "A figure whose digits roll to their new value.", exports: ["Ticker"] },
       { slug: "decode", name: "Decode", about: "A short label that’s deciphered, or turns into another that way, in under a second.", exports: ["Decode"] },
       { slug: "reveal", name: "Reveal", about: "Things that open, change size or take another’s place, without a jump.", exports: ["Reveal", "Swap", "AutoSize"] },
+      { slug: "veil", name: "Veil", about: "A value behind a blur until someone asks for it. Press it and it comes clear, press it again and it’s gone.", exports: ["Veil"], keys: [["Space or Enter", "Shows it, and hides it again"]] },
       { slug: "rearrange", name: "Rearrange", about: "Lists that glide into a new order, and selections that slide.", exports: ["Rearrange", "Glide"] },
     ],
   },

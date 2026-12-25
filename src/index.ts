@@ -107,6 +107,7 @@ export * from "./components/toolbar.js";
 export { HoverCard, InfoTip, Tooltip, type HoverCardProps, type InfoTipProps, type TooltipProps } from "./components/tooltip.js";
 export * from "./components/tree.js";
 export { Treemap, type TreemapItem, type TreemapProps, type TreemapShade } from "./components/treemap.js";
+export { Veil, type VeilProps } from "./components/veil.js";
 export { Vessel, type VesselHandle, type VesselProps } from "./components/vessel.js";
 export { Web, type WebLink, type WebNode, type WebProps } from "./components/web.js";
 export * from "./components/wheel-picker.js";

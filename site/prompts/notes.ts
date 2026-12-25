@@ -710,9 +710,17 @@ export const notes: Record<string, Note> = {
   reveal: {
     goal: "Let this open, change size or change its content without a jump.",
     use: "`Reveal` to open something in the page, `Swap` for one thing in another’s place, `AutoSize` for a box that changes height.",
-    instead: [["Disclosure", "it has a heading that opens it"], ["Tabs", "there are tabs"]],
+    instead: [["Disclosure", "it has a heading that opens it"], ["Tabs", "there are tabs"], ["Veil", "it’s one value, kept from sight"]],
     mistakes: ["Animating `height` yourself.", "`Swap` without a new `id`: that’s what tells it there’s something else.", "Rendering a `Reveal` only when it’s open. Leave it there and change `open`."],
     start: "Steps",
+  },
+  veil: {
+    goal: "Keep this from sight until it’s asked for.",
+    use: "A value others shouldn’t read over a shoulder or on a shared screen: an address, an account number, a balance.",
+    instead: [["PasswordInput", "it’s typed"], ["Reveal", "it’s a part of the page and not a value"], ["Decode", "it was just found or worked out"]],
+    props: ["label", "shown", "onShownChange"],
+    access: "Until it’s shown the value isn’t in the page: a screen reader hears “Show the account number”, and then the value.",
+    mistakes: ["Something this person may never see. The browser has it, so don’t send it.", "A `label` that says the value. It’s what it is: “the account number”.", "A button for each when one shows them all. Give every `Veil` the same `shown` and no `onShownChange`. It’s the same inside something that’s pressed as a whole, a `Stat` with `onSelect` or a link.", "Words where nothing beside them may move, without `font-mono`. In other fonts it can be a pixel or two, and figures never move anything."],
   },
   rearrange: {
     goal: "Let this list glide into its new order.",

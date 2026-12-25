@@ -13,7 +13,7 @@ const LIMITS = {
   // Only for a page that uses something from them.
   "loud.css": 36,
   "charts.css": 7,
-  "*": 412.5,
+  "*": 413,
   Button: 2.8,
   Input: 0.8,
   Table: 7.9,
