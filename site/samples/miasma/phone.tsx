@@ -28,7 +28,7 @@ export function Phone() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div ref={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto flex max-w-180 flex-col gap-5 px-4 pt-4 pb-8">
+        <div className="mx-auto flex max-w-180 flex-col gap-5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-4 pb-8">
           {place !== "order" && <Question />}
           <Picked className="fade-x overflow-x-auto [scrollbar-width:none]" />
           {place === "town" && <><Map height={low ? 260 : 440} /><Curve height={180} /></>}
@@ -36,7 +36,7 @@ export function Phone() {
           {place === "order" && <><Map height={low ? 240 : 320} />{!signed && <Evidence />}<Paper /></>}
         </div>
       </div>
-      <div className="relative shrink-0"><TabBar label="Places" contained places={places} value={place} onValueChange={(next) => set({ place: next as State["place"] })} /></div>
+      <TabBar label="Places" contained places={places} value={place} onValueChange={(next) => set({ place: next as State["place"] })} className="miasma-places shrink-0" />
     </div>
   );
 }

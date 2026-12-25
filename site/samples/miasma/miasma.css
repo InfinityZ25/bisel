@@ -183,3 +183,9 @@
     }
   }
 }
+
+/* The bar lies over what it's in, and here that would be the end of every page. So it stands under it, and at the foot of the screen it's clear of the phone's own line. Outside the layer, or the bar's own rules would weigh more. */
+.miasma-places {
+  --safe: env(safe-area-inset-bottom, 0px);
+  position: relative;
+}
