@@ -63,7 +63,7 @@ export function Loud() {
         </div>
         <div className="grid min-w-0 content-center gap-1">
           <p className="flex items-baseline gap-2.5 font-semibold tracking-[-0.03em] text-ink"><Ticker className="text-[2.75rem] leading-none sm:text-[3.25rem]">{String(level)}</Ticker><span className="text-heading tracking-[-0.02em]">{name}</span></p>
-          <p aria-live="polite" className="min-h-[3lh] max-w-xs text-body text-pretty text-ink-2 sm:min-h-[2lh]">{level === 0 && presses > 2 ? "Satisfying, isn’t it? Now turn it up." : says}</p>
+          <p aria-live="polite" className="min-h-[3lh] max-w-xs text-body text-pretty text-ink-2 min-[22rem]:min-h-[4lh] sm:min-h-[2lh]">{level === 0 && presses > 2 ? "Satisfying, isn’t it? Now turn it up." : says}</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {level < TOP ? <Button size="sm" onClick={() => turn(TOP)}>Straight to eleven</Button> : <Button size="sm" onClick={() => turn(0)}>Quiet again</Button>}
           </div>

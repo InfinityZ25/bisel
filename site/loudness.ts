@@ -5,7 +5,7 @@ type Step = { /** What joins in. */ name: string; says: string; look?: Partial<T
 
 export const steps: Step[] = [
   { name: "Quiet", says: "This is how it comes. It goes up to eleven." },
-  { name: "Sun", says: "Light comes from the left now, and every edge turned to it.", look: { sun: -0.5 } },
+  { name: "Sun", says: "Light comes from the left now, and edges catch it.", look: { sun: -0.5 } },
   { name: "Shadow", says: "Then what stands higher should throw one further.", look: { cast: "deep" } },
   { name: "Weight", says: "Things swing a little past where they stop. Pull a switch.", look: { motion: "lively" } },
   { name: "Frost", says: "What floats is milky, and what’s behind it moves.", look: { material: "frosted" } },
@@ -15,7 +15,7 @@ export const steps: Step[] = [
   { name: "Sparks", says: "Something had to give.", look: { glow: 1 } },
   { name: "Shake", says: "The screen feels it too.", look: { glow: 1.25 } },
   { name: "Sound", says: "And now you can hear it.", look: { glow: 1.5 } },
-  { name: "Eleven", says: "All of it, everywhere on this site. Hold on to something.", look: { glow: 2, material: "liquid", cast: "neon" } },
+  { name: "Eleven", says: "All of it, on every page. Hold on to something.", look: { glow: 2, material: "liquid", cast: "neon" } },
 ];
 
 const knobs = ["material", "blur", "cast", "sun", "glow", "motion"] as const;

@@ -238,6 +238,20 @@ test("without a graphics card it's a still, and nothing goes wrong", async ({ pa
   expect(said).toEqual([]);
 });
 
+test("the still goes once there's a picture over all of it, and stays gone when the place changes", async ({ page, browserName }) => {
+  await needsCard(page, browserName);
+  await open(page);
+  const places = demo(page, "Places");
+  const layer = places.locator(".bisel-backdrop").first();
+  await drawn(layer.locator("canvas").first());
+  // Under a picture nobody sees it, and Safari would paint it again whenever the theme moves.
+  await expect(layer).toHaveCSS("background-image", "none");
+  await expect(layer.locator("canvas").first()).toHaveCSS("opacity", "1");
+  await places.getByText("silk", { exact: true }).click();
+  await expect(layer.locator("canvas")).toHaveCount(1);
+  await expect(layer).toHaveCSS("background-image", "none");
+});
+
 test("behind the page it's in front of the page's own colour, and stays put", async ({ page, browserName }) => {
   await needsCard(page, browserName);
   await page.emulateMedia({ colorScheme: "light" });

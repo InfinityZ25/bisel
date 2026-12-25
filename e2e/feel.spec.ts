@@ -618,6 +618,37 @@ test.describe("the screen shaking", () => {
     expect(gap, "an edge shows").toBeLessThan(1);
     expect(await page.evaluate(() => document.querySelector("#main")!.scrollTop)).toBe(700);
   });
+
+  test("on a long page moves only the pieces that are seen, and all of them alike", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await open(page);
+    // Moved as one, all nine screens of it would be made a picture first. Safari takes a fifth of a second for that, at every blow.
+    await page.evaluate(() => {
+      document.body.innerHTML = `<header id="bar" style="position:sticky;top:0;height:60px;background:teal"></header>
+        <main>
+          <section id="first" style="height:300px;background:navy"></section>
+          <section><div id="near" style="height:150px;background:olive"></div><div id="after" style="height:6000px"><div id="top" style="height:90px;background:tomato"></div></div></section>
+        </main>`;
+    });
+    const targets = () => page.evaluate(() => {
+      window.feel.shakeScreen({ strength: 1 });
+      const all = document.getAnimations().filter((animation) => animation.id === "bisel-transform");
+      const found = all.map((animation) => ((animation.effect as KeyframeEffect).target as HTMLElement).id);
+      all.forEach((animation) => animation.finish());
+      return found;
+    });
+    expect(await targets()).toEqual(["bar", "first", "near", "top"]);
+    await page.waitForTimeout(200);
+    const { far, still, off, left } = await follow(page, ["#bar", "#first", "#near", "#top"]);
+    for (const each of far) expect(each).toBeGreaterThan(4);
+    for (const each of far) expect(each).toBeLessThan(110);
+    expect(still).toBe(true);
+    expect(off, "it doesn't come back to where it was").toBeLessThan(0.6);
+    expect(left).toBe(0);
+    // Words of its own can't be moved without it, however long it is.
+    await page.evaluate(() => document.querySelector("#after")!.prepend("Loose words"));
+    expect(await targets()).toEqual(["bar", "first", "near", "after"]);
+  });
 });
 
 test("the screen shakes in an AppShell, and it's as it was afterwards", async ({ page }) => {

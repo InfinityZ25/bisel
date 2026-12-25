@@ -118,6 +118,12 @@ export function shake(element: Element | null | undefined, options: ShakeOptions
 /** What the page takes for the screen: what's marked with data-screen, or the body. */
 export const screenOf = (): HTMLElement => document.querySelector<HTMLElement>("[data-screen]") ?? document.body;
 
+/** From how many screens high something is moved in parts. */
+const TALL = 1.5;
+/** Whether all there is to it are boxes that can be moved without it. Words of its own, a drawing or a link in a line can't be. */
+const onlyHolds = (element: Element) =>
+  element.childElementCount > 0 && [...element.childNodes].every((node) => (node instanceof Element ? node instanceof HTMLElement && getComputedStyle(node).display !== "inline" : node.nodeType !== Node.TEXT_NODE || !node.nodeValue!.trim()));
+
 /** A piece of the screen that can be moved as a whole, and how far the screen's middle is from the point it turns about. */
 type Part = { element: HTMLElement; x: number; y: number };
 
@@ -128,6 +134,10 @@ type Part = { element: HTMLElement; x: number; y: number };
  * whatever has such a thing in it is left alone, and its parts are moved
  * instead, each on its own and all alike. What's in the top layer, a dialog or
  * a menu, isn't in anything, and moves by itself too.
+ *
+ * The same goes for what's much taller than the screen. What moves is made one
+ * picture first, with everything in it, seen or not: for a long page that held
+ * Safari up for a fifth of a second at every blow.
  */
 function partsOf(screen: HTMLElement) {
   const split = new Set<Element>();
@@ -155,8 +165,9 @@ function partsOf(screen: HTMLElement) {
     });
   const take = (element: HTMLElement) => {
     const box = element.getBoundingClientRect();
-    const whole = !split.has(element);
-    if (whole && (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth || !box.width || element.matches(apart))) return;
+    const free = !split.has(element);
+    if (free && (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth || !box.width || element.matches(apart))) return;
+    const whole = free && !(box.height > innerHeight * TALL && onlyHolds(element));
     if (whole && (element === screen || getComputedStyle(element).position !== "static" || !reaches(element))) return void found.push(element);
     if (!whole && /auto|scroll/.test(getComputedStyle(element).overflowY)) boxes.push(element);
     for (const child of element.children) if (child instanceof HTMLElement) take(child);

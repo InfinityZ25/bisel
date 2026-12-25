@@ -52,7 +52,12 @@ export function Backdrop({ kind, strength = 1, calm = 0, quiet, tones = kind.ton
   const drawn = () => {
     // For a moment after it's gone from the page it's still being drawn.
     if (!canvas.current) return;
-    canvas.current.dataset.drawn ??= "";
+    if (canvas.current.dataset.drawn === undefined) {
+      canvas.current.dataset.drawn = "";
+      // Nothing is seen through a picture. Once it has come up the still under it goes, or it would be painted again whenever the theme moves.
+      const layer = canvas.current.parentElement!;
+      setTimeout(() => (layer.dataset.covered = ""), 700);
+    }
     const last = before.current;
     before.current = undefined;
     if (last) last.animate({ opacity: [1, 0] }, { duration: 500, fill: "forwards" }).onfinish = () => last.remove();
