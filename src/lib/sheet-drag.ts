@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FocusEvent, type PointerEvent, type RefObject } from "react";
 
+import { swallowClick } from "./click.js";
 import { holdCursor } from "./flip.js";
 import { useIsomorphicLayoutEffect } from "./floating.js";
 import { PHONE } from "./keyboard-fit.js";
@@ -23,9 +24,19 @@ const between = (value: number, low: number, high: number) => Math.max(low, Math
 const OVER = 48;
 const UNDER = 160;
 
+/** Whether a finger there can pull the sheet down: nothing it's on is scrolled, and none of it is something to drag. */
+function loose(from: Element, sheet: Element) {
+  if (from.closest(FIELD)) return false;
+  for (let at: Element | null = from; at; at = at.parentElement) {
+    if (at.scrollTop > 0 || !/auto|manipulation|pan-(y|down)/.test(getComputedStyle(at).touchAction)) return false;
+    if (at === sheet) return true;
+  }
+  return false;
+}
+
 /**
- * Moving a sheet by its top ([data-sheet-handle]), or by any part of it that
- * the finger finds in motion. It follows the finger one to one, gives a little
+ * Moving a sheet by its top ([data-sheet-handle]), by pulling down what's in it
+ * where that's at its start, or by any part of it that the finger finds in motion. It follows the finger one to one, gives a little
  * when pulled past its height, and the page behind lightens in step with it.
  * Let go, it goes to the nearest place to rest, or away, whichever the throw
  * was heading for, starting at the speed the finger had. It can be caught
@@ -34,7 +45,7 @@ const UNDER = 160;
 export function useSheetDrag(dialog: RefObject<HTMLDialogElement | null>, options: Options) {
   const [drag] = useState(() => {
     let latest = options;
-    let gesture: { pointer: number; startY: number; base: number; floor: number; held: boolean; moved: boolean; letGo?: () => void } | null = null;
+    let gesture: { pointer: number; startY: number; base: number; floor: number; held: boolean; moved: boolean; /** On what's in it, until it's known which way the finger goes. */ asks?: { x: number }; pulled?: boolean; letGo?: () => void } | null = null;
     /** Its heights at rest, in pixels, lowest first. */
     let stops = [1];
     /** What to do once it gets where it's going. */
@@ -177,24 +188,39 @@ export function useSheetDrag(dialog: RefObject<HTMLDialogElement | null>, option
         const byHandle = target.closest("[data-sheet-handle]") && (!control || control.hasAttribute("data-sheet-grabber"));
         // Below its full height there's nothing to scroll yet: a finger anywhere moves the sheet.
         const byBody = latest.detents && event.pointerType === "touch" && !element.hasAttribute("data-full") && target.closest("[data-panel-body]") && !target.closest(FIELD);
-        if (!moving && !byHandle && !byBody) return;
+        const asks = !moving && !byHandle && !byBody;
+        if (asks && !(event.pointerType === "touch" && (latest.dismissible || heading) && loose(target, element))) return;
         speed.reset();
         speed.add(event.timeStamp, event.clientY);
-        gesture = { pointer: event.pointerId, startY: event.clientY, base: 0, floor: 0, held: false, moved: false };
+        gesture = { pointer: event.pointerId, startY: event.clientY, base: 0, floor: 0, held: false, moved: false, asks: asks ? { x: event.clientX } : undefined };
         // On something that can be pressed, it waits to see whether it's a press. Until it moves, the press belongs to what's under it.
-        if (!control || moving) take(element, target);
+        if (!asks && (!control || moving)) take(element, target);
+      },
+      /** Said before the browser begins to scroll, or it wouldn't be heard: down, it's the sheet that's meant, and any other way it's what's in it. */
+      onTouchMove(event: TouchEvent) {
+        if (!gesture || (!gesture.asks && !gesture.pulled)) return;
+        const [finger] = event.touches;
+        if (gesture.asks) {
+          const down = finger.clientY - gesture.startY;
+          if (event.touches.length > 1 || !event.cancelable || down <= Math.abs(finger.clientX - gesture.asks.x)) return void (gesture = null);
+          gesture.asks = undefined;
+          gesture.pulled = true;
+        }
+        if (event.cancelable) event.preventDefault();
       },
       onPointerMove(event: PointerEvent<HTMLDialogElement>) {
         if (event.pointerId !== gesture?.pointer) return;
         speed.add(event.timeStamp, event.clientY);
-        const moved = gesture.startY - event.clientY;
-        if (!gesture.moved && Math.abs(moved) >= 6) {
+        if (gesture.asks) return;
+        if (!gesture.moved && Math.abs(gesture.startY - event.clientY) >= 6) {
           gesture.moved = true;
+          // What it took to be sure isn't part of the way.
+          if (gesture.pulled) gesture.startY = event.clientY;
           if (gesture.held) event.currentTarget.setPointerCapture(event.pointerId);
           else take(event.currentTarget);
         }
         if (!gesture.held) return;
-        const raw = gesture.base + moved;
+        const raw = gesture.base + gesture.startY - event.clientY;
         const [low, high] = [gesture.floor, stops[stops.length - 1]];
         shown.jump(Math.max(0, raw > high ? high + rubberband(raw - high, OVER) : raw < low ? low - rubberband(low - raw, UNDER) : raw));
       },
@@ -202,10 +228,12 @@ export function useSheetDrag(dialog: RefObject<HTMLDialogElement | null>, option
         if (event.pointerId !== gesture?.pointer) return;
         // What was pressed has only handed the pointer over to the sheet.
         if (event.type === "lostpointercapture" && event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        const { held, moved, letGo } = gesture;
+        const { held, moved, pulled, letGo } = gesture;
         gesture = null;
         letGo?.();
         if (!held) return;
+        // Whatever the finger came down on hasn't been pressed.
+        if (pulled) swallowClick(80);
         // A press that went nowhere only stopped it for a moment.
         if (!moved && !leaving) return goTo(heading);
         // Held still before letting go is not a throw.
@@ -219,6 +247,14 @@ export function useSheetDrag(dialog: RefObject<HTMLDialogElement | null>, option
     };
   });
   useIsomorphicLayoutEffect(() => drag.update(options));
-  useEffect(() => () => drag.stop(), [drag]);
+  useEffect(() => {
+    // Not through React: its own listener can't keep the browser from scrolling.
+    const element = dialog.current!;
+    element.addEventListener("touchmove", drag.onTouchMove, { passive: false });
+    return () => {
+      element.removeEventListener("touchmove", drag.onTouchMove);
+      drag.stop();
+    };
+  }, [dialog, drag]);
   return drag;
 }

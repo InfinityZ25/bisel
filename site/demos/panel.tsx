@@ -2,7 +2,7 @@ import { Activity, Badge, Button, Facts, Panel, PanelSection } from "bisel";
 import { Hammer, MapPin } from "lucide-react";
 import { useState } from "react";
 
-/** A record beside the list it came from. The title and the actions stay put; only the middle scrolls. On a phone it's a sheet you can throw back down. */
+/** A record beside the list it came from. The title and the actions stay put; only the middle scrolls. On a phone it's a sheet you can throw back down, by its top or by what's in it once there's no more of that above. */
 export function Record() {
   const [open, setOpen] = useState(false);
   return (

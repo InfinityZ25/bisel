@@ -197,7 +197,7 @@ The spring never overshoots: it arrives fast and settles. Those are Bisel's own 
 - **A theme changes all at once.** Every colour on the page depends on it, so a step in between costs as much as the whole. It's put on once, and a picture of the page as it was fades over it. Nobody waits for that: a press ends it and does what it was meant to. Only the sun, under a hand, goes through the places between its quarters.
 - Anything can be interrupted. A new target starts from what's on screen, never from where the last one was going to end.
 - **From the keyboard nothing moves.** Someone who presses ⌘K a hundred times a day shouldn't wait a hundred times.
-- What a hand throws keeps its speed: a card on a board, a sheet sent back down, a month, a picture, a drum of hours. Where it stops is decided by where it was going (`project`), not by where it was let go. Only then may it go a touch too far and come back.
+- What a hand throws keeps its speed: a card on a board, a sheet sent back down, a month, a picture, a drum of hours. Where it stops is decided by where it was going (`project`), not by where it was let go. Only then may it go a touch too far and come back. A sheet comes down by whatever the finger is on, once there's nothing above that to scroll to.
 - Held still before it's let go, it isn't thrown.
 - **Holding is slow, letting go is quick.** A `HoldButton` fills in 1.2 seconds, so it can't happen by accident, and empties in a fifth of one.
 - What's typed is there at once. In a `PinInput` the character may settle into its box, but the next one never waits for it.
