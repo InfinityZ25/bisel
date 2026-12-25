@@ -62,22 +62,25 @@ export function FloatingBar({ id, label, contained = false, className, children,
     if (!frame || !content) return;
     // What it showed last and what it shows now are as big as the bar lets them be on the way, so its edges never cut through their words.
     let [before, after] = [{ width: 0, height: 0 }, { width: 0, height: 0 }];
-    let showing: Element | null = null;
+    let [leaving, showing] = [null as HTMLElement | null, null as HTMLElement | null];
     let reshaping = false;
     const draw = () => {
       const [width, height, round] = springs.map((spring) => Math.max(0, spring.value));
       frame.style.width = `${width}px`;
       frame.style.height = `${height}px`;
       frame.style.borderRadius = `${round}px`;
-      const fits = (size: typeof after) => String(reshaping ? Math.min(1, Math.max(0.5, Math.min(width / size.width, height / size.height))) : 1);
-      frame.style.setProperty("--before", fits(before));
-      frame.style.setProperty("--after", fits(after));
+      const shrink = (element: HTMLElement | null, size: typeof after) => element && (element.style.scale = reshaping ? String(Math.min(1, Math.max(0.5, Math.min(width / size.width, height / size.height)))) : "");
+      shrink(leaving, before);
+      shrink(showing, after);
     };
     // Three numbers with one character, set off together, so they arrive as one.
     const springs = [0, 1, 2].map(() => createSpring(0, draw, 0.2));
     const fit = () => {
-      const now = content.querySelector(":scope > * > :not([data-leave])");
-      if (now !== showing) before = after;
+      const now = content.querySelector<HTMLElement>(":scope > * > :not([data-leave])");
+      if (now !== showing) {
+        before = after;
+        leaving = content.querySelector<HTMLElement>(":scope > * > [data-leave]");
+      }
       after = { width: content.offsetWidth, height: content.offsetHeight };
       // Nobody has seen it yet, so it arrives in its shape.
       const unseen = !frame.hasAttribute("data-fitted") || !before.width || getComputedStyle(frame).opacity === "0";

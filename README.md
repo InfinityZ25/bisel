@@ -156,6 +156,8 @@ npm run dev          # the site, at localhost:4173/bisel/
 npm run check        # types, style rules and unit tests
 npm run build:site && npm run e2e   # the built site in Chromium, WebKit and Firefox
 npm run build && npm run bench      # what each component costs to draw
+npm run bench:moves                 # and what each frame costs while it's used
+npm run bench:pages                 # the same for the built site's pages, in Safari's engine
 ```
 
 Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.6.0`.

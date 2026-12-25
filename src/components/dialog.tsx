@@ -9,7 +9,7 @@ import { X } from "../lib/icons.js";
 import { PHONE, useKeyboardFit } from "../lib/keyboard-fit.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { useMergedRefs } from "../lib/refs.js";
-import { mindScrollbar } from "../lib/scrollbar.js";
+import { cover, mindScrollbar, uncover } from "../lib/scrollbar.js";
 import { useSheetDrag } from "../lib/sheet-drag.js";
 import { wayBack } from "../lib/way-back.js";
 
@@ -96,6 +96,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       element.toggleAttribute("data-instant", keyboardInitiated());
       goBack.current = wayBack(document.activeElement);
       mindScrollbar();
+      cover(element);
       element.showModal();
       // showModal focuses the first thing it can, often the cross. A form starts on its first field instead, but not
       // a record that is there to be read, nor on a phone, where that would raise the keyboard over it.
@@ -119,6 +120,7 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       element.setAttribute("aria-labelledby", heading.id);
     }
     return () => {
+      uncover(element);
       if (!element.open) return;
       element.toggleAttribute("data-instant", keyboardInitiated());
       ownCloses.current += 1;
@@ -164,6 +166,8 @@ export function Modal({ open, onClose, label, placement = "center", sheet = fals
       data-placement={placement === "top" ? "top" : undefined}
       onClose={(event) => {
         if (event.target !== event.currentTarget) return;
+        // Closed by the browser or by a form in it, and not by whoever uses it, who may keep it that way or not.
+        if (!event.currentTarget.open) uncover(event.currentTarget);
         // close() queues its event: an earlier close must not dismiss a dialog that has been reopened since.
         if (ownCloses.current) ownCloses.current -= 1;
         else onClose();

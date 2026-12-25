@@ -6,7 +6,8 @@ const open = async (page: Page, path = "/themes/") => {
   await page.goto(`/bisel${path}`);
   await page.locator("html[data-ready]").waitFor();
 };
-const knob = (page: Page, name: string) => page.evaluate((each) => getComputedStyle(document.documentElement).getPropertyValue(`--bisel-${each}`).trim(), name);
+/** As it's worn by what's seen: under a hand that's before the page itself does. */
+const knob = (page: Page, name: string) => page.evaluate((each) => getComputedStyle(document.querySelector("header[data-dressed]") ?? document.documentElement).getPropertyValue(`--bisel-${each}`).trim(), name);
 const code = (page: Page) => page.locator("[data-code]").innerText();
 const dot = (page: Page, name: string) => page.getByRole("group", { name: "Colour wheel" }).getByRole("slider", { name });
 /** Where an element's middle is. */
@@ -14,19 +15,21 @@ const middle = async (page: Page, name: string) => {
   const box = (await dot(page, name).boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
-/** Until the page is dressed in what was chosen. */
+/** Until what's seen is dressed in what was chosen. */
 const dressed = (page: Page) =>
   expect
     .poll(() =>
       page.evaluate(() => {
         const { vars } = JSON.parse(localStorage.getItem("bisel-site-theme") ?? "{}") as { vars?: Record<string, string> };
-        return Boolean(vars) && Object.entries(vars!).every(([name, value]) => document.documentElement.style.getPropertyValue(name) === value);
+        const { style } = document.querySelector<HTMLElement>("header[data-dressed]") ?? document.documentElement;
+        return Boolean(vars) && Object.entries(vars!).every(([name, value]) => style.getPropertyValue(name) === value);
       }),
     )
     .toBe(true);
-/** And the picture of what it wore before has gone. */
+/** And all the rest of the page as well, and the picture of what it wore before has gone. */
 const settled = async (page: Page) => {
   await dressed(page);
+  await expect(page.locator("[data-dressed]")).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-melting");
 };
 

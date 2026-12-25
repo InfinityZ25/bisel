@@ -41,8 +41,14 @@ for (const path of sheets)
   readFileSync(resolve(root, path), "utf8").split("\n").forEach((line, at) => {
     if (/\[style\W/.test(line)) breaks.push(`${path}:${at + 1}  give it an attribute of its own, not one that reads the style: ${line.trim()}`);
     if (/:has\((?:[^()]|\([^()]*\))*:not\(/.test(line)) breaks.push(`${path}:${at + 1}  ${looksAgain}: ${line.trim()}`);
+    if (path.startsWith("src/") && /(?:^|[\s,])(?:html|body|:root)[^\s,{]*:has\(/.test(line)) breaks.push(`${path}:${at + 1}  no :has() on the page itself: Chromium then looks for it in everything that changes. Say it with an attribute: ${line.trim()}`);
     // Tailwind only writes these down on a page where some class uses them.
     if (path.startsWith("site/samples/") && /var\(--(?:text|color|radius|shadow|container)-/.test(line)) breaks.push(`${path}:${at + 1}  ask for the library's own, --bisel-…: ${line.trim()}`);
+  });
+// Every element takes them from there, and Safari goes over them all again at each change. One place knows when to say it.
+for (const name of readdirSync(resolve(root, "src"), { recursive: true }).filter((each) => /\.tsx?$/.test(each) && each !== "lib/bottom.ts"))
+  readFileSync(resolve(root, "src", name), "utf8").split("\n").forEach((line, at) => {
+    if (/(documentElement|document\.body)(!|\))*\.style\.setProperty/.test(line)) breaks.push(`src/${name}:${at + 1}  not on the page itself: Safari then works out every element again. Put it on what needs it: ${line.trim()}`);
   });
 for (const each of breaks) console.error(each);
 console.log(breaks.length ? `${breaks.length} to fix` : `Style: ${files.length} files follow STYLE.md`);

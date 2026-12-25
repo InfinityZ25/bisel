@@ -217,12 +217,6 @@
    * it's drawn with. Always dark, whatever the page is: a picture is seen best
    * with nothing bright beside it.
    */
-  html:has(.bisel-lightbox[open]) {
-    overflow: hidden;
-    &[data-bisel-scrollbar] {
-      scrollbar-gutter: stable;
-    }
-  }
   .bisel-lightbox {
     position: fixed;
     inset: 0;

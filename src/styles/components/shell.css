@@ -1,12 +1,13 @@
+/* It's the grid's alone. If what's in the shell had it too, the whole page would be styled again as the sidebar folds. */
+@property --bisel-sidebar {
+  syntax: "*";
+  inherits: false;
+}
 @layer components {
   .bisel-shell {
     --bisel-sidebar-open: 15rem;
-    --bisel-sidebar: var(--bisel-sidebar-open);
     /* A row of it, inside its padding and its border. */
     --bisel-sidebar-row: calc(var(--bisel-sidebar-open) - 1.25rem - 1px);
-  }
-  .bisel-shell[data-sidebar="collapsed"] {
-    --bisel-sidebar: 3.75rem;
   }
   /* What stands beside the logo goes when there's no room for it. */
   .bisel-sidebar-head > :not(:first-child) {
@@ -18,7 +19,11 @@
     --bisel-beside-duration: var(--bisel-duration-leave);
   }
   .bisel-shell-grid {
+    --bisel-sidebar: var(--bisel-sidebar-open);
     transition: grid-template-columns var(--bisel-duration-spring-fast) var(--bisel-ease-glide);
+  }
+  .bisel-shell[data-sidebar="collapsed"] > .bisel-shell-grid {
+    --bisel-sidebar: 3.75rem;
   }
   .bisel-shell[data-by-keys] .bisel-shell-grid,
   .bisel-shell[data-by-keys] nav svg {

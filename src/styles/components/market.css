@@ -118,15 +118,11 @@
 
   /*
    * Over the whole window. It's the same element where it was, shown over the
-   * page, so nothing in it is lost on the way (full.ts).
+   * page, so nothing in it is lost on the way (full.ts). The strip where the
+   * scrollbar was is the page's own.
    */
-  html:has(.bisel-market[data-full]) {
-    overflow: hidden;
-    /* The strip where the scrollbar was is the page's own. */
+  html[data-bisel-covered="window"] {
     background: var(--bisel-surface);
-    &[data-bisel-scrollbar] {
-      scrollbar-gutter: stable;
-    }
   }
   .bisel-market[data-full] {
     position: fixed;

@@ -1,6 +1,8 @@
 /* What is measured while something is being done to it, by moves.mjs. Sizes are in style: the stylesheet only has the classes the components use. */
-import { Badge, Board, BoardCard, Button, Calendar, Carousel, ColorPicker, Combobox, CommandPalette, CoverFlow, Deck, Dial, Dock, DockTile, Island, IslandActivity, Lever, LineChart, Lit, LitGroup, Menu, MenuItem, PriceChart, RadialMenu, Rating, Sankey, Scene, SceneLayer, Segmented, Slider, SortableList, Splitter, SplitterPane, SwipeRow, Switch, Table, Tabs, Tilt, TiltLayer, TimeChart, Tooltip, Tree, Treemap, burst, shakeScreen, toast } from "bisel";
-import { useState } from "react";
+import {
+  Accordion, AppShell, AutoSize, Badge, BarChart, Board, BoardCard, Button, Calendar, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, CoverFlow, DateInput, Deck, Dial, Dialog, Dock, DockTile, Flip, FloatingBar, Gauge, HoldButton, Island, IslandActivity, Level, Lever, Lightbox, LightboxPicture, LineChart, Lit, LitGroup, Menu, MenuItem, Meter, MobileNav, NavBar, NumberStepper, PinInput, Popover, PriceChart, Progress, RadialMenu, RadioGroup, Rail, Rating, Readout, Rearrange, Reveal, Sankey, Scene, SceneLayer, Segmented, Sidebar, SidebarGroup, SidebarLink, SlideTo, Slider, SortableList, Splitter, SplitterPane, Stat, SwipeRow, Swap, Switch, TabBar, Table, Tabs, Tilt, TiltLayer, TimeChart, Tooltip, TopBar, Tree, Treemap, Vessel, WheelPicker, burst, setAppearance, shakeScreen, toast,
+} from "bisel";
+import { useState, type ReactNode } from "react";
 
 import { cards, columns, commands, few, files, flows, items, lanes, nodes, open, options, points, prices, readings, rows, series, times, wood, type Case } from "./cases.js";
 
@@ -27,7 +29,29 @@ function PickingTable() {
 const colour = (index: number) => `oklch(0.72 0.11 ${(index * 37) % 360})`;
 const Picture = ({ index }: { index: number }) => <div style={{ width: "100%", height: "100%", background: `linear-gradient(${colour(index)}, ${colour(index + 3)})` }} />;
 const covers = times(24, (index) => ({ id: String(index), name: wood(index), index }));
-const one = (name: string, make: () => React.ReactNode): Case => ({ name, count: 1, make });
+const one = (name: string, make: () => ReactNode): Case => ({ name, count: 1, make });
+/** Something with a button of its own in the corner, that says how often it's been pressed. */
+function Pressed({ children }: { children: (turn: number, on: boolean) => ReactNode }) {
+  const [turn, setTurn] = useState(0);
+  return (
+    <>
+      <button type="button" data-go className="raised" style={{ position: "fixed", insetBlockStart: 8, insetInlineEnd: 8, width: 64, height: 40, zIndex: 50 }} onClick={() => setTurn(turn + 1)}>Go</button>
+      {children(turn, turn % 2 === 1)}
+    </>
+  );
+}
+function Opened({ children }: { children: (open: boolean, onClose: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" data-go className="raised" style={{ width: 64, height: 40 }} onClick={() => setOpen(true)}>Open</button>{children(open, () => setOpen(false))}{page}</>;
+}
+const places = times(4, (index) => ({ id: String(index), label: wood(index), icon: <Dot /> }));
+const menus = times(3, (index) => ({ label: wood(index), content: <div style={{ width: 300 + index * 90, height: 180 + index * 40 }}>{times(6, (row) => <p key={row}>{wood(row)}</p>)}</div> }));
+const Folding = () => (
+  <AppShell inline className="h-full" topBar={<TopBar title="Jobs" />} sidebar={<Sidebar header="Workshop"><SidebarGroup label="Work">{places.map((place, index) => <SidebarLink key={place.id} href={`#${place.id}`} icon={place.icon} count={index} current={index === 1}>{place.label}</SidebarLink>)}</SidebarGroup></Sidebar>}>
+    <Table label="Jobs" columns={columns} rows={rows.slice(0, 40)} rowId={(row) => row.id} />
+    {page.slice(0, 80)}
+  </AppShell>
+);
 
 export const moves: Case[] = [
   one("Board, dragging over 200 cards", () => <MovingBoard />),
@@ -68,4 +92,37 @@ export const moves: Case[] = [
   one("PriceChart, reading and pulling 10,000", () => <PriceChart label="Oak" bars={prices} height={600} />),
   one("Sankey, pointing at 72 bands", () => <Sankey label="Where timber goes" links={flows} height={600} />),
   one("Treemap, pointing at 2,000", () => <Treemap label="What fills the disk" items={files} />),
+  // What comes, goes and becomes something else, in the middle of a page.
+  one("Dialog, opening and closing", () => <Opened>{(open, close) => <Dialog open={open} onClose={close} title="Rename the piece">{page.slice(0, 6)}</Dialog>}</Opened>),
+  one("Dialog, a sheet on a phone", () => <Opened>{(open, close) => <Dialog sheet open={open} onClose={close} title="Rename the piece">{page.slice(0, 6)}</Dialog>}</Opened>),
+  one("Popover, opening and closing", () => <><Popover label="More" trigger={<Button data-go>More</Button>}>{page.slice(0, 4)}</Popover>{page}</>),
+  one("DateInput, opening its month", () => <><DateInput aria-label="Day" defaultValue="2027-02-10" />{page}</>),
+  one("Accordion, one after another", () => <><Accordion items={few.map((option) => ({ title: option.label, content: page.slice(0, 5) }))} />{page}</>),
+  one("Reveal, in a busy page", () => <Pressed>{(_, on) => <><Reveal open={on}>{page.slice(0, 5)}</Reveal>{page}</>}</Pressed>),
+  one("AutoSize and Swap, step by step", () => <Pressed>{(turn) => <><AutoSize><Swap id={turn} direction={1}>{page.slice(0, 2 + (turn % 3) * 3)}</Swap></AutoSize>{page}</>}</Pressed>),
+  one("Rearrange, 60 in another order", () => <Pressed>{(turn) => <Rearrange style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>{(turn % 2 ? items.slice(0, 60).toReversed() : items.slice(0, 60)).map((item) => <div key={item.id} className="lifted" style={{ height: 48 }}>{item.name}</div>)}</Rearrange>}</Pressed>),
+  one("AppShell, folding its sidebar", () => <div style={{ height: 760, display: "grid" }}><Folding /></div>),
+  one("Rail, opening and closing", () => <div style={{ height: 760, display: "flex" }}><Rail label="App" opens="button" places={places} defaultValue="1" /><div>{page}</div></div>),
+  one("NavBar, scrolling under it", () => <div data-scrolls style={{ height: 760, overflowY: "auto" }}><NavBar variant="floating" label="Workshop" brand="Holt" items={menus} />{page}{page}</div>),
+  one("NavBar, along its menus", () => <div style={{ height: 760, overflowY: "auto" }}><NavBar label="Workshop" brand="Holt" items={menus} />{page}</div>),
+  one("TabBar, a lamp", () => <><TabBar contained label="App" places={places} defaultValue="0" />{page}</>),
+  one("TabBar, a drop of glass", () => <><TabBar contained variant="float" label="App" places={places} defaultValue="0" />{page}</>),
+  one("TabBar, cut", () => <><TabBar contained variant="notch" label="App" places={places} defaultValue="0" />{page}</>),
+  one("MobileNav, choosing", () => <Pressed>{(turn) => <><MobileNav inline label="App" items={places.map((place, index) => ({ href: "#", label: place.label, icon: place.icon, current: index === turn % 4 }))} />{page}</>}</Pressed>),
+  one("FloatingBar, three shapes", () => <Pressed>{(turn) => <><div style={{ position: "relative", height: 300 }}><FloatingBar contained id={turn % 3} label="Now"><div style={{ width: 120 + (turn % 3) * 110, height: 44 + (turn % 3) * 30 }}>{wood(turn % 3)}</div></FloatingBar></div>{page}</>}</Pressed>),
+  one("Ticker, 12 figures", () => <Pressed>{(turn) => <>{times(12, (index) => <Stat key={index} ticker label="Hours" value={String((index + 1) * 1237 * (turn + 1))} />)}{page}</>}</Pressed>),
+  one("Progress and Meter, filling", () => <Pressed>{(turn) => <>{times(6, (index) => <div key={index}><Progress label="Done" value={(turn * 37 + index * 11) % 100} /><Meter label="Hours" value={(turn * 29 + index * 7) % 100} max={100} /></div>)}{page}</>}</Pressed>),
+  one("Gauge, Level and Readout", () => <Pressed>{(turn) => <>{times(4, (index) => <div key={index} style={{ display: "inline-block", width: 260 }}><Gauge label="Heat" value={(turn * 41 + index * 13) % 100} /><Level label="Glue" value={(turn * 37 + index * 11) % 100} /><Readout look="flip">{String(1000 + ((turn * 731 + index) % 9000))}</Readout></div>)}{page}</>}</Pressed>),
+  one("BarChart, other figures", () => <Pressed>{(turn) => <><BarChart label="Work" series={series} data={points.slice(turn * 12, turn * 12 + 12)} />{page}</>}</Pressed>),
+  one("LineChart, other figures", () => <Pressed>{(turn) => <><LineChart label="Balance" series={series} data={points.slice(turn * 20, turn * 20 + 60)} />{page}</>}</Pressed>),
+  one("Checkbox and RadioGroup", () => <>{times(6, (index) => <Checkbox key={index} label={wood(index)} />)}<RadioGroup label="Size" name="size" defaultValue="0" options={few.slice(0, 6).map(({ value, label }) => ({ value, label }))} />{page}</>),
+  one("NumberStepper, counting", () => <><NumberStepper aria-label="Chairs" defaultValue={3} />{page}</>),
+  one("PinInput, typing", () => <><PinInput aria-label="Code" />{page}</>),
+  one("HoldButton, held", () => <><HoldButton onHold={() => {}}>Hold to send</HoldButton>{page}</>),
+  one("SlideTo, dragging", () => <><SlideTo onSlide={() => {}} style={{ width: 360 }}>Slide to answer</SlideTo>{page}</>),
+  one("WheelPicker, throwing", () => <><WheelPicker label="Hour" defaultValue="3" options={options.slice(0, 60)} />{page}</>),
+  one("Flip, turning", () => <><Flip style={{ width: 400, height: 260 }} back={page.slice(0, 3)}><Picture index={2} /></Flip>{page}</>),
+  one("Vessel, filling", () => <Pressed>{(turn) => <><Vessel label="Oil" value={(turn * 37 + 20) % 100} style={{ width: 240 }} />{page}</>}</Pressed>),
+  one("Lightbox, opening and closing", () => <><Lightbox label="Work" style={{ display: "grid", gridTemplateColumns: "repeat(4, 200px)", gap: 8 }}>{times(8, (index) => <LightboxPicture key={index} name={wood(index)} ratio={4 / 3} style={{ height: 150 }}><Picture index={index} /></LightboxPicture>)}</Lightbox>{page}</>),
+  one("Appearance, dark and light", () => <><button type="button" data-go className="raised" style={{ width: 64, height: 40 }} onClick={(event) => setAppearance(document.documentElement.dataset.appearance === "dark" ? "light" : "dark", event.currentTarget)}>Go</button><Table label="Jobs" columns={columns} rows={rows.slice(0, 60)} rowId={(row) => row.id} />{page}</>),
 ];

@@ -1,6 +1,6 @@
 import { AppearanceToggle, BiselProvider, Glide, IconButton, Kbd, Popover, cn } from "bisel";
 import { Code2, Menu as MenuIcon, Palette, Search, X } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode, type CSSProperties } from "react";
 import { places } from "virtual:docs-index";
 
 import { guides } from "./guides.js";
@@ -61,7 +61,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <>
       <a href="#main" className="pointer-events-none fixed z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">Skip to content</a>
-      <header style={{ viewTransitionName: "site-header" }} className="frosted sticky top-0 z-20 border-b border-line">
+      <header data-travels style={{ "--travels": "site-header" } as CSSProperties} className="frosted sticky top-0 z-20 border-b border-line">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" aria-label="Bisel, home" className="focus-ring me-3 flex items-center gap-2.5 rounded-item text-title font-semibold text-ink"><Mark />Bisel</Link>
           <nav aria-label="Site" className="hidden items-center gap-1 md:flex">
@@ -80,7 +80,7 @@ function Frame({ children }: { children: ReactNode }) {
       {open && <div className="fixed inset-x-0 top-16 bottom-0 z-20 overflow-y-auto overscroll-contain bg-canvas px-4 py-5 md:hidden"><DocsNav top /></div>}
       {docs ? (
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] px-4 sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
-          <div data-docs-nav style={{ viewTransitionName: "site-nav" }} className="fade-y sticky top-16 hidden h-[calc(100dvh-4rem)] -mx-1.5 overflow-y-auto overscroll-contain px-1.5 py-8 [scrollbar-width:none] md:block"><DocsNav /></div>
+          <div data-docs-nav data-travels style={{ "--travels": "site-nav" } as CSSProperties} className="fade-y sticky top-16 hidden h-[calc(100dvh-4rem)] -mx-1.5 overflow-y-auto overscroll-contain px-1.5 py-8 [scrollbar-width:none] md:block"><DocsNav /></div>
           <main id="main" tabIndex={-1} className="min-w-0 py-8 outline-none sm:py-10">{children}</main>
         </div>
       ) : <main id="main" tabIndex={-1} className="outline-none">{children}</main>}

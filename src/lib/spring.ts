@@ -1,3 +1,5 @@
+import { since } from "./clock.js";
+
 /**
  * Springs for motion that follows a gesture, in Apple's terms: the damping
  * ratio (1 settles without overshoot, lower bounces) and the response (about
@@ -25,7 +27,7 @@ function frameClock() {
   let before = 0;
   return {
     since(now: number) {
-      const took = last === null ? 1 / 60 : (now - last) / 1000;
+      const took = since(last, now);
       const counts = Math.min(took, Math.max(before, 0.064), 1);
       last = now;
       before = took;

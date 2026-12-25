@@ -4,6 +4,7 @@ import { memo, useEffect, useId, useRef, useState, type ComponentProps, type Key
 import { flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
+import { since } from "../lib/clock.js";
 import { cn } from "../lib/cn.js";
 import * as say from "../lib/say.js";
 import { glideMoved, holdCursor, placeKeeper, still } from "../lib/flip.js";
@@ -386,22 +387,26 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       }
       return Math.abs(bottom - top) < best.off ? null : best.before;
     };
-    const target = (): BoardMove | null => {
+    /** The column under the pointer, if it's over the board. */
+    const columnAt = () => {
       const board = scroller.current?.getBoundingClientRect();
-      if (!board || pointer.y < board.top || pointer.y > board.bottom || pointer.x < board.left || pointer.x > board.right || edge()) return null;
-      for (const column of root.current?.querySelectorAll<HTMLElement>("[data-column]") ?? []) {
+      if (!board || pointer.y < board.top || pointer.y > board.bottom || pointer.x < board.left || pointer.x > board.right) return undefined;
+      return [...scroller.current!.querySelectorAll<HTMLElement>("[data-column]")].find((column) => {
         const box = column.getBoundingClientRect();
-        if (pointer.x < box.left - 6 || pointer.x > box.right + 6) continue;
-        const name = column.dataset.column!;
-        if (name === card.column ? !ordered : !latest.current.canMove(card, name)) return null;
-        const list = ordered && column.querySelector<HTMLElement>("[data-cards]");
-        return { column: name, before: list ? slot(list) : null };
-      }
-      return null;
+        return pointer.x >= box.left - 6 && pointer.x <= box.right + 6;
+      });
+    };
+    const target = (): BoardMove | null => {
+      const column = edge() ? undefined : columnAt();
+      if (!column) return null;
+      const name = column.dataset.column!;
+      if (name === card.column ? !ordered : !latest.current.canMove(card, name)) return null;
+      const list = ordered && column.querySelector<HTMLElement>("[data-cards]");
+      return { column: name, before: list ? slot(list) : null };
     };
     const paint = (now: number) => {
       frame = requestAnimationFrame(paint);
-      const elapsed = last ? Math.min(now - last, 64) : 16;
+      const elapsed = Math.min(since(last, now) * 1000, 64);
       last = now;
       // Held at an edge, the board goes by at about two columns a second.
       scroller.current!.scrollLeft += edge() * (waits ? 0.5 : 0.7) * elapsed;
@@ -410,15 +415,16 @@ export function Board<Card extends { id: string; column: string }>({ label, colu
       const above = area.top < 0 && pointer.y < EDGE;
       const below = area.bottom > innerHeight && pointer.y > innerHeight - EDGE;
       if (waits && (above || below)) scrollerOf(root.current!).scrollBy({ top: (above ? -0.5 : 0.5) * elapsed, behavior: "instant" });
-      const list = document.elementsFromPoint(pointer.x, pointer.y).find((each) => each.matches("[data-cards]") && root.current?.contains(each));
+      const list = columnAt()?.querySelector("[data-cards]");
       if (list) {
         const area = list.getBoundingClientRect();
-        const pull = pointer.y < area.top + EDGE ? pointer.y - area.top - EDGE : pointer.y > area.bottom - EDGE ? pointer.y - area.bottom + EDGE : 0;
-        list.scrollTop += (pull / EDGE) * 0.6 * elapsed;
+        const pull = pointer.y < area.top || pointer.y > area.bottom ? 0 : pointer.y < area.top + EDGE ? pointer.y - area.top - EDGE : pointer.y > area.bottom - EDGE ? pointer.y - area.bottom + EDGE : 0;
+        if (pull) list.scrollTop += (pull / EDGE) * 0.6 * elapsed;
       }
+      // Asked before the copy is moved: after it, the browser would lay the page out again to answer.
+      const next = target();
       const { x, y } = place();
       flight?.put(x, y);
-      const next = target();
       if (next?.column !== at?.column || next?.before !== at?.before) setOver((at = next));
     };
     const pick = () => {

@@ -22,10 +22,11 @@
     }
   }
   .bisel-details[open]:not([data-closing]) > summary .bisel-chevron {
-    rotate: calc(90deg * var(--bisel-dir, 1));
+    transform: rotate(90deg);
   }
+  /* On an svg only this one goes without the page's help. Right to left it's mirrored after it has turned. */
   .bisel-chevron {
-    transition: rotate var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
+    transition: transform var(--bisel-duration-spring-fast) var(--bisel-ease-spring);
   }
   .bisel-details[data-instant] > .bisel-details-body,
   .bisel-details[data-instant] > summary .bisel-chevron {

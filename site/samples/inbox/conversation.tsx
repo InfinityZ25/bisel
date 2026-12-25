@@ -25,12 +25,14 @@ export function Conversation() {
     const root = pane.current!;
     const dock = root.querySelector<HTMLElement>(".bisel-floating-bar-face");
     if (!dock) return;
+    let telling: ReturnType<typeof setTimeout>;
     const fit = () => {
       const scroller = root.querySelector<HTMLElement>("[data-letters]:not([data-leave] *)");
       const low = scroller ? scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 24 : false;
       root.style.setProperty("--dock", `${dock.offsetHeight + 36}px`);
-      // A message that comes up at the bottom of the window comes up over it.
-      document.documentElement.style.setProperty("--bisel-nav-space", `${dock.offsetHeight + 8}px`);
+      // A message that comes up at the bottom of the window comes up over it. All of the page takes this from there, so it's said once, when the bar has settled.
+      clearTimeout(telling);
+      telling = setTimeout(() => document.documentElement.style.setProperty("--bisel-nav-space", `${dock.offsetHeight + 8}px`), 120);
       if (low) scroller!.scrollTop = scroller!.scrollHeight;
     };
     fit();
@@ -39,6 +41,7 @@ export function Conversation() {
     observer.observe(dock, { attributeFilter: ["style"] });
     return () => {
       observer.disconnect();
+      clearTimeout(telling);
       document.documentElement.style.removeProperty("--bisel-nav-space");
     };
   }, [Boolean(open)]);

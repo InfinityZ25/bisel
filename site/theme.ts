@@ -3,6 +3,7 @@ import { defaultTheme, keyboardInitiated, readThemeCode, themeCode, themeStyle, 
 import { useMemo, useSyncExternalStore } from "react";
 
 import { pictured } from "../src/lib/passing.js";
+import { dress, dressAll, pressed } from "./dress.js";
 
 const KEY = "bisel-site-theme";
 /** What the samples wear: each its own look, or all of them the visitor's theme. */
@@ -49,15 +50,6 @@ function set(next: Partial<State>, save = true) {
   listeners.forEach((listener) => listener());
 }
 
-const on = new Map<string, string>();
-const put = (values: object) => {
-  for (const [name, value] of Object.entries(values)) {
-    if (on.get(name) === String(value)) continue;
-    on.set(name, String(value));
-    document.documentElement.style.setProperty(name, String(value));
-  }
-};
-
 /** What it's in, or on its way to. */
 let goal: Theme | null = null;
 /** The sun while a hand has it, anywhere between the quarters a theme can hold. */
@@ -73,6 +65,7 @@ const turning = () => {
     delete document.documentElement.dataset.turning;
   }, 160);
 };
+const values = () => ({ ...themeStyle(goal!), ...(sun !== null && { "--bisel-sun": sun }) });
 
 let due = 0;
 let free = 0;
@@ -81,7 +74,13 @@ function paint() {
   cancelAnimationFrame(due);
   due = 0;
   turning();
-  put({ ...themeStyle(goal!), ...(sun !== null && { "--bisel-sun": sun }) });
+  dressAll(values());
+}
+/** Only what's seen, and the rest of it when the hand is still. A sample reads its colours from the page, and is all seen at once. */
+function paintSeen(over?: Promise<unknown>) {
+  if (/\/samples\/./.test(location.pathname)) return paint();
+  due = 0;
+  dress(values(), over);
 }
 /**
  * The same under a hand: once a frame at most. A page that can't do it within
@@ -92,7 +91,7 @@ function follow() {
   const step = () => {
     const now = performance.now();
     if (now < free) return void (due = requestAnimationFrame(step));
-    paint();
+    paintSeen();
     // Comes round once this frame has been worked out and drawn.
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {
@@ -113,13 +112,16 @@ let fading: ViewTransition | null = null;
 function melt() {
   const root = document.documentElement;
   root.dataset.melting = "";
-  const mine = (fading = pictured(paint));
+  let end = () => {};
+  const over = new Promise<void>((resolve) => (end = resolve));
+  const mine = (fading = pictured(() => paintSeen(over)));
   const done = () => {
     if (fading !== mine) return;
     fading = null;
     delete root.dataset.melting;
   };
   mine.finished.then(done, done);
+  mine.finished.then(end, end);
 }
 
 /**
@@ -151,13 +153,6 @@ export function holdSun(at: number | null) {
   follow();
 }
 
-/** Since when a finger or a button of the mouse has been down. 0 when none is. */
-let pressed = 0;
-if (typeof document !== "undefined") {
-  const hold = (event: Event) => (pressed = event.type === "pointerdown" ? Date.now() : 0);
-  for (const name of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(name, hold, { capture: true, passive: true });
-}
-
 type Change = { /** What's being moved: a drag is one step to undo, however many changes it made. */ step?: string; /** Fades into it, unless the last one was a moment ago. */ melt?: boolean };
 
 export function changeTheme(change: Partial<Theme>, { step = "", melt = false }: Change = {}) {
@@ -167,8 +162,8 @@ export function changeTheme(change: Partial<Theme>, { step = "", melt = false }:
   const now = Date.now();
   // What's still in the hand is the same drag, however long somebody thinks about it half way.
   const going = step !== "" && step === last.step && (now - last.at < 1200 || (pressed > 0 && last.at >= pressed));
-  // Turned from notch to notch faster than it can fade, it doesn't: a hand would be ahead of the page all the way.
-  const quick = going && now - last.at < 320;
+  // Under a hand it never fades: the page would be a picture of itself, and the hand ahead of it all the way.
+  const quick = step !== "" && (pressed > 0 || (going && now - last.at < 320));
   last = { step, at: now };
   set({ theme: next, sent: false, past: going ? past : [...past.slice(-99), theme], future: [] });
   wear(next, { melt: melt && !quick, held: step !== "" && (quick || !melt) });

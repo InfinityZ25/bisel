@@ -73,6 +73,22 @@ test("a button that has to be held does nothing when it's let go early", async (
   await expect(burn).toBeDisabled();
 });
 
+test("a button that's held gives more and more light, and nothing cuts it", async ({ page }) => {
+  await open(page, "/components/hold-button");
+  await page.evaluate(() => document.documentElement.style.setProperty("--bisel-glow", "1"));
+  const burn = demo(page, "InPlace").getByRole("button", { name: "Hold to burn them" });
+  const light = burn.locator(".bisel-hold-light");
+  const shines = () => light.evaluate((element) => Number(getComputedStyle(element).opacity));
+  expect(await shines()).toBe(0);
+  expect(await light.evaluate((element) => getComputedStyle(element).clipPath)).toBe("none");
+  // The colour is uncovered with a straight edge, so it has no light of its own to cut.
+  expect(await burn.locator(".bisel-hold-fill").evaluate((element) => getComputedStyle(element).getPropertyValue("--bisel-glow").trim())).toBe("0");
+  await take(page, burn, 0);
+  await expect.poll(shines).toBeGreaterThan(0.3);
+  await page.mouse.up();
+  await expect.poll(shines).toBe(0);
+});
+
 test("a screen reader, which can't hold, presses twice", async ({ page }) => {
   await open(page, "/components/hold-button");
   const card = demo(page, "InPlace");

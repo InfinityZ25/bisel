@@ -5,7 +5,7 @@ import { chromium } from "@playwright/test";
 import react from "@vitejs/plugin-react";
 import { build, preview } from "vite";
 
-export async function open({ dist = "dist", port = 4179 } = {}) {
+export async function open({ dist = "dist", port = 4179, named = false } = {}) {
   const root = import.meta.dirname;
   const from = resolve(root, "..", dist);
   // Versions before 0.6 had one stylesheet.
@@ -16,24 +16,32 @@ export async function open({ dist = "dist", port = 4179 } = {}) {
     logLevel: "error",
     plugins: [react()],
     resolve: { alias: { bisel: resolve(from, "index.js"), "#styles": resolve(from, "styles.css"), "#loud": sheet("loud"), "#charts": sheet("charts") }, dedupe: ["react", "react-dom"] },
-    build: { outDir: resolve(root, `../node_modules/.bench-${port}`), emptyOutDir: true, target: "chrome125" },
+    build: { outDir: resolve(root, `../node_modules/.bench-${port}`), emptyOutDir: true, target: "chrome125", minify: !named },
   };
   await build(config);
   const server = await preview({ ...config, preview: { port, strictPort: true } });
-  const browser = await chromium.launch({ args: ["--js-flags=--expose-gc"] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  page.on("pageerror", (error) => console.error(error.message));
-  await page.goto(`http://localhost:${port}/`);
-  await page.waitForFunction(() => "steps" in window);
-  const devtools = await page.context().newCDPSession(page);
-  await devtools.send("Performance.enable");
+  const browsers = [];
+  /** A page in a browser of its own, ready to be told what to show. A browser can only be traced once at a time. */
+  const another = async () => {
+    const browser = await chromium.launch({ args: ["--js-flags=--expose-gc"] });
+    browsers.push(browser);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.on("pageerror", (error) => console.error(error.message));
+    await page.goto(`http://localhost:${port}/`);
+    await page.waitForFunction(() => "steps" in window);
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("Performance.enable");
+    return { page, devtools };
+  };
+  const { page, devtools } = await another();
   return {
     page,
     devtools,
+    another,
     /** What the browser has done so far: seconds spent and times counted, by name. */
     metrics: async () => Object.fromEntries((await devtools.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value])),
     close: async () => {
-      await browser.close();
+      await Promise.all(browsers.map((browser) => browser.close()));
       await new Promise((done) => server.httpServer.close(done));
     },
   };

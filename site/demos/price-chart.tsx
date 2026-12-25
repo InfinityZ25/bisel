@@ -2,6 +2,7 @@ import { Button, Card, ChartHeader, PriceChart, Segmented, bars, type Bars, type
 import { useEffect, useRef, useState } from "react";
 
 import { daily, hourly, minutes, morning, others, part, tape, weekly } from "./data/market.js";
+import { useNear } from "./data/near.js";
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -107,24 +108,21 @@ export function Long() {
   const whole = useRef<ReturnType<typeof minutes> | null>(null);
   const from = useRef(0);
   const [here, setHere] = useState(0);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      whole.current = minutes();
-      from.current = whole.current.close.length - 5000;
-      setSource(bars(part(whole.current, from.current)));
-      setHere(5000);
-    }, 60);
-    return () => clearTimeout(timer);
-  }, []);
+  const frame = useNear(() => {
+    whole.current = minutes();
+    from.current = whole.current.close.length - 5000;
+    setSource(bars(part(whole.current, from.current)));
+    setHere(5000);
+  });
   const earlier = (count: number) => {
-    if (!source || !whole.current || !from.current) return;
+    if (!source || !from.current) return;
     const start = Math.max(0, from.current - count);
-    source.prepend(part(whole.current, start, from.current));
+    source.prepend(part(whole.current!, start, from.current));
     from.current = start;
     setHere(source.length);
   };
   return (
-    <Card flush className="w-full p-3 sm:p-5">
+    <Card ref={frame} flush className="w-full p-3 sm:p-5">
       <ChartHeader title="Vantry & Loom, by the minute" value={`${here.toLocaleString("en")} bars here`} actions={<Button size="sm" disabled={!source || here > 500_000} onClick={() => earlier(1e6)}>Fetch all of it</Button>} />
       <PriceChart label="Vantry & Loom" bars={source} onEarlier={() => new Promise<void>((done) => setTimeout(() => { earlier(20_000); done(); }, 300))} />
     </Card>

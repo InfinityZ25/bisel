@@ -5,7 +5,7 @@
 @import "../src/styles/theme.css";
 @import "./.bisel/components.css";
 
-:root {
+pre {
   --code-foreground: var(--bisel-ink);
   --code-background: transparent;
   --code-token-comment: var(--bisel-ink-3);
@@ -299,17 +299,29 @@
  */
 html[data-turning] *,
 html[data-turning] *::before,
-html[data-turning] *::after {
+html[data-turning] *::after,
+[data-dressed],
+[data-dressed] *,
+[data-dressed] *::before,
+[data-dressed] *::after {
   transition-property: transform, translate, scale, rotate, opacity, clip-path !important;
+}
+
+/* What wears a theme before the page does (dress.ts). Words with no colour of their own would still have the body's. */
+@layer base {
+  [data-dressed="ink"] {
+    color: var(--bisel-ink);
+  }
 }
 
 /*
  * One theme fades into the next as a picture of the whole page, the header with it, and can be pressed meanwhile.
+ * So what goes from page to page by itself only has a name while a page is changing.
  * Never a selector that asks about the style attribute: Chromium then does all its sums again whenever anything
  * moves by one, on every page, whether the rule applies or not.
  */
-html[data-melting] * {
-  view-transition-name: none !important;
+[data-bisel-morph] [data-travels] {
+  view-transition-name: var(--travels);
 }
 html[data-melting]::view-transition-old(root),
 html[data-melting]::view-transition-new(root) {

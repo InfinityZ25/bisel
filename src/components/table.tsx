@@ -346,7 +346,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
                             {/* Holds the width of the heavier weight, so no column moves when the order does. */}
                             <span data-text={column.header} className="grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)]">{column.header}</span>
                             <span aria-hidden className="bisel-swap size-3 place-items-center">
-                              <span data-hidden={!on || undefined} className="grid"><ArrowUp className={cn("bisel-sort-arrow icon-strong size-3", (on ? current.direction === "desc" : column.numeric) && "rotate-180")} /></span>
+                              <span data-hidden={!on || undefined} className="grid"><ArrowUp className={cn("bisel-sort-arrow icon-strong size-3", (on ? current.direction === "desc" : column.numeric) && "[transform:rotate(180deg)]")} /></span>
                               <span data-hidden={on || undefined} className="grid"><ChevronsUpDown className="icon-strong size-3 opacity-0 transition-opacity group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60 touch:opacity-60" /></span>
                             </span>
                           </button>
@@ -380,7 +380,7 @@ export function Table<Row>({ label, columns, rows, rowId, href, onOpen, selected
                   {sorts.map((column) => <option key={column.id} value={column.id}>{t.sort(column.header)}</option>)}
                 </select>
               </span>
-              {now && <QuietIconButton size="sm" label={t.reverseOrder} onClick={() => change(now)} className="align-middle"><ArrowUp aria-hidden className={cn("bisel-sort-arrow", current!.direction === "desc" && "rotate-180")} /></QuietIconButton>}
+              {now && <QuietIconButton size="sm" label={t.reverseOrder} onClick={() => change(now)} className="align-middle"><ArrowUp aria-hidden className={cn("bisel-sort-arrow", current!.direction === "desc" && "[transform:rotate(180deg)]")} /></QuietIconButton>}
             </div>
           )}
           {narrow && (

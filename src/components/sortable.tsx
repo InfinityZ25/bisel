@@ -4,6 +4,7 @@ import { memo, useEffect, useId, useRef, useState, type ComponentProps, type Key
 import { createPortal, flushSync } from "react-dom";
 
 import { swallowClick } from "../lib/click.js";
+import { since } from "../lib/clock.js";
 import { cn } from "../lib/cn.js";
 import * as say from "../lib/say.js";
 import { holdCursor } from "../lib/flip.js";
@@ -276,7 +277,7 @@ export function SortableList<Item extends { id: string }>({ label, items, render
       const x = corner.x - area.left - list.clientLeft + list.scrollLeft;
       const y = corner.y - area.top - list.clientTop + list.scrollTop;
       const rows = [...list.querySelectorAll<HTMLElement>(":scope > [data-item]")];
-      const own = rowElement(itemId);
+      const own = rows.find((row) => row.dataset.item === itemId);
       if (!own) return ids;
       const others = ids.filter((each) => each !== itemId);
       let index = 0;
@@ -324,12 +325,14 @@ export function SortableList<Item extends { id: string }>({ label, items, render
     };
     const paint = (now: number) => {
       frame = requestAnimationFrame(paint);
-      const elapsed = last ? Math.min(now - last, 64) : 16;
+      const elapsed = Math.min(since(last, now) * 1000, 64);
       last = now;
       scroll(elapsed);
       const corner = at();
+      // Asked before the copy is moved: after it, the browser would lay the page out again to answer.
+      const next = orderAt(corner);
       carried?.put(corner.x, corner.y);
-      show(orderAt(corner));
+      show(next);
     };
 
     const pick = () => {

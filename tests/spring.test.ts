@@ -48,4 +48,24 @@ describe("springs", () => {
     expect(before).toBeLessThan(40);
     expect(value).toBeLessThan(85);
   });
+
+  it("set off by a frame of the screen they're on, however fast it is", () => {
+    /** How far something let go of at 2,400 pixels a second has gone by its first frame and by its second. */
+    const leaves = (took: number) => {
+      const seen: number[] = [];
+      createSpring(0, (next) => seen.push(next)).to(1000, { response: 2, velocity: 2400 });
+      draw(took);
+      draw(took);
+      waiting = [];
+      return seen;
+    };
+    for (const rate of [120, 60, 120]) {
+      lasts(1000 / rate);
+      const [first, second] = leaves(1000 / rate);
+      expect(first).toBeGreaterThan(0);
+      // The first step is as long as the next, give or take what the spring does to it.
+      expect((second - first) / first).toBeGreaterThan(0.9);
+      expect((second - first) / first).toBeLessThan(1.15);
+    }
+  });
 });

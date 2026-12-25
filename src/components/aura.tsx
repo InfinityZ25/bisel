@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ComponentProps, type CSSProperties, type RefObject } from "react";
 
+import { since } from "../lib/clock.js";
 import { cn } from "../lib/cn.js";
 import { useMergedRefs } from "../lib/refs.js";
 
@@ -74,13 +75,17 @@ export function Aura({ strength = 0.6, spread = 48, live = false, source: from, 
     /** From the light there was to the light there is, over half a second. */
     const change = (source: Source) => {
       cancelAnimationFrame(frame);
-      let left = lit && inView ? 26 : 1;
-      const step = () => {
-        left -= 1;
-        paint(source, left ? 0.16 : 1);
-        if (left) frame = requestAnimationFrame(step);
+      if (!lit || !inView) return paint(source, 1);
+      const began = performance.now();
+      let last = 0;
+      const step = (now: number) => {
+        const over = now - began > 450;
+        // By the clock, so it's as slow a change on a screen that shows twice as many frames.
+        paint(source, over ? 1 : 1 - Math.exp(-since(last, now) * 10.5));
+        last = now;
+        if (!over) frame = requestAnimationFrame(step);
       };
-      step();
+      frame = requestAnimationFrame(step);
     };
     const again = () => {
       clearTimeout(timer);

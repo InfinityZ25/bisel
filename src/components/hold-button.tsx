@@ -50,7 +50,9 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
-  const motion = useRef<Animation | null>(null);
+  const light = useRef<HTMLSpanElement>(null);
+  /** The fill, and the light it gives. */
+  const motion = useRef<Animation[]>([]);
   const holding = useRef(false);
   /** Held by a pointer, which lets go of it itself. */
   const pressed = useRef(false);
@@ -62,7 +64,7 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
 
   useEffect(() => () => {
     clearTimeout(timer.current);
-    motion.current?.cancel();
+    motion.current.forEach((each) => each.cancel());
   }, []);
 
   /** Goes to a new place from the one it's drawn at, whatever it was doing. */
@@ -71,9 +73,11 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
     const drawn = getComputedStyle(element);
     const from = Number(/(-?[\d.]+)%/.exec(drawn.clipPath)?.[1] ?? EMPTY);
     const mirrored = drawn.direction === "rtl";
-    const next = element.animate({ clipPath: [cut(from, mirrored), cut(to, mirrored)] }, { duration: time((from - FULL) / (EMPTY - FULL)), easing, fill: "forwards" });
-    motion.current?.cancel();
-    motion.current = next;
+    const timing: KeyframeAnimationOptions = { duration: time((from - FULL) / (EMPTY - FULL)), easing, fill: "forwards" };
+    const next = element.animate({ clipPath: [cut(from, mirrored), cut(to, mirrored)] }, timing);
+    const shines = light.current!.animate({ opacity: [1 - from / EMPTY, 1 - to / EMPTY] }, timing);
+    motion.current.forEach((each) => each.cancel());
+    motion.current = [next, shines];
     return next.finished;
   };
   const back = () => void sweep(EMPTY, () => 260, "cubic-bezier(0.23, 1, 0.32, 1)").catch(() => {});
@@ -87,12 +91,10 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
     onHold();
     timer.current = setTimeout(() => {
       setState("ready");
-      const element = fill.current;
-      const fade = element?.animate({ opacity: [1, 0] }, { duration: 200, easing: "ease-out", fill: "forwards" });
-      fade?.finished.then(() => {
-        motion.current?.cancel();
-        motion.current = null;
-        fade.cancel();
+      const fades = [fill.current, light.current].flatMap((element) => element?.animate({ opacity: [1, 0] }, { duration: 200, easing: "ease-out", fill: "forwards" }) ?? []);
+      fades[0]?.finished.then(() => {
+        for (const each of [...motion.current, ...fades]) each.cancel();
+        motion.current = [];
         closed.current = false;
       }, () => {});
     }, 1600);
@@ -181,6 +183,8 @@ export function HoldButton({ onHold, tone = "danger", size = "md", icon, duratio
         className={cn(finished ? dressed(filled[tone], size) : buttonClass(tone === "danger" ? tone : "secondary", size), Boolean(icon || finished) && iconSide[size], off && "opacity-50", finished && "over:aria-disabled:cursor-default", className)}
       >
         {face}
+        {/* Once it's done the button is lit itself. */}
+        <span ref={light} aria-hidden className={cn("bisel-hold-light", tone === "danger" && "[--raised-fill:var(--bisel-bad-fill)]", finished && "invisible")} />
         <span ref={fill} aria-hidden className={cn("bisel-hold-fill", filled[tone])}>{face}</span>
         <span id={`${id}-how`} hidden>{t.holdHow}</span>
       </button>

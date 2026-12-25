@@ -37,7 +37,13 @@ export type Glow = { pose: Pose; tone: Rgb; tint: Rgb; dark: boolean };
 /** One unit in pixels, and where the middle of the lamp is. */
 type Place = { unit: number; middle: number };
 
-function paint(canvas: HTMLCanvasElement, step: number, light: (x: number, y: number) => readonly [number, number], { tone, tint, dark }: Glow) {
+/** What comes straight to a point and what comes through the shade, put here by whoever works it out: for tens of thousands of points a frame, a pair each is more than Safari can clear away. */
+let [straight, through] = [0, 0];
+/** A little unevenness, from -0.5 to 0.5. There are a prime number of them, so no two rows are alike. */
+const uneven = new Float32Array(8191);
+for (let at = 0, noise = 7; at < uneven.length; at += 1) uneven[at] = (noise = (noise * 16807) % 2147483647) / 2147483647 - 0.5;
+
+function paint(canvas: HTMLCanvasElement, step: number, light: (x: number, y: number) => void, { tone, tint, dark }: Glow) {
   const [width, height] = [Math.max(1, Math.ceil(canvas.clientWidth / step)), Math.max(1, Math.ceil(canvas.clientHeight / step))];
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
@@ -48,25 +54,31 @@ function paint(canvas: HTMLCanvasElement, step: number, light: (x: number, y: nu
   const [most, gain] = dark ? [0.62, 1.7] : [0.97, 3.1];
   // By day the eye is used to white, and the same bulb looks paler.
   const pale = dark ? 0 : 0.38;
+  const [red, green, blue] = tone;
+  const [redder, greener, bluer] = tint;
   let at = 0;
-  let noise = 7;
+  let next = 0;
   for (let row = 0; row < height; row += 1) {
     for (let column = 0; column < width; column += 1) {
-      const [straight, through] = light((column + 0.5) * step, (row + 0.5) * step);
+      light((column + 0.5) * step, (row + 0.5) * step);
       const all = straight + through;
       const strength = most * (1 - Math.exp(-gain * all));
       // Where it's brightest it burns out towards white.
       const burn = strength * strength * (dark ? 0.12 : 0.62);
       const own = all ? straight / all : 1;
-      for (let part = 0; part < 3; part += 1) {
-        const colour = tone[part] * own + tint[part] * (1 - own);
-        // A little unevenness in each, or the eye finds rings where one step of colour becomes the next.
-        noise = (noise * 16807) % 2147483647;
-        data[at + part] = colour + (255 - colour) * (pale + (1 - pale) * burn) + (noise / 2147483647 - 0.5) / Math.max(strength, 0.02);
-      }
-      noise = (noise * 16807) % 2147483647;
-      data[at + 3] = strength * 255 + noise / 2147483647 - 0.5;
+      const white = pale + (1 - pale) * burn;
+      // Uneven in each, or the eye finds rings where one step of colour becomes the next.
+      const rough = 1 / Math.max(strength, 0.02);
+      if (next > 8186) next -= 8187;
+      const r = redder + (red - redder) * own;
+      const g = greener + (green - greener) * own;
+      const b = bluer + (blue - bluer) * own;
+      data[at] = r + (255 - r) * white + uneven[next] * rough;
+      data[at + 1] = g + (255 - g) * white + uneven[next + 1] * rough;
+      data[at + 2] = b + (255 - b) * white + uneven[next + 2] * rough;
+      data[at + 3] = strength * 255 + uneven[next + 3];
       at += 4;
+      next += 4;
     }
   }
   context.putImageData(picture, 0, 0);
@@ -87,7 +99,8 @@ export function lightWall(canvas: HTMLCanvasElement, { unit, middle }: Place, gl
     const gone = flat + over * over;
     const strength = AWAY ** 3 / (gone * Math.sqrt(gone));
     const soft = gone + 9000;
-    return [strength * (seen * (1 - glass) + glass * 0.72), (cloth * 0.17 + glass * 0.1) * (AWAY ** 3 / (soft * Math.sqrt(soft))) * 1.6];
+    straight = strength * (seen * (1 - glass) + glass * 0.72);
+    through = (cloth * 0.17 + glass * 0.1) * (AWAY ** 3 / (soft * Math.sqrt(soft))) * 1.6;
   }, glow);
 }
 
@@ -102,6 +115,7 @@ export function lightTable(canvas: HTMLCanvasElement, { unit, middle }: Place, g
     const flat = across * across + deep * deep;
     const gone = flat + bulb * bulb;
     const seen = smooth(down - 0.05, down + 0.18, bulb / Math.sqrt(flat + 1));
-    return [((AWAY * AWAY * bulb) / (gone * Math.sqrt(gone))) * 2.1 * (seen * (1 - glass) + glass * 0.8), 0];
+    straight = ((AWAY * AWAY * bulb) / (gone * Math.sqrt(gone))) * 2.1 * (seen * (1 - glass) + glass * 0.8);
+    through = 0;
   }, glow);
 }

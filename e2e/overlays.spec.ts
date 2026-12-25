@@ -182,6 +182,26 @@ test("the floating bar takes a new shape, says so once, and keeps the focus", as
   await expect(demo(page, "Hours").getByRole("button", { name: "Pause" })).toBeFocused();
 });
 
+test("the page is held still for as long as something covers it, and not a moment longer", async ({ page }) => {
+  await open(page, "dialog");
+  const held = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY === "hidden");
+  const opener = page.locator("[data-demo]").first().getByRole("button").first();
+  expect(await held()).toBe(false);
+  await opener.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await held()).toBe(true);
+  // Its own search opens over it, and closed again it leaves the first one there.
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("dialog")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  expect(await held()).toBe(true);
+  // Closed by whatever isn't us, a form in it or the browser.
+  await page.getByRole("dialog").evaluate((element: HTMLDialogElement) => element.close());
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(held).toBe(false);
+});
+
 test("the page behind a dialog stays where it is, with no scrollbar to make room for", async ({ page }) => {
   await open(page, "dialog");
   const title = page.getByRole("heading", { level: 1 });

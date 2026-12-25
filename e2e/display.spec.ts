@@ -113,6 +113,22 @@ test("the edge between two pictures follows the hand, and is a number in a form"
   await expect(slider).toHaveValue("26");
 });
 
+test("the page is held still under a picture, until it's back in its place", async ({ page }) => {
+  await open(page, "/components/lightbox");
+  const thumbs = await demo(page, "Pictures");
+  const view = page.getByRole("dialog", { name: "Photographs of the work" });
+  const held = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY === "hidden");
+  expect(await held()).toBe(false);
+  for (const time of [1, 2]) {
+    await thumbs.getByRole("button", { name: "Lamp and sideboard" }).click();
+    await atRest(view.locator('[data-plate="2"]'));
+    expect(await held(), `time ${time}`).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+    await expect.poll(held).toBe(false);
+  }
+});
+
 test("a picture comes closer on a slow double click and on two quick taps, and not on two presses of a button", async ({ page }) => {
   await open(page, "/components/lightbox");
   const thumbs = await demo(page, "Pictures");

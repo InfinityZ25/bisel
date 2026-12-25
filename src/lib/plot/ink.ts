@@ -23,6 +23,12 @@ export type Ink = {
 };
 
 let dot: CanvasRenderingContext2D | undefined;
+/**
+ * What charts have asked for so far, and what they all do. A chart that needs
+ * another gets the whole list at once: put on the page one at a time, each has
+ * the browser work out the page's styles again before it answers.
+ */
+const asked = new Set(["ink", "ink-2", "ink-3", "line", "surface", "kind-1"]);
 
 export function createInk(host: HTMLElement): Ink {
   const probe = document.createElement("i");
@@ -33,15 +39,18 @@ export function createInk(host: HTMLElement): Ink {
   let glow: number | undefined;
   const glowing = () => Number(getComputedStyle(host).getPropertyValue("--bisel-glow")) || 0;
   const add = (name: string) => {
-    let one = known.get(name);
-    if (!one) {
-      const swatch = document.createElement("i");
-      // One that isn't there yet is nothing, and not the colour of the letters: the page can't tell that from the real one.
-      swatch.style.color = `var(--bisel-${name}, transparent)`;
-      probe.append(swatch);
-      known.set(name, (one = { swatch, color: getComputedStyle(swatch).color }));
+    if (!known.has(name)) {
+      asked.add(name);
+      const fresh = [...asked].filter((each) => !known.has(each)).map((each) => {
+        const swatch = document.createElement("i");
+        // One that isn't there yet is nothing, and not the colour of the letters: the page can't tell that from the real one.
+        swatch.style.color = `var(--bisel-${each}, transparent)`;
+        return [each, swatch] as const;
+      });
+      probe.append(...fresh.map(([, swatch]) => swatch));
+      for (const [each, swatch] of fresh) known.set(each, { swatch, color: getComputedStyle(swatch).color });
     }
-    return one;
+    return known.get(name)!;
   };
   const ink = Object.assign((name: string) => add(name).color, {
     rgb(name: string) {
