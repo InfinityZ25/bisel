@@ -1,0 +1,118 @@
+/* ---- Spinet ---- */
+.spi { --lamp-own: light-dark(oklch(0.72 0.16 156), oklch(0.86 0.13 158)); position: absolute; inset: 0; z-index: 2; }
+/* It stands on the machine, and the paper hangs from its roll down into it. */
+.spi-stand { position: absolute; left: 50%; top: max(176px, calc(178 * var(--u))); bottom: calc(30 * var(--u)); display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); }
+.spi-paper { flex: 1; width: calc(var(--n) * var(--w) + 76 * var(--u)); min-height: 0; margin-bottom: calc(-5 * var(--u)); }
+.spi-case {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template: "board" auto "keys" auto / auto;
+  padding: 0 calc(20 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(22 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u));
+  background: linear-gradient(var(--plastic-high), var(--plastic) 34%, var(--plastic-low));
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 2px 0 var(--edge-high), 0 calc(3 * var(--u)) calc(4 * var(--u)) light-dark(rgb(48 44 38 / 0.3), rgb(0 0 0 / 0.7)), 0 calc(22 * var(--u)) calc(40 * var(--u)) calc(-14 * var(--u)) light-dark(rgb(48 44 38 / 0.4), #000000);
+}
+/* The light that's in it gets out where the paper goes in. */
+.spi-case::before { content: ""; position: absolute; inset: 0 calc(26 * var(--u)) auto; height: 2px; border-radius: 1px; background: var(--lamp-own); box-shadow: 0 0 calc(9 * var(--u)) var(--lamp-own); opacity: 0.8; }
+.spi-board { grid-area: board; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; height: max(52px, calc(52 * var(--u))); margin-inline: calc(-8 * var(--u)); & > :last-child { justify-self: end; } }
+/* Its name, let into the wood as they do, or that of what's on the roll. */
+.spi-plate { justify-self: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(15px, calc(16 * var(--u))); font-weight: 600; letter-spacing: 0.01em; color: light-dark(oklch(0.5 0.07 78), oklch(0.78 0.07 84)); text-shadow: 0 1px 0 light-dark(#ffffff, rgb(0 0 0 / 0.8)); }
+.spi-keys { grid-area: keys; position: relative; width: calc(var(--n) * var(--w)); height: var(--spi-tall, calc(204 * var(--u))); border-radius: 3px 3px 7px 7px; overflow: clip; background: #0d0c0b; box-shadow: 0 0 0 calc(3 * var(--u)) light-dark(oklch(0.34 0.02 60), #0a0908), 0 1px 0 calc(3 * var(--u)) var(--edge-high); touch-action: none; -webkit-touch-callout: none; }
+/* Felt along the back of them, or they'd be heard to come down. */
+.spi-keys::before { content: ""; position: absolute; z-index: 3; inset: 0 0 auto; height: calc(7 * var(--u)); background: linear-gradient(light-dark(oklch(0.42 0.09 158), oklch(0.3 0.07 158)), light-dark(oklch(0.5 0.1 158), oklch(0.38 0.08 158))); box-shadow: 0 calc(3 * var(--u)) calc(7 * var(--u)) rgb(0 0 0 / 0.42); pointer-events: none; }
+
+.spi-key {
+  --ivory: light-dark(oklch(0.988 0.006 92), oklch(0.845 0.012 86));
+  --ivory-low: light-dark(oklch(0.945 0.012 88), oklch(0.73 0.014 82));
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--from) * var(--w));
+  width: calc(var(--w) - 1px);
+  padding: 0;
+  outline: none;
+  cursor: pointer;
+  border-radius: 0 0 calc(6 * var(--u)) calc(6 * var(--u));
+  background: linear-gradient(var(--ivory-low), var(--ivory) 30%);
+  /* Seen a little from above: its front is under its top, and there's light along the edge between them. */
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.7), inset -1px 0 0 rgb(60 50 30 / 0.2), inset 0 calc(-11 * var(--u)) 0 light-dark(oklch(0.87 0.018 84), oklch(0.54 0.016 78)), inset 0 calc(-12.5 * var(--u)) 0 light-dark(#ffffff, oklch(0.9 0.01 86));
+  transition: transform 0.14s var(--bisel-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.spi-key[data-black] {
+  z-index: 2;
+  bottom: auto;
+  height: 62%;
+  width: calc(var(--w) * 0.6);
+  border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u));
+  background: linear-gradient(to right, rgb(255 255 255 / 0.22), transparent 12% 88%, rgb(0 0 0 / 0.5)), linear-gradient(oklch(0.22 0.006 60), oklch(0.31 0.008 60) 82%, oklch(0.42 0.008 60) calc(100% - 13 * var(--u)), oklch(0.17 0.004 60) calc(100% - 12 * var(--u)));
+  box-shadow: 0 calc(3 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / 0.5), calc(3 * var(--u)) calc(7 * var(--u)) calc(9 * var(--u)) rgb(0 0 0 / 0.26);
+}
+/* Down at once, and up in its own time. */
+.spi-key[data-down] { transform: translateY(calc(5 * var(--u))); transition-duration: 0s; }
+.spi-key[data-black][data-down] { transform: translateY(calc(4 * var(--u))); }
+/* The light from the slot falls along a key that's right, and all of it is lit while the machine plays it. */
+.spi-key::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(var(--lamp-own), color-mix(in oklab, var(--lamp-own) 34%, transparent) 46%, transparent 88%); opacity: 0; transition: opacity 0.3s var(--bisel-ease-out); }
+.spi-key[data-down="mine"]::before { opacity: 0.6; transition-duration: 0s; }
+.spi-key[data-down="its"]::before { opacity: 1; transition-duration: 0s; background: linear-gradient(var(--lamp-own), color-mix(in oklab, var(--lamp-own) 62%, transparent)); }
+/* The next one has a light on it, right under where a finger goes. */
+.spi-key > i { position: absolute; left: 50%; bottom: calc(50 * var(--u)); width: calc(18 * var(--u)); height: calc(18 * var(--u)); margin-left: calc(-9 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 50% 38%, light-dark(oklch(0.86 0.15 156), white), light-dark(oklch(0.62 0.15 156), oklch(0.72 0.16 156)) 72%); box-shadow: inset 0 0 0 1px light-dark(rgb(0 60 30 / 0.35), rgb(0 40 20 / 0.5)), 0 1px 0 light-dark(#ffffff, rgb(255 255 255 / 0.3)); opacity: 0; transform: scale(0.6); transition: opacity 0.16s var(--bisel-ease-out), transform 0.2s var(--bisel-ease-out); }
+.spi-key > i::after { content: ""; position: absolute; inset: calc(-15 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--lamp-own) 70%, transparent), transparent); }
+/* Where there's no room for it over the letter, it's under it. */
+.spi-key[data-black] > i { bottom: calc(17 * var(--u) - 2px); width: 22px; height: 22px; margin-left: -11px; }
+.spi-key[data-next] > i { opacity: 1; transform: none; }
+.spi-key[data-down="wrong"] > i { opacity: 1; transform: none; background: light-dark(oklch(0.62 0.17 35), oklch(0.7 0.16 38)); &::after { opacity: 0; } }
+.spi-key > span { position: absolute; inset: auto 0 calc(20 * var(--u)); text-align: center; line-height: 18px; font-size: max(12px, calc(13 * var(--u))); font-weight: 600; color: light-dark(oklch(0.5 0.01 80), oklch(0.36 0.01 80)); pointer-events: none; }
+.spi-key[data-black] > span { bottom: calc(17 * var(--u)); color: oklch(0.86 0.01 80); }
+.spi-key[data-black]:is([data-next], [data-down="wrong"]) > span { color: oklch(0.24 0.05 158); }
+
+/* What's on the shelf of a spinet: rolls, each in its box, standing side by side. */
+.spi-book { position: absolute; z-index: 4; left: 50%; top: max(196px, calc(200 * var(--u))); width: min(600px, calc(100% - 32px)); padding: 12px; border-radius: 30px; transform: translateX(-50%); animation: con-in 0.42s var(--bisel-ease-out) backwards; }
+.spi-ways { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.spi-book .con-songs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.spi-book .con-song { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 84px; padding: 11px 14px 11px 24px; gap: 4px; border-radius: 14px; & b { white-space: normal; line-height: 1.25; text-wrap: balance; } }
+.spi-book .con-song-about { margin-top: auto; flex-wrap: wrap; gap: 1px 7px; }
+.spi-book .con-song-best { order: 1; }
+/* A strip of cloth down the side of the box, as they have. */
+.spi-book .con-song::before { content: ""; position: absolute; inset: 1px auto 1px 1px; width: 9px; border-radius: 13px 0 0 13px; background: linear-gradient(to right, light-dark(oklch(0.55 0.1 158), oklch(0.46 0.09 158)), light-dark(oklch(0.64 0.11 158), oklch(0.56 0.1 158))); }
+.spi-slips { display: flex; gap: 7px; margin-top: 12px; & > i { width: max(11px, calc(12 * var(--u))); height: max(11px, calc(12 * var(--u))); border-radius: 50%; background: radial-gradient(circle at 50% 35%, light-dark(oklch(0.84 0.15 156), white), light-dark(oklch(0.62 0.15 156), oklch(0.74 0.15 156)) 75%); box-shadow: inset 0 0 0 1px light-dark(rgb(0 60 30 / 0.3), rgb(0 40 20 / 0.5)), 0 0 8px color-mix(in oklab, var(--lamp-own) 60%, transparent); transition: opacity 0.2s var(--bisel-ease-out); } & > i[data-out] { opacity: 0.22; } }
+
+.consola[data-kind="tall"] {
+  & .spi-stand { top: 140px; bottom: calc(26 * var(--u)); }
+  & .spi-stand[data-doing] { top: 190px; }
+  & .spi .con-hint { display: none; }
+  & .spi-case { padding-inline: 0; border-radius: 20px 20px 14px 14px; }
+  & .spi-board { margin-inline: 4px; }
+  & .spi-keys { --spi-tall: clamp(150px, 27svh, 240px); }
+  & .spi-book { top: 150px; padding: 10px; border-radius: 26px; & .con-song { min-height: 92px; padding: 9px 8px 9px 18px; & b { font-size: var(--bisel-text-small); } } & .con-song-about { font-size: var(--bisel-text-caption); } & .con-hard { flex-basis: 100%; } }
+}
+/* Lying down the board makes way for the keys, and what was on it is at either side of them. */
+.consola[data-kind="low"] {
+  & .spi-stand { top: 8px; bottom: calc(14 * var(--u)); }
+  & .spi-case { grid-template: "low keys high" auto / 60px auto 60px; padding: 10px 0; }
+  & .spi-board { display: contents; }
+  & .spi-board > :first-child { grid-area: low; place-self: center; }
+  & .spi-board > :last-child { grid-area: high; place-self: center; }
+  & .spi-plate, & .spi-of, & .spi .con-hint { display: none; }
+  /* What was played back from the middle is under the way down, and only a sign. */
+  & .spi-back { grid-area: low; place-self: end center; width: 44px; & .spi-word { position: absolute; clip-path: inset(50%); } }
+  & .spi-board:has(.spi-back) > :first-child { place-self: start center; }
+  & .spi .con-of { max-width: 84px; font-size: var(--bisel-text-small); line-height: 1.3; }
+  & .spi .con-gone { width: 76px; }
+  & .spi-keys { --spi-tall: clamp(96px, 34svh, 150px); }
+  & .spi-key > i { bottom: calc(13 * var(--u) - 2px); width: 22px; height: 22px; margin-left: -11px; }
+  & .spi-key > span { bottom: calc(13 * var(--u)); }
+  & .spi-key:is([data-next], [data-down="wrong"]) > span { color: oklch(0.24 0.05 158); }
+  & .spi-book { top: 10px; width: min(520px, calc(100% - 220px)); padding: 8px; border-radius: 22px; & .spi-ways { margin-bottom: 6px; } & .con-song { min-height: 60px; padding: 7px 8px 7px 18px; & b { font-size: var(--bisel-text-small); } } & .con-song-about { font-size: var(--bisel-text-caption); } }
+  & .spi-slips { margin-top: 6px; }
+}
+/* On the smallest of all there's what's played, and only then what's said about it. */
+@media (max-width: 700px) { .consola[data-kind="low"] .spi { & .con-named, & .con-of, & .con-gone { display: none; } & .spi-book { width: min(440px, calc(100% - 172px)); } } }
+@media (max-height: 640px) { .consola[data-kind="tall"] { & .spi-of { display: none; } & .spi-stand { top: 104px; } & .spi-stand[data-doing] { top: 150px; } & .spi-book { top: 103px; & .spi-ways { margin-bottom: 7px; } & .con-song { min-height: 84px; padding-block: 8px; } & .con-song-about { gap: 0 4px; white-space: nowrap; } } } }
+@media (forced-colors: active) {
+  .spi-case { border: 1px solid CanvasText; }
+  .spi-key { forced-color-adjust: none; }
+  .spi-key[data-next] { outline: 3px solid Highlight; outline-offset: -4px; }
+  .spi-slips > i { forced-color-adjust: none; }
+}

@@ -288,4 +288,6 @@
 /* ---- One of its own is being played: the machine stays, and everything else makes room ---- */
 .consola[data-playing="overhang"] .con-lower { transition: none; }
 .consola[data-playing="wrap"] .con-home > .con-lower { transform: translateY(calc(var(--machine) - 56px)); }
+/* A piano stands on it, and there is more of that to see. */
+.consola[data-playing="spinet"] .con-home > .con-lower { transform: translateY(calc(var(--machine) - 44 * var(--u))); }
 .consola[data-playing] :is(.con-top-bar, .con-home .con-face) { opacity: 0; visibility: hidden; }

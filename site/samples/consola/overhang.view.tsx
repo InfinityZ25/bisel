@@ -8,14 +8,14 @@ import { tell, useSave, win } from "./memory.js";
 import { drop, isRight, pass, raise, scoreOf, type Tower } from "./overhang.js";
 import { drawTower, type View } from "./overhang.draw.js";
 import { players } from "./people.js";
-import { Score } from "./play.js";
+import { Focused, Score, type GameProps } from "./play.js";
 
 /**
  * A tower on top of the machine. Let go when it's over the one below. The
  * machine plays it too, when nobody's there. Whoever comes along then has the
  * tower as it stands, and goes on with it.
  */
-export function Overhang({ itself, onLeave }: { itself: boolean; onLeave: () => void }) {
+export function Overhang({ itself, onLeave }: GameProps) {
   const { light, by } = useConsole();
   const save = useSave();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -181,12 +181,4 @@ export function Overhang({ itself, onLeave }: { itself: boolean; onLeave: () => 
       <p role="status" className="sr-only">{state === "over" ? `Missed. ${score} high.` : ""}</p>
     </>
   );
-}
-
-/** The light goes to it as it appears. */
-function Focused({ children }: { children: React.ReactNode }) {
-  const { light } = useConsole();
-  const root = useRef<HTMLSpanElement>(null);
-  useEffect(() => light()?.put(root.current?.querySelector("button")), [light]);
-  return <span ref={root} className="contents">{children}</span>;
 }

@@ -411,7 +411,7 @@ test("whoever is playing it already can be asked along from the shelf", async ({
   await expect(light(page)).toBeVisible();
 });
 
-test("its own two are played in the machine, and it keeps the score", async ({ page }) => {
+test("two of its own are played in the machine, and it keeps the score", async ({ page }) => {
   await open(page, "#overhang");
   const slab = page.getByRole("button", { name: /^Let it go/ });
   await expect(slab).toBeFocused();

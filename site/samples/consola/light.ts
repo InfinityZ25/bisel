@@ -5,7 +5,7 @@
  */
 import { sound, touch } from "bisel";
 
-import { startPads, type Pads } from "./pad.js";
+import { startPads, type PadButton, type Pads } from "./pad.js";
 import { makeRing, type Ink } from "./ring.js";
 import { pace, towards, type Way } from "./way.js";
 
@@ -33,6 +33,8 @@ export type LightOptions = {
   onButton: (name: "x" | "y" | "l" | "r" | "menu") => void;
   /** The second stick, on every picture while it leans, and once when it's let go. */
   onLean: (x: number, y: number) => void;
+  /** All of a pad before it's any of these, down and up. True if a game has taken it. */
+  onRaw: (name: PadButton | Way, down: boolean, moment: number) => boolean;
   /** What the machine is being used with now, for what the hints say. */
   onBy: (by: By) => void;
 };
@@ -45,7 +47,7 @@ const keys: Record<string, Way> = { ArrowLeft: "left", ArrowRight: "right", Arro
 const names: Record<Way, string> = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" };
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex='0']";
 
-export function startLight({ root, onBack, onButton, onLean, onBy }: LightOptions): Light {
+export function startLight({ root, onBack, onButton, onLean, onRaw, onBy }: LightOptions): Light {
   const ring = makeRing(() => lost());
   const listening = new AbortController();
   const { signal } = listening;
@@ -203,9 +205,14 @@ export function startLight({ root, onBack, onButton, onLean, onBy }: LightOption
     const target = active() ?? layer();
     return target.dispatchEvent(new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true }));
   };
+  let leant: Way | null = null;
   const pads = startPads({
-    onWay(way) {
+    onWay(way, moment) {
       now("pad");
+      const before = leant;
+      leant = way;
+      if (before) onRaw(before, false, moment);
+      if (way && onRaw(way, true, moment)) return;
       if (!way) return letGo();
       const on = active();
       // A key that nobody pressed moves no slider by itself.
@@ -215,8 +222,9 @@ export function startLight({ root, onBack, onButton, onLean, onBy }: LightOption
         sound("detent", { volume: 0.5 });
       } else say(names[way]);
     },
-    onButton(name, down) {
+    onButton(name, down, moment) {
       now("pad");
+      if (onRaw(name, down, moment)) return;
       if (name === "a") {
         if (!down) return void say("Enter", "keyup");
         const on = active();

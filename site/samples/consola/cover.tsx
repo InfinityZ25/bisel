@@ -92,6 +92,26 @@ const scenes: Record<string, () => ReactNode> = {
     </>
   ),
   overhang: Slabs,
+  plectrum: () => (
+    <>
+      <Cut d="M92-6H148L222 186H18Z" step={5} />
+      <path d="M96-6H144L210 186H30Z" className="con-ink" />
+      <path d="M88.5 14.5h63M80.3 38h79.4M69.5 69h101M55.5 109h129M37.5 161h165" className="con-fret" />
+      <path d="M105-6 57 186M115-6 98 186M125-6 142 186M135-6 183 186" className="con-wire" />
+      <Cut at="translate(124 88) rotate(-13)" d="M-46-26C-46-39-38-45-26-45H26C38-45 46-39 46-26 46 2 20 42 7 47Q0 50-7 47C-20 42-46 2-46-26Z" className="con-hot" />
+      <path d="M-34-33Q-31-37.5-24-37.5H24Q31-37.5 34-33" transform="translate(124 89) rotate(-13)" className="con-shine-line" />
+    </>
+  ),
+  spinet: () => (
+    <>
+      <Cut d="M48-8H192V120H48Z" step={-4} />
+      {[[66, 20, 26], [86, 52, 18], [106, 6, 34], [106, 76, 18], [146, 32, 30], [166, 74, 22]].map(([x, y, tall]) => <path key={`${x} ${y}`} d={plank(x - 6, y, 12, tall, 6)} className="con-ink" />)}
+      <path d={plank(120, 58, 12, 40, 6)} className="con-hot" />
+      <Cut d={plank(-10, 100, 260, 100, 10)} step={1} />
+      {Array.from({ length: 11 }, (_, index) => <path key={index} d={`M${index * 22.8 - 5} 114h21.4v${index === 5 ? 60 : 56}q0 4-4 4h-13.4q-4 0-4-4z`} className={index === 5 ? "con-hot" : "con-white"} />)}
+      {[0, 1, 3, 4, 5, 7, 8, 10].map((index) => <path key={index} d={`M${index * 22.8 + 10.5} 114h13.2v32q0 3-3 3h-7.2q-3 0-3-3z`} className="con-ink" />)}
+    </>
+  ),
   wrap: Bubbles,
 };
 

@@ -14,3 +14,5 @@
 .con-shine-line, .con-crease { fill: none; stroke: rgb(255 255 255 / 0.7); stroke-width: 2.5; stroke-linecap: round; }
 .con-crease { stroke: light-dark(rgb(27 26 24 / 0.2), rgb(255 255 255 / 0.2)); stroke-width: 1.5; }
 .con-popped { fill: color-mix(in oklab, var(--own) 26%, var(--bisel-surface)); }
+.con-fret, .con-wire { fill: none; stroke: rgb(255 255 255 / 0.28); stroke-width: 2.5; }
+.con-wire { stroke: rgb(255 255 255 / 0.62); stroke-width: 1.5; }

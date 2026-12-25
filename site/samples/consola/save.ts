@@ -17,6 +17,8 @@ export type Player = {
   /** The best tower as it stood, slab by slab: where it was and how wide. It's what its picture is drawn from. */
   tower?: [x: number, width: number][];
   sheets: number;
+  /** The best of each song and each tune, by its name: points in Plectrum, and in Spinet how much of it was right or how long a line they could say back. */
+  songs: Record<string, number>;
   /** Where the light was on the shelf when they left. */
   last: string | null;
 };
@@ -34,7 +36,12 @@ export type Save = {
   players: Record<PlayerId, Player>;
 };
 
-const fresh = (id: PlayerId): Player => ({ notches: { vera: 120, teo: 5, nan: 960, guest: 0 }[id], won: {}, owned: [], room: playerOf(id).room, kit: playerOf(id).kit, played: {}, high: { vera: 0, teo: 6, nan: 31, guest: 0 }[id], sheets: 0, last: null });
+/** What there is to beat, before anybody new has sat down. */
+const songs: Partial<Record<PlayerId, Record<string, number>>> = {
+  teo: { "plectrum/kettle": 9150, "spinet/crumbs": 71, "spinet/crumbs/heart": 8 },
+  nan: { "plectrum/kettle": 26400, "plectrum/lift": 43700, "plectrum/ladder": 91350, "spinet/crumbs": 100, "spinet/bins": 97, "spinet/cat": 94, "spinet/crumbs/heart": 12, "spinet/bins/heart": 14, "spinet/cat/heart": 11 },
+};
+const fresh = (id: PlayerId): Player => ({ notches: { vera: 120, teo: 5, nan: 960, guest: 0 }[id], won: {}, owned: [], room: playerOf(id).room, kit: playerOf(id).kit, played: {}, high: { vera: 0, teo: 6, nan: 31, guest: 0 }[id], sheets: 0, songs: songs[id] ?? {}, last: null });
 export const begin = (): Save => ({
   version: 1, started: false, who: null, shell: "plain", slot: null, paused: false,
   jobs: [{ id: "update", name: "Consola 2.1", size: 184, done: 0, who: "vera" }],
@@ -57,6 +64,7 @@ export type Happening =
   | { type: "kit"; kit: SoundKit }
   | { type: "shell"; shell: ShellId }
   | { type: "score"; score: number; tower: [x: number, width: number][] }
+  | { type: "song"; song: string; score: number }
   | { type: "sheet" }
   | { type: "win"; trophy: string; now: number }
   | { type: "forget" };
@@ -111,6 +119,7 @@ export function change(save: Save, happened: Happening): Save {
     case "kit": return theirs(() => ({ kit: happened.kit }));
     case "shell": return { ...save, shell: happened.shell };
     case "score": return theirs(({ high }) => (happened.score > high ? { high: happened.score, tower: happened.tower } : {}));
+    case "song": return theirs(({ songs }) => (happened.score > (songs[happened.song] ?? 0) ? { songs: { ...songs, [happened.song]: happened.score } } : {}));
     case "sheet": return theirs(({ sheets }) => ({ sheets: sheets + 1 }));
     case "win": {
       const trophy = trophies.find(({ id }) => id === happened.trophy);
@@ -149,6 +158,7 @@ export function recall(text: string | null): Save {
           notches: number(was.notches, own.notches), high: number(was.high, own.high), sheets: number(was.sheets, 0),
           won: Object.fromEntries(Object.entries(object<unknown>(was.won)).filter(([trophy, when]) => typeof when === "number" && trophies.some((each) => each.id === trophy))) as Player["won"],
           ...(Array.isArray(was.tower) && was.tower.every((slab) => Array.isArray(slab) && slab.length === 2 && slab.every(Number.isFinite)) && { tower: was.tower as Player["tower"] }),
+          songs: { ...own.songs, ...Object.fromEntries(Object.entries(object<unknown>(was.songs)).filter(([, score]) => number(score, 0))) } as Player["songs"],
           owned: strings(was.owned),
           room: (typeof was.room === "string" ? was.room : own.room) as RoomId,
           kit: (["felt", "glass", "wood", "metal", "arcade"] as const).find((kit) => kit === was.kit) ?? own.kit,

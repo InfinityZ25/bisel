@@ -7,7 +7,7 @@ import { useBlinks } from "./blink.js";
 import cartridges from "./cart.css?inline";
 import machine from "./consola.css?inline";
 import { Consola as Context, PLACES, type Console, type Place } from "./console.js";
-import { askBack, askButton, askLean, useControls } from "./controls.js";
+import { askBack, askButton, askLean, askRaw, useControls } from "./controls.js";
 import { gameOf, games, type Game } from "./games.js";
 import { useBeforePaint, useCalm } from "./hooks.js";
 import { Home, type HomeHandle } from "./home.js";
@@ -96,6 +96,7 @@ export default function Consola() {
       onBack: () => void askBack(),
       onButton: (name) => void askButton(name),
       onLean: (x, y) => void askLean(x, y),
+      onRaw: askRaw,
       onBy: setBy,
     });
     return () => light.current?.stop();
@@ -197,12 +198,12 @@ export default function Consola() {
               {phase === "who" && <Suspense><Who sizes={sizes} room={room.width} first={save.who} onTry={setTrying} onChoose={(id) => { tell({ type: "sit", who: id }); setTrying(null); setPhase("home"); win("on"); }} /></Suspense>}
               {phase === "home" && save.who && (
                 <>
-                  <Home key={save.who} ref={home} sizes={sizes} room={room.width} alone={over === "alone"} away={Boolean(playing) || over === "alone"} covered={over === "settings" || over === "night"} flat={playing?.slug === "wrap"} onOpen={setPlaying} onChosen={setChosen} onHold={setHolding} />
+                  <Home key={save.who} ref={home} sizes={sizes} room={room.width} alone={over === "alone"} away={Boolean(playing) || over === "alone"} covered={over === "settings" || over === "night"} flat={playing?.slug === "wrap" || playing?.slug === "spinet"} onOpen={setPlaying} onChosen={setChosen} onHold={setHolding} />
                   <div className="con-top-bar" inert={Boolean(playing) || over === "alone"}><Top who={save.who} gaze={0.6} /></div>
                   {over !== "alone" && <News narrow={sizes.kind === "tall"} />}
                 </>
               )}
-              {playing && <Suspense><Play game={playing} itself={over === "alone"} onLeave={leaveGame} /></Suspense>}
+              {playing && <Suspense><Play game={playing} sizes={sizes} room={room.width} itself={over === "alone"} onLeave={leaveGame} /></Suspense>}
               {over === "alone" && <p className="con-anything">{by === "finger" ? "Touch it anywhere" : "Press anything"}</p>}
             </>
           )}

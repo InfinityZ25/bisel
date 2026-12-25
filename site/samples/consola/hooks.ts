@@ -1,3 +1,4 @@
+import { useAppearance } from "bisel";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type WheelEvent } from "react";
 
 export const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -7,9 +8,16 @@ const media = (query: string) => (listener: () => void) => {
   list.addEventListener("change", listener);
   return () => list.removeEventListener("change", listener);
 };
-const [onFinger, onCalm] = [media("(pointer: coarse)"), media("(prefers-reduced-motion: reduce)")];
+const [onFinger, onCalm, onDusk] = [media("(pointer: coarse)"), media("(prefers-reduced-motion: reduce)"), media("(prefers-color-scheme: dark)")];
 export const useFinger = () => useSyncExternalStore(onFinger, () => matchMedia("(pointer: coarse)").matches, () => false);
 export const useCalm = () => useSyncExternalStore(onCalm, () => matchMedia("(prefers-reduced-motion: reduce)").matches, () => false);
+
+/** Whether it's dark, for what's painted by hand and not by the styles. */
+export function useNight() {
+  const [appearance] = useAppearance();
+  const dusk = useSyncExternalStore(onDusk, () => matchMedia("(prefers-color-scheme: dark)").matches, () => false);
+  return appearance === "system" ? dusk : appearance === "dark";
+}
 
 /** What something was a moment ago, once it has stopped changing: running along a row doesn't drag the whole room behind it. */
 export function useSettled<T>(value: T, milliseconds: number): T {
