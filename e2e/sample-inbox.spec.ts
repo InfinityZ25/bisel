@@ -85,6 +85,34 @@ test("a slash finds a saved reply, a sent letter can be taken back, and then it 
   await expect(page.getByRole("button", { name: "Reply to Pilar" })).toBeVisible();
 });
 
+test("who goes on to write before the list has caught up keeps the focus", async ({ page }) => {
+  await open(page);
+  /** The keys one after another, and the next frame only once they've all been pressed. A slow machine does that by itself. */
+  const beforeAFrame = (...keys: string[]) =>
+    page.evaluate(async (keys) => {
+      const frame = window.requestAnimationFrame;
+      const held: FrameRequestCallback[] = [];
+      window.requestAnimationFrame = (run) => -held.push(run);
+      for (const key of keys) {
+        document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+        await new Promise((done) => setTimeout(done, 100));
+      }
+      window.requestAnimationFrame = frame;
+      held.forEach((run) => frame(run));
+      for (let count = 0; count < 3; count++) await new Promise(frame);
+    }, keys);
+  // The row only follows a key, and the page has to have seen a real one.
+  await press(page, "j");
+  await expect(page.getByRole("heading", { level: 2, name: "Where is our bookcase?" })).toBeVisible();
+  await beforeAFrame("k", "r");
+  await expect(page.getByRole("textbox", { name: "Reply to Pilar Soto" })).toBeFocused();
+  await expect(link(page, "knot")).toHaveAttribute("aria-current", "true");
+  await press(page, "Escape");
+  await expect(link(page, "knot")).toBeFocused();
+  await beforeAFrame("j", "/");
+  await expect(page.getByRole("searchbox", { name: "Search this folder" })).toBeFocused();
+});
+
 test("a search marks what it found, says where there's more, and lets go of what it hides", async ({ page }) => {
   await open(page);
   await press(page, "x", "/");

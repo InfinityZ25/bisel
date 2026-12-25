@@ -9,16 +9,22 @@ const sign = (way: Way) => (way === "start" ? -1 : 1);
 
 export const listScroller = () => document.querySelector<HTMLElement>("[data-list]");
 export const rowOf = (id: string) => listScroller()?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]:not([data-leaving])`) ?? null;
+const showRow = (id: string) => rowOf(id)?.scrollIntoView({ block: "nearest" });
 export const focusRow = (id: string) => {
-  const row = rowOf(id);
-  row?.querySelector<HTMLElement>("[data-open]")?.focus({ preventScroll: true });
-  row?.scrollIntoView({ block: "nearest" });
+  rowOf(id)?.querySelector<HTMLElement>("[data-open]")?.focus({ preventScroll: true });
+  showRow(id);
 };
 let next = 0;
+let writing = false;
+/** Whoever goes on to write before the row has had the focus keeps it, or their words would be taken for keys. */
+export const goneToWrite = () => {
+  writing = true;
+};
 /** Once the list has been drawn with it. Only the last one asked for: an earlier key's row would scroll the list away from it. */
 export const focusRowSoon = (id: string) => {
   cancelAnimationFrame(next);
-  next = requestAnimationFrame(() => focusRow(id));
+  writing = false;
+  next = requestAnimationFrame(() => (writing ? showRow(id) : focusRow(id)));
 };
 
 const inSight = (row: HTMLElement, scroller: HTMLElement) => {
