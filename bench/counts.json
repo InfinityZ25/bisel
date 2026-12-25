@@ -58,5 +58,9 @@
   "TimeChart, 100,000 readings": {"nodes":71,"styles":6,"layouts":4},
   "PriceChart, 10,000 bars": {"nodes":116,"styles":3,"layouts":2},
   "Sankey, 72 bands": {"nodes":60,"styles":3,"layouts":2},
-  "Treemap, 2,000 files": {"nodes":66,"styles":3,"layouts":2}
+  "Treemap, 2,000 files": {"nodes":66,"styles":3,"layouts":2},
+  "Atlas, 100 places": {"nodes":35,"styles":5,"layouts":3},
+  "Web, 300 tied by 552": {"nodes":29,"styles":3,"layouts":2},
+  "Overlaps, 20,000 in 8": {"nodes":37,"styles":3,"layouts":2},
+  "Spans, 2,000 lanes": {"nodes":28,"styles":3,"layouts":2}
 }

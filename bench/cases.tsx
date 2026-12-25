@@ -1,6 +1,6 @@
 /* What is measured: many of each component, as a busy page would have them. */
 import {
-  Accordion, Avatar, Badge, BarChart, Board, BoardCard, Button, Calendar, Card, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, DateInput, Dial, Dialog, Disclosure, Dock, EventCalendar, Field, Gauge, GuardedSwitch, IconButton, Input, Level, Lightbox, LightboxPicture, LineChart, Lit, Menu, MenuItem, Meter, NumberStepper, PinInput, Popover, PriceChart, Progress, Rating, Readout, Sankey, Segmented, Select, Slider, SortableList, Splitter, SplitterPane, Stat, Surface, SwipeRow, Switch, Table, Tabs, TagPicker, Ticker, Tilt, TimeChart, Tooltip, Tree, Treemap, WheelPicker, cn,
+  Accordion, Atlas, Avatar, Badge, BarChart, Board, BoardCard, Button, Calendar, Card, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, DateInput, Dial, Dialog, Disclosure, Dock, EventCalendar, Field, Gauge, GuardedSwitch, IconButton, Input, Level, Lightbox, LightboxPicture, LineChart, Lit, Menu, MenuItem, Meter, NumberStepper, Overlaps, PinInput, Popover, PriceChart, Progress, Rating, Readout, Sankey, Segmented, Select, Slider, SortableList, Spans, Splitter, SplitterPane, Stat, Surface, SwipeRow, Switch, Table, Tabs, TagPicker, Ticker, Tilt, TimeChart, Tooltip, Tree, Treemap, Web, WheelPicker, cn,
 } from "bisel";
 import type { ReactNode } from "react";
 
@@ -49,6 +49,24 @@ export const prices = {
 };
 export const flows = times(3, (layer) => times(8, (from) => times(3, (to) => ({ from: `${words[from]} ${layer}`, to: `${words[(from + to * 3) % 8]} ${layer + 1}`, value: 10 + ((from * 7 + to * 13) % 40) })))).flat(2);
 export const files = times(40, (folder) => ({ name: `Folder ${folder}`, children: times(50, (file) => ({ name: `${wood(file)}.pdf`, value: 1 + ((folder * 31 + file * 17) % 97) })) }));
+/** A hundred places in a grid, with the corners between them pushed about. */
+const corner = (x: number, y: number) => [x * 60 + ((x * 7 + y * 13) % 5) * 7, y * 60 + ((x * 11 + y * 5) % 5) * 7];
+export const areas = times(100, (index) => {
+  const [x, y] = [index % 10, Math.floor(index / 10)];
+  return { id: String(index), name: `${wood(index)} ${index}`, outline: [corner(x, y), corner(x + 1, y), corner(x + 1, y + 1), corner(x, y + 1)].flat() };
+});
+export const shares = times(100, (index) => (index * 37) % 101);
+export const web = {
+  nodes: times(300, (index) => ({ id: String(index), name: `${wood(index)} ${index}`, kind: index < 24 ? 1 : 0 })),
+  links: times(276, (index) => times(1 + (index % 3), (each) => ({ from: String(index + 24), to: String((index * 5 + each * 7) % 24) }))).flat(),
+};
+export const members = Uint8Array.from({ length: 20_000 }, (_, index) => ((index * 73) % 251) & ((index * 31) % 255));
+export const courses = {
+  lane: times(4_000, (index) => index >> 1),
+  from: times(4_000, (index) => ((index >> 1) * 17) % 900 + (index % 2) * 60),
+  to: times(4_000, (index) => ((index >> 1) * 17) % 900 + 60 + (index % 2) * (30 + ((index * 7) % 80))),
+  kind: times(4_000, (index) => index % 2),
+};
 
 export const cases: Case[] = [
   { name: "plain button", count: 1000, make: (index) => <button type="button" className="press focus-ring raised">{index}</button> },
@@ -111,4 +129,8 @@ export const cases: Case[] = [
   { name: "PriceChart, 10,000 bars", count: 1, make: () => <PriceChart label="Oak" bars={prices} /> },
   { name: "Sankey, 72 bands", count: 1, make: () => <Sankey label="Where timber goes" links={flows} /> },
   { name: "Treemap, 2,000 files", count: 1, make: () => <Treemap label="What fills the disk" items={files} /> },
+  { name: "Atlas, 100 places", count: 1, make: () => <Atlas label="How many in each" areas={areas} values={shares} /> },
+  { name: "Web, 300 tied by 552", count: 1, make: () => <Web label="Who supplies whom" nodes={web.nodes} links={web.links} /> },
+  { name: "Overlaps, 20,000 in 8", count: 1, make: () => <Overlaps label="What comes together" sets={words.slice(0, 8)} members={members} /> },
+  { name: "Spans, 2,000 lanes", count: 1, make: () => <Spans label="What each went through" spans={courses} lanes={2_000} format={String} /> },
 ];

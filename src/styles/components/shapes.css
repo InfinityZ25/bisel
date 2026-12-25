@@ -1,0 +1,81 @@
+/* Where things are, what they're tied to, what they have in common and when: Atlas, Web, Overlaps and Spans. What stands over the canvas. */
+@layer components {
+  /* On a phone the names are where they'd be on something wider, until its works have woken. */
+  @container (width < 33.75rem) {
+    :is(.bisel-atlas, .bisel-overlaps):not([data-awake]) .bisel-label {
+      visibility: hidden;
+    }
+  }
+  /* While some of it is picked out the rest steps back. A canvas that fades costs nothing: drawn again it would cost thousands of ties. */
+  .bisel-web canvas:first-of-type {
+    transition: opacity var(--bisel-duration-enter) var(--bisel-ease-out);
+  }
+  .bisel-web [data-back] canvas:first-of-type {
+    opacity: 0.22;
+  }
+  /* What a colour stands for, over the chart. */
+  .bisel-kind-dot {
+    flex-shrink: 0;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border-radius: 50%;
+    background: var(--kind);
+    box-shadow: inset 0 0.0625rem 0 rgb(255 255 255 / 0.4);
+    forced-color-adjust: none;
+    /* For what's drawn as a box. */
+    &[data-square] {
+      width: 0.875rem;
+      border-radius: 0.1875rem;
+    }
+  }
+  /* A name beside its disc, with a rim of the page so that a tie goes behind it. */
+  .bisel-label[data-kind~="node"] {
+    color: var(--bisel-ink-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-shadow: 1.25px 1.25px var(--bisel-surface), 1.25px -1.25px var(--bisel-surface), -1.25px 1.25px var(--bisel-surface), -1.25px -1.25px var(--bisel-surface), 0 0 3px var(--bisel-surface);
+    &[data-kind~="on"] {
+      color: var(--bisel-ink);
+      font-weight: 600;
+    }
+    /* In its disc, and then it's the disc it has to be read on. */
+    &[data-kind~="in"] {
+      forced-color-adjust: none;
+      text-shadow: none;
+    }
+  }
+  /* The names of the sets, how many have each, and what stands over a bar. */
+  .bisel-label[data-kind~="combo"] {
+    font-size: 0.6875rem;
+    color: var(--bisel-ink-2);
+    &:is([data-kind~="set"], [data-kind~="row"]) {
+      color: var(--bisel-ink);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    &[data-kind~="row"]::after {
+      content: "\2002" attr(data-after);
+      color: var(--bisel-ink-2);
+      font-weight: 600;
+    }
+    &[data-kind~="row"]:not([data-after])::after {
+      display: none;
+    }
+    &[data-kind~="times"] {
+      color: var(--bisel-ink);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    &[data-kind~="off"] {
+      opacity: 0.4;
+    }
+  }
+  .bisel-chance {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.625rem;
+    border-block-start: 0.125rem solid var(--bisel-ink);
+    background: color-mix(in srgb, var(--bisel-kind-1) 38%, transparent);
+    forced-color-adjust: none;
+  }
+}

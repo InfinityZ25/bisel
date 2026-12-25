@@ -1,4 +1,4 @@
-import { BarChart, Distribution, Flame, Heatmap, Horizon, LineChart, PriceChart, Sankey, Scatter, TimeChart, Treemap, bars, useCrossfilter } from "bisel";
+import { Atlas, BarChart, Distribution, Flame, Heatmap, Horizon, LineChart, Overlaps, PriceChart, Sankey, Scatter, Spans, TimeChart, Treemap, Web, bars, useCrossfilter } from "bisel";
 import { useEffect, type ReactNode } from "react";
 
 import { bell, seeded } from "../../demos/data/random.js";
@@ -8,6 +8,16 @@ const heights = Array.from({ length: 180 }, (_, index) => 1.1 + Math.sin(index /
 
 /** Two heaps, for a small picture. */
 const heaps = Array.from({ length: 900 }, (_, index) => (index % 5 < 2 ? 24 : 58) + ((((index * 0.618) % 1) + ((index * 0.755) % 1) + ((index * 0.57) % 1)) / 1.5 - 1) * (index % 5 < 2 ? 18 : 40));
+
+/** An island in seven parts, for a small picture. */
+const parts = [[4, 40, 30, 8, 58, 30, 48, 62, 16, 70], [30, 8, 74, 2, 92, 26, 58, 30], [58, 30, 92, 26, 104, 58, 78, 70, 48, 62], [92, 26, 74, 2, 118, 6, 140, 34, 104, 58], [104, 58, 140, 34, 150, 66, 124, 92, 78, 70], [16, 70, 48, 62, 78, 70, 70, 100, 34, 104], [78, 70, 124, 92, 104, 112, 70, 100]].map((outline, index) => ({ id: String(index), name: "", outline }));
+/** Three rings that are only tied where they meet. */
+const ring = (from: number, many: number) => Array.from({ length: many }, (_, index) => ({ from: String(from), to: String(from + index + 1) }));
+const knots = { nodes: Array.from({ length: 21 }, (_, index) => ({ id: String(index), kind: index % 7 ? 0 : 1, size: index % 7 ? 2 : 9 })), links: [...ring(0, 6), ...ring(7, 6), ...ring(14, 6), { from: "3", to: "7" }, { from: "10", to: "14" }, { from: "17", to: "0" }] };
+/** Who has what, of five. Two of them go together. */
+const having = Array.from({ length: 260 }, (_, index) => (index % 3 ? [3, 3, 1, 4, 3, 8, 12][index % 7] : [16, 2, 5, 9][index % 4]));
+/** Forty that end with the same thing. */
+const lanes = Array.from({ length: 40 }, (_, lane) => ({ lane, from: 4 + ((lane * 7) % 40) + lane, turn: 52 + (lane % 4) + Math.floor(lane / 14) * 14, to: 70 + ((lane * 11) % 24) + Math.floor(lane / 14) * 8 }));
 
 /** A week by the hour. */
 const week = Array.from({ length: 7 * 24 }, (_, index) => {
@@ -66,5 +76,9 @@ export const thumbs: Record<string, ReactNode> = {
   // Drawn as wide as it lies down, and made small: at this size it's the bands that tell, and not their names.
   sankey: <div className="h-32 w-64"><div className="h-72 w-152 origin-top-left scale-[0.42] [&_.bisel-label]:hidden"><Sankey label="Where a town’s water goes" height={288} controls={false} gather={0} defaultKept={["Farms"]} links={[["River", "Works", 6], ["Wells", "Works", 4], ["Rain", "Tanks", 3], ["Works", "Homes", 5], ["Works", "Farms", 3], ["Works", "Lost", 2], ["Tanks", "Farms", 2], ["Tanks", "Homes", 1]].map(([from, to, value]) => ({ from: String(from), to: String(to), value: Number(value) }))} /></div></div>,
   treemap: <div className="w-60"><Treemap label="What fills a shelf, and what’s asked for more than last year" height={128} controls={false} shade={{ label: "Change", middle: 0 }} items={[["Maps", 34, 4], ["Novels", 27, -3], ["Atlases", 15, 1], ["Poems", 12, -1], ["Plays", 9, 3], ["Notes", 8, -4]].map(([name, value, shade]) => ({ name: String(name), value: Number(value), shade: Number(shade) }))} /></div>,
+  atlas: <div className="h-33 w-52 overflow-hidden [&_.bisel-label]:hidden"><Atlas label="An island by how much of it there is in each part" areas={parts} values={[3, 6, 9, 4, 2, 5, 7]} height={168} controls={false} /></div>,
+  web: <div className="w-60 [&_.bisel-label]:hidden"><Web label="What’s tied to what" nodes={knots.nodes} links={knots.links} kinds={["Places", "Suppliers"]} labels={0} height={148} controls={false} /></div>,
+  overlaps: <div className="h-34 w-60"><div className="w-100 origin-top-left scale-[0.6]"><Overlaps label="What comes together" sets={["Slugs", "Rust", "Mice", "Frost", "Mould"]} members={having} height={226} controls={false} /></div></div>,
+  spans: <div className="w-60"><Spans label="Forty courses, in the order they ended" spans={{ lane: lanes.flatMap(({ lane }) => [lane, lane]), from: lanes.flatMap(({ from, turn }) => [from, turn]), to: lanes.flatMap(({ turn, to }) => [turn, to]), kind: lanes.flatMap(() => [0, 1]) }} lanes={40} kinds={["Before", "After"]} format={(time) => String(Math.round(time))} height={132} controls={false} /></div>,
   flame: <div className="w-60"><Flame label="Calls inside calls" controls={false} strip={false} calls={[{ name: "open", length: 100, kind: "one", children: [{ name: "read", length: 58, kind: "two", children: [{ name: "parse", length: 40, kind: "two" }] }, { name: "draw", start: 60, length: 38, kind: "three", children: [{ name: "lines", start: 62, length: 26, kind: "three" }] }] }]} /></div>,
 };

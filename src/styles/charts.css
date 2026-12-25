@@ -3,6 +3,7 @@
 @import "./components/dense.css";
 @import "./components/flow.css";
 @import "./components/market.css";
+@import "./components/shapes.css";
 
 /* So that a chart can tell, while an app is being made, that this was forgotten (lib/sheets.ts). */
 :root {
