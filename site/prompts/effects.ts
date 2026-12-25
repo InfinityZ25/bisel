@@ -95,6 +95,20 @@ export const Win = () => (
     check: ["What it says in words is on the page too."],
   },
   {
+    id: "touch",
+    page: "/docs/feel",
+    goal: "Let the hand feel this when it’s pressed, on a phone.",
+    code: `import { Button, touch } from "bisel";
+
+export const Buy = ({ onBuy }: { onBuy: () => void }) => (
+  <Button variant="primary" onClick={() => { touch("good"); onBuy(); }}>Buy it</Button>
+);`,
+    calls: ["touch", "canTouch"],
+    types: ["TouchName"],
+    wrong: ["Calling it after an `await`. An iPhone only ticks for the finger that’s pressing.", "A tick for every frame or every pixel. Once for each thing that happens.", never],
+    check: ["On a phone it’s felt as the button is let go.", "On a computer nothing is missing."],
+  },
+  {
     id: "ripple",
     page: "/docs/feel",
     goal: "Let a ring run out from what was pressed, and light the edges it passes.",

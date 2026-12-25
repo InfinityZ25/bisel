@@ -1,7 +1,7 @@
 import { Fader, Field, Segmented, Slider, drawSound, hum, sound, touch, type Hum, type SoundKit, type SoundName } from "bisel";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { Said, Silent, Stand, chooseKit, kits, short, useKit } from "./said.js";
+import { Said, Silent, Stand, chooseKit, kits, letItBeHeard, short, useKit } from "./said.js";
 
 /** In the order of their weight, from what's touched all day to what happens once. */
 const names: SoundName[] = ["tick", "detent", "tap", "press", "release", "on", "off", "open", "close", "slide", "pop", "drop", "count", "go", "whoosh", "notice", "good", "warn", "bad", "alarm", "coin", "sparkle", "level", "thud", "boom"];
@@ -90,6 +90,7 @@ export function Pads() {
 
   const play = (name: SoundName, pad: HTMLElement) => {
     setAt(name);
+    letItBeHeard();
     sound(name, { from: pad, pitch, volume });
     touch("tap");
     const lasts = Math.max(160, waveOf(name, kit).lasts * 1000);
@@ -135,7 +136,7 @@ export function Pads() {
           {names.map((name) => <Pad key={name} name={name} wave={waves[name]} at={name === at} onPlay={play} />)}
         </div>
         <div className="mt-5 grid items-end gap-x-8 gap-y-5 px-2 pb-2 sm:grid-cols-[auto_1fr_1fr] sm:px-0 sm:pb-0">
-          <Segmented label="Made of" size="sm" value={kit} onValueChange={(next) => { chooseKit(next); sound(at, { pitch, volume, from: board.current }); }} options={kits.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} />
+          <Segmented label="Made of" size="sm" value={kit} onValueChange={(next) => { chooseKit(next); letItBeHeard(); sound(at, { pitch, volume, from: board.current }); }} options={kits.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} />
           <Field label="Pitch"><Slider min={-12} max={12} origin={0} value={pitch} onValueChange={setPitch} onValueCommit={(value) => sound(at, { pitch: value, volume })} format={(value) => `${value > 0 ? "+" : ""}${value}`} /></Field>
           <Field label="Volume"><Slider min={0} max={1} step={0.05} value={volume} onValueChange={setVolume} onValueCommit={(value) => sound(at, { pitch, volume: value })} format={(value) => `${Math.round(value * 100)}%`} /></Field>
         </div>
@@ -157,6 +158,7 @@ export function Hums() {
     if (!value) return stop(index);
     setLevels((before) => before.map((old, which) => (which === index ? value : old)));
     setLast([hums[index][0], value]);
+    letItBeHeard();
     (going.current[index] ??= hum(hums[index][0])).set(value);
   };
   const stop = (index: number) => {

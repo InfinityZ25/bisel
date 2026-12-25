@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /* What the guide puts in the console. Everything here goes through that, so it's the published code that's tested. */
 type Feel = Pick<typeof import("../src/index.js"), "arm" | "burst" | "celebrate" | "collect" | "glowScreen" | "jolt" | "launch" | "refuse" | "ripple" | "setFeel" | "setSoundKit" | "shake" | "shakeScreen" | "shine" | "sound">;
@@ -87,11 +87,25 @@ test.describe("sound", () => {
       };
     });
     await open(page);
-    await page.locator("[data-pad=coin]").click();
+    await page.getByRole("button", { name: "A desk bell" }).click();
     await page.evaluate(() => window.feel.celebrate());
     expect(await page.evaluate(() => window.heard)).toEqual([]);
     await page.getByRole("button", { name: "Turn the sound on" }).first().click();
     expect(await page.evaluate(() => window.heard)).toEqual(["made"]);
+  });
+
+  test("comes on by itself for a pad, which is only there to be heard, and stays off once it's turned off", async ({ page }) => {
+    await open(page);
+    const level = () => page.evaluate(() => JSON.parse(localStorage.getItem("bisel-feel")!).sound);
+    const bar = page.locator("div:has(> [data-demo] [data-pad])").first();
+    await expect(bar.getByText("The sound is off")).toBeVisible();
+    await page.locator("[data-pad=coin]").click();
+    await expect(bar.getByText("The sound is on")).toBeVisible();
+    expect(await level()).toBe(0.6);
+    await bar.getByRole("button", { name: "Turn it off" }).click();
+    await page.locator("[data-pad=drop]").click();
+    await expect(bar.getByText("The sound is off")).toBeVisible();
+    expect(await level()).toBe(0);
   });
 
   test("has everything ready by the time the first one is asked for", async ({ page }) => {
@@ -842,4 +856,64 @@ test("the hammer: lifted by hand it falls, and what it did is written down", asy
   await expect(hammer).toHaveAttribute("aria-valuenow", "0");
   await expect(page.getByText(/^land\(hammer/)).not.toHaveText("land(hammer, 0.62)");
   await expect.poll(async () => Math.round((await hammer.boundingBox())!.y)).toBe(Math.round(box.y));
+});
+
+test.describe("what the hand feels", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  type Felt = { vibrated: number[][]; ticks: { id: string; trusted: boolean }[]; clicks: number };
+
+  test("a phone with a motor plays the pattern", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Only Chromium lets a page have the motor.");
+    await page.addInitScript(() => {
+      const felt = Object.assign(window, { vibrated: [] as unknown[] });
+      Navigator.prototype.vibrate = (pattern) => felt.vibrated.push(pattern) > 0;
+    });
+    await open(page);
+    await page.locator("#touch").scrollIntoViewIfNeeded();
+    const part = page.locator("section", { has: page.locator("#touch") });
+    await part.getByRole("button", { name: /^good/ }).tap();
+    expect(await page.evaluate(() => (window as unknown as Felt).vibrated)).toEqual([[12, 70, 24]]);
+  });
+
+  test("an iPhone ticks once, for the finger that asked, and only then", async ({ page, browserName }) => {
+    test.skip(browserName !== "webkit", "Only Safari has a switch that ticks.");
+    // Safari ticks when a finger's own click gets to one of its switches. A script's click has been worth nothing since iOS 26.5.
+    await page.addInitScript(() => {
+      const felt = Object.assign(window, { ticks: [] as unknown[], clicks: 0 });
+      addEventListener("click", (event) => {
+        const box = event.target as HTMLInputElement;
+        if (box.matches("input[switch]")) felt.ticks.push({ id: box.id, trusted: event.isTrusted });
+      }, true);
+      document.addEventListener("click", (event) => (event.target as Element).closest("#own-button") && felt.clicks++);
+    });
+    await open(page);
+    /** A finger, and what came of it once the click it makes has been and gone. */
+    const tapped = async (on: Locator) => {
+      await on.tap();
+      await page.waitForTimeout(150);
+      // The rest of a pattern is a script's, for whoever has an older one.
+      return page.evaluate(() => ({ ticks: (window as unknown as Felt).ticks.splice(0).filter(({ trusted }) => trusted), clicks: (window as unknown as Felt).clicks }));
+    };
+    const touched = page.locator("section", { has: page.locator("#touch") }).getByRole("button", { name: /^bad/ });
+    expect((await tapped(touched)).ticks).toEqual([{ id: "bisel-felt", trusted: true }]);
+    // Nothing of ours is left in it.
+    await expect(touched.locator("label")).toHaveCount(0);
+
+    await page.evaluate(() => {
+      const quiet = Object.assign(document.createElement("button"), { id: "own-button", textContent: "Quiet" });
+      quiet.style.cssText = "position:fixed;inset:200px auto auto 100px;padding:20px;z-index:99";
+      quiet.dataset.sound = "none";
+      document.body.append(quiet);
+    });
+    expect(await tapped(page.locator("#own-button"))).toEqual({ ticks: [], clicks: 1 });
+
+    // A switch turns before it says so, so it's the switch itself that ticks.
+    const { ticks } = await tapped(page.locator("section", { has: page.locator("#soundscape") }).getByText("Dust bag"));
+    expect(ticks).toHaveLength(1);
+    await expect(page.locator("input[switch]:not(#bisel-felt)")).toHaveCount(0);
+
+    // Turned down, there's nothing.
+    await page.evaluate(() => window.feel.setFeel({ touch: 0 }));
+    expect((await tapped(touched)).ticks).toEqual([]);
+  });
 });

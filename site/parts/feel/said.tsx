@@ -1,6 +1,6 @@
 /* What's shared by the playground at /docs/feel: a plate with something to try on it, and the line of code that did it. */
-import { Button, CopyButton, cn, getSoundKit, setFeel, setSoundKit, sound, useFeel, type SoundKit } from "bisel";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { Button, CopyButton, cn, getFeel, getSoundKit, setFeel, setSoundKit, sound, useFeel, type SoundKit } from "bisel";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 const kinds: [RegExp, string][] = [
   [/^("[^"]*")/, "string"],
@@ -42,12 +42,20 @@ export const turnSoundOn = () => {
   sound("level");
 };
 
+/** Whether it has been on in this visit. If it's off after that, somebody meant it. */
+let hasBeenOn = false;
+/** For what's only there to be heard: pressing it is asking for the sound. */
+export const letItBeHeard = () => void (getFeel().sound || hasBeenOn || setFeel({ sound: 0.6 }));
+/** An iPhone keeps the page as quiet as itself. Nothing says so, and it looks broken. */
+const mutes = () => "audioSession" in navigator && matchMedia("(pointer: coarse)").matches;
+
 /** Over what can only be heard: whether it can be. It stays where it is once it's on, or everything under it would leap, and the button is still under the finger to turn it off again. */
 export function Silent() {
   const [{ sound: on }] = useFeel();
+  useEffect(() => void (hasBeenOn ||= on > 0), [on]);
   return (
     <div data-sound="none" className="flex items-center justify-between gap-4 border-b border-line bg-card py-2.5 ps-5 pe-3">
-      <p className="text-small text-ink-2">{on ? "The sound is on" : "The sound is off"}</p>
+      <p className="text-small text-ink-2">{on ? `The sound is on${mutes() ? ". Nothing to hear? Your phone is on silent" : ""}` : "The sound is off"}</p>
       <Button size="sm" onClick={on ? () => setFeel({ sound: 0 }) : turnSoundOn}>{on ? "Turn it off" : "Turn it on"}</Button>
     </div>
   );
