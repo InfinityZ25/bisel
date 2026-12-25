@@ -10,7 +10,8 @@
  *
  * npm run bench:threads doesn't time anything. It lists the animations the page's
  * own thread has to move, which stop whenever the page is busy, and fails when
- * there's one threads.json doesn't know. --write takes the new ones.
+ * there's one threads.json doesn't know, three times in a row. --write takes the
+ * new ones.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -343,9 +344,9 @@ try {
 process.exit();
 
 /** Shares the moves out between so many pages, and gives back what each came to, in their own order. */
-async function shared(measure) {
+async function shared(measure, which = names) {
   const found = {};
-  const left = [...names];
+  const left = [...which];
   await Promise.all(
     Array.from({ length: Math.min(Number(pages), left.length) }, async (_, index) => {
       const { page, devtools } = index ? await bench.another() : bench;
@@ -409,14 +410,21 @@ async function functions() {
 }
 
 async function listThreads() {
-  const now = await shared(async (once) => {
+  const look = async (once) => {
     const { name, events } = await once(1);
     return [name, own(events)];
-  });
+  };
+  const now = await shared(look);
   if (write) return writeFileSync(KNOWN, `{\n${Object.entries({ ...(args.length ? JSON.parse(readFileSync(KNOWN, "utf8")) : {}), ...now }).map(([name, each]) => `  ${JSON.stringify(name)}: ${JSON.stringify(each)}`).join(",\n")}\n}\n`);
   if (detail) return console.log(Object.entries(now).map(([name, each]) => `${name}\n${each.map((one) => `    ${one}\n`).join("")}`).join(""));
   const known = JSON.parse(readFileSync(KNOWN, "utf8"));
-  const more = Object.entries(now).flatMap(([name, each]) => each.filter((one) => !known[name]?.includes(one)).map((one) => `${name}: ${one}`));
+  const strange = (found) => Object.entries(found).flatMap(([name, each]) => each.filter((one) => !known[name]?.includes(one)).map((one) => `${name}: ${one}`));
+  // What belongs to a move is there each time. A colour that happened to be changing under the mouse isn't.
+  let more = strange(now);
+  for (let again = 0; again < 2 && more.length; again++) {
+    const seen = strange(await shared(look, names.filter((name) => more.some((one) => one.startsWith(name)))));
+    more = more.filter((one) => seen.includes(one));
+  }
   console.log(more.length ? `The page's own thread has to move these, and didn't before:\n  ${more.join("\n  ")}` : `${names.length} moves leave no more to the page's own thread than they did`);
   if (more.length) process.exitCode = 1;
 }
