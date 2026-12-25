@@ -160,7 +160,7 @@ function Header({ over, lamp, children }: { over: boolean; lamp: Lamp; children:
   }, [over]);
   return (
     <header ref={bar} data-stuck={stuck || undefined} className="candil-bar sticky top-11 z-20 -mb-14 h-14">
-      <div className="relative mx-auto flex h-full items-center gap-2 px-4 sm:px-6">
+      <div className="layered relative mx-auto flex h-full items-center gap-2 px-4 sm:px-6">
         <a href="#" className="focus-ring me-auto flex items-center gap-2 rounded-item text-title font-semibold text-ink"><Beacon />Candil</a>
         <NavMenu
           label="Shop"
@@ -187,7 +187,7 @@ const Beacon = () => (
 function Scene({ stage, children }: { stage: ReactNode; children: ReactNode }) {
   return (
     <div className="candil-scene md:grid">
-      <div data-stage className="candil-stage sticky top-11 z-10 h-[clamp(17rem,45dvh,26rem)] md:z-0 md:col-start-1 md:row-start-1 md:h-[clamp(36rem,calc(100dvh-2.75rem),62rem)] md:self-start">{stage}</div>
+      <div data-stage className="candil-stage sticky top-11 z-10 h-[clamp(17rem,45dvh,26rem)] md:z-0 md:col-start-1 md:row-start-1 md:h-[clamp(36rem,calc(100dvh-2.75rem),62rem)] md:self-start"><div className="layered h-full">{stage}</div></div>
       <div className="candil-beside relative md:pointer-events-none md:z-1 md:col-start-1 md:row-start-1 md:flex md:justify-end md:px-6 md:pt-16 md:pb-6 lg:px-8">
         <div className="candil-column bg-surface md:pointer-events-auto md:w-(--candil-column) md:self-start md:rounded-dialog md:shadow-float">{children}</div>
       </div>

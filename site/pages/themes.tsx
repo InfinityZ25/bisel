@@ -73,7 +73,7 @@ export function Themes() {
 
       <div className="themes mt-6">
         <div className="themes-bar floating-surface rounded-card p-2.5">
-          <div className="flex flex-wrap items-center gap-2 max-[22.5rem]:gap-1">
+          <div className="layered flex flex-wrap items-center gap-2 max-[22.5rem]:gap-1">
             <Button variant="primary" icon={<Shuffle aria-hidden />} onClick={shuffle}>Shuffle</Button>
             <span className="w-52 max-sm:hidden">{how}</span>
             <IconButton variant="secondary" label="Undo" disabled={!past.length} onClick={() => travel("back")}><Undo2 aria-hidden /></IconButton>
@@ -98,7 +98,7 @@ export function Themes() {
         </div>
 
         <div className="themes-stage">
-          <Previews />
+          <div className="lg:layered"><Previews /></div>
         </div>
 
         <div className="themes-rest grid content-start gap-4">

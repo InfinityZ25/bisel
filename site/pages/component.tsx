@@ -103,9 +103,11 @@ export function componentPage(demos: Record<string, ComponentType>, info: PageIn
           </nav>
         </article>
         <div className="hidden xl:block">
-          <div className="sticky top-26 text-small">
-            <Contents offset={64} items={[...info.demos.map((demo) => ({ id: slug(demo.name), label: demo.title.split(/[,:.]/)[0] })), ...(info.use ? [{ id: "when", label: "When to use it" }] : []), ...(entry.keys ? [{ id: "keyboard", label: "Keyboard" }] : []), ...(info.api.length ? [{ id: "props", label: "Props" }] : []), ...(info.calls.length ? [{ id: "calls", label: "Calls" }] : [])]} />
-            <p className="mt-5"><TextLink href={`${REPO}/blob/main/site/demos/${entry.slug}.tsx`}>Edit these examples</TextLink></p>
+          <div className="sticky top-26">
+            <div className="layered text-small">
+              <Contents offset={64} items={[...info.demos.map((demo) => ({ id: slug(demo.name), label: demo.title.split(/[,:.]/)[0] })), ...(info.use ? [{ id: "when", label: "When to use it" }] : []), ...(entry.keys ? [{ id: "keyboard", label: "Keyboard" }] : []), ...(info.api.length ? [{ id: "props", label: "Props" }] : []), ...(info.calls.length ? [{ id: "calls", label: "Calls" }] : [])]} />
+              <p className="mt-5"><TextLink href={`${REPO}/blob/main/site/demos/${entry.slug}.tsx`}>Edit these examples</TextLink></p>
+            </div>
           </div>
         </div>
       </div>

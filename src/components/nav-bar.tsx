@@ -155,7 +155,7 @@ export function NavBar({ label, brand, items, actions, variant = "bar", hides = 
   const longest = Math.max(8, ...items.flatMap((item) => (typeof item.label === "string" ? item.label.split(/\s+/).map((word) => word.length) : [])));
   return (
     <header ref={root} data-variant={variant} onFocus={() => root.current?.removeAttribute("data-away")} className={cn("bisel-navbar pointer-events-none sticky top-0 z-20", variant === "ink" && "bisel-theme", className)} {...props}>
-      <div className="bisel-navbar-slide">
+      <div className="bisel-navbar-slide layered">
         {variant === "bar" && (
           <>
             {[0, 1, 2].map((index) => <span key={index} aria-hidden className="bisel-navbar-haze" />)}

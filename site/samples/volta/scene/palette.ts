@@ -57,7 +57,8 @@ const written = {
   wall: tone(`0.985 0.012 88`, `0.205 0.01 ${dusk}`),
   wallShade: tone(`0.845 0.014 270`, `0.15 0.008 ${dusk}`),
   roof: tone(`0.62 0.055 52`, `0.12 0.008 ${dusk}`),
-  pane: tone(`0.72 0.02 ${lamp}`, `0.86 0.09 80`),
+  // Too grey for anyone to see whose light it is, and a mode that changed it would have every house and figure drawn again.
+  pane: tone(`0.72 0.02 ${dusk}`, `0.86 0.09 80`),
   concrete: tone(`0.79 0.008 ${paper}`, `0.2 0.008 ${dusk}`),
   concreteShade: tone(`0.6 0.01 ${paper}`, `0.12 0.006 ${dusk}`),
   board: tone(`0.36 0.02 ${dusk}`, `0.3 0.02 ${dusk}`),
@@ -73,7 +74,7 @@ const written = {
   head: tone(`1 0 0`, `0.99 0.01 95`),
   faceHigh: tone(`0.33 0.012 ${dusk}`, `0.985 0.003 ${paper}`),
   faceLow: tone(`0.205 0.01 ${dusk}`, `0.83 0.012 ${dusk}`),
-  bevel: tone(`0.66 0.02 ${lamp}`, `1 0 0`),
+  bevel: tone(`0.66 0.02 ${dusk}`, `1 0 0`),
   bevelShade: tone(`0.13 0.01 ${dusk}`, `0.6 0.02 ${dusk}`),
   flankHigh: tone(`0.5 0.012 ${dusk}`, `0.5 0.02 ${dusk}`),
   flankLow: tone(`0.36 0.012 ${dusk}`, `0.24 0.02 ${dusk}`),
@@ -102,6 +103,27 @@ export function readPalette(near: Element): Palette {
   const night = dark(near);
   probe.remove();
   return { ...(Object.fromEntries(names.map((name, index) => [name, colours[index]])) as Record<Tone, string>), night, noon: night && !dark(document.documentElement), key: colours.join() + night };
+}
+
+/**
+ * Keeps what's drawn, with the colours that went into it. Another mode has a
+ * handful of other ones, and a tree has none of those: then it's the same tree,
+ * and nothing has to be drawn while the mode comes across the glass.
+ */
+export function keeper<Drawn>() {
+  const kept = new Map<string, { drawn: Drawn; of: Map<Tone, string> }[]>();
+  return (key: string, palette: Palette, draw: (palette: Palette) => Drawn): Drawn => {
+    const all = kept.get(key) ?? [];
+    let one = all.find(({ of }) => [...of].every(([name, colour]) => palette[name] === colour));
+    if (!one) {
+      const of = new Map<Tone, string>();
+      const watched = new Proxy(palette, { get: (from, name: Tone) => (of.set(name, from[name]), from[name]) });
+      one = { drawn: draw(watched), of };
+      // One for each mode.
+      kept.set(key, [...all, one].slice(-3));
+    }
+    return one.drawn;
+  };
 }
 
 /** The same colour, seen through. */

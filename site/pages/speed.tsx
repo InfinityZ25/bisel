@@ -36,6 +36,7 @@ export function Speed() {
       <Section id="yours" title="Your part" figure={<CodeCard title="A table that only draws the row that changed" snippet={steady} />}>
         <p>Tables, boards, trees and sortable lists remember their rows. A row is drawn again when its data changes, or when what draws it does. So keep <code>columns</code>, <code>renderCard</code> and <code>renderItem</code> outside the component, or in <code>useCallback</code> when they need something from it.</p>
         <p>Changing a knob of the theme works out every colour below it again. While someone drags one, set it on the part they’re looking at, not on the whole page: in Safari that can be a quarter of a second each time. The same goes for any custom property of your own on <code>html</code>.</p>
+        <p>A bar of your own that stays while the page scrolls holds one element, and that has the class <code>layered</code>. Safari draws a bar like that again in every frame, with all there is on it. On a layer of its own it’s drawn once. <code>NavBar</code>, <code>MobileNav</code> and <code>ActionBar</code> do it already.</p>
       </Section>
       <Section id="measure" title="Measure it yourself" figure={<Facts items={[
         { label: "npm run bench", value: "How long each component takes to draw, draw again and go" },

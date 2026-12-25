@@ -62,7 +62,7 @@ function Frame({ children }: { children: ReactNode }) {
     <>
       <a href="#main" className="pointer-events-none fixed z-50 m-2 rounded-control bg-accent px-4 py-2 text-body font-medium text-on-accent opacity-0 focus:pointer-events-auto focus:opacity-100">Skip to content</a>
       <header data-travels style={{ "--travels": "site-header" } as CSSProperties} className="frosted sticky top-0 z-20 border-b border-line">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
+        <div className="layered mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" aria-label="Bisel, home" className="focus-ring me-3 flex items-center gap-2.5 rounded-item text-title font-semibold text-ink"><Mark />Bisel</Link>
           <nav aria-label="Site" className="hidden items-center gap-1 md:flex">
             {nav.map((item) => <Link key={item.path} href={item.path} aria-current={route.path.startsWith(item.under) ? "page" : undefined} className={cn("focus-ring rounded-control px-3 py-1.5 text-body font-medium transition-colors", route.path.startsWith(item.under) ? "text-ink" : "text-ink-3 hover:text-ink")}>{item.name}</Link>)}

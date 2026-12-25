@@ -111,7 +111,7 @@ export function ActionBar({ count, onClear, children, className, ref, onFocus, .
       })}
       className={cn("bisel-action-bar pointer-events-none sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--bisel-nav-space,0px))] z-10 @container grid", className)}
     >
-      <div className="flex min-h-0 min-w-0 items-start justify-center pt-3">
+      <div className="layered flex min-h-0 min-w-0 items-start justify-center pt-3">
         {/* In a narrow place the actions get a line of their own, shared evenly, within a thumb's reach. */}
         <div role="group" aria-label={t.selected(shown)} className="bisel-action-bar-face floating-surface pointer-events-auto flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-dialog p-1.5 @max-md:w-full @md:flex-nowrap @md:rounded-control">
           <p role="status" className="shrink-0 ps-3 pe-1.5 text-small font-medium whitespace-nowrap text-ink"><Ticker>{t.selected(shown)}</Ticker></p>

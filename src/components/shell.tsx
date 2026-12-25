@@ -215,22 +215,24 @@ export function MobileNav({ label, items, inline = false }: MobileNavProps) {
   const root = useRef<HTMLElement>(null);
   useBottomBar(root, "--bisel-nav-space", !inline);
   return (
-    <nav ref={root} aria-label={label} className={cn("floating-surface isolate grid auto-cols-fr grid-flow-col gap-0.5 rounded-full bg-surface/75 p-1.25 backdrop-blur-xl backdrop-saturate-150", inline ? "relative w-full max-w-md" : "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-md lg:hidden")}>
-      {at !== undefined && <Glide watch={at} className="rounded-full bg-accent-soft" />}
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={item.current ? "page" : undefined}
-          className={cn(
-            "focus-ring-inset relative flex min-h-13 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-micro font-medium transition-colors duration-(--bisel-duration-press) [&>svg]:size-5",
-            item.current ? "bg-accent-soft text-accent-ink in-data-thumb:bg-transparent" : "text-ink-2 active:bg-surface-3",
-          )}
-        >
-          {item.icon}
-          <span className="max-w-full truncate px-1">{item.label}</span>
-        </Link>
-      ))}
+    <nav ref={root} aria-label={label} className={cn("floating-surface rounded-full bg-surface/75 p-1.25 backdrop-blur-xl backdrop-saturate-150", inline ? "relative w-full max-w-md" : "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-md lg:hidden")}>
+      <div className="layered relative isolate grid auto-cols-fr grid-flow-col gap-0.5">
+        {at !== undefined && <Glide watch={at} className="rounded-full bg-accent-soft" />}
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={item.current ? "page" : undefined}
+            className={cn(
+              "focus-ring-inset relative flex min-h-13 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-micro font-medium transition-colors duration-(--bisel-duration-press) [&>svg]:size-5",
+              item.current ? "bg-accent-soft text-accent-ink in-data-thumb:bg-transparent" : "text-ink-2 active:bg-surface-3",
+            )}
+          >
+            {item.icon}
+            <span className="max-w-full truncate px-1">{item.label}</span>
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

@@ -19,9 +19,11 @@ export function Functions() {
         ))}
       </article>
       <div className="hidden xl:block">
-        <div className="sticky top-26 text-small">
-          <Contents offset={64} items={parts.map(({ id, title }) => ({ id, label: title }))} />
-          <p className="mt-5"><TextLink href="/components">The components</TextLink></p>
+        <div className="sticky top-26">
+          <div className="layered text-small">
+            <Contents offset={64} items={parts.map(({ id, title }) => ({ id, label: title }))} />
+            <p className="mt-5"><TextLink href="/components">The components</TextLink></p>
+          </div>
         </div>
       </div>
     </div>

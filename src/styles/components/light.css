@@ -760,6 +760,8 @@
     opacity: 0;
     /* The blur reaches past its box and the box doesn't: however far the light goes, the page gets no wider. */
     filter: blur(var(--spread)) saturate(1.6) brightness(1.15);
+    /* On a layer of its own it's blurred once. Without one, Safari blurs it again for whatever is painted near it: three frames in four while it scrolls by. */
+    transform: translateZ(0);
     pointer-events: none;
     transition: opacity 600ms var(--bisel-ease-out);
     &[data-lit] {
