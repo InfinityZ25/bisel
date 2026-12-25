@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { hold } from "./clock.js";
+
 const PHONE = { width: 390, height: 844 };
 const open = async (page: Page, hash = "", size: { width: number; height: number } | null = PHONE) => {
   if (size) await page.setViewportSize(size);
@@ -178,12 +180,14 @@ test("undo takes back the set and leaves the note that was written since", async
 test("the last ten seconds of a rest are written where the weight was", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-11-16T18:00:00Z") });
   await open(page);
+  await hold(page);
   await doneButton(page).click();
   await page.clock.runFor(1500);
   const large = page.locator(".forge-weight");
   await expect(large).not.toHaveAttribute("data-ending");
-  await page.clock.fastForward(141_000);
-  await page.clock.runFor(600);
+  await page.clock.fastForward(139_900);
+  // Long enough for the figures to have rolled.
+  await page.clock.runFor(1500);
   await expect(large).toHaveAttribute("data-ending", /^[789]$/);
   await expect(large).toContainText(/[789]s$/);
   await page.clock.fastForward(10_000);

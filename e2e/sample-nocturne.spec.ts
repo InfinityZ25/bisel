@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { hold } from "./clock.js";
+
 const [PHONE, DESK] = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 const NIGHT = new Date("2026-11-16T21:00:00Z");
 const open = async (page: Page, hash = "", size = DESK) => {
@@ -12,8 +14,6 @@ const openAt = async (page: Page, hash = "", size = DESK) => {
   await page.clock.install({ time: NIGHT });
   await open(page, hash, size);
 };
-/** From here on time only goes when it's sent. Without a graphics card every frame of a film is dear, and one that runs by itself is drawn all the while a test looks for a button. */
-const hold = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
 type Kept = { who: string; profiles: { id: string; name: string; watched: Record<string, { at: number; done: boolean }>; list: string[] }[]; subtitles: boolean };
 const kept = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("bisel-nocturne") ?? "null") as Kept | null);
 const me = async (page: Page) => (await kept(page))!.profiles.find(({ id }) => id === "wren")!;

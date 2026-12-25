@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { hold } from "./clock.js";
+
 const open = async (page: Page, hash = "") => {
   await page.goto(`/bisel/samples/money/${hash}`);
   await page.locator("html[data-ready]").waitFor();
@@ -99,6 +101,7 @@ test("throwing the balance goes to the next account, and Back comes back", async
 });
 
 test("a bill is split by dragging, always comes to the whole of it, and can be undone", async ({ page }) => {
+  await page.clock.install();
   await open(page);
   const row = page.locator("[data-payment]", { hasText: "The Salt House" }).first();
   await row.getByRole("button", { name: /^The Salt House/ }).click();
@@ -119,7 +122,10 @@ test("a bill is split by dragging, always comes to the whole of it, and can be u
   await expect(edge).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await parts())[0]).toBe(dragged[0] + 10);
+  // What can be undone is only there for so long.
+  await hold(page);
   await split.getByRole("button", { name: /^Ask for/ }).click();
+  await page.clock.runFor(600);
   await expect(row).toContainText(/yours €2\d\.\d0/);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row).not.toContainText("yours");

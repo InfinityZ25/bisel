@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { hold } from "./clock.js";
+
 const open = async (page: Page, path: string) => {
   await page.goto(`/bisel${path}/`);
   await page.locator("html[data-ready]").waitFor();
@@ -88,7 +90,7 @@ test("a navigation's panel waits for a pointer on its way there, and opens from 
   await expect(work).toHaveAttribute("aria-expanded", "true");
   await expect(nav.getByRole("link", { name: /Doors/ })).toBeVisible();
   // Down to the panel, across a corner of the next entry. The clock stands still, or a slow machine would be resting there.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await hold(page);
   await page.mouse.move(from.x + from.width - 6, from.y + 14);
   await page.mouse.move(over.x + 50, over.y + 90, { steps: 8 });
   await page.clock.runFor(500);
