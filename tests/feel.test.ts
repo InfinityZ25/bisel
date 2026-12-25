@@ -196,3 +196,22 @@ describe("what may light up, and how soon again", () => {
     expect(ledger.mayLight(all)).toBe(false);
   });
 });
+
+describe("touch", () => {
+  it("plays what the page about it draws", async () => {
+    const vibrate = vi.fn(() => true);
+    const { touch } = await import("../src/lib/touch.js");
+    const { taps } = await import("../site/parts/feel/taps.js");
+    vi.stubGlobal("navigator", { vibrate });
+    vi.stubGlobal("document", { hidden: false });
+    setFeel(defaultFeel);
+    const clock = vi.spyOn(performance, "now");
+    taps.forEach(([name, , pattern], index) => {
+      clock.mockReturnValue(1000 * (index + 1));
+      touch(name);
+      expect(vibrate).toHaveBeenLastCalledWith(pattern);
+    });
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});

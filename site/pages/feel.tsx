@@ -9,6 +9,7 @@ import { Lights, Limiter } from "../parts/feel/lights.js";
 import { Composer, Moments } from "../parts/feel/moments.js";
 import { Hums, Pads } from "../parts/feel/pads.js";
 import { Keys, Steel } from "../parts/feel/sparks.js";
+import { Taps } from "../parts/feel/taps.js";
 import { CopyPrompt } from "../parts/prompt.js";
 import { Section, Title } from "../parts/prose.js";
 import feel from "../snippets/feel.tsx?code";
@@ -30,6 +31,9 @@ export function Feel() {
       </Section>
       <Section id="shake" title="Shake" prompt={<CopyPrompt quiet id="effects/shake" about="Shake" />} figure={<Knocks />}>
         <p>A blow adds to what’s left of the last one, and it all wears off. How far something moves is the square of that, so a tap is hardly there and three in a row are a lot. When the whole screen shakes, what’s fixed to it stays where it belongs, no edge shows and nothing scrolls.</p>
+      </Section>
+      <Section id="touch" title="Touch" prompt={<CopyPrompt quiet id="effects/touch" about="Touch" />} figure={<Taps />}>
+        <p>What a phone does in the hand. On Android its motor plays the whole pattern. An iPhone has no call for it, so Bisel uses the one thing that ticks there, a switch under the finger: one tick as a press is let go, for any button that calls <code>touch</code>. With <code>haptics</code> on a <code>Soundscape</code>, every control does it.</p>
       </Section>
       <Section id="light" title="Light" prompt={<CopyPrompt quiet id="effects/light" about="Light" />} figure={<Lights />}>
         <p>As if something bright stood just outside the screen, on the side you say. Round one element it follows its outline, whatever that is, and falls on its neighbours too. Hold it for a state, like an alarm, and it stays until you call what it gave you back.</p>

@@ -11,8 +11,8 @@ export function Controls() {
   const [tab, setTab] = useState("cut");
   const [speed, setSpeed] = useState(40);
   return (
-    <Stand heard code={`<Soundscape kit="${kit}"${typing ? " typing" : ""} />`}>
-      <Soundscape kit={kit} typing={typing} />
+    <Stand heard code={`<Soundscape kit="${kit}" haptics${typing ? " typing" : ""} />`}>
+      <Soundscape kit={kit} typing={typing} haptics />
       <div className="grid gap-x-12 gap-y-7 sm:grid-cols-2">
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap gap-3">

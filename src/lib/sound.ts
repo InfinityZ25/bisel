@@ -251,11 +251,16 @@ const readied = /* @__PURE__ */ (() => {
   const first = new AbortController();
   for (const gesture of gestures)
     addEventListener(gesture, () => {
+      // A finger only counts once it's lifted.
+      if (!touched()) return;
       first.abort();
-      if (getFeel().sound) whenIdle(made);
+      if (early && performance.now() - early.at < 600) sound(early.name, early.options);
+      else if (getFeel().sound) whenIdle(made);
     }, { capture: true, passive: true, signal: first.signal });
   return first;
 })();
+/** What the very first finger asked for as it came down, when the page couldn't be heard yet. */
+let early: { name: SoundName; options: SoundOptions; at: number } | undefined;
 
 function made(): Desk | null {
   if (desk || typeof AudioContext === "undefined") return desk;
@@ -361,9 +366,13 @@ function strike(context: AudioContext, into: AudioNode, name: SoundName, { volum
 /** Whether the page may be heard yet. Before anyone has touched it a sound would wait, and all of them come out at the first press. */
 const touched = () => (navigator.userActivation?.hasBeenActive ?? true) || desk?.context.state === "running";
 
+/** How late a sound may be, in milliseconds, when all of it has to wake first. A phone takes its time. */
+const WAKES = 320;
+
 /** Makes a sound, if whoever's there has the sound on. Nothing is downloaded: it's worked out here. */
 export function sound(name: SoundName, options: SoundOptions = {}) {
-  if (!feelOf("sound") || options.volume === 0 || !touched()) return;
+  if (!feelOf("sound") || options.volume === 0) return;
+  if (!touched()) return void (early = { name, options, at: performance.now() });
   const now = made();
   if (!now) return;
   const { context, into } = now;
@@ -371,7 +380,7 @@ export function sound(name: SoundName, options: SoundOptions = {}) {
   // It takes a moment to wake. If it takes longer than that, the moment has passed.
   const asked = performance.now();
   keepAwake(context.currentTime + 0.5);
-  void context.resume().then(() => performance.now() - asked < 180 && strike(context, into, name, options));
+  void context.resume().then(() => performance.now() - asked < WAKES && strike(context, into, name, options));
   // And meanwhile it's worked out.
   cut(context, name, options.kit ?? kit);
 }

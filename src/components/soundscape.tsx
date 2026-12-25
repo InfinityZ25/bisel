@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { isOff } from "../lib/events.js";
 import { useFeel } from "../lib/feel.js";
 import { setSoundKit, sound, type SoundKit, type SoundName, type SoundOptions } from "../lib/sound.js";
-import { touch, type TouchName } from "../lib/touch.js";
+import { tickAsItTurns, touch, type TouchName } from "../lib/touch.js";
 
 export type SoundscapeProps = {
   /** What everything sounds as if it were made of. */
@@ -56,6 +56,7 @@ function listen({ volume, haptics, typing }: { volume: number; haptics: boolean;
   hear<PointerEvent>("pointerup", (event) => {
     if (held && !own(held) && !isChoice(held) && !held.ariaPressed && held === controlOf(event)) say("release", held);
   });
+  if (haptics) hear("mouseup", ({ target }) => target instanceof Element && own(target) !== "none" && tickAsItTurns(target));
   hear<KeyboardEvent>("keydown", () => (acted = performance.now()));
   hear<MouseEvent>("click", (event) => {
     const control = controlOf(event);
