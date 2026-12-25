@@ -115,6 +115,8 @@
   .bisel-island-throw {
     /* Half as much for a filter is the same as for a shadow. */
     filter: blur(calc(1.5px * var(--bisel-cast-blur)));
+    /* On a layer of its own. Without one Safari blurs it as it paints, and leaves a pink line down the far side of it, there in one frame and gone in the next. */
+    will-change: transform;
     & + & {
       filter: blur(calc(4.2px * var(--bisel-cast-blur)));
     }
