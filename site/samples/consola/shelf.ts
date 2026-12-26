@@ -45,7 +45,7 @@ export function sizesFor(width: number, height: number, count: number): Sizes {
   // Where there's room for all of them, they stand as close as it takes for nobody to be out of sight.
   const fits = ((width - of(inset) * 2) * eye) / (eye + rise) - extra * 2 - of(d) * 3.2;
   const gap = of(kind === "wide" ? 6 : 4);
-  const depth = kind === "wide" ? Math.round(between(fits / Math.max(1, count - 1) - gap, d * unit * 0.72, d * unit)) : of(d);
+  const depth = kind === "wide" ? Math.round(between(fits / Math.max(1, count - 1) - gap, d * unit * 0.68, d * unit)) : of(d);
   return { unit, print: kind === "low" ? Math.max(0.6, unit * 0.78) : unit, width: of(w), height: of(h), depth, pitch: depth + gap, extra, eye: foot - of(eye), far: of(1700), foot, back: front - of(top), front, face: own, inset: of(inset), lip: front - of(rise * 0.42), kind, short: kind === "tall" && height < 690 };
 }
 

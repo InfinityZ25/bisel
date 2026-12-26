@@ -1,10 +1,10 @@
 import { cn } from "bisel";
-import { AudioWaveform, Bed, Flame, Gamepad2, Ghost, Glasses, Grid3x3, Guitar, Heart, Layers3, LibraryBig, Power, Ruler, ScrollText, Store, Users, type LucideIcon } from "lucide-react";
+import { AudioWaveform, Bed, Flag, Flame, Gamepad2, Ghost, Glasses, Grid3x3, Guitar, Heart, Layers3, LibraryBig, Power, Ruler, ScrollText, Sprout, Store, Timer, Users, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { rarityOf, type Rarity, type Trophy } from "./things.js";
 
-const signs: Record<string, LucideIcon> = { on: Power, clicks: Gamepad2, back: Glasses, loud: AudioWaveform, window: Store, sleep: Bed, company: Users, sheet: Grid3x3, ten: Layers3, straight: Ruler, fifty: Flame, clean: Guitar, roll: ScrollText, heart: Heart, shelf: LibraryBig, nobody: Ghost };
+const signs: Record<string, LucideIcon> = { on: Power, clicks: Gamepad2, back: Glasses, loud: AudioWaveform, window: Store, sleep: Bed, company: Users, sheet: Grid3x3, ten: Layers3, straight: Ruler, fifty: Flame, clean: Guitar, roll: ScrollText, heart: Heart, first: Flag, tidy: Sprout, nans: Timer, shelf: LibraryBig, nobody: Ghost };
 
 /** Something round with so many lobes, this deep, in a box of 100. */
 function lobes(count: number, deep: number) {

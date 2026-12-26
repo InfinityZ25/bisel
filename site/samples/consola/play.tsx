@@ -15,6 +15,7 @@ export type GameProps = { sizes: Sizes; /** How wide the room is. */ room: numbe
 const views: Record<string, ComponentType<GameProps>> = {
   overhang: lazy(() => import("./overhang.view.js").then(({ Overhang }) => ({ default: Overhang }))),
   wrap: lazy(() => import("./wrap.view.js").then(({ Wrap }) => ({ default: Wrap }))),
+  hairpin: lazy(() => import("./hairpin/view.js").then(({ Hairpin }) => ({ default: Hairpin }))),
   plectrum: lazy(() => import("./plectrum.view.js").then(({ Plectrum }) => ({ default: Plectrum }))),
   spinet: lazy(() => import("./spinet.view.js").then(({ Spinet }) => ({ default: Spinet }))),
 };
@@ -60,6 +61,6 @@ export function Score({ children, onLeave, word = "Leave", label = "Leave the ga
 export function Focused({ children }: { children: ReactNode }) {
   const { light } = useConsole();
   const root = useRef<HTMLSpanElement>(null);
-  useEffect(() => light()?.put(root.current?.querySelector("button")), [light]);
+  useEffect(() => light()?.put(root.current?.querySelector<HTMLElement>("[data-first]") ?? root.current?.querySelector("button")), [light]);
   return <span ref={root} className="contents">{children}</span>;
 }

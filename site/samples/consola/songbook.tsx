@@ -1,4 +1,4 @@
-/* What the two games with music have in common: the list you choose from, the question about the sound, and how everybody did. */
+/* What the games you choose a page of have in common: the list you choose it from, the question about the sound, and how everybody did. */
 import { Button, setFeel, sound, useFeel } from "bisel";
 import { Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";

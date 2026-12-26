@@ -57,8 +57,8 @@ describe("where the light goes", () => {
 });
 
 describe("the shelf", () => {
-  it("holds every sample there is, and the machine's own four", () => {
-    expect(games).toHaveLength(samples.length - 1 + 4);
+  it("holds every sample there is, and the machine's own five", () => {
+    expect(games).toHaveLength(samples.length - 1 + 5);
     expect(games.some(({ slug }) => slug === "consola")).toBe(false);
     expect(new Set(games.map(({ slug }) => slug)).size).toBe(games.length);
   });

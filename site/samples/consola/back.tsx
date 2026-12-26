@@ -5,7 +5,7 @@ import { smallPrintOf } from "./backs.js";
 import { serialOf } from "./cart.js";
 import type { Game } from "./games.js";
 import { useSave } from "./memory.js";
-import { players, whoIsAt } from "./people.js";
+import { type PlayerId, players, whoIsAt } from "./people.js";
 
 const often = (times: number) => (times === 1 ? "Once" : times === 2 ? "Twice" : `${times} times`);
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
@@ -23,12 +23,15 @@ export function Back({ game }: { game: Game }) {
   const friend = whoIsAt(slug);
   const others = players.filter(({ id }) => id !== me && all[id].played[slug]).map(({ name }) => name);
   const best = players.reduce((best, each) => (all[each.id].high > all[best.id].high ? each : best));
+  const lapOf = (id: PlayerId) => all[id].laps.lantern ?? Infinity;
+  const quick = players.reduce((best, each) => (lapOf(each.id) < lapOf(best.id) ? each : best));
   const sheets = players.reduce((sum, { id }) => sum + all[id].sheets, 0);
   const facts: [string, string][] = [
     ["On it now", list([...(slot === slug ? ["you"] : []), ...(friend ? [friend.name.split(" ")[0]] : [])]).replace(/^y/, "Y") || "Nobody"],
     ["You", own ? `${often(own.times)}, last on ${formatDate(new Date(own.last).toISOString().slice(0, 10), "en-GB", { day: "numeric", month: "long" })}` : "Not yet"],
     ["The others", others.length ? list(others) : "Nobody"],
     ...(slug === "overhang" ? [["The best", all[best.id].high ? `${best.name}, ${all[best.id].high} high` : "Up for grabs"] as [string, string]] : []),
+    ...(slug === "hairpin" ? [["Round Lantern Way", `${quick.name}, in ${lapOf(quick.id).toFixed(2)} seconds`] as [string, string]] : []),
     ...(slug === "wrap" ? [["Sheets finished", sheets ? String(sheets) : "None, so far"] as [string, string]] : []),
   ];
   const serial = serialOf(game);
