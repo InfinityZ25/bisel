@@ -1,10 +1,11 @@
 import { fly, reach, setOff } from "./between.js";
 import { choosing, deedOn, openChart, openDrawers, pressOn } from "./choose.js";
+import { brawl, part } from "./fight.js";
 import { LEVEL } from "./land.js";
 import { ease, mix, soon } from "./maths.js";
 import { CEILING, CORD, FEET, FLOOR, HATCH, SEAT, SKIN, STAND, TALL, TAP, WALL } from "./shape.js";
-import { AWAY, DOWN, LINE, MOON_FAR, ORBIT, PARCEL, SILL, arrive, crewOf, enter, grip, isReady, near, say, still, type Body, type Deed, type Input, type Stop, type Trip } from "./state.js";
-import { around, company, deedOnFoot, leap, onFoot, pressOnFoot, steps } from "./walk.js";
+import { AWAY, DOWN, LINE, MOON_FAR, ORBIT, PARCEL, SILL, arrive, crewOf, enter, grip, heartsOf, isReady, near, say, still, type Body, type Deed, type Input, type Stop, type Toy, type Trip, type Way } from "./state.js";
+import { around, company, dash, dashing, deedOnFoot, jetsOf, leap, off, onFoot, pressOnFoot, steps } from "./walk.js";
 import { MOON } from "./worlds.js";
 
 /*
@@ -31,13 +32,18 @@ export function deed(trip: Trip): Deed | null {
     if (you.holding) return near(you, SILL.out.x, SILL.out.y, 1.7) ? "in" : null;
     if (trip.wing < 3 && near(you, grip(trip.wing).x, grip(trip.wing).y, 1.5)) return "pull";
     if (trip.parcel.where === "out" && near(you, trip.parcel.x, trip.parcel.y, 1.35)) return "take";
-    return near(you, SILL.out.x, SILL.out.y, 1.7) ? "in" : "spin";
+    return near(you, SILL.out.x, SILL.out.y, 1.7) ? "in" : off(trip) ? "dash" : "spin";
   }
   if (chapter === "walk") return deedOnFoot(trip);
   if (you.looking) return "back";
+  if (you.toy) return "throw";
   if (near(you, SEAT.x + 0.2, SEAT.y + 0.2, 1.15) && (chapter === "above" || chapter === "near" || (chapter === "aboard" && isReady(trip)) || (chapter === "landed" && (trip.flag !== null || trip.probe)))) return "sit";
   if (you.x > 1.35 && you.y < -0.4 && (chapter === "aboard" ? !isReady(trip) : chapter === "landed")) return "out";
-  if (hasDrawers(trip) && near(you, DRAWERS.x, DRAWERS.y, 0.75)) return "drawers";
+  const toy = toyBy(trip);
+  // Whichever of the two you're nearer to.
+  const far = Math.hypot(DRAWERS.x - you.x, DRAWERS.y - you.y);
+  if (hasDrawers(trip) && far < 0.75 && !(toy && Math.hypot(trip[toy].x - you.x, trip[toy].y - you.y) < Math.min(0.5, far))) return "drawers";
+  if (toy) return toy;
   if (near(you, CORD.x, CORD.y - CORD.long - 0.3, 0.95)) return "ring";
   if (near(you, TAP.x, TAP.y, 0.7)) return "water";
   if (near(you, 0, 0.45, 0.62) && !trip.ship.engine) return "look";
@@ -45,11 +51,48 @@ export function deed(trip: Trip): Deed | null {
 }
 
 /** There's nothing to do at the drawers for whoever's never found anything to put in them. */
-export const hasDrawers = ({ crystals, made }: Trip) => crystals > 0 || made.pack + made.boots + made.magnet > 0;
+export const hasDrawers = ({ crystals, stones, made: { engine: _, ...made } }: Trip) => crystals > 0 || stones > 0 || Object.values(made).some((level) => level > 0);
+
+/** What's within reach of your hands, and hasn't just left them. */
+function toyBy(trip: Trip): Toy | null {
+  const { you, tossed, handy } = trip;
+  const far = (toy: Toy) => (tossed?.toy === toy ? Infinity : Math.hypot(trip[toy].x - you.x, trip[toy].y - you.y - 0.1));
+  const nearer = far("duck") <= far("ball") + 0.2 ? "duck" : "ball";
+  return far(nearer) < (handy === nearer ? 1.4 : 0.95) ? nearer : null;
+}
+/** What's under a finger, if it's within reach: it's in your hands now. */
+export function pick(trip: Trip, x: number, y: number): boolean {
+  const { you } = trip;
+  const toy = (["duck", "ball"] as const).find((each) => near(trip[each], x, y, 0.36) && near(trip[each], you.x, you.y + 0.1, 1.35));
+  if (!toy || you.sitting || you.looking || you.busy) return false;
+  you.toy = toy;
+  say(trip, toy);
+  return true;
+}
+/** How hard it's thrown. It takes a good arm to hit the bell from the chair. */
+const THROW = 6.6;
+/** Off it goes, where you point, or where you're going, or where you look. */
+function toss(trip: Trip) {
+  const { you, hand, weight } = trip;
+  const { toy } = you;
+  if (!toy) return;
+  const points = [hand.lean, hand.aim, [hand.x, hand.y] as Way].find((way) => way && Math.hypot(...way) > 0.35);
+  const [x, y] = points ?? [you.face, weight > 0.3 ? 0.55 : 0.12];
+  const long = Math.hypot(x, y) || 1;
+  const it = trip[toy];
+  Object.assign(it, { vx: you.vx + (x / long) * THROW, vy: you.vy + (y / long) * THROW, spin: -Math.sign(x || 1) * 7 });
+  if (Math.abs(x / long) > 0.25) you.face = Math.sign(x);
+  // With nothing to stand on, what you throw throws you.
+  if (weight < 0.3) (you.vx -= (x / long) * 0.8), (you.vy -= (y / long) * 0.8);
+  you.toy = null;
+  trip.tossed = { toy, left: 0.45 };
+  say(trip, "throw");
+}
 
 const lead = (trip: Trip, then: NonNullable<Trip["way"]>["then"], stops: Stop[]) => {
   const { x, y, z, face } = trip.you;
-  Object.assign(trip.you, { vx: 0, vy: 0, looking: false, grounded: false });
+  // It stays here, whatever it was that you were holding.
+  Object.assign(trip.you, { vx: 0, vy: 0, looking: false, grounded: false, toy: null, dash: 0 });
   trip.way = { stops, from: { x, y, z, face }, gone: 0, then };
 };
 
@@ -60,6 +103,12 @@ function press(trip: Trip) {
   if (what && trip.chapter === "walk" && pressOnFoot(trip, what)) return;
   switch (what) {
     case "drawers": return openDrawers(trip);
+    case "duck": case "ball": {
+      you.toy = what;
+      return say(trip, what);
+    }
+    case "throw": return toss(trip);
+    case "dash": return dash(trip, off(trip)!);
     case "spin": {
       you.spin = -you.face * 6.6;
       return say(trip, "spin");
@@ -106,6 +155,7 @@ function press(trip: Trip) {
     case "jump": return leap(trip);
     case "climb": {
       say(trip, "climb");
+      part(trip);
       const foot = ship.x + 4.05;
       return lead(trip, "home", [{ x: foot, y: world.ground(foot) + STAND + 0.35, z: 0, takes: 0.6, pose: "climb", face: -1 }, { x: ship.x + 3.85, y: ship.y - 2.4, z: 0, takes: 2.2, pose: "climb", face: -1 }, { x: ship.x + 3.4, y: ship.y + SILL.in.y + 0.06, z: 0, takes: 0.8, pose: "climb", face: -1 }, { x: ship.x + 1.6, y: ship.y + SILL.in.y, z: 0.4, takes: 0.8, face: -1 }]);
     }
@@ -126,8 +176,11 @@ function step(trip: Trip, input: Input, dt: number) {
   trip.time += dt;
   trip.since += dt * (trip.hurry ? 5 : 1);
   const down = input.press && !trip.held;
+  const away = input.dash && !trip.hand.dash;
+  trip.hand = input;
   trip.held = input.press;
   if (down) press(trip);
+  if (away && !trip.way && !trip.choice && ["walk", "outside"].includes(trip.chapter)) dash(trip, input.dash!);
   if (you.busy && (you.busy.left -= dt) <= 0) you.busy = null;
   if (you.looking && Math.hypot(input.x, input.y) > 0.4) you.looking = false;
   if (trip.choice) choosing(trip, input, dt);
@@ -140,6 +193,7 @@ function step(trip: Trip, input: Input, dt: number) {
     else if (trip.chapter === "walk") onFoot(trip, input, dt);
   }
   around(trip, dt);
+  brawl(trip, input, dt);
   things(trip, dt);
 
   // The pieces of the wing swing out one after another, and shake a little when they're there.
@@ -192,6 +246,7 @@ function along(trip: Trip, dt: number) {
     case "ground": {
       Object.assign(you, { x: ship.x + you.x, y: ship.y + you.y, inside: false, vx: 0.75, vy: 0.2 });
       company(trip);
+      trip.hearts = heartsOf(trip);
       say(trip, "out");
       return enter(trip, "walk");
     }
@@ -234,7 +289,9 @@ function float(you: Trip["you"], input: Input, dt: number, { push, most, steady 
   you.vx -= you.vx * (Math.abs(input.x) > 0.1 && input.x * you.vx > 0 ? slow * 0.4 : slow);
   you.vy -= you.vy * (Math.abs(input.y) > 0.1 && input.y * you.vy > 0 ? slow * 0.4 : slow);
   const fast = Math.hypot(you.vx, you.vy);
-  if (fast > most) (you.vx *= most / fast), (you.vy *= most / fast);
+  // Whatever threw you wears off. It doesn't stop.
+  const limit = Math.max(most, fast * (1 - soon(dt, 0.35)));
+  if (fast > limit) (you.vx *= limit / fast), (you.vy *= limit / fast);
   if (Math.abs(input.x) > 0.15) you.face += (Math.sign(input.x) - you.face) * soon(dt, 0.18);
   you.x += you.vx * dt;
   you.y += you.vy * dt;
@@ -287,7 +344,11 @@ function cabin(trip: Trip, input: Input, dt: number) {
 
 function space(trip: Trip, input: Input, dt: number) {
   const { you, ship } = trip;
-  float(you, input, dt, { push: 3.4, most: 4.6, steady: 2.2 });
+  you.jets = Math.min(jetsOf(trip), you.jets + dt * 1.1);
+  if (dashing(trip, dt)) {
+    you.x += you.vx * dt;
+    you.y += you.vy * dt;
+  } else float(you, input, dt, { push: 3.4, most: 4.6, steady: 2.2 });
   // The line only pulls once it's tight.
   const [dx, dy] = [you.x - HATCH.x, you.y - HATCH.y];
   const long = Math.hypot(dx, dy);
@@ -521,7 +582,15 @@ function things(trip: Trip, dt: number) {
   // You, as three balls: head, chest and legs.
   const [c, s] = [Math.cos(you.turn), Math.sin(you.turn)];
   const parts = ([[0.72, 0.3], [0.2, 0.34], [-0.48, 0.28]] as const).map(([up, wide]) => ({ x: you.x - s * up, y: you.y + c * up, wide }));
-  const loose = (it: Body, size: number, bounce: number) => {
+  if (trip.tossed && (trip.tossed.left -= dt) <= 0) trip.tossed = null;
+  trip.handy = you.inside && !you.toy ? toyBy(trip) : null;
+  const loose = (it: Body, size: number, bounce: number, toy?: Toy) => {
+    if (toy && you.toy === toy) {
+      // Held in front of you, and as fast as you are.
+      const share = soon(dt, 0.05);
+      return void Object.assign(it, { x: it.x + (you.x + you.face * 0.46 - s * 0.2 - it.x) * share, y: it.y + (you.y + 0.2 - it.y) * share, vx: you.vx, vy: you.vy, turn: it.turn * (1 - share), spin: 0 });
+    }
+    const knock = (speed: number) => void (toy && Math.abs(speed) > 1.6 && say(trip, toy === "duck" ? "quack" : "toy", Math.min(1, Math.abs(speed) / 7)));
     it.vy -= weight * dt;
     it.x += it.vx * dt;
     it.y += it.vy * dt;
@@ -529,7 +598,7 @@ function things(trip: Trip, dt: number) {
     const slow = soon(dt, 14);
     it.vx -= it.vx * slow;
     it.vy -= it.vy * slow;
-    if (there) for (const part of parts) {
+    if (there && !(toy && trip.tossed?.toy === toy)) for (const part of parts) {
       const [dx, dy] = [it.x - part.x, it.y - part.y];
       const [off, both] = [Math.hypot(dx, dy) || 1, size + part.wide];
       if (off >= both) continue;
@@ -544,17 +613,23 @@ function things(trip: Trip, dt: number) {
       if (into < -0.2) say(trip, "toy", Math.min(1, -into / 2));
     }
     const side = WALL - 0.3 - size;
-    if (Math.abs(it.x) > side && it.x * it.vx > 0) ((it.vx *= -bounce), (it.x = Math.sign(it.x) * side));
+    if (Math.abs(it.x) > side && it.x * it.vx > 0) (knock(it.vx), (it.vx *= -bounce), (it.x = Math.sign(it.x) * side));
     if (it.y < FLOOR + size) {
+      if (it.vy < 0) knock(it.vy);
       it.vy = it.vy < -0.25 ? -it.vy * bounce : 0;
       it.y = FLOOR + size;
       // It rolls, and then it doesn't.
       if (weight > 0.3) (it.vx *= 1 - soon(dt, 0.9)), (it.spin = -it.vx / size);
     }
-    if (it.y > CEILING - size && it.vy > 0) ((it.vy *= -bounce), (it.y = CEILING - size));
+    if (it.y > CEILING - size && it.vy > 0) (knock(it.vy), (it.vy *= -bounce), (it.y = CEILING - size));
+    if (toy && Math.hypot(it.x - CORD.x - Math.sin(bell.swing) * CORD.long, it.y - CORD.y + Math.cos(bell.swing) * CORD.long) < size + 0.16 && Math.abs(it.vx) > 1 && bell.speed * it.vx < 9) {
+      bell.speed = it.vx * 1.1;
+      it.vx *= -0.35;
+      say(trip, "ring", Math.min(1, Math.abs(bell.speed) / 5));
+    }
   };
-  loose(ball, 0.175, 0.72);
-  loose(duck, 0.15, 0.55);
+  loose(ball, 0.175, 0.72, "ball");
+  loose(duck, 0.15, 0.6, "duck");
   for (const one of trip.crew) loose(one, 0.27, 0.6);
   // A duck with weight ends up on its feet.
   if (weight > 0.3) for (const one of [duck, ...trip.crew]) (one.turn *= 1 - soon(dt, 0.3)), (one.spin = 0);

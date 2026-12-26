@@ -214,6 +214,8 @@ export const sampleNotes: Record<string, SampleNote> = {
       "Launch is one round button with hazard stripes round it, locked until everyone has.",
       "What comes after orbit is played: aboard, outside on a line, and on the Moon, with a stick under one thumb and one round button (`PowerButton`) under the other that says what it does from here.",
       "And it goes on: each world knows the way to the next, crystals found there pay for the engine that gets there, and a chart shows all of them in a row. They’re made from a number, so there’s always one more.",
+      "Out there one stick runs and the other one points and shoots, or the mouse does. Whoever’s there pops, and leaves crystals. What’s been picked up is a number with an icon over the picture, and it’s spent on jets, hearts and other kinds of shot.",
+      "It’s saved as it goes, in three places, and a menu that stops everything shows what’s in each.",
     ],
     good: [
       "Everything on the desk is one machine: filling a tank moves its dial, cools it and lights its lamp.",

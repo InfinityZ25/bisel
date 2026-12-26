@@ -18,6 +18,8 @@ export type Taker = {
   way?: (way: Way, /** The cross, and not the stick. */ cross: boolean) => boolean;
   /** Both together, by how far, on every picture while they lean and once when they're let go. Up is less than nothing. */
   steer?: (x: number, y: number) => boolean;
+  /** The other stick, in the same way. */
+  lean?: (x: number, y: number) => boolean;
 };
 const takers: Taker[] = [];
 /** Asked before whoever was there already. */
@@ -227,7 +229,12 @@ export function startLight(root: HTMLElement, { back, view }: { back: () => void
       steering = next;
       if (next) now(true), letGo();
     },
-    onLean: (_, y) => page()?.scrollBy({ top: Math.abs(y) > 0.2 ? y * 16 : 0 }),
+    onLean(x, y) {
+      // With something open over it there's nobody there to point at.
+      const [lx, ly] = layer() === root ? [x, y] : [0, 0];
+      if (takers.findLast((each) => each.lean?.(lx, ly))) return void ((lx || ly) && now(true));
+      page()?.scrollBy({ top: Math.abs(y) > 0.2 ? y * 16 : 0 });
+    },
   }, signal);
 
   const onHand = (event: Event) => {

@@ -3,7 +3,10 @@ import { at, between, blend, ease, grown, mix, moved, placed, soon, towards, tur
 import { between as blended, poseOf, posePerson, stride, type Pose } from "./person.js";
 import { CEILING, CORD, FEET, FLOOR, HATCH, STAND } from "./shape.js";
 import { optionsOf } from "./choose.js";
+import { theBig } from "./fight.js";
+import { foeOf } from "./foes.js";
 import { LINE, VISITOR, type Chapter, type Happened, type Trip } from "./state.js";
+import { bolts, hueOf, melee, points, toneOf, type Glow } from "./melee.js";
 import type { Item, Picture } from "./stage.js";
 import { AXLE, EAR, GEMS, ROCKS, STALK } from "./there.js";
 import { blows } from "./walk.js";
@@ -44,6 +47,8 @@ export function createView() {
   let [open, lamps, crouch, high, cut, clock, puffs, shake] = [1, 0.36, 0, 0.36, 1, 0, 0, 0];
   let [chapter, chart] = [null as Chapter | null, false];
   let raised = 0;
+  /** How much of a fight it is, for how far back to stand. */
+  let stirred = 0;
 
   /** Where to stand, so that so much of it fits in what there is to see it in. */
   const frame = (trip: Trip, aspect: number): { about: Vec; tall: number; wide: number; side: number; over: number; high: number } => {
@@ -62,7 +67,10 @@ export function createView() {
       const foot = ground(x);
       const up = Math.max(0, y - foot - STAND);
       const by = 1 - ease(Math.abs(x - ship.x), 7, 20);
-      return { ...base, about: [x + you.face * (1 - by) * 0.9 + you.vx * (trip.rover?.on ? 0.34 : 0) - by * 1.6, foot + 1.75 + up * 0.62 + by * 1.3, 0], tall: 6.2 + up * 0.7 + by * 3.4, wide: 6.6 + by * 2.5, side: 0.02, over: 0.075 };
+      // Further back when there's somebody else to look at, and a little towards where you point.
+      const { up: armed, aim } = trip.fight;
+      const large = theBig(trip) ? 1.6 : 0;
+      return { ...base, about: [x + you.face * (1 - by) * (0.9 - 0.7 * stirred) + Math.cos(aim) * armed * stirred * 1.3 + you.vx * (trip.rover?.on ? 0.34 : 0) - by * 1.6 * (1 - stirred), foot + 1.75 + up * 0.62 + by * 1.3 * (1 - stirred) + stirred * (0.75 + large * 0.35), 0], tall: 6.2 + up * 0.7 + Math.max(by * 3.4, stirred * (2.6 + large)), wide: 6.6 + Math.max(by * 2.5, stirred * (4.6 + large)), side: 0.02, over: 0.075 };
     }
     switch (trip.chapter) {
       case "down": case "up": {
@@ -93,6 +101,25 @@ export function createView() {
       case "wake": return dust.ring([world.probe, world.ground(world.probe) + 1.2, 0.5], [0.3, 1, 0.55], 1.5);
       case "crystal": return dust.glint(trip.chapter === "between" ? [ship.x, ship.y, -2] : [spot[0], spot[1] + 0.3, 0.4], trip.chapter === "between" ? 3.2 : 1);
       case "gate": return dust.ring([ship.x, ship.y, -4], [0.3, 1.2, 1.1], 7);
+      case "dash": return dust.whoosh(spot, you.push);
+      case "stomp": {
+        if (hard === 1) shake = Math.max(shake, 0.5);
+        const at = theBig(trip)?.does === "sit" ? theBig(trip)! : you;
+        return dust.kick([at.x, world.ground(at.x), 0.2], 26, 2.3);
+      }
+      case "hit": return trip.fight.shots.length ? undefined : dust.bits(spot, 3, 0.3);
+      case "pop": {
+        // It says so before it's gone from the list, so it's whatever went last.
+        const { x, y, kind, wide } = trip.fight.gone;
+        return trip.chapter === "between" ? undefined : dust.goo([x, y, 0.2], toneOf(foeOf[kind].hue), wide);
+      }
+      case "hurt": return dust.bits([spot[0], spot[1] + 0.3, 0.5], 12, 0.4);
+      case "fetched": return dust.ring([spot[0], spot[1] + 0.2, 0.4], [0.3, 1.2, 1.1], 2.2);
+      case "box": return dust.ring([spot[0] + you.face * 0.4, spot[1] - 0.3, 0.5], [0.3, 1.2, 1.1], 1.8);
+      case "heart": return dust.ring([spot[0], spot[1] + 0.3, 0.5], [1.2, 0.3, 0.25], 1);
+      case "charge": return dust.ring([spot[0], spot[1] + 0.3, 0.5], [1.2, 0.9, 0.25], 1.6);
+      case "safe": return dust.ring([spot[0], spot[1] + 0.8, 0.5], look.stripe, 3.4);
+      case "throw": return dust.whoosh(spot, [you.face * 0.4, 0]);
       case "knock": return dust.bits([ship.x, ship.y, 1], 22, 2.4);
       case "wave": return dust.ring([trip.friend!.x, trip.friend!.y + 0.5, 0.4], look.stripe, 0.8);
       case "make": return trip.choice?.of === "drawers" ? dust.ring([ship.x + 0.15, ship.y - 1.6, -1.2], [0.3, 1.2, 1.1], 1.6) : dust.ring([0, -5, 3], [0.3, 1.2, 1.1], 6);
@@ -127,6 +154,8 @@ export function createView() {
     for (const { what, hard } of trip.news) mark(what, hard, trip, look);
     cut = Math.min(1, cut + seconds / 0.8);
 
+    stirred += ((chapter === "walk" && !trip.way && (trip.fight.foes.length || trip.fight.siege) ? 1 : 0) - stirred) * (first ? 1 : soon(seconds, 0.7));
+
     /* ---- How you hold yourself ---- */
     const fast = Math.hypot(you.vx, you.vy);
     const floating = !you.grounded && !(you.inside && trip.weight > 0.3) && chapter !== "walk";
@@ -135,7 +164,8 @@ export function createView() {
     if (you.sitting || trip.rover?.on) goal = you.busy ? { ...poseOf("sit"), armR: poseOf(you.busy.pose).armR } : poseOf("sit");
     else if (trip.choice) goal = poseOf("bend");
     else if (you.busy) goal = poseOf(you.busy.pose);
-    else if (you.holding) goal = poseOf("carry");
+    else if (you.holding || you.toy) goal = { ...poseOf("carry"), ...(you.grounded && fast > 0.3 ? { legL: stride(you.stride, 0.6).legL, legR: stride(you.stride, 0.6).legR } : {}) };
+    else if (you.dash > 0) goal = { ...poseOf("fly"), lean: 0.95 * (1 - Math.max(0, you.push[1]) * 0.8) };
     else if (floating) {
       const sway = Math.sin(clock * 0.9) * 0.12;
       goal = blended(poseOf("drift"), poseOf("fly"), ease(Math.abs(you.vx), 0.7, 2.2) * (you.inside ? 0.75 : 1));
@@ -213,6 +243,7 @@ export function createView() {
     }
     // On a chair the middle of you is lower down, and further back.
     const body = posePerson(you.sitting ? moved(where, 0.02, 0.02, 0) : where, you.face, you.turn, pose);
+    if (chapter === "walk" && !trip.way) points(body, trip);
     if (!you.looking && !chart && chapter !== "between") items.push({ shape: "person", parts: body });
     if (you.wings > 0.03 && !you.inside) {
       const beat = Math.sin(you.beat * Math.PI * 2 + 0.5);
@@ -234,7 +265,7 @@ export function createView() {
       if (trip.parcel.where !== "in") items.push({ shape: "parcel", parts: [trip.parcel.where === "held" ? moved(body[1], 0, 0.16, 0.58) : turned(turned(at(trip.parcel.x, trip.parcel.y, 0.9), "z", trip.parcel.turn), "y", trip.parcel.turn * 0.6)] });
     }
     if (chapter === "outside" || trip.way?.then === "out" || trip.way?.then === "in") items.push({ shape: "line", parts: line(placed(her, [2.9, HATCH.y + 0.5, 0.35]), placed(body[0], [0.2, 0.05, 0.1]), calm ? 0 : clock) });
-    const glows: { at: Vec; size: number; tone: Vec; much: number }[] = [];
+    const glows: Glow[] = [];
     if (chapter === "between") onTheWay(trip, items, glows, calm ? 0 : clock);
     if (chart) {
       // Whatever else there is, it isn't here.
@@ -249,6 +280,7 @@ export function createView() {
       }
       if (chapter === "walk" || chapter === "landed") {
         around(trip, items, glows, calm ? 0 : clock);
+        melee(trip, body, items, clear, glows, trip.time, calm ? 0 : clock);
         world.finds.forEach(({ id, x }, which) => {
           if (!trip.rocks.includes(id) && Math.abs(x - you.x) < 30) items.push({ shape: `find ${world.index} ${which}`, parts: [grown(turned(at(x, ground(x) + 0.16, 0.05), "y", x), 0.27, 0.22, 0.25)] });
         });
@@ -281,7 +313,9 @@ export function createView() {
         puffs = 0;
         const [ax, ay] = [you.vx - before[0], you.vy - before[1]];
         if (chapter === "outside" && !trip.way && Math.hypot(ax, ay) > 0.03) dust.puff(placed(body[1], [0, 0.3, -0.42]), [Math.sign(ax) * Math.min(1, Math.abs(ax) * 12), Math.sign(ay) * Math.min(1, Math.abs(ay) * 12)]);
-        if (chapter === "walk" && !you.grounded && you.boost < 1 && trip.held && you.wings < 0.1) dust.puff(placed(body[1], [0, 0, -0.35]), [0, 1]);
+        if (you.dash > 0) dust.trail([you.x, you.y + 0.1, -0.1], you.push);
+        else if (chapter === "walk" && !you.grounded && you.boost < 1 && trip.held && trip.hand.lean && you.boost > 0) dust.puff(placed(body[1], [0, 0, -0.35]), trip.hand.lean);
+        else if (chapter === "walk" && !you.grounded && you.boost < 1 && trip.held && you.wings < 0.1) dust.puff(placed(body[1], [0, 0, -0.35]), [0, 1]);
         if ((chapter === "down" || chapter === "up") && trip.dust > 0.05) for (let each = 0; each < 3; each += 1) dust.sweep([ship.x, ground(ship.x), 0], trip.dust);
         if (chapter === "walk") for (const x of world.vents) if (Math.abs(x - you.x) < 26) dust.gush([x, ground(x) + 0.15, 0], blows(trip.time, x), world.look.bloom);
         if (chapter === "walk" && trip.rover?.on && trip.rover.grounded && Math.abs(trip.rover.vx) > 3) dust.kick([trip.rover.x - Math.sign(trip.rover.vx) * 0.8, ground(trip.rover.x), 0.3], 2, 1.1);
@@ -422,7 +456,6 @@ function onChart(trip: Trip, aspect: number, time: number, home: (way: Vec, wide
   return seen;
 }
 
-type Glow = { at: Vec; size: number; tone: Vec; much: number };
 const AQUA: Vec = [0.12, 0.85, 0.8];
 /** As many as there are to draw, so many to a shape. */
 function many(shape: string, parts: Mat[], most: number, bright = false): Item[] {
@@ -457,7 +490,7 @@ function around(trip: Trip, items: Item[], glows: Glow[], time: number) {
   if (friend) items.push(somebody(at(friend.x, friend.y, 0.55), friend, time, friend.face * 0.9, friend.grounded ? (friend.rests < 0.12 ? -0.16 : 0) : Math.max(-0.12, Math.min(0.22, Math.abs(friend.vy) * 0.06))));
 }
 /** What she flies between. Everything's told from where she is, and comes towards us. */
-function onTheWay({ hop, ship }: Trip, items: Item[], glows: Glow[], time: number) {
+function onTheWay({ hop, ship, time: now }: Trip, items: Item[], glows: Glow[], time: number) {
   if (!hop) return;
   // Looked straight into, it's a light and not a flame.
   glows.push({ at: [ship.x, ship.y, 6.9], size: 1.5 + ship.engine * 1.1, tone: [1, 0.72, 0.42], much: 0.5 + 0.4 * ship.engine }, { at: [ship.x, ship.y, 7.2], size: 3.2 + ship.engine * 3, tone: [0.55, 0.42, 0.75], much: 0.2 + 0.35 * ship.engine });
@@ -474,9 +507,15 @@ function onTheWay({ hop, ship }: Trip, items: Item[], glows: Glow[], time: numbe
     else if (kind === "crystal") {
       gems.push(grown(turned(at(x, y, z), "y", time * 2.4 + index), 2.7 * share));
       glows.push({ at: [x, y, z], size: 1.9, tone: AQUA, much: 0.24 * share });
+    } else if (kind === "dish") {
+      const body = grown(turned(turned(at(x, y, z), "x", 0.35), "z", 0.25 * Math.sin(now * 1.3 + turn)), size * 1.5 * share);
+      items.push({ shape: "dish", parts: [body, turned(body, "y", now * 2.4), body] });
     } else stones.push(grown(turned(turned(at(x, y, z), "y", turn + time * 0.3), "x", turn * 2 + time * 0.17), size * share));
   });
   items.push(...many("gems", gems, GEMS), ...many("rocks", stones, ROCKS));
+  // From behind they're only as long as they're wide, and there's a light round each.
+  if (hop.shots.length) items.push(...bolts(hop.shots.map(({ x, y, at: along }) => ({ x, y, z: hop.gone - along, vx: 1, vy: 0, hue: hueOf.dart, long: 0.5, wide: 0.5 }))));
+  for (const { x, y, at: along } of hop.shots) glows.push({ at: [x, y, hop.gone - along], size: 1.5, tone: toneOf(hueOf.dart), much: 0.6 });
 }
 /** Which lands there have to be, now and next. */
 export const landsOf = ({ chapter, world, to }: Trip) => [...new Set([there(chapter) || chapter === "above" ? world.index : -1, chapter === "aboard" || chapter === "outside" ? -1 : (to?.index ?? -1)])].filter((index) => index >= 0).map((index) => `land ${index}`);

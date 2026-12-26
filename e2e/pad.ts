@@ -4,6 +4,13 @@ type Held = { pad: { axes: number[]; buttons: { pressed: boolean; value: number 
 const names = ["a", "b", "x", "y", "l", "r", "lt", "rt", "view", "menu", "", "", "up", "down", "left", "right"] as const;
 type Name = Exclude<(typeof names)[number], "">;
 
+/** Whoever plays on the machine that the tests run on isn't to play in them. */
+export const hidePads = (page: Page) =>
+  page.addInitScript(() => {
+    navigator.getGamepads = () => [];
+    addEventListener("gamepadconnected", (event) => event.isTrusted && event.stopImmediatePropagation(), true);
+  });
+
 /** A pad that isn't there. Asked for before the page is opened, and plugged in once it's up. */
 export async function makePad(page: Page, id = "Some pad") {
   await page.addInitScript((id) => {
@@ -27,6 +34,11 @@ export async function makePad(page: Page, id = "Some pad") {
     },
     async lean(x: number, y: number) {
       await page.evaluate((to) => void (window as unknown as Held).pad.axes.splice(0, 2, ...to), [x, y]);
+      await looked();
+    },
+    /** The other stick. */
+    async aim(x: number, y: number) {
+      await page.evaluate((to) => void (window as unknown as Held).pad.axes.splice(2, 2, ...to), [x, y]);
       await looked();
     },
     shook: () => page.evaluate(() => (window as unknown as Held).shook),

@@ -2,6 +2,7 @@ import { IconButton, Island, IslandActivity, Popover, Segmented, SoundToggle, So
 import { Settings2, Warehouse } from "lucide-react";
 import { Suspense, lazy, memo, useEffect, useRef, useState } from "react";
 
+import { useLeft } from "./aboard/left.js";
 import { Bar } from "./bar.js";
 import { boardOf, type Tile } from "./board.js";
 import { clock, whole } from "./clock.js";
@@ -21,6 +22,7 @@ import { Window } from "./window.js";
 
 const loud: Entry["what"][] = ["hold", "resume", "recycle", "closing", "fault", "fixed", "all-go", "commit", "ignition", "abort", "liftoff", "max-q", "cut-off", "part", "light", "engine-out", "stuck", "coast", "orbit", "lost", "scrub", "no"];
 const FeelSettings = lazy(() => import("./settings.js"));
+const GoOn = lazy(() => import("./aboard/goon.js"));
 const icons = "[&_svg]:size-4.5";
 /** How long the last lamp is looked at before the page turns to what it unlocked. */
 const LOOKS = 1300;
@@ -44,6 +46,7 @@ export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run;
   const desk = useRef<HTMLElement>(null);
   const { phase } = day;
   const room = useRoom();
+  const left = useLeft();
   // The console goes down as one piece once it's off the ground, and what flies the thing comes up in its place.
   const onGround = !inTheAir(day) && phase !== "orbit" && !(phase === "lost" && day.time > 0);
   const now = next(day, stations, cleared, { still, theirs });
@@ -183,6 +186,7 @@ export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run;
             <Popover label="How it feels" align="end" className="w-72" onOpenChange={() => setAsked(true)} trigger={<IconButton data-settings="" label="Sound, light and shaking" variant="secondary" className={icons}><Settings2 aria-hidden /></IconButton>}>{asked && <Suspense fallback={<div className="h-72" />}><FeelSettings /></Suspense>}</Popover>
           </div>
         </header>
+        {left && <Suspense fallback={null}><GoOn /></Suspense>}
         <div className="apogee-island"><Island label="The count" contained>
           <IslandActivity
             id="count"

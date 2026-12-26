@@ -4,6 +4,7 @@ import { shiver } from "../pads.js";
 import { createRumble, type Rumble } from "../rumble.js";
 import { createBreath, type Breath } from "./breath.js";
 import type { Happened, Trip } from "./state.js";
+import { pew, plop, quack } from "./zaps.js";
 
 /* What it sounds like, and what the hand feels of it. Out there there's no air: only what comes up through your boots, and you. */
 
@@ -12,6 +13,8 @@ const blows: Partial<Record<Happened, [heavy: number, light: number, millisecond
   bump: [0.3, 0, 60, true], door: [0.4, 0, 90], pull: [0.8, 0.2, 160], power: [0, 0.6, 400], stow: [0, 0.4, 180], burnt: [0.4, 0, 120], land: [1, 0.5, 300, true], jump: [0, 0.2, 50], fell: [0.4, 0, 80, true],
   rock: [0, 0.4, 120], plant: [0.7, 0.2, 200], wake: [0, 0.4, 300], part: [1, 0.4, 260], chute: [0.9, 0.3, 320], splash: [1, 0.6, 420], crystal: [0, 0.35, 45], vent: [0.5, 0.5, 220], ride: [0.3, 0.2, 120], friend: [0, 0.5, 260],
   knock: [0.9, 0.3, 200, true], gate: [0.2, 0.7, 260], boost: [0.3, 0.3, 120], move: [0, 0.12, 18], make: [0, 0.6, 400],
+  dash: [0.35, 0.5, 90], stomp: [0.9, 0.3, 180, true], duck: [0, 0.2, 40], ball: [0, 0.2, 40], throw: [0, 0.3, 50], quack: [0, 0.3, 40, true], box: [0.3, 0.6, 420], shoot: [0, 0.16, 26, true], swap: [0, 0.14, 20], hit: [0, 0.2, 26],
+  pop: [0.45, 0.4, 90, true], hurt: [1, 0.5, 220], fetched: [0.2, 0.5, 400], heart: [0, 0.4, 90], charge: [0.2, 0.6, 280], raid: [0.3, 0, 120], big: [0.8, 0.2, 500], safe: [0.2, 0.6, 420],
 };
 
 export function createAnswers(stage: HTMLElement) {
@@ -78,6 +81,34 @@ export function createAnswers(stage: HTMLElement) {
       case "shut": return sound("close", { volume: 0.4 });
       case "make": sound("level", { volume: 0.7 }); touch("good"); return void glowScreen({ tone: "accent", from: "edges", strength: 0.35, duration: 2200 });
       case "go": sound("go", { volume: 0.4, pitch: -5 }); return touch("press");
+      case "dash": sound("whoosh", { volume: 0.5, pitch: 5 }); return touch("press");
+      case "stomp": sound("thud", { volume: 0.6 + 0.3 * much }); touch("thud"); return void jolt(stage, 90, { strength: 0.3 + 0.3 * much });
+      case "duck": return quack(0.3);
+      case "ball": return sound("pop", { volume: 0.35, pitch: 3 });
+      case "throw": return sound("whoosh", { volume: 0.35, pitch: 7 });
+      case "quack": return quack(much);
+      case "box": sound("open", { volume: 0.6, pitch: -4 }); sound("level", { volume: 0.8, delay: 300 }); touch("good"); return void glowScreen({ tone: "accent", from: "edges", strength: 0.35, duration: 2200 });
+      case "shoot": return pew(trip.arm, much);
+      case "swap": sound("detent", { volume: 0.7, pitch: trip.arms.indexOf(trip.arm) * 2 }); return touch("tick");
+      case "hit": return sound("tap", { volume: 0.2 + 0.2 * much, pitch: 9 });
+      case "pop": {
+        plop(much);
+        if (much < 1) return touch("tick");
+        sound("boom", { volume: 0.7 });
+        touch("thud");
+        return void jolt(stage, 90, { strength: 0.8 });
+      }
+      case "hurt": sound("thud", { volume: 0.8, pitch: 3 }); touch("thud"); return void jolt(stage, 270, { strength: 0.5 });
+      case "fetched": return sound("whoosh", { volume: 0.7, pitch: -4 });
+      case "heart": sound("good", { volume: 0.5 }); return touch("good");
+      case "charge": sound("sparkle", { volume: 0.6 }); return touch("good");
+      case "raid": return sound("notice", { volume: 0.5, pitch: -7 });
+      case "big": sound("notice", { volume: 0.7, pitch: -12 }); return sound("thud", { volume: 0.7, pitch: -6, delay: 260 });
+      case "beaten": return sound("good", { volume: 0.6, delay: 250 });
+      case "safe": sound("level", { volume: 0.8, delay: 500 }); touch("good"); return void glowScreen({ tone: "accent", from: "edges", strength: 0.35, duration: 2600 });
+      case "siege": return sound("notice", { volume: 0.6, pitch: -4 });
+      case "row": return sound("coin", { volume: 0.4, pitch: 12, delay: 60 });
+      case "splat": return sound("pop", { volume: 0.4, pitch: -8 });
       case "chapter": return trip.chapter === "sea" ? sound("level", { delay: 1800 }) : undefined;
     }
   };

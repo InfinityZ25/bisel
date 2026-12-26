@@ -7,7 +7,7 @@ import { goal, pilot } from "../site/samples/apogee/aboard/pilot.js";
 import { nothing, readBook, resume, stateOf } from "../site/samples/apogee/aboard/saved.js";
 import { HATCH } from "../site/samples/apogee/aboard/shape.js";
 import { shapeOf, shapes } from "../site/samples/apogee/aboard/shapes.js";
-import { DOWN, LINE, begin, chapters, isReady, type Chapter, type Happened, type Input, type Trip } from "../site/samples/apogee/aboard/state.js";
+import { bare, DOWN, LINE, begin, chapters, isReady, type Chapter, type Happened, type Input, type Trip } from "../site/samples/apogee/aboard/state.js";
 import { deed, go } from "../site/samples/apogee/aboard/trip.js";
 import { createView } from "../site/samples/apogee/aboard/view.js";
 import { deeds, dials, lamps, placeName, said, told } from "../site/samples/apogee/aboard/words.js";
@@ -212,7 +212,7 @@ describe("what's kept of it", () => {
     const book = readBook(JSON.stringify({ version: 1, chapter: "mars", wing: 9, parcel: "yes", flag: 1e9, rocks: ["cheese", "glass", "glass"], stands: null, trips: -4, found: "all", best: 1e9, softest: -1, probe: 1, flags: [3, "x", null, 1e5], prints: [[1, 0, 1], [1, 0], "x", [NaN, 0, 1]] }));
     expect(book).toEqual({ ...nothing, rocks: ["glass"], best: 40, flags: [3], prints: [[1, 0, 1]] });
     const more = readBook(JSON.stringify({ version: 1, known: 3, world: 7, to: -2, crystals: 1e9, taken: [0, 0, 1.5, 900, "x"], made: { engine: -1, pack: 99, boots: "two" }, friends: [2, 2, 40, 0], planted: [[1, 4], [9, 4], [1, 1e4], "x", [0, 3]] }));
-    expect(more).toEqual({ ...nothing, known: 3, world: 2, to: 0, crystals: 9999, taken: [0], made: { engine: 0, pack: 5, boots: 0, magnet: 0 }, friends: more.friends, planted: [[1, 4]] });
+    expect(more).toEqual({ ...nothing, known: 3, world: 2, to: 0, crystals: 9999, taken: [0], made: { ...bare, pack: 5 }, friends: more.friends, planted: [[1, 4]] });
     expect(more.friends.every((each) => each < 3)).toBe(true);
   });
 
@@ -232,7 +232,8 @@ describe("what's kept of it", () => {
 
   it("still reads what was written when there was only the Moon", () => {
     const old = readBook(JSON.stringify({ version: 1, chapter: "moon", wing: 3, parcel: true, flag: 23.5, rocks: ["glass"], stands: 2, trips: 2, found: ["glass"], best: 4, softest: 0.8, probe: true, flags: [22], prints: [[1, 0, 1]] }));
-    expect(old).toEqual({ ...nothing, chapter: "walk", wing: 3, parcel: true, flag: 23.5, rocks: ["glass"], stands: 2, trips: 2, found: ["glass"], best: 4, softest: 0.8, known: 2, flags: [22], prints: [[1, 0, 1]] });
+    // What was found before stones were worth anything is still there to be spent.
+    expect(old).toEqual({ ...nothing, stones: 1, chapter: "walk", wing: 3, parcel: true, flag: 23.5, rocks: ["glass"], stands: 2, trips: 2, found: ["glass"], best: 4, softest: 0.8, known: 2, flags: [22], prints: [[1, 0, 1]] });
     const trip = resume(old);
     expect([trip.chapter, trip.world.id, trip.known, trip.probe]).toEqual(["walk", MOON.id, 2, true]);
   });
