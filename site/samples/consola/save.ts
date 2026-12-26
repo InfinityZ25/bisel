@@ -17,6 +17,8 @@ export type Player = {
   /** The best tower as it stood, slab by slab: where it was and how wide. It's what its picture is drawn from. */
   tower?: [x: number, width: number][];
   sheets: number;
+  /** How many strings they play Plectrum on, by its own word for it. */
+  level: string;
   /** The best of each song and each tune, by its name: points in Plectrum, in Spinet how much of it was right or how long a line they could say back, and words a minute in Ribbon. */
   songs: Record<string, number>;
   /** The quickest lap of each road in Hairpin, in seconds, and how it went, for whoever wants to go after it. */
@@ -44,12 +46,17 @@ export type Save = {
 
 /** What there is to beat, before anybody new has sat down. */
 const songs: Partial<Record<PlayerId, Record<string, number>>> = {
-  teo: { "plectrum/kettle": 9150, "spinet/crumbs": 71, "spinet/crumbs/heart": 8, "ribbon/fridge": 14 },
-  nan: { "plectrum/kettle": 26400, "plectrum/lift": 43700, "plectrum/ladder": 91350, "spinet/crumbs": 100, "spinet/bins": 97, "spinet/cat": 94, "spinet/crumbs/heart": 12, "spinet/bins/heart": 14, "spinet/cat/heart": 11, "ribbon/fridge": 62, "ribbon/door": 55, "ribbon/office": 49 },
+  teo: { "plectrum/kettle/easy": 14200, "plectrum/sill/easy": 9640, "plectrum/lift/easy": 11050, "plectrum/drip/easy": 12980, "plectrum/kettle": 9150, "spinet/crumbs": 71, "spinet/crumbs/heart": 8, "ribbon/fridge": 14 },
+  // On three strings she leaves it to Teo.
+  nan: {
+    "plectrum/kettle": 26400, "plectrum/sill": 28720, "plectrum/tin": 38150, "plectrum/lift": 43700, "plectrum/plug": 46930, "plectrum/drip": 64800, "plectrum/tile": 70120, "plectrum/ladder": 91350,
+    "plectrum/kettle/hard": 58900, "plectrum/sill/hard": 51340, "plectrum/tin/hard": 66480, "plectrum/lift/hard": 70250, "plectrum/plug/hard": 71860, "plectrum/drip/hard": 86900, "plectrum/tile/hard": 93410, "plectrum/ladder/hard": 112650,
+    "spinet/crumbs": 100, "spinet/bins": 97, "spinet/cat": 94, "spinet/crumbs/heart": 12, "spinet/bins/heart": 14, "spinet/cat/heart": 11, "ribbon/fridge": 62, "ribbon/door": 55, "ribbon/office": 49,
+  },
 };
 /** Nan's are how she really drives it: a test sends her round. */
 const laps: Partial<Record<PlayerId, Record<string, number>>> = { teo: { lantern: 33.4 }, nan: { lantern: 27.48, harbour: 33.23, pass: 50.31 } };
-const fresh = (id: PlayerId): Player => ({ notches: { vera: 120, teo: 5, nan: 960, guest: 0 }[id], won: {}, owned: [], room: playerOf(id).room, kit: playerOf(id).kit, played: {}, high: { vera: 0, teo: 6, nan: 31, guest: 0 }[id], sheets: 0, songs: songs[id] ?? {}, laps: laps[id] ?? {}, paths: {}, ride: "racer", rode: {}, last: null });
+const fresh = (id: PlayerId): Player => ({ notches: { vera: 120, teo: 5, nan: 960, guest: 0 }[id], won: {}, owned: [], room: playerOf(id).room, kit: playerOf(id).kit, played: {}, high: { vera: 0, teo: 6, nan: 31, guest: 0 }[id], sheets: 0, level: { vera: "medium", teo: "easy", nan: "hard", guest: "easy" }[id], songs: songs[id] ?? {}, laps: laps[id] ?? {}, paths: {}, ride: "racer", rode: {}, last: null });
 export const begin = (): Save => ({
   version: 1, started: false, who: null, shell: "plain", slot: null, paused: false,
   jobs: [{ id: "update", name: "Consola 2.1", size: 184, done: 0, who: "vera" }],
@@ -73,6 +80,7 @@ export type Happening =
   | { type: "shell"; shell: ShellId }
   | { type: "score"; score: number; tower: [x: number, width: number][] }
   | { type: "song"; song: string; score: number }
+  | { type: "level"; level: string }
   /** Theirs, or somebody's who sits beside them. */
   | { type: "lap"; road: string; time: number; path: number[]; ride?: string; who?: PlayerId }
   | { type: "ride"; ride: string; who?: PlayerId }
@@ -131,6 +139,7 @@ export function change(save: Save, happened: Happening): Save {
     case "shell": return { ...save, shell: happened.shell };
     case "score": return theirs(({ high }) => (happened.score > high ? { high: happened.score, tower: happened.tower } : {}));
     case "song": return theirs(({ songs }) => (happened.score > (songs[happened.song] ?? 0) ? { songs: { ...songs, [happened.song]: happened.score } } : {}));
+    case "level": return theirs(() => ({ level: happened.level }));
     case "ride": return theirs(() => ({ ride: happened.ride }));
     case "lap": return theirs(({ laps, paths, rode }) => (happened.time < (laps[happened.road] ?? Infinity) ? { laps: { ...laps, [happened.road]: happened.time }, paths: { ...paths, [happened.road]: happened.path }, rode: { ...rode, [happened.road]: happened.ride ?? "racer" } } : {}));
     case "sheet": return theirs(({ sheets }) => ({ sheets: sheets + 1 }));
@@ -171,6 +180,7 @@ export function recall(text: string | null): Save {
           notches: number(was.notches, own.notches), high: number(was.high, own.high), sheets: number(was.sheets, 0),
           won: Object.fromEntries(Object.entries(object<unknown>(was.won)).filter(([trophy, when]) => typeof when === "number" && trophies.some((each) => each.id === trophy))) as Player["won"],
           ...(Array.isArray(was.tower) && was.tower.every((slab) => Array.isArray(slab) && slab.length === 2 && slab.every(Number.isFinite)) && { tower: was.tower as Player["tower"] }),
+          level: typeof was.level === "string" ? was.level : own.level,
           songs: { ...own.songs, ...Object.fromEntries(Object.entries(object<unknown>(was.songs)).filter(([, score]) => number(score, 0))) } as Player["songs"],
           laps: { ...own.laps, ...Object.fromEntries(Object.entries(object<unknown>(was.laps)).filter(([, time]) => number(time, 0))) } as Player["laps"],
           paths: Object.fromEntries(Object.entries(object<unknown>(was.paths)).filter(([, path]) => Array.isArray(path) && path.every(Number.isFinite))) as Player["paths"],

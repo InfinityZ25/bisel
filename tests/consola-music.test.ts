@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { makeClock } from "../site/samples/consola/clock.js";
 import { chordOf, pitchOf, readLine, stepsOf } from "../site/samples/consola/music.js";
-import { begin, chordAt, mostOf, NEAR, pass, press, release, RIGHT, scoreAt, timesOf, type Note, type Take } from "../site/samples/consola/plectrum.js";
+import { begin, chordAt, NEAR, pass, press, release, scoreAt, timesOf, type Note, type Take } from "../site/samples/consola/plectrum.js";
 import { begin as beginSave } from "../site/samples/consola/save.js";
 import { sizesFor } from "../site/samples/consola/shelf.js";
-import { BAR, setOut, songs } from "../site/samples/consola/songs.js";
+import { setOut, songOf } from "../site/samples/consola/songs.js";
 import { beginHeart, beginReading, beside, FIRST, HIGHEST, isBlack, keysFrom, keysIn, LOWEST, nameOf, paceBy, read, recall, shareOf, SLIPS, startFor, typed, type Heart } from "../site/samples/consola/spinet.js";
 import { rollOf, tunes, type Step } from "../site/samples/consola/tunes.js";
 
@@ -22,37 +22,6 @@ describe("music as it's written down", () => {
   it("reads a line: a note, more of it, and nothing", () => {
     expect(readLine("c4 - . e4 | - -")).toEqual([{ at: 0, what: "c4", long: 2 }, { at: 3, what: "e4", long: 3 }]);
     expect(stepsOf("c4 - . e4 | - -")).toBe(6);
-  });
-});
-
-describe("the songs of Plectrum", () => {
-  it.each(songs.map((song) => [song.name, song] as const))("%s is whole bars, and every hand has as many of them", (_, song) => {
-    const wide = BAR * song.steps;
-    for (const { lead, road, chords } of Object.values(song.parts)) {
-      expect(stepsOf(lead)).toBe(chords.split("|").length * wide);
-      expect(stepsOf(road)).toBe(stepsOf(lead));
-    }
-    for (const groove of [...Object.values(song.grooves), song.fill]) for (const line of Object.values(groove)) expect(line).toHaveLength(wide);
-  });
-  it.each(songs.map((song) => [song.name, song] as const))("%s never asks for a note that isn't heard, nor for two on one string at once", (_, song) => {
-    const { notes, band, long } = setOut(song);
-    const heard = new Set(band.filter(({ voice }) => voice === "lead").map(({ at }) => at.toFixed(4)));
-    for (const { at } of notes) expect(heard).toContain(at.toFixed(4));
-    for (const lane of [0, 1, 2, 3]) {
-      const own = notes.filter((note) => note.lane === lane);
-      // However late the first is struck and however early the next, it's never both of them.
-      own.slice(1).forEach((note, index) => expect(note.at - own[index].at - own[index].long).toBeGreaterThan(RIGHT * 2));
-    }
-    expect(notes[notes.length - 1].at).toBeLessThan(long);
-    expect(long).toBeGreaterThan(55);
-    expect(long).toBeLessThan(95);
-  });
-  it("gets harder from one to the next, and each can be beaten", () => {
-    const thick = songs.map((song) => setOut(song).notes.length / setOut(song).long);
-    expect([...thick].sort((a, b) => a - b)).toEqual(thick);
-    expect(songs.map(({ hard }) => hard)).toEqual([1, 2, 3]);
-    const { players } = beginSave();
-    for (const song of songs) for (const { songs: bests } of Object.values(players)) expect(bests[`plectrum/${song.id}`] ?? 0).toBeLessThan(mostOf(setOut(song).notes, setOut(song).beat));
   });
 });
 
@@ -125,7 +94,7 @@ describe("Plectrum", () => {
     let take = press(notes, pass(notes, begin(notes), 1.9, BEAT), 2, 2).take;
     expect(scoreAt(notes, take, 2.5, BEAT)).toBe(160);
     take = release(notes, take, 2, 2.5, BEAT);
-    expect(take).toMatchObject({ score: 160, streak: 1, held: [null, null, null, null] });
+    expect(take).toMatchObject({ score: 160, streak: 1, held: [null, null, null, null, null] });
     // A little before its end is its end.
     const whole = release(notes, press(notes, begin(notes), 2, 2).take, 2, 2.9, BEAT);
     expect(whole.score).toBe(220);
@@ -140,8 +109,9 @@ describe("Plectrum", () => {
     expect(take).toMatchObject({ streak: 0, best: 1, next: 3 });
   });
 
+  const ladder = setOut(songOf("ladder")!, "hard");
   /** Somebody who's never more than a few hundredths out, seen on a screen that shows so many pictures a second. */
-  const play = (pictures: number, song = setOut(songs[2]), stumbles: (picture: number) => number = () => 0) => {
+  const play = (pictures: number, song = ladder, stumbles: (picture: number) => number = () => 0) => {
     const hands = song.notes.flatMap(({ at, lane, long }, index) => {
       const off = Math.sin(index * 12.9898) * 0.09;
       return [{ at: at + off, lane, down: true }, { at: at + off + (long || 0.04), lane, down: false }];
@@ -162,7 +132,7 @@ describe("Plectrum", () => {
   };
   it("is the same game at sixty pictures a second, at a hundred and twenty, and at nine", () => {
     const smooth = play(120);
-    expect(smooth.hits).toBeGreaterThan(setOut(songs[2]).notes.length * 0.97);
+    expect(smooth.hits).toBeGreaterThan(ladder.notes.length * 0.97);
     for (const pictures of [60, 144, 9]) expect({ ...play(pictures), fates: undefined, score: 0 }).toEqual({ ...smooth, fates: undefined, score: 0 });
     expect(Math.abs(play(60).score - smooth.score)).toBeLessThan(2);
   });

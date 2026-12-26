@@ -3,7 +3,7 @@
 .ple-stage { position: absolute; inset: 0; z-index: 2; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 .ple-stage:not([data-going]) { pointer-events: none; }
 .ple-stage[data-going] { cursor: pointer; }
-/* Four keys set into the face of the machine, one at the end of each string. */
+/* The keys set into the face of the machine, one at the end of each string. */
 .ple-keys {
   position: absolute;
   top: calc(var(--front) + 27 * var(--u));
@@ -12,7 +12,7 @@
   width: var(--ple-wide, 600px);
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--strings), minmax(0, 1fr));
   gap: calc(10 * var(--u));
 }
 .ple-key {
@@ -36,6 +36,15 @@
 .consola[data-kind="tall"] .ple-road[data-choosing] { clip-path: inset(190px 0 0); }
 /* Lying down, a thumb is at either end. */
 .consola[data-kind="low"] .ple-keys { top: calc(var(--front) + 9px); bottom: 5px; width: auto; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); transform: none; gap: 10px; & .ple-key { border-radius: 14px; & > i { inset: 7px 30% auto; height: 4px; } & > span { inset-block-start: 9px; } } }
+
+/* More songs than there's room for: how hard it is stays above them and the sound below, and they go by in between. */
+.ple-book { --top: max(190px, calc(196 * var(--u))); --tall: max(calc(var(--front) - var(--top) - 14 * var(--u)), min(330px, calc(100% - var(--top) - 14px))); display: flex; flex-direction: column; max-height: var(--tall); & .con-songs { flex: 1; min-height: 0; margin: 0 -14px; padding: 6px 14px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 14px; scrollbar-width: none; } & .con-hearing { margin-top: 8px; } }
+.ple-levels { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; & > :not(.con-hint) { flex: 1; min-width: 0; } }
+/* Seen from the sofa all of it is larger, and what's measured in the room's own size already was. */
+.consola[data-sofa] .ple-book { max-height: calc(var(--tall) / var(--big)); & .con-hint { font-size: 13px; } }
+.consola[data-kind="tall"] .ple-book { --top: 168px; }
+.consola[data-kind="low"] .ple-book { --top: 54px; --tall: calc(var(--front) - var(--top) - 6px); & .con-songs { margin: 0 -8px; padding: 4px 8px; } & .ple-levels { margin-bottom: 2px; } & .con-hearing { margin-top: 2px; } }
+@media (max-height: 340px) { .consola[data-kind="low"] .ple-book { --top: 8px; } }
 
 .ple-streak { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: max(var(--bisel-text-body), calc(15 * var(--u))); color: var(--bisel-ink-2); & b { min-width: 1.6em; font-size: max(var(--bisel-text-heading), calc(20 * var(--u))); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--bisel-ink); } }
 /* Ten notches to the next one up, lit from the left. */

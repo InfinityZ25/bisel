@@ -5,7 +5,7 @@
  */
 import { sound, touch } from "bisel";
 
-import { startPads, type PadButton, type Pads } from "../../parts/pad/pad.js";
+import { startPads, type PadButton, type PadMore, type Pads } from "../../parts/pad/pad.js";
 import { pace, towards, type Way } from "../../parts/pad/way.js";
 import { makeRing, type Ink } from "./ring.js";
 
@@ -34,7 +34,7 @@ export type LightOptions = {
   /** The second stick, on every picture while it leans, and once when it's let go. */
   onLean: (x: number, y: number) => void;
   /** All of a pad before it's any of these, down and up. True if a game has taken it. */
-  onRaw: (name: PadButton | Way, down: boolean, moment: number, index?: number) => boolean;
+  onRaw: (name: PadButton | PadMore | Way, down: boolean, moment: number, index?: number) => boolean;
   /** What the machine is being used with now, for what the hints say. */
   onBy: (by: By) => void;
 };
@@ -238,6 +238,11 @@ export function startLight({ root, onBack, onButton, onLean, onRaw, onBy }: Ligh
         if (open instanceof HTMLDialogElement) open.dispatchEvent(new Event("cancel", { cancelable: true }));
         else if (say("Escape")) return;
       } else onButton(name);
+    },
+    // Only a game has anything to do for these.
+    onMore(name, down, moment, index) {
+      now("pad");
+      onRaw(name, down, moment, index);
     },
     onLean,
   }, signal);

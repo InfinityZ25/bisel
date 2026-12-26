@@ -134,7 +134,11 @@ describe("what it remembers", () => {
     save = change(save, { type: "win", trophy: "clicks", now: 6 });
     save = change(save, { type: "score", score: 4, tower: [[0, 1], [0.1, 0.9]] });
     save = change(save, { type: "song", song: "plectrum/kettle", score: 7200 });
+    save = change(save, { type: "level", level: "hard" });
+    expect(save.players.vera.level).toBe("hard");
     expect(recall(JSON.stringify(save))).toEqual(save);
+    // From before there was a choice, it's as it was then: four strings.
+    expect(recall('{"version":1,"players":{"vera":{}}}').players.vera.level).toBe("medium");
   });
   it("keeps the best of each song, and nothing that isn't a score", () => {
     let save = change(seated(), { type: "song", song: "plectrum/kettle", score: 7200 });

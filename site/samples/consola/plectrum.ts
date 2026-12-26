@@ -3,8 +3,12 @@
  * Everything in here goes by the second it happened in and by nothing else, so
  * it's the same game however many pictures there were in between.
  */
-export type Lane = 0 | 1 | 2 | 3;
-export const LANES: Lane[] = [0, 1, 2, 3];
+export type Lane = 0 | 1 | 2 | 3 | 4;
+/** Three strings, four or five. One that's there at an easier level is the same string at a harder one: the same colour, and under the same finger. */
+export const levels = ["easy", "medium", "hard"] as const;
+export type Level = (typeof levels)[number];
+const all: Lane[] = [0, 1, 2, 3, 4];
+export const LANES: Record<Level, Lane[]> = { easy: all.slice(0, 3), medium: all.slice(0, 4), hard: all };
 /** When it's due, on which string, and for how long it's held. All in seconds. Most aren't held at all. */
 export type Note = { at: number; lane: Lane; long: number };
 export type Fate = "coming" | "right" | "near" | "missed";
@@ -34,7 +38,7 @@ const SLACK = 0.12;
 /** One more for every ten in a row, and four times as much is all there is. */
 export const timesOf = (streak: number) => Math.min(4, 1 + Math.floor(streak / 10));
 
-export const begin = (notes: readonly Note[]): Take => ({ fates: notes.map(() => "coming"), next: 0, held: [null, null, null, null], score: 0, streak: 0, best: 0, hits: 0 });
+export const begin = (notes: readonly Note[]): Take => ({ fates: notes.map(() => "coming"), next: 0, held: all.map(() => null), score: 0, streak: 0, best: 0, hits: 0 });
 
 const settle = (take: Take, index: number, fate: Fate, more: Partial<Take>): Take => {
   const fates = take.fates.with(index, fate);
