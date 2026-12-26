@@ -1,4 +1,5 @@
 import { chance } from "../chance.js";
+import { recall } from "./fight.js";
 import { between, soon } from "./maths.js";
 import { asFound, enter, say, type Input, type Trip } from "./state.js";
 
@@ -154,10 +155,11 @@ function land(trip: Trip) {
   if (to) reach(trip);
   else enter(trip, "near");
 }
-/** Round the one she was bound for, and nobody's set foot on it yet. */
+/** Round the one she was bound for, as it was before anyone set foot on it. Whoever went home from there has stayed at home. */
 export function reach(trip: Trip) {
   const { to } = trip;
   if (to) Object.assign(trip, asFound(to), { probe: trip.known > to.index + 1, touched: null, caught: false });
+  recall(trip, []);
   trip.far = 1;
   enter(trip, "above");
 }

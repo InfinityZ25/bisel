@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { arms } from "../site/samples/apogee/aboard/arms.js";
+import { reach } from "../site/samples/apogee/aboard/between.js";
 import { choose, optionsOf } from "../site/samples/apogee/aboard/choose.js";
 import { isOn, theBig } from "../site/samples/apogee/aboard/fight.js";
-import { raidsOf, waveOf } from "../site/samples/apogee/aboard/foes.js";
+import { raidsOf, waveOf, type Foe } from "../site/samples/apogee/aboard/foes.js";
 import { hudOf } from "../site/samples/apogee/aboard/hud.js";
 import { pilot } from "../site/samples/apogee/aboard/pilot.js";
 import { nothing, readBook, resume, stateOf } from "../site/samples/apogee/aboard/saved.js";
 import { STAND } from "../site/samples/apogee/aboard/shape.js";
 import { bare, begin, heartsOf, ladder, type Happened, type Input, type Trip } from "../site/samples/apogee/aboard/state.js";
 import { deed, go } from "../site/samples/apogee/aboard/trip.js";
+import { createView } from "../site/samples/apogee/aboard/view.js";
 import { since, whereabouts } from "../site/samples/apogee/aboard/where.js";
 import { said } from "../site/samples/apogee/aboard/words.js";
 import { MOON, worldOf } from "../site/samples/apogee/aboard/worlds.js";
@@ -276,6 +278,43 @@ describe("what it's all good for", () => {
   });
 });
 
+describe("going back to one", () => {
+  it("finds nobody there who's already gone home, and doesn't have to be loaded again for it", () => {
+    for (const safe of [[1], []]) {
+      const trip = begin("above", 3, MOON);
+      Object.assign(trip, { to: mars, known: 3, safe, made: { ...bare, blaster: 1 } });
+      reach(trip);
+      expect([trip.world.index, trip.fight.won]).toEqual([1, safe.length > 0]);
+      expect(trip.fight.raids.length).toBeGreaterThan(0);
+      expect(trip.fight.raids.every(({ done }) => done)).toBe(safe.length > 0);
+    }
+  });
+});
+
+describe("for whoever would rather things didn't move by themselves", () => {
+  it("only moves what's going somewhere, and the big one still shows what it's about to do", () => {
+    const trip = standing(mars, { blaster: 1, bot: 1 });
+    const { x, y } = trip.you;
+    const big: Foe = { kind: "big", x: x + 4, y: y + 3, vx: 0, vy: 0, face: -1, left: 20, most: 34, wide: 2.1, age: 4, waits: 0.5, cold: 0, hit: 0, grounded: false, own: 1, does: "dive", turns: 2 };
+    trip.fight.foes = [big, { ...big, kind: "bob", x: x - 4, wide: 0.46 }, { ...big, kind: "dish", x: x - 6, wide: 0.8 }];
+    trip.fight.loot = [{ kind: "crystal", x, y, vx: 0, vy: 0, age: 2 }, { kind: "heart", x, y, vx: 0, vy: 0, age: 2 }];
+    const drawn = (calm: boolean) => {
+      const view = createView();
+      const look = { calm, shakes: 1, sparks: 1, aspect: 1.6, stripe: [0.7, 0.3, 0.1] as [number, number, number], flags: [], prints: [] };
+      return [0, 1, 2].map(() => {
+        trip.time += FRAME;
+        const { items } = view.picture(trip, look, FRAME);
+        return JSON.stringify(items.filter(({ shape }) => ["big", "bob", "dish", "gems", "heart", "bot"].includes(shape)));
+      });
+    };
+    expect(new Set(drawn(true)).size).toBe(1);
+    expect(new Set(drawn(false)).size).toBe(3);
+    const poised = drawn(true)[0];
+    big.does = "hover";
+    expect(drawn(true)[0]).not.toBe(poised);
+  });
+});
+
 describe("the three places it's kept in", () => {
   let store: Map<string, string>;
   beforeEach(() => {
@@ -306,6 +345,25 @@ describe("the three places it's kept in", () => {
     const saved = await open();
     saved.write({ crystals: 5 });
     expect([saved.getPlace(), saved.getBook().crystals, saved.isLeft()]).toEqual([1, 5, false]);
+    saved.usePlace(2);
+    expect(saved.getBook().crystals).toBe(0);
+    saved.write({ crystals: 8 });
+    saved.usePlace(1);
+    expect([saved.getBook().crystals, saved.bookIn(2).crystals]).toEqual([5, 8]);
+    saved.empty(1);
+    expect([saved.getBook().crystals, saved.bookIn(2).crystals]).toEqual([0, 8]);
+  });
+
+  it("keeps what's been done since there was no more room, and what another window did after that", async () => {
+    const saved = await open();
+    saved.write({ crystals: 5 });
+    vi.stubGlobal("localStorage", { ...localStorage, setItem: () => { throw new Error("Full"); } });
+    saved.write({ crystals: 9 });
+    saved.usePlace(2);
+    expect(saved.bookIn(1).crystals).toBe(9);
+    store.set("bisel-apogee-trip", JSON.stringify({ version: 1, chapter: "walk", crystals: 30, saved: Date.now() + 1000 }));
+    saved.usePlace(1);
+    expect(saved.getBook().crystals).toBe(30);
   });
 
   it("says where that was, and when", () => {

@@ -118,6 +118,8 @@ export function readBook(text: string | null): Book {
 
 let book: Book | null = null;
 let place: Place | null = null;
+/** What's been written in each since the page was opened. All there is of it, where nothing can be kept. */
+const written = new Map<Place, Book>();
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((listener) => listener());
 /** Nothing's kept where that isn't allowed. */
@@ -130,10 +132,15 @@ function ask<T>(what: (store: Storage) => T, instead: T): T {
 }
 export const getPlace = (): Place => (place ??= places.find((each) => String(each) === ask((store) => store.getItem(WHICH), null)) ?? 1);
 /** What's in one of them, whichever's being written in. */
-export const bookIn = (which: Place): Book => readBook(ask((store) => store.getItem(keyOf(which)), null));
+export function bookIn(which: Place): Book {
+  const [kept, own] = [readBook(ask((store) => store.getItem(keyOf(which)), null)), written.get(which)];
+  // Another window may have gone on with it since.
+  return own && own.saved >= kept.saved ? own : kept;
+}
 export const getBook = (): Book => (book ??= bookIn(getPlace()));
 export function write(part: Partial<Book>) {
   book = { ...getBook(), ...part, saved: Date.now() };
+  written.set(getPlace(), book);
   const text = JSON.stringify({ version: VERSION, ...book });
   // Full, or not allowed, it's remembered for as long as the page is open.
   ask((store) => store.setItem(keyOf(getPlace()), text), undefined);
@@ -146,6 +153,7 @@ export function usePlace(which: Place) {
   tell();
 }
 export function empty(which: Place) {
+  written.delete(which);
   ask((store) => store.removeItem(keyOf(which)), undefined);
   if (which === getPlace()) book = null;
   tell();
