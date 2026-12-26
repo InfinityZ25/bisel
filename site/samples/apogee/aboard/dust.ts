@@ -10,11 +10,14 @@ const by = (much: number) => (Math.random() * 2 - 1) * much;
 
 export function createDust() {
   let specks: Speck[] = [];
+  let share = 1;
   const numbers = new Float32Array(MOST * EACH);
   const add = (speck: Partial<Speck> & { at: Vec; go: Vec }) => {
-    if (specks.length < MOST) specks.push({ kind: GAS, age: 0, lasts: 0.8, size: 0.1, grows: 1, tone: [0.9, 0.95, 1], much: 0.3, falls: 0, slows: 9, turn: Math.random() * 6.28, ...speck });
+    if (specks.length < MOST && Math.random() < share) specks.push({ kind: GAS, age: 0, lasts: 0.8, size: 0.1, grows: 1, tone: [0.9, 0.95, 1], much: 0.3, falls: 0, slows: 9, turn: Math.random() * 6.28, ...speck });
   };
   return {
+    /** How many of them there may be, from none to all. */
+    allow: (much: number) => void (share = much),
     /** Out of the pack on your back, the other way from where you're going. */
     puff([x, y, z]: Vec, [dx, dy]: readonly [number, number]) {
       add({ at: [x + by(0.05), y + by(0.05), z], go: [-dx * 3.2 + by(0.35), -dy * 3.2 + by(0.35), by(0.3)], lasts: 0.55, size: 0.05, grows: 0.75, much: 0.34, slows: 1.2 });
