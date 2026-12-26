@@ -1,0 +1,243 @@
+/* ---- Ribbon ---- */
+.rib {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+}
+.rib-stand {
+  /* Its enamel, its brass, and the lamp under its keys. */
+  --enamel: light-dark(oklch(0.55 0.14 262), oklch(0.42 0.115 264));
+  --enamel-high: light-dark(oklch(0.67 0.13 258), oklch(0.53 0.12 262));
+  --enamel-low: light-dark(oklch(0.44 0.135 265), oklch(0.31 0.095 266));
+  --brass: light-dark(oklch(0.8 0.1 88), oklch(0.74 0.1 86));
+  --steel: light-dark(oklch(0.88 0.006 250), oklch(0.74 0.008 250));
+  --steel-low: light-dark(oklch(0.6 0.01 250), oklch(0.46 0.01 250));
+  --lamp-own: oklch(0.87 0.16 88);
+  --sheet: light-dark(oklch(0.985 0.007 92), oklch(0.87 0.014 88));
+  --pencil: light-dark(oklch(0.53 0.02 262), oklch(0.45 0.02 262));
+  --struck: oklch(0.21 0.05 266);
+  /* A letter, a line, a key, and how far under the paper the keys begin. */
+  --font: calc(25 * var(--u));
+  --pitch: calc(36 * var(--u));
+  --key: calc(50 * var(--u));
+  --tall: calc(46 * var(--u));
+  --deck: calc(134 * var(--u));
+  /* How far over the edge of the machine they strike, and how long the hammers are. */
+  --over: calc(54 * var(--u));
+  --reach: calc(100 * var(--u));
+  /* How large the letter is from where all of it is seen. */
+  --off: 1;
+  position: absolute;
+  left: 50%;
+  bottom: calc(24 * var(--u));
+  width: calc(700 * var(--u));
+  margin-left: calc(-350 * var(--u));
+  transform-origin: 50% 100%;
+  transition: transform 0.5s var(--bisel-ease-out);
+  animation: rib-far 0.5s var(--bisel-ease-out);
+}
+.rib[data-phase="going"] .rib-stand { animation-name: rib-near; }
+@keyframes rib-near { from { scale: var(--from); } }
+@keyframes rib-far { from { scale: var(--from); } }
+/* It makes room for what there is to choose, and comes to whoever sits down at it. */
+.rib:not([data-phase="going"]) .rib-stand { transform: translateX(calc(150px + 24 * var(--u))); }
+.rib[data-phase="over"] .con-hint { display: none; }
+
+/* ---- What moves from side to side ---- */
+.rib-carriage { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform-origin: 0 0; font: 500 var(--font) / var(--pitch) var(--bisel-font-mono); transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.4, 1); }
+.rib-carriage[data-back] { transition: transform 0.3s cubic-bezier(0.45, 0, 0.3, 1); }
+.rib:not([data-phase="going"]) .rib-carriage { transition: transform 0.5s var(--bisel-ease-out); }
+.rib-roller {
+  position: absolute;
+  left: calc(-2.5ch - 26 * var(--u));
+  width: calc(var(--wide) * 1ch + 5ch + 52 * var(--u));
+  bottom: calc(-6 * var(--u));
+  height: calc(var(--over) + 26 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: linear-gradient(light-dark(oklch(0.42 0.006 260), oklch(0.42 0.006 260)), light-dark(oklch(0.29 0.006 260), oklch(0.26 0.005 260)) 26%, light-dark(oklch(0.2 0.005 260), oklch(0.13 0.004 260)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 calc(10 * var(--u)) calc(24 * var(--u)) calc(-6 * var(--u)) rgb(0 0 0 / 0.4);
+}
+.rib-knob { position: absolute; top: calc(10 * var(--u)); bottom: calc(10 * var(--u)); width: calc(24 * var(--u)); right: calc(-23 * var(--u)); border-radius: calc(3 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)) calc(3 * var(--u)); background: linear-gradient(rgb(255 255 255 / 0.24), transparent 30% 70%, rgb(0 0 0 / 0.4)), repeating-linear-gradient(light-dark(oklch(0.34 0.006 260), oklch(0.27 0.006 260)) 0 calc(3 * var(--u)), light-dark(oklch(0.24 0.006 260), oklch(0.17 0.005 260)) calc(3 * var(--u)) calc(5 * var(--u))); }
+.rib-lever ~ .rib-knob:last-child { right: auto; left: calc(-23 * var(--u)); transform: scaleX(-1); }
+/* Pushed, it sends all of this back. */
+.rib-lever { position: absolute; left: calc(6 * var(--u)); top: calc(6 * var(--u)); width: calc(9 * var(--u)); height: calc(74 * var(--u)); border-radius: 99px; transform-origin: 50% 8%; transform: rotate(142deg); background: linear-gradient(to right, var(--steel-low), var(--steel) 40%, var(--steel-low)); box-shadow: 0 calc(-3 * var(--u)) calc(5 * var(--u)) rgb(0 0 0 / 0.3); transition: transform 0.3s var(--bisel-ease-out); }
+.rib-carriage[data-back] .rib-lever { transform: rotate(118deg); }
+
+/* What's under the roller is out of sight, whichever way it's pushed. */
+.rib-feed { position: absolute; left: -2.5ch; width: 37ch; bottom: calc(-6 * var(--u)); height: 100vh; overflow: visible clip; }
+.rib-paper { position: absolute; inset-inline: 0; top: calc(100vh - 6 * var(--u) - var(--over) - var(--pitch) / 2); transition: transform 0.24s var(--bisel-ease-out); }
+.rib:not([data-phase="going"]) .rib-paper { transition-duration: 0.5s; }
+.rib-sheet {
+  padding: calc(var(--pitch) * 1.1) 2ch calc(var(--pitch) * 4) 2ch;
+  margin-top: calc(var(--pitch) * -1.1);
+  border-radius: 3px 3px 0 0;
+  color: var(--pencil);
+  background: linear-gradient(to right, rgb(60 50 30 / 0.05), transparent 5% 95%, rgb(60 50 30 / 0.06)), var(--sheet);
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgb(60 50 30 / 0.07), 0 calc(8 * var(--u)) calc(26 * var(--u)) calc(-4 * var(--u)) light-dark(rgb(48 44 38 / 0.3), rgb(0 0 0 / 0.6));
+  animation: rib-in 0.42s var(--bisel-ease-out) backwards;
+}
+@keyframes rib-in { from { transform: translateY(calc(var(--pitch) * 4)); } }
+.rib-line { height: var(--pitch); margin: 0; white-space: pre; margin-inline-end: -2ch; & > span { position: relative; display: inline-block; width: 1ch; text-align: center; } }
+/* Struck, it's in the paper. None of the hammers stands quite as straight as the next. */
+.rib-line > [data-on] { color: var(--struck); font-weight: 650; }
+.rib-line > [data-on]:nth-child(5n + 2) { top: -0.02em; }
+.rib-line > [data-on]:nth-child(7n + 3) { top: 0.028em; opacity: 0.92; }
+.rib-line > [data-on]:nth-child(11n + 6) { opacity: 0.87; }
+/* One that took two goes shows it. */
+.rib-line > [data-on][data-slip] { text-shadow: 0.075em -0.05em 0 color-mix(in oklab, var(--struck) 45%, transparent); }
+.rib-line > .rib-turn { opacity: 0.55; &[data-on] { opacity: 0; } }
+/* It comes round the roller, and out of the light below. */
+.rib-curl { position: absolute; inset: auto 0 0; height: calc(var(--over) - var(--pitch) * 0.4); background: linear-gradient(transparent, light-dark(oklch(0.4 0.02 80 / 0.16), oklch(0.2 0.02 80 / 0.24))); }
+
+/* ---- What stands still ---- */
+.rib-body {
+  position: relative;
+  padding: var(--deck) calc(24 * var(--u)) calc(18 * var(--u));
+  border-radius: calc(56 * var(--u)) calc(56 * var(--u)) calc(30 * var(--u)) calc(30 * var(--u));
+  background: linear-gradient(var(--enamel-high), var(--enamel) 22%, var(--enamel) 58%, var(--enamel-low));
+  box-shadow: inset 0 0 0 1px rgb(10 14 60 / 0.35), inset 0 calc(2.5 * var(--u)) 0 rgb(255 255 255 / 0.42), inset 0 calc(-4 * var(--u)) calc(10 * var(--u)) rgb(10 10 50 / 0.3), 0 calc(3 * var(--u)) calc(4 * var(--u)) light-dark(rgb(48 44 38 / 0.35), rgb(0 0 0 / 0.7)), 0 calc(22 * var(--u)) calc(40 * var(--u)) calc(-14 * var(--u)) light-dark(rgb(48 44 38 / 0.5), #000000);
+}
+/* A bow let into it, where the hammers lie. */
+.rib-basket { position: absolute; left: 50%; top: 0; width: calc(330 * var(--u)); height: calc(116 * var(--u)); margin-left: calc(-165 * var(--u)); overflow: clip; }
+.rib-basket::before { content: ""; position: absolute; left: 50%; top: calc(-1 * var(--over)); width: calc(330 * var(--u)); height: calc(330 * var(--u)); margin: calc(-165 * var(--u)) 0 0 calc(-165 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, oklch(0.13 0.02 265) 50%, oklch(0.2 0.03 265) 62%, oklch(0.27 0.045 265)); box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--enamel-low), inset 0 calc(-5 * var(--u)) calc(1 * var(--u)) rgb(255 255 255 / 0.28); }
+/* The bow of steel they hang from. */
+.rib-basket::after { content: ""; position: absolute; left: 50%; top: calc(-1 * var(--over)); width: calc(var(--reach) * 2 + 10 * var(--u)); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 0 calc(9 * var(--u)) var(--steel-low), inset 0 calc(-9 * var(--u)) 0 calc(1 * var(--u)) var(--steel); }
+.rib-spool { position: absolute; top: calc(20 * var(--u)); left: calc(56 * var(--u)); width: calc(92 * var(--u)); height: calc(92 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, var(--enamel-high), var(--enamel) 70%, var(--enamel-low)); box-shadow: inset 0 calc(2 * var(--u)) 0 rgb(255 255 255 / 0.4), 0 0 0 calc(1.5 * var(--u)) rgb(10 14 60 / 0.35), 0 calc(5 * var(--u)) calc(9 * var(--u)) rgb(10 10 50 / 0.45); & + .rib-spool { left: auto; right: calc(56 * var(--u)); } }
+.rib-spool > i { position: absolute; inset: calc(15 * var(--u)); border-radius: 50%; background: radial-gradient(circle, var(--steel-low) 0 12%, var(--steel) 13% 20%, transparent 21%), repeating-conic-gradient(var(--steel) 0 34deg, oklch(0.24 0.03 265) 38deg 86deg, var(--steel) 90deg); box-shadow: 0 0 0 calc(3 * var(--u)) var(--steel), inset 0 0 calc(5 * var(--u)) rgb(0 0 0 / 0.5); transition: transform 0.12s linear; }
+.rib-plate { position: absolute; inset: auto 0; top: calc(var(--deck) - 22 * var(--u)); margin: 0; text-align: center; font-size: calc(14 * var(--u)); line-height: calc(20 * var(--u)); font-weight: 600; letter-spacing: 0.01em; color: oklch(0.93 0.05 90); text-shadow: 0 -1px 0 rgb(10 10 50 / 0.6); }
+/* A dome of brass, for the end of the line, and the screw it hangs from. */
+.rib-bell { position: absolute; left: calc(486 * var(--u)); top: calc(90 * var(--u)); width: calc(36 * var(--u)); height: calc(36 * var(--u)); border-radius: 50%; background: radial-gradient(circle, light-dark(oklch(0.5 0.09 74), oklch(0.4 0.07 72)) 0 8%, transparent 11%), radial-gradient(34% 26% at 36% 28%, #fffbe8, transparent), radial-gradient(circle at 40% 34%, light-dark(oklch(0.88 0.1 92), oklch(0.82 0.1 90)), var(--brass) 45%, light-dark(oklch(0.58 0.1 74), oklch(0.46 0.08 72))); box-shadow: inset 0 0 0 1px rgb(80 50 0 / 0.4), 0 calc(3 * var(--u)) calc(6 * var(--u)) rgb(10 10 50 / 0.5); }
+
+/* ---- Where it strikes ---- */
+.rib-strikes { position: absolute; left: 50%; top: calc(-1 * var(--over)); width: 0; height: 0; font: 500 var(--font) / 1 var(--bisel-font-mono); pointer-events: none; & > * { position: absolute; } }
+.rib-now { left: calc(-0.5ch - 3 * var(--u)); top: calc(var(--pitch) * -0.46); width: calc(1ch + 6 * var(--u)); height: calc(var(--pitch) * 0.92); border-radius: calc(5 * var(--u)); background: oklch(0.9 0.15 92); mix-blend-mode: multiply; transition: opacity 0.2s; }
+.rib:not([data-phase="going"]) :is(.rib-now, .rib-fork, .rib-tape) { opacity: 0; }
+.rib-tape { left: calc(-140 * var(--u)); top: calc(var(--over) - 7 * var(--u)); width: calc(280 * var(--u)); height: calc(60 * var(--u)); overflow: visible; & > path { fill: oklch(0.58 0.2 27); } & > path + path { fill: oklch(0.24 0.03 266); } & > circle { fill: var(--steel); stroke: rgb(10 10 40 / 0.6); stroke-width: 1.5; } }
+.rib-fork { left: calc(-13 * var(--u)); top: calc(var(--pitch) * 0.52); width: calc(26 * var(--u)); height: calc(20 * var(--u)); border: solid var(--steel); border-width: 0 calc(4 * var(--u)) calc(6 * var(--u)); border-radius: 0 0 calc(6 * var(--u)) calc(6 * var(--u)); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); }
+.rib-hammers > i { position: absolute; left: calc(-1.5 * var(--u)); top: 0; width: calc(3 * var(--u)); height: var(--reach); transform-origin: 50% 0; transform: rotate(var(--at)) translateY(var(--reach)) scaleY(0.5); background: linear-gradient(to right, var(--steel-low), var(--steel) 50%, var(--steel-low)); &::after { content: ""; position: absolute; left: calc(-3 * var(--u)); right: calc(-3 * var(--u)); bottom: 0; height: calc(16 * var(--u)); border-radius: calc(1.5 * var(--u)); background: linear-gradient(var(--steel), var(--steel-low)); } }
+
+/* ---- The keys ---- */
+.rib-keys { display: grid; justify-items: center; padding: calc(7 * var(--u)) calc(6 * var(--u)) calc(9 * var(--u)); border-radius: calc(26 * var(--u)); background: linear-gradient(light-dark(oklch(0.33 0.1 266), oklch(0.22 0.07 266)), light-dark(oklch(0.4 0.115 265), oklch(0.27 0.08 266))); box-shadow: inset 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(5 5 40 / 0.5), 0 1px 0 rgb(255 255 255 / 0.25); touch-action: none; -webkit-touch-callout: none; }
+.rib-row { display: flex; transform: translateX(calc((var(--in) - 0.33) * var(--key))); &:has(.rib-shift) { transform: translateX(calc(var(--key) * 0.195)); } &:last-child { transform: none; } }
+.rib-key, .rib-shift { position: relative; display: grid; place-items: center; width: var(--key); height: var(--tall); padding: 0; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rib-shift { width: calc(var(--key) * 1.3); cursor: default; &:last-child { width: calc(var(--key) * 0.85); } }
+/* A cap of glass over card, in a ring of steel, on a stem. */
+.rib-key > b, .rib-shift > b {
+  --cap: light-dark(oklch(0.985 0.012 92), oklch(0.86 0.016 88));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(41 * var(--u));
+  height: calc(38 * var(--u));
+  border-radius: 99px;
+  font-size: max(14px, calc(16 * var(--u)));
+  font-weight: 600;
+  color: oklch(0.27 0.05 266);
+  background: radial-gradient(80% 60% at 50% 18%, #ffffff, transparent), var(--cap);
+  box-shadow: inset 0 0 0 calc(2.5 * var(--u)) var(--steel), inset 0 0 0 calc(3.5 * var(--u)) rgb(40 40 70 / 0.35), inset 0 calc(-5 * var(--u)) calc(5 * var(--u)) calc(-1 * var(--u)) rgb(90 80 50 / 0.22), 0 calc(4 * var(--u)) 0 calc(-1 * var(--u)) oklch(0.24 0.05 266), 0 calc(8 * var(--u)) calc(7 * var(--u)) rgb(5 5 40 / 0.5);
+  transition: transform 0.13s var(--bisel-ease-out);
+}
+.rib-key[data-key="f"] > b::after, .rib-key[data-key="j"] > b::after { content: ""; position: absolute; bottom: 19%; width: 24%; height: 2px; border-radius: 1px; background: currentColor; opacity: 0.45; }
+.rib-shift > b { width: calc(100% - 10 * var(--u)); }
+.rib-key[data-key=" "] { width: calc(var(--key) * 5.6); height: calc(40 * var(--u)); & > b { width: 100%; height: calc(30 * var(--u)); } }
+/* Down at once, and up in its own time. */
+:is(.rib-key, .rib-shift)[data-down] > b { transform: translateY(calc(4 * var(--u))) scale(0.97); transition-duration: 0s; }
+/* The lamp under the next one. It comes on for whoever looks for it, and is out at once. */
+.rib-key::before, .rib-shift::before { content: ""; position: absolute; inset: calc(-10 * var(--u)); border-radius: 99px; background: radial-gradient(closest-side, var(--lamp-own) 40%, color-mix(in oklab, var(--lamp-own) 45%, transparent) 66%, transparent); opacity: 0; }
+.rib-key > b::before, .rib-shift > b::before { content: ""; position: absolute; inset: calc(2.5 * var(--u)); border-radius: inherit; background: radial-gradient(circle at 50% 30%, oklch(0.97 0.08 95), var(--lamp-own)); opacity: 0; z-index: -1; }
+.rib-key > b, .rib-shift > b { isolation: isolate; }
+:is(.rib-key, .rib-shift)[data-next]::before, :is(.rib-key, .rib-shift)[data-next] > b::before { opacity: 1; transition: opacity 0.2s var(--bisel-ease-out) 0.45s; }
+.rib[data-by="finger"] :is(.rib-key, .rib-shift)[data-next]::before, .rib[data-by="finger"] :is(.rib-key, .rib-shift)[data-next] > b::before { transition-delay: 0.1s; }
+
+/* ---- How it goes ---- */
+.rib-board { width: max-content; padding: calc(12 * var(--u)) calc(20 * var(--u)) calc(13 * var(--u)); border-radius: calc(24 * var(--u)); font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: var(--bisel-ink-2); & p { margin: 0; } }
+.rib-speed { margin-inline-end: 0.06em; font-size: calc(52 * var(--u)); line-height: 1; font-weight: 600; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--bisel-ink); }
+/* One line for both of them. Each stands on a strip as long as the way, so a share of that is a share of the way. */
+.rib-race { --head: max(32px, calc(32 * var(--u))); position: relative; width: calc(196 * var(--u)); height: var(--head); margin: calc(8 * var(--u)) 0 calc(4 * var(--u)); &::before { content: ""; position: absolute; inset: calc(var(--head) - 5px) 0 auto; height: 3px; border-radius: 2px; background: light-dark(rgb(27 26 24 / 0.16), rgb(255 255 255 / 0.18)); } & > i { position: absolute; inset: 0 var(--head) 0 0; & > svg { display: block; width: var(--head); height: var(--head); } } & > [data-runs="me"] { transition: transform 0.16s var(--bisel-ease-out); } }
+.rib-before { opacity: 0.45; }
+
+/* Beside the letter, which is worth reading. */
+.consola[data-kind="wide"] .rib-over { left: calc(48 * var(--u) + 170px); }
+
+/* ---- A phone held up: the keys are what the thumbs are on ---- */
+.consola[data-kind="tall"] .rib-stand {
+  --font: max(19px, calc(22 * var(--u)));
+  --pitch: max(29px, calc(35 * var(--u)));
+  --tall: max(46px, calc(54 * var(--u)));
+  --deck: calc(112 * var(--u));
+  --over: calc(var(--pitch) * 1.5);
+  --reach: calc(84 * var(--u));
+  --off: 0.73;
+  left: 4px;
+  right: 4px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: auto;
+  margin: 0;
+}
+.consola[data-kind="tall"] .rib {
+  & .rib-body { padding-inline: 5px; padding-bottom: 6px; border-radius: 34px 34px 26px 26px; }
+  & .rib-keys { padding: 5px 2px; border-radius: 22px; }
+  & .rib-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; transform: none; }
+  & .rib-key { width: auto; }
+  & .rib-shift { display: none; }
+  & .rib-key > b { width: calc(100% - 4px); height: calc(100% - 9px); border-radius: 13px; font-size: 18px; }
+  & .rib-key[data-key=" "] { height: max(46px, calc(48 * var(--u))); padding-inline: 14%; & > b { width: 100%; height: calc(100% - 10px); border-radius: 16px; } }
+  & .rib-spool { width: calc(72 * var(--u)); height: calc(72 * var(--u)); top: calc(18 * var(--u)); left: calc(10 * var(--u)); & + .rib-spool { left: auto; right: calc(10 * var(--u)); } }
+  & .rib-basket { width: calc(280 * var(--u)); height: calc(var(--deck) - 14 * var(--u)); margin-left: calc(-140 * var(--u)); &::before { width: calc(284 * var(--u)); height: calc(284 * var(--u)); margin: calc(-142 * var(--u)) 0 0 calc(-142 * var(--u)); } }
+  & .rib-plate { display: none; }
+  & .rib-bell { left: calc(50% + 93 * var(--u)); top: calc(72 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+  & .rib-tape { left: calc(-112 * var(--u)); width: calc(224 * var(--u)); height: calc(48 * var(--u)); }
+  &:not([data-phase="going"]) .rib-stand { transform: none; }
+  & .rib-book { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+  & .rib-over { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); animation-name: rib-card; }
+  & .con-hint { display: none; }
+  & .rib-board { padding: 8px 16px 9px; border-radius: 20px; }
+  & .rib-speed { font-size: 34px; }
+  & .rib-race { width: 168px; margin-block: 4px 2px; }
+}
+/* Without the height for it, what's typed is worth more than who else is typing it. */
+.consola[data-short] .rib .con-of { display: none; }
+.consola[data-short] .rib .rib-board { padding-block: 5px 7px; & .rib-after { display: none; } & .rib-speed { font-size: 28px; } }
+@keyframes rib-side { from { opacity: 0; transform: translateY(calc(-50% + 40px)) scale(0.94); } }
+@keyframes rib-card { from { opacity: 0; transform: translate(-50%, 40px) scale(0.94); } }
+
+/* ---- And lying down: the line they're on, and the keys ---- */
+.consola[data-kind="low"] .rib-stand {
+  --font: 21px;
+  --pitch: 29px;
+  --key: min(64px, (100vw - 40px) / 10.6);
+  --tall: 44px;
+  --deck: calc(26 * var(--u));
+  --over: 40px;
+  --off: 0.56;
+  bottom: 3px;
+  width: min(calc(100% - 16px), 724px);
+  margin: 0;
+  transform: translateX(-50%);
+}
+.consola[data-kind="low"] .rib {
+  & .rib-body { padding-inline: 8px; padding-bottom: 5px; border-radius: 22px; }
+  & .rib-keys { padding: 3px 4px; border-radius: 18px; }
+  & .rib-key > b { width: calc(100% - 6px); height: 36px; border-radius: 13px; font-size: 16px; }
+  & .rib-key[data-key=" "] { width: calc(var(--key) * 6); height: 44px; & > b { width: 100%; height: 34px; } }
+  & :is(.rib-basket, .rib-spool, .rib-plate, .rib-hammers, .rib-tape, .rib-shift, .rib-bell, .con-hint) { display: none; }
+  /* All of it is seen at the far side of what there is to choose, and says by itself what it is. */
+  &:not([data-phase="going"]) .rib-stand { left: 21%; }
+  & .con-named, & .con-of { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  & .rib-over { left: auto; right: max(16px, env(safe-area-inset-right)); transform: translateY(-50%); animation-name: rib-side; }
+  & .con-score { top: 6px; }
+  & .rib-board { padding: 5px 14px 6px; border-radius: 18px; font-size: 12px; }
+  & .rib-speed { font-size: 26px; }
+  & .rib-race { --head: 26px; width: 120px; margin-block: 2px 0; }
+  & .rib-after { display: none; }
+}
+@media (forced-colors: active) {
+  .rib-sheet, .rib-body { border: 1px solid CanvasText; }
+  .rib-key > b, .rib-shift > b { border: 1px solid ButtonText; color: ButtonText; background: ButtonFace; }
+  .rib-key[data-next] > b { outline: 3px solid Highlight; outline-offset: -3px; }
+  .rib-now { mix-blend-mode: normal; background: none; outline: 2px solid Highlight; }
+  .rib-line > [data-on] { color: GrayText; }
+  .rib-race::before { background: CanvasText; }
+  .rib-race > i { forced-color-adjust: none; }
+}

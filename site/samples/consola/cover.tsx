@@ -131,6 +131,22 @@ const scenes: Record<string, () => ReactNode> = {
       {[0, 1, 3, 4, 5, 7, 8, 10].map((index) => <path key={index} d={`M${index * 22.8 + 10.5} 114h13.2v32q0 3-3 3h-7.2q-3 0-3-3z`} className="con-ink" />)}
     </>
   ),
+  ribbon: () => (
+    <>
+      <Cut d={plank(6, 62, 228, 30, 7)} className="con-ink" />
+      <Cut d={plank(-8, 68, 20, 18, 5)} className="con-steel" />
+      <Cut d={plank(228, 68, 20, 18, 5)} className="con-steel" />
+      <Cut d={plank(44, -12, 152, 106, 5)} className="con-white" />
+      <path d="M62 16h86M62 34h112M62 52h34" className="con-typed" />
+      <path d={plank(100, 43, 15, 18, 4)} className="con-hot" />
+      <Cut d="M52 84H188C214 84 226 100 232 124L250 190H-10L8 124C14 100 26 84 52 84Z" />
+      <path d="M70 84H170A54 44 0 0 1 70 84Z" className="con-ink" />
+      <path d="M84 92l12 10M98 90l9 20M120 90v24M142 90l-9 20M156 92l-12 10" className="con-shine-line" />
+      <path d="M58 98 104 88h32l46 10" className="con-inked" />
+      {[42, 198].map((x) => <Cut key={x} d={disc(x, 108, 14)} step={4} />)}
+      {[[52, 134, 6], [40, 158, 7]].flatMap(([from, y, count], row) => Array.from({ length: count }, (_, index) => <Cut key={`${row} ${index}`} d={disc(from + index * 27, y, 10.5)} className={row === 1 && index === 4 ? "con-hot" : "con-white"} />))}
+    </>
+  ),
   wrap: Bubbles,
 };
 

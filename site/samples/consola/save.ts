@@ -17,7 +17,7 @@ export type Player = {
   /** The best tower as it stood, slab by slab: where it was and how wide. It's what its picture is drawn from. */
   tower?: [x: number, width: number][];
   sheets: number;
-  /** The best of each song and each tune, by its name: points in Plectrum, and in Spinet how much of it was right or how long a line they could say back. */
+  /** The best of each song and each tune, by its name: points in Plectrum, in Spinet how much of it was right or how long a line they could say back, and words a minute in Ribbon. */
   songs: Record<string, number>;
   /** The quickest lap of each road in Hairpin, in seconds, and how it went, for whoever wants to go after it. */
   laps: Record<string, number>;
@@ -41,8 +41,8 @@ export type Save = {
 
 /** What there is to beat, before anybody new has sat down. */
 const songs: Partial<Record<PlayerId, Record<string, number>>> = {
-  teo: { "plectrum/kettle": 9150, "spinet/crumbs": 71, "spinet/crumbs/heart": 8 },
-  nan: { "plectrum/kettle": 26400, "plectrum/lift": 43700, "plectrum/ladder": 91350, "spinet/crumbs": 100, "spinet/bins": 97, "spinet/cat": 94, "spinet/crumbs/heart": 12, "spinet/bins/heart": 14, "spinet/cat/heart": 11 },
+  teo: { "plectrum/kettle": 9150, "spinet/crumbs": 71, "spinet/crumbs/heart": 8, "ribbon/fridge": 14 },
+  nan: { "plectrum/kettle": 26400, "plectrum/lift": 43700, "plectrum/ladder": 91350, "spinet/crumbs": 100, "spinet/bins": 97, "spinet/cat": 94, "spinet/crumbs/heart": 12, "spinet/bins/heart": 14, "spinet/cat/heart": 11, "ribbon/fridge": 62, "ribbon/door": 55, "ribbon/office": 49 },
 };
 /** Nan's are how she really drives it: a test sends her round. */
 const laps: Partial<Record<PlayerId, Record<string, number>>> = { teo: { lantern: 33.4 }, nan: { lantern: 27.48, harbour: 33.23, pass: 50.31 } };

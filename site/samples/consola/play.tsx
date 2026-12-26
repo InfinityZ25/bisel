@@ -17,6 +17,7 @@ const views: Record<string, ComponentType<GameProps>> = {
   wrap: lazy(() => import("./wrap.view.js").then(({ Wrap }) => ({ default: Wrap }))),
   hairpin: lazy(() => import("./hairpin/view.js").then(({ Hairpin }) => ({ default: Hairpin }))),
   plectrum: lazy(() => import("./plectrum.view.js").then(({ Plectrum }) => ({ default: Plectrum }))),
+  ribbon: lazy(() => import("./ribbon/view.js").then(({ Ribbon }) => ({ default: Ribbon }))),
   spinet: lazy(() => import("./spinet.view.js").then(({ Spinet }) => ({ default: Spinet }))),
 };
 
