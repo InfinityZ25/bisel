@@ -56,6 +56,8 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   const [count, setCount] = useState(0);
   const [place, setPlace] = useState<[place: number, lap: number]>([4, 1]);
   const [flash, setFlash] = useState<{ id: number; text: string; more: string } | null>(null);
+  /** Who drives ahead of somebody who's on their own, as a car that can be seen through. */
+  const [chased, setChased] = useState<Driver | null>(null);
   const [ended, setEnded] = useState<{ results: Result[]; at: number; best: number; record: boolean } | null>(null);
   const [state, setState] = useState<"waking" | "ready" | "none">("waking");
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -84,7 +86,7 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       if (me !== "nan" && time < hers) win("nans");
       setFlash({ id: Date.now(), text: lapse(time), more: record ? (mine ? `${lapse(mine - time)} quicker than before` : "Your first, and so your best") : `${lapse(time - mine!)} behind your best` });
       sound(record ? "good" : "notice", { volume: 0.7 });
-      if (record && !against) playing.current?.after({ path, name: "You", coat: carOf(me).coat });
+      if (record && !against) chase({ ...carOf(me), name: "You" }, path);
     },
     end(results, slips) {
       const at = results.findIndex(({ id }) => id === me);
@@ -188,6 +190,10 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     return () => clearTimeout(timer);
   }, [flash]);
 
+  const chase = (who: Driver, path: number[]) => {
+    setChased(who);
+    playing.current?.after(path, who.coat);
+  };
   const start = (next: Plan) => {
     left.current = true;
     setPlan(next);
@@ -198,11 +204,11 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     hands.letGo();
     setPhase("going");
     const [mine, path] = [best(next.id), save.players[me].paths[next.id]];
-    const after = against ? null : mine && path?.length ? { path, name: "You", coat: carOf(me).coat } : { path: drive(next.id, NAN).path, name: "Nan", coat: carOf("nan").coat };
-    chased.current = after?.name ?? "";
-    playing.current?.start(next, drivers, against, after);
+    playing.current?.start(next, drivers, against);
+    if (against) setChased(null);
+    else if (mine && path?.length) chase({ ...carOf(me), name: "You" }, path);
+    else chase(carOf("nan"), drive(next.id, NAN).path);
   };
-  const chased = useRef("");
   const hold = () => {
     playing.current?.hold();
     hands.letGo();
@@ -364,13 +370,13 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
                 <Hint by={by} on={{ keys: "Esc", pad: "B" }}>{null}</Hint>
                 <IconButton label="Pause" variant="secondary" size="lg" onClick={hold}><Pause aria-hidden /></IconButton>
               </span>
-              <Map road={lay(plan)} hues={[...drivers.map(({ coat }) => hues[coat]), ...(against ? [] : [hues[carOf(chased.current === "Nan" ? "nan" : me).coat]])]} me={drivers.length - 1} />
+              <Map road={lay(plan)} hues={[...drivers, ...(chased ? [chased] : [])].map(({ coat }) => hues[coat])} me={drivers.length - 1} />
             </div>
           ) : out("Leave the game", <X aria-hidden />, onLeave, "Leave")}
         </header>
         {going && (
           <div aria-hidden className="hai-tags">
-            {(against ? drivers.slice(0, -1) : [{ ...carOf(chased.current === "Nan" ? "nan" : me), name: chased.current }]).map(({ id, name, coat }, index) => <span key={id} data-tag={index} style={{ opacity: 0 }}><b style={{ "--hue": hues[coat] } as CSSProperties}><Face look={people[coat].face} size={24} />{name}</b></span>)}
+            {(chased ? [chased] : drivers.slice(0, -1)).map(({ id, name, coat }, index) => <span key={id} data-tag={index} style={{ opacity: 0 }}><b style={{ "--hue": hues[coat] } as CSSProperties}><Face look={people[coat].face} size={24} />{name}</b></span>)}
           </div>
         )}
         {going && count > 0 && <p aria-hidden className="con-counting"><b key={count}>{count}</b></p>}

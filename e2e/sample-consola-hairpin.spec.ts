@@ -115,6 +115,7 @@ test("a race is driven to its end, and says how everybody did", async ({ page })
 });
 
 test("on your own it's Nan you're after, and then yourself", async ({ page }) => {
+  test.slow();
   await open(page);
   await hold(page);
   await page.getByRole("radio", { name: "On your own" }).click();
@@ -127,6 +128,12 @@ test("on your own it's Nan you're after, and then yourself", async ({ page }) =>
   const laps = page.getByRole("dialog", { name: "Stopped" }).getByRole("listitem");
   await expect(laps.first()).toContainText("Nan27.48");
   await expect(laps.filter({ hasText: "Vera" })).toContainText("nothing yet");
+  // The first lap of theirs is their best, and from then on it's that one that goes round with them, under their own name.
+  await page.keyboard.press("Enter");
+  for (let tries = 0; tries < 20 && !(await page.locator(".hai-flash").count()); tries++) await go(page, 2.5);
+  await expect(page.locator(".hai-flash")).toContainText("Your first, and so your best");
+  await expect(page.locator("[data-tag]")).toHaveText("You");
+  await expect(page.locator("[data-dot]")).toHaveCount(2);
   await page.clock.resume();
   await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem("bisel-consola")!);

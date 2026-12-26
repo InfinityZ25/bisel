@@ -104,7 +104,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
   let [said, placed] = ["", 0];
   let [wrong, stuck] = [0, 0];
   const written = pen();
-  let ghost: { path: Path; name: string; coat: number } | null = null;
+  let ghost: { path: Path; coat: number } | null = null;
   let ghosted: ReturnType<typeof follow> = null;
   let began: number | null = null;
   let feet: Feet = { steer: 0, go: 0, brake: 0, push: false };
@@ -520,10 +520,10 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       spun = calm() ? 0 : between(speed, -5, 5);
       if (mode === "model") wake();
     },
-    /** Off they go. Alone, `after` is who they go after. */
-    start(plan: Plan, who: Driver[], against: boolean, after: typeof ghost) {
+    /** Off they go. */
+    start(plan: Plan, who: Driver[], against: boolean) {
       set(plan, who, against);
-      ghost = after;
+      ghost = null;
       mode = "race";
       // Again, and there's nothing to fly down from.
       waits = calm() || flown >= 1 ? 3.4 : FLIGHT + 2.2;
@@ -531,9 +531,9 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       before = 0;
       wake();
     },
-    /** Somebody was quicker: from now on it's them you go after. */
-    after(next: typeof ghost) {
-      ghost = next;
+    /** From now on it's this lap you go after, in a car of this colour. */
+    after(path: Path, coat: number) {
+      ghost = { path, coat };
     },
     hold() {
       if (mode !== "race") return;
