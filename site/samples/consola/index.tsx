@@ -185,6 +185,8 @@ export default function Consola() {
   };
 
   const player = who ? save.players[who] : null;
+  // The screens it starts with are still on their way at first, and a page has a name from the beginning.
+  const named = <h1 className="sr-only">Consola</h1>;
   return (
     <SampleFrame slug="consola" app>
       <style dangerouslySetInnerHTML={{ __html: machine + cartridges + rooms }} />
@@ -205,12 +207,12 @@ export default function Consola() {
           className="consola"
           style={sizes ? ({ "--u": `${sizes.unit}px`, "--print": `${sizes.print}px`, "--big": Math.min(1.5, sizes.unit), "--front": `${sizes.front}px`, "--machine": `${sizes.face}px` } as CSSProperties) : undefined}
         >
-          {phase === "off" && <h1 className="sr-only">Consola</h1>}
+          {phase === "off" && named}
           {room && sizes && phase !== "off" && (
             <>
               {phase !== "boot" && <Suspense><Room ref={wall} room={hung ?? player?.room ?? "silk"} game={phase === "who" ? { ...games[0], look: theme } : chosen} still={calm || over === "night" || Boolean(playing)} dim={(holding || place !== "shelf") && !hung} /></Suspense>}
-              {phase === "boot" && <Suspense><Start sizes={sizes} room={room.width} onDone={() => { tell({ type: "start" }); setPhase(getSave().who ? "home" : "who"); }} /></Suspense>}
-              {phase === "who" && <Suspense><Who sizes={sizes} room={room.width} first={save.who} onTry={setTrying} onChoose={(id) => { tell({ type: "sit", who: id }); setTrying(null); setPhase("home"); win("on"); }} /></Suspense>}
+              {phase === "boot" && <Suspense fallback={named}><Start sizes={sizes} room={room.width} onDone={() => { tell({ type: "start" }); setPhase(getSave().who ? "home" : "who"); }} /></Suspense>}
+              {phase === "who" && <Suspense fallback={named}><Who sizes={sizes} room={room.width} first={save.who} onTry={setTrying} onChoose={(id) => { tell({ type: "sit", who: id }); setTrying(null); setPhase("home"); win("on"); }} /></Suspense>}
               {phase === "home" && save.who && (
                 <>
                   <Home key={save.who} ref={home} sizes={sizes} room={room.width} alone={over === "alone"} away={Boolean(playing) || over === "alone"} covered={over === "settings" || over === "night"} flat={playing?.slug === "hairpin" || playing?.slug === "wrap" || playing?.slug === "spinet"} onOpen={setPlaying} onChosen={setChosen} onHold={setHolding} />
