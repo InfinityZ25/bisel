@@ -6,6 +6,8 @@ import { hold } from "./clock.js";
 /** Straight into Ribbon, with Vera on the sofa. */
 const open = async (page: Page, vera: object = {}) => {
   await page.addInitScript((save) => localStorage.getItem("bisel-consola") ?? localStorage.setItem("bisel-consola", save), JSON.stringify({ version: 1, started: true, who: "vera", jobs: [], players: { vera: { last: "home", ...vera } } }));
+  // Before there's a page, or a picture asked for already would keep a pad waiting on a slow machine.
+  await page.clock.install();
   await page.goto("/bisel/samples/consola/#ribbon");
   await page.locator("html[data-ready]").waitFor();
   // Before the light is there Enter is for nobody, nor is a pad's A.
