@@ -41,8 +41,12 @@ export function strike(typing: Typing, text: string, char: string, moment: numbe
 export const speedOf = ({ at, seconds }: Pick<Typing, "at" | "seconds">) => (at > 1 && seconds > 0 ? Math.round(((at - 1) / WORD / seconds) * 60) : 0);
 /** How much was right the first time, in a hundred. All of it is only said of all of it. */
 export const shareOf = ({ at, slipped }: Pick<Typing, "at" | "slipped">) => (at ? Math.floor((1 - slipped.length / at) * 100) : 100);
-/** How far somebody has got who does so many words a minute, after so many seconds, from 0 to 1. */
-export const farOf = (pace: number, seconds: number, all: number) => Math.min(1, (1 + (pace * WORD * seconds) / 60) / all);
+/** How many letters somebody has typed who does so many words a minute, after so many seconds. They had the first of them down when you had. */
+const doneBy = (pace: number, seconds: number) => 1 + (pace * WORD * seconds) / 60;
+/** How far they've got by then, from 0 to 1. At the end of the letter they wait. */
+export const farOf = (pace: number, seconds: number, all: number) => Math.min(1, doneBy(pace, seconds) / all);
+/** By how many letters whoever types is ahead of them, and below 0 how many they'd have typed on. */
+export const aheadOf = ({ at, seconds }: Pick<Typing, "at" | "seconds">, pace: number) => Math.round(at - doneBy(pace, seconds)) || 0;
 
 /** Which line it's on, and how far along. */
 export function placeOf(text: string, at: number) {

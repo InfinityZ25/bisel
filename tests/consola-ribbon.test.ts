@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { friends, players } from "../site/samples/consola/people.js";
 import { ACROSS, beside, isCapital, keyFor, nameOf, rowsFor } from "../site/samples/consola/ribbon/keys.js";
 import { letterOf, levels, textOf, WIDE } from "../site/samples/consola/ribbon/letters.js";
-import { begin, farOf, isFor, placeOf, rings, rivalOf, shareOf, speedOf, STAYS, strike, type Typing } from "../site/samples/consola/ribbon/typing.js";
+import { aheadOf, begin, farOf, isFor, placeOf, rings, rivalOf, shareOf, speedOf, STAYS, strike, type Typing } from "../site/samples/consola/ribbon/typing.js";
 import { begin as fresh } from "../site/samples/consola/save.js";
 
 /** Types all of it, one key every so many milliseconds. */
@@ -108,6 +108,24 @@ describe("how quick it was", () => {
     const text = "a".repeat(101);
     const { typing } = typed(text, text.slice(0, 51));
     expect(farOf(speedOf(typing), typing.seconds, text.length)).toBeCloseTo(typing.at / text.length);
+  });
+});
+
+describe("who was done first", () => {
+  const text = "a".repeat(61);
+  // Sixty keys after the first, in twelve seconds.
+  const { typing } = typed(text, text);
+  it("is whoever types, by as many letters as the other still has to go", () => {
+    expect(aheadOf(typing, 30)).toBe(30);
+    expect(aheadOf(typing, 0)).toBe(60);
+  });
+  it("is the other, though they stop at the end", () => {
+    expect(farOf(90, typing.seconds, text.length)).toBe(1);
+    expect(aheadOf(typing, 90)).toBe(-30);
+    expect(aheadOf(typing, 65)).toBeLessThan(0);
+  });
+  it("is neither when they were as quick", () => {
+    expect(aheadOf(typing, 60)).toBe(0);
   });
 });
 
