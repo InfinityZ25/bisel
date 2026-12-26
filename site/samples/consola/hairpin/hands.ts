@@ -3,14 +3,23 @@
  * wheels are turned, how hard it goes, and how hard it stops. It goes by itself
  * until somebody shows that they'd rather do that too.
  */
+import { laid, padsNow } from "../pad.js";
 import type { Feet } from "./feet.js";
+import type { Device } from "./seats.js";
 
-const keys: Record<string, "left" | "right" | "go" | "brake" | "push"> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "go", KeyW: "go", ArrowDown: "brake", KeyS: "brake", Space: "push", ShiftLeft: "push", ShiftRight: "push" };
+type Does = "left" | "right" | "go" | "brake" | "push";
+/** The two halves of a keyboard. Whoever has all of it has both, and Space is under either thumb. */
+const arrows: Record<string, Does> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "go", ArrowDown: "brake", ShiftRight: "push", Enter: "push", Slash: "push" };
+const letters: Record<string, Does> = { KeyA: "left", KeyD: "right", KeyW: "go", KeyS: "brake", ShiftLeft: "push", Space: "push" };
+const all: Record<string, Does> = { ...letters, ArrowLeft: "left", ArrowRight: "right", ArrowUp: "go", ArrowDown: "brake", ShiftRight: "push" };
+const keysOf = (only?: Device): Record<string, Does> => (only === undefined ? all : only === "arrows" ? arrows : only === "letters" ? letters : {});
 /** Nearer to its middle than this a stick is only being held. */
 const LOOSE = 0.12;
 
 export type Hands = ReturnType<typeof makeHands>;
-export function makeHands() {
+/** All there is to drive with, or only what one of several has. */
+export function makeHands(only?: Device) {
+  const keys = keysOf(only);
   const down = new Set<string>();
   /** The same for a finger, each by what it's on. */
   const held = new Map<number, "brake" | "push">();
@@ -18,9 +27,10 @@ export function makeHands() {
   let itself = true;
   const pad = () => {
     let [steer, go, brake, push] = [0, 0, 0, false];
-    for (const each of navigator.getGamepads?.() ?? []) {
-      if (!each?.connected) continue;
-      const { axes, buttons } = each;
+    if (typeof only === "string") return { steer, go, brake, push };
+    for (const each of padsNow()) {
+      if (only !== undefined && each.index !== only) continue;
+      const { axes, buttons } = laid(each);
       const [x = 0] = axes;
       // Finer near the middle, and all of it at the end.
       const far = Math.max(0, Math.abs(x) - LOOSE) / (1 - LOOSE);

@@ -12,14 +12,14 @@ const heardAs = (share: number) => 0.7 * min(1, max(0, share)) ** 1.7;
 export type Doing = { speed: number; go: number; push: number; slide: number; off: number; near: number; beside: number };
 export type Motor = NonNullable<ReturnType<typeof makeMotor>>;
 
-/** null where there's no sound at all. Only to be called for whoever has the sound on. */
-export function makeMotor() {
+/** null where there's no sound at all. Only to be called for whoever has the sound on. With several on one sofa each has their own, from their side of it and not as loud. */
+export function makeMotor(from = 0, much = 1) {
   const context = audio();
   if (!context) return null;
   const { sampleRate: rate } = context;
   const out = new GainNode(context, { gain: 0 });
   const press = new DynamicsCompressorNode(context, { threshold: -18, knee: 10, ratio: 4, attack: 0.004, release: 0.2 });
-  out.connect(press).connect(context.destination);
+  out.connect(new StereoPannerNode(context, { pan: from })).connect(press).connect(context.destination);
   const hiss = context.createBuffer(1, rate * 2, rate);
   const grains = hiss.getChannelData(0);
   for (let at = 0; at < grains.length; at++) grains[at] = random() * 2 - 1;
@@ -53,7 +53,7 @@ export function makeMotor() {
   return {
     set({ speed, go, push, slide, off, near, beside }: Doing) {
       audio(2);
-      if (!on) to(out.gain, heardAs(getFeel().sound), 0.12);
+      if (!on) to(out.gain, heardAs(getFeel().sound) * much, 0.12);
       on = true;
       const hz = 62 + 330 * speed ** 0.85 + push * 26;
       for (const [each, times] of own.waves) to(each.frequency, hz * times, 0.04);

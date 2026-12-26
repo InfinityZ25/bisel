@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { useConsole } from "./console.js";
 import { useControls } from "./controls.js";
-import { Big } from "./front.js";
+import { Big, PadKey } from "./front.js";
 import { useCalm, useNight } from "./hooks.js";
 import { tell, useSave, win } from "./memory.js";
 import { Focused, Score, type GameProps } from "./play.js";
@@ -204,7 +204,7 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
           {LANES.map((lane) => (
             <button key={lane} type="button" data-lane={lane} data-ring-none data-sound="none" aria-label={names[lane]} style={{ "--lane": inkOf(lane) } as CSSProperties} className="ple-key raised">
               <i aria-hidden />
-              {by !== "finger" && <span aria-hidden>{letters[by === "pad" ? "pad" : "keys"][lane]}</span>}
+              {by !== "finger" && <span aria-hidden>{by === "pad" ? <PadKey name={letters.pad[lane]} /> : letters.keys[lane]}</span>}
             </button>
           ))}
         </div>

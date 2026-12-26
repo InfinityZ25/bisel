@@ -115,8 +115,8 @@ export function makeCard(canvas: HTMLCanvasElement) {
     let [wide, high] = [0, 0];
     return {
       texture,
-      /** From here on it's drawn in this. */
-      open(width: number, height: number) {
+      /** From here on it's drawn in this, or in the lower left of it when that's all that's wanted: one that's made anew for each of several would take the card longer than all the drawing. */
+      open(width: number, height: number, much = width, tall = height) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
         if (wide !== width || high !== height) {
           [wide, high] = [width, height];
@@ -138,7 +138,7 @@ export function makeCard(canvas: HTMLCanvasElement) {
             gl.readBuffer(gl.NONE);
           }
         }
-        gl.viewport(0, 0, width, height);
+        gl.viewport(0, 0, much, tall);
       },
     };
   };

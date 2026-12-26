@@ -10,8 +10,8 @@ export type Controls = {
   button?: (name: "x" | "y" | "l" | "r" | "menu") => boolean | void;
   /** The second stick, from -1 to 1. */
   lean?: (x: number, y: number) => boolean | void;
-  /** Any button of a pad and any way of its cross, down and up, with the moment it happened: for a game that needs them as they are, before they become what a page understands. */
-  raw?: (name: PadButton | Way, down: boolean, moment: number) => boolean | void;
+  /** Any button of a pad and any way of its cross, down and up, with the moment it happened: for a game that needs them as they are, before they become what a page understands. A button says which pad it's on. */
+  raw?: (name: PadButton | Way, down: boolean, moment: number, index?: number) => boolean | void;
 };
 const stack: { current: Controls }[] = [];
 
@@ -31,4 +31,4 @@ const asked = (ask: (controls: Controls) => boolean | void) => [...stack].revers
 export const askBack = () => asked(({ back }) => back?.());
 export const askButton = (name: Parameters<NonNullable<Controls["button"]>>[0]) => asked(({ button }) => button?.(name));
 export const askLean = (x: number, y: number) => asked(({ lean }) => lean?.(x, y));
-export const askRaw = (name: PadButton | Way, down: boolean, moment: number) => asked(({ raw }) => raw?.(name, down, moment));
+export const askRaw = (name: PadButton | Way, down: boolean, moment: number, index?: number) => asked(({ raw }) => raw?.(name, down, moment, index));

@@ -8,6 +8,7 @@ import { body, LAMPS, wheel, WHEELS } from "./car.js";
 import { makeCard, type Shape } from "./card.js";
 import { see, type Eye } from "./eye.js";
 import { CORNER, landOf, REACH, SEA, type Kind } from "./land.js";
+import type { Pane } from "./panes.js";
 import { drop, highAt, KERB, VERGE, type Road } from "./road.js";
 import { carFragment, carVertex, dialFragment, dialVertex, glowFragment, glowVertex, landFragment, landVertex, nothing, roadFragment, roadVertex, skyFragment, skyVertex, waterFragment, worldFragment, worldVertex } from "./shaders.js";
 import { LIGHTS, RAIL, shapes, slice } from "./shapes.js";
@@ -32,6 +33,8 @@ export type Seen = {
 /** One light or one shade: from here to there, how wide at each, its colour and how much it covers, the ground under it, and what kind. */
 export type Glow = readonly [x: number, y: number, z: number, wide: number, tx: number, ty: number, tz: number, wider: number, red: number, green: number, blue: number, covers: number, ground: number, kind: number];
 export type Picture = {
+  /** The piece of the whole that this is, in pixels from the upper left corner. */
+  pane: Pane;
   eye: Eye;
   cars: readonly Seen[];
   /** How much larger than they are they're drawn, for whoever looks from far above. */
@@ -273,6 +276,171 @@ export function makeScene(canvas: HTMLCanvasElement) {
   };
 
   let dense = 1;
+  /** One piece of the picture. What's read back from the wet of the road is as large as the largest of them. */
+  const draw = ({ pane, eye, cars, grown, air, haze, time, cheer, dial: shown, lights, go, floor, glows }: Picture, most: readonly [number, number]): Matrix => {
+    if (!tones || !place) return none;
+    const { night } = tones;
+    const [left, right, top, bottom] = [pane.x, pane.x + pane.width, pane.y, pane.y + pane.height].map((each) => round(each * dense));
+    const [width, height] = [max(1, right - left), max(1, bottom - top)];
+    const corner = [left, canvas.height - bottom] as const;
+    const aspect = width / height;
+    const above = hypot(eye.x - eye.tx, eye.y - eye.ty, eye.z - eye.tz);
+    const sight = see(eye, aspect, max(0.4, above * 0.06), above + 1500);
+    const [first] = cars;
+    // Low enough for the shades to be long, and never in the way of the road ahead.
+    const sun = night ? [0.42, 0.34, -0.84] : [0.56, 0.6, -0.57];
+
+    // The lights over the line, each a lamp in a dark box.
+    const { road } = place;
+    const [hx, hz] = [road.ahead[0], road.across[0]];
+    const [on, off] = [go ? [0.3, 1, 0.5] : [1, 0.2, 0.12], [0.09, 0.03, 0.03]];
+    const gantry = LIGHTS.map(({ x, y, z }, index): Glow => {
+      const [r, g, b] = index < lights ? on : off;
+      const [px, pz] = [road.x[0] + hx * x - hz * z, road.z[0] + hz * x + hx * z];
+      return [px, road.y[0] + y, pz, index < lights ? 1.9 : 1.5, px, road.y[0] + y, pz, 1, r, g, b, index < lights ? 0.6 : 0.9, road.y[0], 1];
+    });
+    const hand = (list: Float32Array, into: (typeof fill)[number], all: readonly Glow[], room: number) => {
+      const much = min(room, all.length);
+      for (let index = 0; index < much; index++) list.set(all[index], index * 14);
+      into(list.subarray(0, much * 14), much);
+    };
+    hand(lists[0], fill[0], [...place.pools, ...floor], FLOORS);
+    hand(lists[1], fill[1], [...gantry, ...(air > 0.02 ? place.lamps : place.lamps.map((each) => [...each.slice(0, 3), 5.5, ...each.slice(4)] as unknown as Glow)), ...glows], AIRS);
+
+    const near = cars.filter(({ clear }) => clear === 1).slice(0, 4);
+    const lampAt = new Float32Array(16);
+    const lampTo = new Float32Array(16);
+    if (night && air > 0.02) near.forEach(({ x, y, z, heading, pitch }, index) => {
+      const [c, s] = [cos(heading), sin(heading)];
+      const down = -0.035 + pitch;
+      lampAt.set([x + c * LAMPS.head.x, y + 0.62, z + s * LAMPS.head.x, 1], index * 4);
+      lampTo.set([c * cos(down), sin(down), s * cos(down), (index ? 0.75 : 1) * air], index * 4);
+    });
+
+    // By day the sun throws shades: near by when we're in it, and everywhere when it stands before us.
+    const reach = air > 0.5 ? 92 : 470;
+    let shadeView: Matrix = none;
+    const fine = min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    if (!night) {
+      const [cx, cy, cz] = air > 0.5 ? [first.x + cos(first.heading) * 44, first.y, first.z + sin(first.heading) * 44] : [0, 0, 0];
+      const eyeOf = { x: cx + sun[0] * 600, y: cy + sun[1] * 600, z: cz + sun[2] * 600, tx: cx, ty: cy, tz: cz, focal: 1, roll: 0, sx: 0, sy: 0 };
+      const { right: along, up } = see(eyeOf, 1, 1, 2);
+      // It moves by whole dots, or every edge would crawl.
+      const dot = (2 * reach) / fine;
+      const [a, b] = [along, up].map((way) => round((way[0] * cx + way[1] * cy + way[2] * cz) / dot) * dot);
+      const c = sun[0] * cx + sun[1] * cy + sun[2] * cz;
+      const deep = air > 0.5 ? 260 : 700;
+      shadeView = new Float32Array([along[0] / reach, up[0] / reach, -sun[0] / deep, 0, along[1] / reach, up[1] / reach, -sun[1] / deep, 0, along[2] / reach, up[2] / reach, -sun[2] / deep, 0, -a / reach, -b / reach, c / deep, 1]);
+      shades.open(fine, fine);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.4, 3);
+      worldShade.use();
+      worldShade.set({ view: shadeView, mirror: 1, time, cheer });
+      for (const each of [...place.things, place.rail]) card.draw(each);
+      carShade.use();
+      carShade.set({ view: shadeView, mirror: 1, ground: 0 });
+      for (const each of cars) if (each.clear === 1) put(carShade, each, grown);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+
+    const { skyHigh, skyMid, skyLow } = tones;
+    const common = { view: sight.view, eye: sight.eye, sun, haze: skyLow.map((each, index) => each * 0.82 + skyMid[index] * 0.18), ridge: tones.ridge, night: Number(night), fog: (night ? 0.0046 : 0.0034) * haze, air, shaded: Number(!night), texel: (2 * reach) / fine, shadeView, shades: 0, lampAt, lampTo, mirror: 1, time, cheer, lens: [eye.focal / aspect, eye.focal] };
+    for (const each of lit) {
+      each.use();
+      each.set(common);
+    }
+    world.use();
+    world.set({ lit: tones.lit, shade: tones.shade, beam: tones.beam });
+    const cast = (mirror: number) => {
+      car.use();
+      car.set({ mirror, second: tones!.second, band: tones!.band, tail: tones!.tail, head: tones!.head, skyHigh, skyMid, skyLow, road: tones!.road, charge: tones!.charge });
+      for (const each of cars) {
+        if (mirror < 0 && each.clear < 1) continue;
+        car.set({ coat: each.coat, helmet: each.helmet, braking: each.braking, pushing: each.pushing, clear: each.clear, ground: each.y });
+        put(car, each, grown);
+      }
+    };
+    card.lay(shades.texture, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const gloss = (night ? 0.95 : 0.16) * air;
+    if (gloss > 0.01) {
+      // What stands over the road, upside down, in a picture half as fine: the road makes a blur of it anyway.
+      mirrored.open(...most, max(1, min(most[0], width >> 1)), max(1, min(most[1], height >> 1)));
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      world.use();
+      world.set({ mirror: -1 });
+      for (const each of place.things) card.draw(each);
+      world.set({ mirror: 1 });
+      cast(-1);
+      glow.use();
+      glow.set({ ...common, mirror: -1 });
+      gl.depthMask(false);
+      card.draw(airs);
+      gl.depthMask(true);
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(...corner, width, height);
+    // Only its own piece is wiped, and nothing of it reaches into another.
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(...corner, width, height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    ground.use();
+    ground.set({ field: tones.field, fieldDark: tones.fieldDark, furrow: tones.furrow, meadow: tones.meadow, stone: tones.lit.subarray(stuff("stone") * 3, stuff("stone") * 3 + 3), gravel: tones.gravel, sea: Number(place.sea) });
+    card.draw(place.land);
+    card.lay(mirrored.texture, 1);
+    tar.use();
+    tar.set({ road: tones.road, roadFar: tones.roadFar, roadLit: tones.roadLit, seam: tones.seam, paint: tones.paint, kerb: tones.kerb, gravel: tones.gravel, field: tones.field, meadow: tones.meadow, skyLow, skyMid, half_: place.half, gloss, mirrored: 1, size: [width, height], corner, filled: [min(1, (width >> 1) / most[0]), min(1, (height >> 1) / most[1])] });
+    card.draw(place.tar);
+    if (place.water) {
+      water.use();
+      water.set({ water: tones.water, waterNear: tones.waterNear, glitter: tones.glitter });
+      card.draw(place.water);
+    }
+    if (air > 0.002) {
+      // Last of what's solid, and only where nothing else is.
+      gl.depthFunc(gl.LEQUAL);
+      sky.use();
+      sky.set({ ...common, forward: sight.forward, right: sight.right, up: sight.up, skyHigh, skyMid, skyLow, sunTone: tones.sun, cloud: tones.cloud, cloudShade: tones.cloudShade, hillFar: tones.hillFar, hillMid: tones.hillMid, hillNear: tones.hillNear, field: tones.field, fieldDark: tones.fieldDark, water: tones.water, sea: Number(place.sea), rough: place.road.id === "pass" ? 2.1 : 1 });
+      card.draw(whole);
+    }
+    // What only lies on the road goes under whatever stands on it.
+    gl.depthMask(false);
+    glow.use();
+    glow.set(common);
+    card.draw(floors);
+    if (shown && shown.shown > 0.01) {
+      figures ??= card.print(printed());
+      card.lay(figures, 2);
+      const { x, y, z, heading, pitch, roll } = first;
+      const says = String(max(0, min(999, shown.says)));
+      const each = [...says].map(Number);
+      dial.use();
+      // It lies on the road however that bends under it.
+      gl.disable(gl.DEPTH_TEST);
+      dial.set({ view: sight.view, part: times(times(move(x, y + 0.03, z), turn("y", -heading)), times(turn("z", pitch), times(turn("x", roll), move(0.2, 0, 0)))), dial: tones.dial, dialEdge: tones.dialEdge, figure: tones.figure, charge: tones.charge, speed: min(1, shown.speed), shown: shown.shown, night: Number(night), print: 2, digits: [each[0], each[1] ?? -1, each[2] ?? -1, (3 - each.length) / 2] });
+      card.draw(plane);
+      gl.enable(gl.DEPTH_TEST);
+    }
+    gl.depthMask(true);
+    world.use();
+    for (const each of place.things) card.draw(each);
+    card.draw(place.rail);
+    if (air < 0.98) card.draw(place.skirt);
+    cast(1);
+    gl.depthMask(false);
+    glow.use();
+    card.draw(airs);
+    gl.depthMask(true);
+    gl.disable(gl.SCISSOR_TEST);
+    return sight.view;
+  };
   return {
     lay,
     resize(width: number, height: number, density: number) {
@@ -287,164 +455,11 @@ export function makeScene(canvas: HTMLCanvasElement) {
       tones = next;
       warm();
     },
-    /** What it gives back is where each place has ended up. */
-    draw({ eye, cars, grown, air, haze, time, cheer, dial: shown, lights, go, floor, glows }: Picture): Matrix {
-      if (!tones || !place || gl.isContextLost()) return none;
-      const { night } = tones;
-      const { width, height } = canvas;
-      const aspect = width / height;
-      const above = hypot(eye.x - eye.tx, eye.y - eye.ty, eye.z - eye.tz);
-      const sight = see(eye, aspect, max(0.4, above * 0.06), above + 1500);
-      const [first] = cars;
-      // Low enough for the shades to be long, and never in the way of the road ahead.
-      const sun = night ? [0.42, 0.34, -0.84] : [0.56, 0.6, -0.57];
-
-      // The lights over the line, each a lamp in a dark box.
-      const { road } = place;
-      const [hx, hz] = [road.ahead[0], road.across[0]];
-      const [on, off] = [go ? [0.3, 1, 0.5] : [1, 0.2, 0.12], [0.09, 0.03, 0.03]];
-      const gantry = LIGHTS.map(({ x, y, z }, index): Glow => {
-        const [r, g, b] = index < lights ? on : off;
-        const [px, pz] = [road.x[0] + hx * x - hz * z, road.z[0] + hz * x + hx * z];
-        return [px, road.y[0] + y, pz, index < lights ? 1.9 : 1.5, px, road.y[0] + y, pz, 1, r, g, b, index < lights ? 0.6 : 0.9, road.y[0], 1];
-      });
-      const hand = (list: Float32Array, into: (typeof fill)[number], all: readonly Glow[], room: number) => {
-        const much = min(room, all.length);
-        for (let index = 0; index < much; index++) list.set(all[index], index * 14);
-        into(list.subarray(0, much * 14), much);
-      };
-      hand(lists[0], fill[0], [...place.pools, ...floor], FLOORS);
-      hand(lists[1], fill[1], [...gantry, ...(air > 0.02 ? place.lamps : place.lamps.map((each) => [...each.slice(0, 3), 5.5, ...each.slice(4)] as unknown as Glow)), ...glows], AIRS);
-
-      const near = cars.filter(({ clear }) => clear === 1).slice(0, 4);
-      const lampAt = new Float32Array(16);
-      const lampTo = new Float32Array(16);
-      if (night && air > 0.02) near.forEach(({ x, y, z, heading, pitch }, index) => {
-        const [c, s] = [cos(heading), sin(heading)];
-        const down = -0.035 + pitch;
-        lampAt.set([x + c * LAMPS.head.x, y + 0.62, z + s * LAMPS.head.x, 1], index * 4);
-        lampTo.set([c * cos(down), sin(down), s * cos(down), (index ? 0.75 : 1) * air], index * 4);
-      });
-
-      // By day the sun throws shades: near by when we're in it, and everywhere when it stands before us.
-      const reach = air > 0.5 ? 92 : 470;
-      let shadeView: Matrix = none;
-      const fine = min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthMask(true);
-      if (!night) {
-        const [cx, cy, cz] = air > 0.5 ? [first.x + cos(first.heading) * 44, first.y, first.z + sin(first.heading) * 44] : [0, 0, 0];
-        const eyeOf = { x: cx + sun[0] * 600, y: cy + sun[1] * 600, z: cz + sun[2] * 600, tx: cx, ty: cy, tz: cz, focal: 1, roll: 0, sx: 0, sy: 0 };
-        const { right, up } = see(eyeOf, 1, 1, 2);
-        // It moves by whole dots, or every edge would crawl.
-        const dot = (2 * reach) / fine;
-        const [a, b] = [right, up].map((way) => round((way[0] * cx + way[1] * cy + way[2] * cz) / dot) * dot);
-        const c = sun[0] * cx + sun[1] * cy + sun[2] * cz;
-        const deep = air > 0.5 ? 260 : 700;
-        shadeView = new Float32Array([right[0] / reach, up[0] / reach, -sun[0] / deep, 0, right[1] / reach, up[1] / reach, -sun[1] / deep, 0, right[2] / reach, up[2] / reach, -sun[2] / deep, 0, -a / reach, -b / reach, c / deep, 1]);
-        shades.open(fine, fine);
-        gl.clear(gl.DEPTH_BUFFER_BIT);
-        gl.enable(gl.POLYGON_OFFSET_FILL);
-        gl.polygonOffset(1.4, 3);
-        worldShade.use();
-        worldShade.set({ view: shadeView, mirror: 1, time, cheer });
-        for (const each of [...place.things, place.rail]) card.draw(each);
-        carShade.use();
-        carShade.set({ view: shadeView, mirror: 1, ground: 0 });
-        for (const each of cars) if (each.clear === 1) put(carShade, each, grown);
-        gl.disable(gl.POLYGON_OFFSET_FILL);
-      }
-
-      const { skyHigh, skyMid, skyLow } = tones;
-      const common = { view: sight.view, eye: sight.eye, sun, haze: skyLow.map((each, index) => each * 0.82 + skyMid[index] * 0.18), ridge: tones.ridge, night: Number(night), fog: (night ? 0.0046 : 0.0034) * haze, air, shaded: Number(!night), texel: (2 * reach) / fine, shadeView, shades: 0, lampAt, lampTo, mirror: 1, time, cheer, lens: [eye.focal / aspect, eye.focal] };
-      for (const each of lit) {
-        each.use();
-        each.set(common);
-      }
-      world.use();
-      world.set({ lit: tones.lit, shade: tones.shade, beam: tones.beam });
-      const cast = (mirror: number) => {
-        car.use();
-        car.set({ mirror, second: tones!.second, band: tones!.band, tail: tones!.tail, head: tones!.head, skyHigh, skyMid, skyLow, road: tones!.road, charge: tones!.charge });
-        for (const each of cars) {
-          if (mirror < 0 && each.clear < 1) continue;
-          car.set({ coat: each.coat, helmet: each.helmet, braking: each.braking, pushing: each.pushing, clear: each.clear, ground: each.y });
-          put(car, each, grown);
-        }
-      };
-      card.lay(shades.texture, 0);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const gloss = (night ? 0.95 : 0.16) * air;
-      if (gloss > 0.01) {
-        // What stands over the road, upside down, in a picture half as fine: the road makes a blur of it anyway.
-        mirrored.open(max(1, width >> 1), max(1, height >> 1));
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        world.use();
-        world.set({ mirror: -1 });
-        for (const each of place.things) card.draw(each);
-        world.set({ mirror: 1 });
-        cast(-1);
-        glow.use();
-        glow.set({ ...common, mirror: -1 });
-        gl.depthMask(false);
-        card.draw(airs);
-        gl.depthMask(true);
-      }
-
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      ground.use();
-      ground.set({ field: tones.field, fieldDark: tones.fieldDark, furrow: tones.furrow, meadow: tones.meadow, stone: tones.lit.subarray(stuff("stone") * 3, stuff("stone") * 3 + 3), gravel: tones.gravel, sea: Number(place.sea) });
-      card.draw(place.land);
-      card.lay(mirrored.texture, 1);
-      tar.use();
-      tar.set({ road: tones.road, roadFar: tones.roadFar, roadLit: tones.roadLit, seam: tones.seam, paint: tones.paint, kerb: tones.kerb, gravel: tones.gravel, field: tones.field, meadow: tones.meadow, skyLow, skyMid, half_: place.half, gloss, mirrored: 1, size: [width, height] });
-      card.draw(place.tar);
-      if (place.water) {
-        water.use();
-        water.set({ water: tones.water, waterNear: tones.waterNear, glitter: tones.glitter });
-        card.draw(place.water);
-      }
-      if (air > 0.002) {
-        // Last of what's solid, and only where nothing else is.
-        gl.depthFunc(gl.LEQUAL);
-        sky.use();
-        sky.set({ ...common, forward: sight.forward, right: sight.right, up: sight.up, skyHigh, skyMid, skyLow, sunTone: tones.sun, cloud: tones.cloud, cloudShade: tones.cloudShade, hillFar: tones.hillFar, hillMid: tones.hillMid, hillNear: tones.hillNear, field: tones.field, fieldDark: tones.fieldDark, water: tones.water, sea: Number(place.sea), rough: place.road.id === "pass" ? 2.1 : 1 });
-        card.draw(whole);
-      }
-      // What only lies on the road goes under whatever stands on it.
-      gl.depthMask(false);
-      glow.use();
-      glow.set(common);
-      card.draw(floors);
-      if (shown && shown.shown > 0.01) {
-        figures ??= card.print(printed());
-        card.lay(figures, 2);
-        const { x, y, z, heading, pitch, roll } = first;
-        const says = String(max(0, min(999, shown.says)));
-        const each = [...says].map(Number);
-        dial.use();
-        // It lies on the road however that bends under it.
-        gl.disable(gl.DEPTH_TEST);
-        dial.set({ view: sight.view, part: times(times(move(x, y + 0.03, z), turn("y", -heading)), times(turn("z", pitch), times(turn("x", roll), move(0.2, 0, 0)))), dial: tones.dial, dialEdge: tones.dialEdge, figure: tones.figure, charge: tones.charge, speed: min(1, shown.speed), shown: shown.shown, night: Number(night), print: 2, digits: [each[0], each[1] ?? -1, each[2] ?? -1, (3 - each.length) / 2] });
-        card.draw(plane);
-        gl.enable(gl.DEPTH_TEST);
-      }
-      gl.depthMask(true);
-      world.use();
-      for (const each of place.things) card.draw(each);
-      card.draw(place.rail);
-      if (air < 0.98) card.draw(place.skirt);
-      cast(1);
-      gl.depthMask(false);
-      glow.use();
-      card.draw(airs);
-      gl.depthMask(true);
-      return sight.view;
+    /** All the pieces there are. What it gives back is where each place has ended up in each. */
+    draw(pictures: readonly Picture[]): Matrix[] {
+      if (!tones || !place || gl.isContextLost()) return pictures.map(() => none);
+      const most = [max(...pictures.map(({ pane }) => pane.width)), max(...pictures.map(({ pane }) => pane.height))].map((each) => max(1, round(each * dense) >> 1)) as [number, number];
+      return pictures.map((each) => draw(each, most));
     },
     /** Whether the card has worked out how to paint, which takes it a moment the first time. */
     ready: card.ready,

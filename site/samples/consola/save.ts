@@ -70,9 +70,10 @@ export type Happening =
   | { type: "shell"; shell: ShellId }
   | { type: "score"; score: number; tower: [x: number, width: number][] }
   | { type: "song"; song: string; score: number }
-  | { type: "lap"; road: string; time: number; path: number[] }
+  /** Theirs, or somebody's who sits beside them. */
+  | { type: "lap"; road: string; time: number; path: number[]; who?: PlayerId }
   | { type: "sheet" }
-  | { type: "win"; trophy: string; now: number }
+  | { type: "win"; trophy: string; now: number; who?: PlayerId }
   | { type: "forget" };
 
 /** Megabytes a second. An honest line: it's quicker for the first one than for the last. */
@@ -81,7 +82,7 @@ export const speedOf = (save: Save) => (save.paused || !save.jobs.length ? 0 : S
 export const secondsLeft = (save: Save, upTo = save.jobs.length) => save.jobs.slice(0, upTo).reduce((all, { size, done }) => all + size - done, 0) / SPEED;
 
 export function change(save: Save, happened: Happening): Save {
-  const { who } = save;
+  const who = (happened.type === "lap" || happened.type === "win" ? happened.who : undefined) ?? save.who;
   /** What happens to whoever is sitting there. With nobody there it's nobody's. */
   const theirs = (part: (player: Player) => Partial<Player>): Save => (who ? { ...save, players: { ...save.players, [who]: { ...save.players[who], ...part(save.players[who]) } } } : save);
   switch (happened.type) {

@@ -11,6 +11,7 @@ export const trophies: Trophy[] = [
   { id: "clicks", name: "It clicks", how: "For putting a cartridge in the slot", share: 81, earns: 20 },
   { id: "back", name: "The small print", how: "For reading the back of a cartridge", share: 64, earns: 20 },
   { id: "loud", name: "Neighbours", how: "For turning the sound on", share: 58, earns: 20 },
+  { id: "sofa", name: "Shove up", how: "For a race in Hairpin with somebody beside you", share: 44, earns: 30 },
   { id: "window", name: "Just looking", how: "For leaving the shop with nothing", share: 41, earns: 30 },
   { id: "sleep", name: "Lights out", how: "For putting the machine to sleep", share: 33, earns: 30 },
   { id: "roll", name: "To the last hole", how: "For playing a roll of Spinet to its end", share: 27, earns: 30 },

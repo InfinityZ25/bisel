@@ -34,7 +34,7 @@ export type LightOptions = {
   /** The second stick, on every picture while it leans, and once when it's let go. */
   onLean: (x: number, y: number) => void;
   /** All of a pad before it's any of these, down and up. True if a game has taken it. */
-  onRaw: (name: PadButton | Way, down: boolean, moment: number) => boolean;
+  onRaw: (name: PadButton | Way, down: boolean, moment: number, index?: number) => boolean;
   /** What the machine is being used with now, for what the hints say. */
   onBy: (by: By) => void;
 };
@@ -222,9 +222,9 @@ export function startLight({ root, onBack, onButton, onLean, onRaw, onBy }: Ligh
         sound("detent", { volume: 0.5 });
       } else say(names[way]);
     },
-    onButton(name, down, moment) {
+    onButton(name, down, moment, index) {
       now("pad");
-      if (onRaw(name, down, moment)) return;
+      if (onRaw(name, down, moment, index)) return;
       if (name === "a") {
         if (!down) return void say("Enter", "keyup");
         const on = active();

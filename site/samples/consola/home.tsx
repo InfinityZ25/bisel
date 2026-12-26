@@ -292,7 +292,8 @@ export function Home({ ref, sizes, room, alone, away: elsewhere, covered, flat, 
       if (name === "x" && place === "shelf") return play(inHand ?? game), true;
     },
     lean: (x, y) => (hand ? (held.current.get(hand)?.lean(x, y), true) : false),
-  });
+    // With a game over it the shelf isn't there: what the game doesn't want isn't for whatever was chosen here.
+  }, !elsewhere);
   // Whoever asks from another place.
   const handle = useRef<HomeHandle>(null);
   handle.current = { take, play };
