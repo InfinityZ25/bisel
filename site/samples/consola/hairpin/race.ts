@@ -273,5 +273,10 @@ export function eased({ road }: Race, car: Car, feet: Feet): Feet {
   if (abs(off) > 0.9) return feet;
   return { ...feet, steer: feet.steer + by * between(off * 2.4 - (car.side / road.half) * 0.12, -0.55, 0.55) };
 }
-/** How the others drive while you're about: none of them is left far behind, and none of them gets far away. It's more fun together. */
-export const kindly = ({ road }: Race, hand: Hand, ahead: number): Hand => ({ ...hand, skill: hand.skill * [0.965, 0.98, 1][road.hard - 1] * (1 + between(-ahead / 800, -0.1, 0.035)) });
+/** How the others drive on each kind of road: how much of what they can do, how much of that they give up for somebody who's behind, and over how many metres. */
+const WAITS = [[0.965, 0.42, 360], [0.98, 0.26, 520], [1, 0.14, 800]] as const;
+/** How they drive while you're about: none of them is left far behind, and none of them gets far away. On the easy road they wait for anybody. It's more fun together. */
+export const kindly = ({ road }: Race, hand: Hand, ahead: number): Hand => {
+  const [skill, waits, far] = WAITS[road.hard - 1];
+  return { ...hand, skill: hand.skill * skill * (1 + between(-ahead / far, -waits, 0.035)) };
+};
