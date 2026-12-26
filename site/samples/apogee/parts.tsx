@@ -1,6 +1,8 @@
-import { cn } from "bisel";
+import { Kbd, cn } from "bisel";
 import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 
+import { PadKey } from "../../parts/pad/pad.js";
+import { useByPad } from "./pads.js";
 import type { Run } from "./run.js";
 
 /** What there is to draw, four times a second at most. */
@@ -25,6 +27,13 @@ export function Plate({ title, aside, className, children, ...props }: Omit<Comp
 
 /** A lamp the size of a lentil. Unlit until there's an answer. */
 export const Lamp = ({ tone, className }: { tone?: "good" | "warn" | "bad"; className?: string }) => <span aria-hidden data-tone={tone} className={cn("apogee-lamp", className)} />;
+
+/** What it's pressed with, on whatever they have in their hands. On a phone there's only room for it once that's a pad. */
+export function Key({ keys, pad, free = false }: { keys?: string; pad: string; /** Only while the light's on nothing, as that's when this is what it presses. */ free?: boolean }) {
+  const by = useByPad();
+  if (by) return free && by === "lit" ? null : <Kbd aria-hidden className="apogee-pad-key"><PadKey name={pad} /></Kbd>;
+  return keys ? <Kbd aria-hidden className="max-xl:hidden touch:hidden">{keys}</Kbd> : null;
+}
 
 /**
  * What kind of room there is for it, for what's drawn to a size: a desk, a

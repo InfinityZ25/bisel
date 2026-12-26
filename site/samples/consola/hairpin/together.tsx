@@ -2,9 +2,9 @@
 import { Hand, Keyboard, Plus, X } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { PadKey, type PadThere } from "../../../parts/pad/pad.js";
 import { Face } from "../face.js";
-import { PadKey, PadSign } from "../front.js";
-import type { PadThere } from "../pad.js";
+import { PadSign } from "../front.js";
 import { playerOf, type PlayerId } from "../people.js";
 import type { Shape } from "./panes.js";
 import type { Driver, View } from "./play.js";

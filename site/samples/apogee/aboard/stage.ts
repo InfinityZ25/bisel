@@ -1,7 +1,8 @@
-import { cross, facing, flat, lens, times, undone, unit, type Mat, type Vec } from "./maths.js";
+import { cross, facing, flat, lens, placed, times, undone, unit, type Mat, type Vec } from "./maths.js";
 import type { Mesh } from "./mesh.js";
 import { everywhere, space } from "./space.glsl.js";
 import { PARTS, blaze, clear, spot, thing } from "./things.glsl.js";
+import type { Air, Ball, Look } from "./worlds.js";
 
 /* What draws it: the shadows first, then everything that can be touched, then what's too far away for that, and last what can be seen through. */
 
@@ -25,8 +26,13 @@ export type Picture = {
   slip: number;
   /** The world: how high over it and how far along it, in kilometres, and which way is away from it. null where it isn't seen. */
   world: { high: number; along: number; up: Vec } | null;
-  /** Where the Moon is, and the sine of half of what it takes of the sky. */
-  moon: { way: Vec; wide: number } | null;
+  /** Up to two others: which way each is, and the sine of half of what it takes of the sky. The first is in front. */
+  balls: readonly { ball: Ball; way: Vec; wide: number }[];
+  /** What's over your head, on the ground of a world that has air, and its second sun if it has one. */
+  air: Air | null;
+  twin: Vec | null;
+  /** What that ground is made of, and what grows out of it. */
+  land: Pick<Look, "soil" | "how" | "leaf" | "bloom">;
   stars: number;
   /** The ship: where she is, how much of her near side is out of the way, from 0 to 1, her lamps, and what of her is hot. */
   ship: Mat;
@@ -46,7 +52,7 @@ export type Picture = {
   items: readonly Item[];
   clear: readonly Item[];
   /** Fire under the engine, from 0 to 1, or round her on the way down. */
-  fire: { push: number; hot: number; /** Where it meets the ground, if there is any. */ foot: number };
+  fire: { push: number; hot: number; /** Where it meets the ground, if there is any. */ foot: number; /** In front of all of her: she's seen from behind. */ over?: boolean };
   /** Ten numbers each: where and how large, colour and how much of it, what it is and how it's turned. */
   spots: Float32Array;
   many: number;
@@ -58,10 +64,12 @@ const MOST = 3.4e6;
 const [SUN, LAMP] = [2048, 1024];
 
 type Program = { is: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
-type Loaded = { points: WebGLVertexArrayObject; count: number };
+type Loaded = { points: WebGLVertexArrayObject; count: number; held: WebGLBuffer[] };
+/** What there isn't. */
+const NONE: { ball: Ball; way: Vec; wide: number } = { ball: { kind: 0, seed: 0, ring: false, air: 0, skin: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] }, way: [0, 0, 1], wide: 0 };
 export type Stage = ReturnType<typeof createStage>;
 
-export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, () => Mesh>, able: (gl: WebGL2RenderingContext) => boolean = () => true) {
+export function createStage(canvas: HTMLCanvasElement, shapeOf: (name: string) => Mesh, able: (gl: WebGL2RenderingContext) => boolean = () => true) {
   const found = canvas.getContext("webgl2", { alpha: false, antialias: true, depth: true, powerPreference: "high-performance" });
   if (!found || !able(found)) return null;
   const gl = found;
@@ -126,23 +134,24 @@ export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, ()
   const load = (name: string): Loaded => {
     const before = own.loaded.get(name);
     if (before) return before;
-    const mesh = shapes[name]();
+    const mesh = shapeOf(name);
+    const held = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
     const points = gl.createVertexArray()!;
     gl.bindVertexArray(points);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, held[0]);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.points, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, held[1]);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.kinds, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(2);
     gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, held[2]);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    const made = { points, count: mesh.index.length };
+    const made = { points, count: mesh.index.length, held };
     own.loaded.set(name, made);
     return made;
   };
@@ -190,6 +199,15 @@ export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, ()
     broken: () => gone,
     /** Puts a shape on the card before it's needed, so that it isn't waited for when it is. */
     load: (name: string) => void load(name),
+    /** Takes off it what won't be needed again, or not for a good while. A world is most of what there's room for. */
+    forget(done: (name: string) => boolean) {
+      for (const [name, { points, held }] of own.loaded) {
+        if (!done(name)) continue;
+        gl.deleteVertexArray(points);
+        held.forEach((each) => gl.deleteBuffer(each));
+        own.loaded.delete(name);
+      }
+    },
 
     draw(it: Picture, fine = 1) {
       if (gone || !ready) return;
@@ -227,7 +245,7 @@ export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, ()
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.uniformMatrix4fv(programs.shadow.at("seen"), false, lights[index]);
         // Her own skin is over everything in the cabin. Of the lamp's light it stops none.
-        put(programs.shadow, index ? falls.filter(({ shape }) => shape !== "wren" && shape !== "land") : falls);
+        put(programs.shadow, index ? falls.filter(({ shape }) => shape !== "wren" && !shape.startsWith("land")) : falls);
       });
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -262,6 +280,10 @@ export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, ()
       gl.uniform4f(place("more"), it.open > 0.001 ? 1 : 0, 0, 0, it.slip);
       gl.uniform3f(place("fire"), it.burn, it.scorch, 0);
       gl.uniform4f(place("fog"), ...it.haze.tone, it.haze.thick);
+      gl.uniform3fv(place("soil"), it.land.soil.flat());
+      gl.uniform4f(place("ground"), ...it.land.how);
+      gl.uniform3f(place("leaf"), ...it.land.leaf);
+      gl.uniform3f(place("bloom"), ...it.land.bloom);
       gl.uniform1i(place("shade"), 0);
       gl.uniform1i(place("shade2"), 1);
       put(programs.thing, it.items);
@@ -274,8 +296,14 @@ export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, ()
       gl.uniform4f(far("lens"), (it.high * width) / height, it.high, width, height);
       gl.uniform4f(far("world"), it.world?.high ?? 1e6, it.world?.along ?? 0, it.world ? 1 : 0, 0);
       gl.uniform4f(far("light"), ...it.sun.way, it.sun.bright);
-      const moon = it.moon ?? { way: [0, 0, 1] as Vec, wide: 0 };
-      gl.uniform4f(far("moon"), ...moon.way, moon.wide);
+      const balls = [it.balls[0] ?? NONE, it.balls[1] ?? NONE];
+      gl.uniform4fv(far("ball"), balls.flatMap(({ way, wide }) => [...way, wide]));
+      gl.uniform4fv(far("kind"), balls.flatMap(({ ball }) => [ball.kind, ball.seed, Number(ball.ring), ball.air]));
+      gl.uniform3fv(far("skin"), balls.flatMap(({ ball }) => ball.skin.flat()));
+      gl.uniform4f(far("low"), ...(it.air?.low ?? [0, 0, 0] as const), it.air?.much ?? 0);
+      gl.uniform4f(far("high_"), ...(it.air?.high ?? [0, 0, 0] as const), it.air?.clouds ?? 0);
+      gl.uniform4f(far("twin"), ...(it.twin ?? [0, 0, 1] as const), Number(it.twin !== null));
+      gl.uniform3f(far("tone"), ...it.sun.tone);
       gl.uniform4f(far("how"), it.exposure, it.time, it.stars, 0);
       gl.bindVertexArray(nothing);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -289,16 +317,19 @@ export function createStage(canvas: HTMLCanvasElement, shapes: Record<string, ()
         const fire = programs.blaze.at;
         gl.useProgram(programs.blaze.is);
         gl.uniformMatrix4fv(fire("seen"), false, seen);
-        // It stands along her, and turns to whoever's looking.
-        const turn = Math.atan2(it.eye[0] - it.ship[12], it.eye[2] - it.ship[14]);
+        // It stands along her, and turns to whoever's looking, wherever that is from where she is.
+        const [ex, , ez] = placed(undone(it.ship), it.eye);
+        const turn = Math.atan2(ex, ez);
         const [c, s] = [Math.cos(turn), Math.sin(turn)];
         gl.uniformMatrix4fv(fire("where"), false, times(it.ship, new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1])));
         gl.uniform4f(fire("how"), it.exposure, it.time, it.fire.foot, 0);
         gl.bindVertexArray(nothing);
         if (it.fire.push > 0.004) {
+          if (it.fire.over) gl.disable(gl.DEPTH_TEST);
           gl.uniform4f(fire("size"), 6.5, 17, -6.2, 0);
           gl.uniform4f(fire("burn"), it.fire.push, 0, 1.05, 0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.enable(gl.DEPTH_TEST);
         }
         if (it.fire.hot > 0.004) {
           gl.uniform4f(fire("size"), 12, 34, 27, 0);

@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 
 import moon from "./aboard/moon.webp";
 import { useBook } from "./aboard/saved.js";
-import { rocks } from "./aboard/trip.js";
 import { clock, whole } from "./clock.js";
 import { RocketDrawing } from "./drawing.js";
 import { keep, useKept } from "./kept.js";
@@ -25,19 +24,21 @@ const Someone = () => <svg aria-hidden viewBox="0 0 8 18" width={(METRE * 1.75 *
 
 /** The one that doesn't stand here. She's up there already, and anyone can go aboard. */
 function Wren() {
-  const { chapter, trips, found, best, softest } = useBook();
+  const { chapter, trips, known, found, friends, best, softest } = useBook();
+  /** Everywhere she's been and has said hello. */
+  const been = Math.max(known - 1, Math.min(1, trips));
   const away = chapter !== null && chapter !== "sea" && chapter !== "aboard";
   return (
     <section aria-labelledby="wren" className="apogee-wren lifted edge rounded-card bg-surface">
       <img src={moon} alt="Wren standing on the Moon on her four legs, with an astronaut and a flag beside her and the Earth low over the hills." width={960} height={480} loading="lazy" />
       <div className="flex flex-col items-start gap-4 p-5">
         <div>
-          <h2 id="wren" className="text-heading font-semibold tracking-tight text-ink">Wren, and the Moon</h2>
-          <p className="mt-1 text-body text-pretty text-ink-2">She’s in orbit, with room for one. Float about in her, mend a wing on the end of a line, then take her to the Moon and get out.</p>
+          <h2 id="wren" className="text-heading font-semibold tracking-tight text-ink">Wren, and everywhere else</h2>
+          <p className="mt-1 text-body text-pretty text-ink-2">She’s in orbit, with room for one. Float about in her, mend a wing on the end of a line, then take her to the Moon and get out. Something up there knows the way to the next one.</p>
         </div>
         <Facts layout="grid" className="w-full" items={[
-          { label: "Been there", value: trips ? `${trips} ${trips === 1 ? "time" : "times"}` : "Not yet" },
-          { label: "Rocks found", value: `${found.length} of ${rocks.length}` },
+          { label: "Been to", value: been ? `${been} ${been === 1 ? "world" : "worlds"}` : "Nowhere yet" },
+          { label: friends.length ? "Rocks and friends" : "Rocks found", value: friends.length ? `${found.length} and ${friends.length}` : String(found.length) },
           { label: "Highest jump", value: best ? `${best.toFixed(1)} m` : "None" },
           { label: "Softest landing", value: softest === null ? "None" : `${softest.toFixed(1)} m/s` },
         ]} />
@@ -84,7 +85,7 @@ export default function Hangar({ run, onBack, onRoll }: { run: Run; onBack: () =
             </label>
           ))}
         </fieldset>
-        <Card title={rocket.name} description={rocket.kind} footer={<Button variant="primary" className="w-full" onClick={() => onRoll()}>Roll it out</Button>}>
+        <Card title={rocket.name} description={rocket.kind} footer={<Button data-first="" variant="primary" className="w-full" onClick={() => onRoll()}>Roll it out</Button>}>
           <div className="flex flex-col gap-4">
             <p className="text-body text-pretty text-ink-2">{rocket.about}</p>
             <Facts items={[

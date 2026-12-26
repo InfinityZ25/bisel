@@ -3,6 +3,7 @@ import { getFeel, glowScreen, jolt, refuse, shakeScreen, shine, sound, touch } f
 import { pressureAt } from "./flight.js";
 import { stations } from "./stations.js";
 import type { Day, Entry } from "./day.js";
+import { shiver } from "./pads.js";
 import type { Run } from "./run.js";
 import { createRumble, type Rumble } from "./rumble.js";
 
@@ -22,6 +23,7 @@ export function follow(run: Run, stage: HTMLElement, calm: () => boolean) {
   let clock = 0;
   let shaking = false;
   let lit = 0;
+  let shivered = 0;
 
   const each = run.each((day, seconds) => {
     const { body, phase, throttle, flow, rocket } = day;
@@ -44,6 +46,13 @@ export function follow(run: Run, stage: HTMLElement, calm: () => boolean) {
     } else if (shaking) {
       stage.style.transform = "";
       shaking = false;
+    }
+
+    // In the hands it goes on for as long as it burns, a tenth of a second at a time.
+    shivered += seconds;
+    if (felt > 0.02 && shivered > 0.1) {
+      shivered = 0;
+      shiver(Math.min(1, felt * (0.12 + 0.6 * near)), Math.min(1, 0.1 * felt + (phase === "burn" ? 0.7 * flow.strain ** 4 : 0)), 170);
     }
 
     // The fire flickers by a few hundredths: seen, and never a flash.
@@ -74,7 +83,15 @@ export function follow(run: Run, stage: HTMLElement, calm: () => boolean) {
   };
 }
 
+/** What a pad does of it in the hands: its heavy side, its light one, and for how long. */
+const blows: Partial<Record<Entry["what"], [heavy: number, light: number, milliseconds: number]>> = {
+  fault: [0.4, 0, 180], no: [0.4, 0.2, 200], "all-go": [0, 0.4, 260], commit: [0.6, 0.2, 160], ignition: [0.3, 0.6, 500], abort: [0.7, 0.2, 260], "cut-off": [0.6, 0, 160],
+  part: [1, 0.4, 260], light: [0.5, 0.3, 240], "engine-out": [1, 0.6, 360], stuck: [0.5, 0.3, 300], orbit: [0, 0.6, 420], lost: [1, 1, 800],
+};
+
 function answer({ what, text, tone, station }: Entry, day: Day, stage: HTMLElement) {
+  const [heavy, light, milliseconds] = blows[what] ?? [0, 0, 0];
+  if (milliseconds) shiver(heavy, light, milliseconds);
   switch (what) {
     case "second": {
       if (day.phase !== "final") return;

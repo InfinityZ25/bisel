@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { makePad } from "./pad.js";
+
 const [PHONE, DESK] = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 /** For what the day itself takes. A machine without a graphics card can be half a minute over its first picture, and the count waits for it. */
 const LONG = { timeout: 45_000 };
@@ -113,6 +115,84 @@ test("somebody changes their mind in the last ten seconds, and it can still be s
   await expect(says(page)).toContainText("Held. Back to T−00:45.");
   await expect(time(page)).toHaveAccessibleName("T−00:45");
   await expect(bar(page)).toContainText("Holding.");
+});
+
+test("a pad does all of it, and its lowest button is whatever there is to do now", async ({ page }) => {
+  test.slow();
+  const pad = await makePad(page);
+  await open(page, "#seed=2&gentle&at=-70&hurry");
+  await pad.plug();
+  /** What A says it does, once it says so, and then A. */
+  const now = async (label: string) => {
+    await expect(act(page)).toContainText(label, LONG);
+    await page.waitForTimeout(400);
+    await pad.press("a");
+  };
+  /** A switch under a cover takes two: one for the cover. And then the light's off it again. */
+  const thrown = async (name: string) => {
+    await expect(page.getByRole("switch", { name })).toBeFocused();
+    await expect(page.locator("[data-lit]")).toHaveCount(1);
+    await expect(async () => {
+      if (!(await page.getByRole("switch", { name }).isChecked())) await pad.press("a");
+      await expect(page.getByRole("switch", { name })).toBeChecked({ timeout: 900 });
+    }).toPass();
+    await expect(page.locator("[data-lit]")).toHaveCount(0);
+  };
+  await now("Carry on");
+  // What's printed on it is said on the buttons, once what was there before has gone.
+  await expect(act(page).locator("kbd")).toHaveCount(1);
+  await expect(act(page).locator("kbd")).toHaveText("A");
+  await expect(page.locator("[data-hold] kbd")).toHaveText("Y");
+  await now("To the switches");
+  await thrown("Pressure");
+  await now("To the switches");
+  await thrown("Own power");
+  await now("Ask the room");
+  await now("To the button");
+  await expect(page.locator(".apogee-lid")).toBeFocused();
+  await pad.press("a");
+  await expect(page.getByRole("button", { name: "Launch", exact: true })).toBeFocused();
+  await page.waitForTimeout(400);
+  await pad.press("a");
+  await expect(says(page)).toContainText(/going|Ignition|Liftoff|T−/i, LONG);
+  await expect(page.locator(".apogee-desk")).toHaveAttribute("data-part", "flight", LONG);
+  expect(await pad.shook()).toBeGreaterThan(4);
+});
+
+test("a pad's stick is the lever, and its light goes round the hangar", async ({ page }) => {
+  test.slow();
+  const pad = await makePad(page);
+  await open(page, "#seed=4&gentle&rocket=needle&at=20");
+  await pad.plug();
+  const lever = page.getByRole("slider", { name: "Engines" });
+  const at = () => lever.inputValue().then(Number);
+  await pad.press("a");
+  const before = await at();
+  await pad.lean(0, 1);
+  await expect.poll(at, LONG).toBeLessThan(before);
+  await pad.lean(0, 0);
+  const eased = await at();
+  await pad.press("rt");
+  await expect.poll(at, LONG).toBeGreaterThan(eased);
+  await pad.press("view");
+  await expect(page.getByRole("heading", { level: 1, name: "The hangar" })).toBeVisible();
+  // It comes up on what there is to do, and goes from there to the one that stands beside it.
+  await expect(page.locator("[data-lit]")).toHaveText("Roll it out");
+  await pad.press("left");
+  const lit = page.locator("[data-lit] input[type=radio]");
+  await expect(lit).toBeFocused();
+  await pad.press("a");
+  await expect(lit).toBeChecked();
+  const which = await lit.inputValue();
+  await pad.press("b");
+  await expect(page.getByRole("heading", { level: 1, name: "The hangar" })).toHaveCount(0);
+  expect((await kept(page))!.rocket).toBe(which);
+  // A hand on the mouse, and it's out.
+  await pad.press("right");
+  await expect(page.locator("[data-lit]")).toHaveCount(1);
+  await page.mouse.move(400, 300);
+  await page.mouse.move(420, 300);
+  await expect(page.locator("[data-lit]")).toHaveCount(0);
 });
 
 test("the lever's there from the first second, and the arrows are it", async ({ page }) => {

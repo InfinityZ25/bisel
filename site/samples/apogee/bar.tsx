@@ -1,4 +1,4 @@
-import { Button, HoldButton, Kbd, Readout, Segmented, cn } from "bisel";
+import { Button, HoldButton, Readout, Segmented, cn } from "bisel";
 import { CirclePause, CirclePlay } from "lucide-react";
 import { useEffect, useRef } from "react";
 
@@ -7,6 +7,7 @@ import { WINDOW, type Day } from "./day.js";
 import { RECYCLED, START } from "./ground.js";
 import { keep, useKept } from "./kept.js";
 import type { Next } from "./next.js";
+import { Key } from "./parts.js";
 import { canHurry, type Pace, type Run } from "./run.js";
 
 const paces: { value: string; label: string; name: string }[] = [{ value: "1", label: "1×", name: "Real time" }, { value: "4", label: "4×", name: "Four times as fast" }, { value: "16", label: "16×", name: "Sixteen times as fast" }];
@@ -68,7 +69,7 @@ export function Bar({ run, day, now, rate, big, onGo }: { run: Run; day: Day; no
       {onGround && (
         <div className="apogee-orders">
           <HoldButton tone="danger" duration={1000} done="Scrubbed" disabled={!counting} onHold={() => run.order({ do: "scrub" })}>Scrub</HoldButton>
-          <Button data-hold="" aria-keyshortcuts="h" variant={final ? "danger" : "secondary"} icon={paused ? <CirclePlay aria-hidden /> : <CirclePause aria-hidden />} disabled={(!counting && !final) || (counting && Boolean(held?.own) && time > -11)} className="apogee-hold" onClick={onHold(() => run.order({ do: paused ? "resume" : "hold" }))}>{paused ? "Resume" : "Hold"}<Kbd aria-hidden className="max-xl:hidden touch:hidden">H</Kbd></Button>
+          <Button data-hold="" aria-keyshortcuts="h" variant={final ? "danger" : "secondary"} icon={paused ? <CirclePlay aria-hidden /> : <CirclePause aria-hidden />} disabled={(!counting && !final) || (counting && Boolean(held?.own) && time > -11)} className="apogee-hold" onClick={onHold(() => run.order({ do: paused ? "resume" : "hold" }))}>{paused ? "Resume" : "Hold"}<Key keys="H" pad="Y" /></Button>
         </div>
       )}
       <div className="apogee-pace" data-back={back || undefined}>
@@ -80,7 +81,7 @@ export function Bar({ run, day, now, rate, big, onGo }: { run: Run; day: Day; no
         ) : also ? <Button className="apogee-also" onClick={onAlso(() => onGo(also.to))}>{also.label}</Button> : rate > 1 && <span className="text-caption text-ink-3 tabular-nums">{rate}×<span className="apogee-wide"> as fast</span></span>}
       </div>
       <Button data-act="" variant="primary" aria-keyshortcuts="d" aria-disabled={!act || undefined} aria-label={act ? undefined : "Nothing to do for now"} data-empty={!act || undefined} className="apogee-act" onClick={onAct(() => act && (act.order ? run.order(act.order) : onGo(act.to)))}>
-        {act?.label}{act && <Kbd aria-hidden className="max-xl:hidden touch:hidden">D</Kbd>}
+        {act?.label}{act && <Key keys="D" pad="A" free />}
       </Button>
     </div>
   );

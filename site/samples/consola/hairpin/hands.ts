@@ -3,7 +3,7 @@
  * wheels are turned, how hard it goes, and how hard it stops. It goes by itself
  * until somebody shows that they'd rather do that too.
  */
-import { laid, padsNow } from "../pad.js";
+import { laid, padsNow } from "../../../parts/pad/pad.js";
 import type { Feet } from "./feet.js";
 import type { Device } from "./seats.js";
 

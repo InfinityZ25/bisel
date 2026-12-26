@@ -5,9 +5,9 @@
  */
 import { sound, touch } from "bisel";
 
-import { startPads, type PadButton, type Pads } from "./pad.js";
+import { startPads, type PadButton, type Pads } from "../../parts/pad/pad.js";
+import { pace, towards, type Way } from "../../parts/pad/way.js";
 import { makeRing, type Ink } from "./ring.js";
-import { pace, towards, type Way } from "./way.js";
 
 export type By = "keys" | "pad" | "hand" | "finger";
 export type Light = {

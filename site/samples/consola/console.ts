@@ -1,9 +1,9 @@
 /* What every part of the machine can ask of it. */
 import { createContext, useContext } from "react";
 
+import type { PadThere } from "../../parts/pad/pad.js";
 import type { By, Light } from "./light.js";
 import type { Game } from "./games.js";
-import type { PadThere } from "./pad.js";
 import type { RoomId } from "./things.js";
 
 export type Place = "shelf" | "friends" | "trophies" | "shop" | "gallery" | "downloads";

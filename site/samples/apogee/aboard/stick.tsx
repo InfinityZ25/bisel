@@ -24,6 +24,16 @@ export function Stick({ game, off }: { game: Game; /** There's nothing to steer.
     game.steer([x, y]);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
+  // Sent there by a key, a pad or the computer, it goes along, and whoever looks on sees how it's done.
+  useEffect(() => {
+    let [x, y] = [0, 0];
+    return game.each(({ hand }) => {
+      if (held.current !== null || (x === hand.x && y === hand.y)) return;
+      const off = Math.max(1, Math.hypot(hand.x, hand.y));
+      knob.current!.style.transform = `translate(${((hand.x / off) * 26).toFixed(1)}px, ${((-hand.y / off) * 26).toFixed(1)}px)`;
+      [x, y] = [hand.x, hand.y];
+    });
+  }, [game]);
   const follow = (event: PointerEvent) => {
     const box = pad.current!.getBoundingClientRect();
     const [dx, dy] = [(event.clientX - box.left) / box.width - 0.5, 0.5 - (event.clientY - box.top) / box.height];
