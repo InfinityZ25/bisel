@@ -107,6 +107,19 @@ test("time waits as well, for whoever has to answer the door", async ({ page }) 
   await expect(page.locator('[data-says="speed"]')).toHaveText("33");
 });
 
+test("whoever takes longer than the other is told so, and it's their best all the same", async ({ page }) => {
+  await open(page);
+  await hold(page);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".rib-board")).toContainText("Teo does 14");
+  for (const [at, char] of [...(await onPaper(page))].entries()) {
+    if (at) await page.clock.fastForward(1500);
+    await press(page, char);
+  }
+  await expect(over(page)).toContainText("8 words a minute, and that’s your best");
+  await expect(over(page)).toContainText("Teo was done before you.");
+});
+
 test("whoever is still typing at the end hasn't chosen anything by that", async ({ page }) => {
   await open(page, { songs: { "ribbon/fridge": 900 }, played: { ribbon: { times: 1, last: 0 } } });
   await hold(page);

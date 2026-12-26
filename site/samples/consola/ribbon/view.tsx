@@ -17,7 +17,7 @@ import { letterOf, levelOf, levels, textOf, WIDE, type Level } from "./letters.j
 import { Hammers, Keys, Roller, Sheet } from "./machine.js";
 import css from "./ribbon.css?inline";
 import { clack, readied } from "./sound.js";
-import { begin, farOf, isFor, placeOf, rings, rivalOf, shareOf, speedOf, STAYS, strike, type Rival, type Typing } from "./typing.js";
+import { aheadOf, begin, farOf, isFor, placeOf, rings, rivalOf, shareOf, speedOf, STAYS, strike, type Rival, type Typing } from "./typing.js";
 
 const people = [...players, ...friends].map(({ id, name, face }) => ({ id, name: name.split(" ")[0], face }));
 const someone = (id: string) => people.find((each) => each.id === id)!;
@@ -142,10 +142,10 @@ export function Ribbon({ sizes, room, onLeave }: GameProps) {
     one(".rib-tape").animate([{ transform: "translateY(-60%)" }, { transform: "translateY(-60%)", offset: 0.3 }, { transform: "none" }], { duration: 130 });
   };
   const finish = () => {
-    const { at, seconds, slipped } = typing.current;
+    const { slipped } = typing.current;
     const [speed, share] = [speedOf(typing.current), shareOf(typing.current)];
     const record = speed > best(level);
-    const ahead = Math.round(at - farOf(rival.pace, seconds, text.length) * text.length);
+    const ahead = aheadOf(typing.current, rival.pace);
     if (record) tell({ type: "song", song: saved(level), score: speed });
     win("sealed");
     if (!slipped.length) win("spotless");
@@ -395,9 +395,9 @@ export function Ribbon({ sizes, room, onLeave }: GameProps) {
 }
 
 /** How it went between the two of them. */
-function told({ ahead, rival: { pace } }: Ended, own: boolean, name: string) {
+function told({ ahead, record, rival: { pace } }: Ended, own: boolean, name: string) {
   const letters = `${Math.abs(ahead)} ${Math.abs(ahead) === 1 ? "letter" : "letters"}`;
-  if (own) return ahead > 0 ? "" : `Your best is still ${pace}.`;
+  if (own) return record ? "" : `Your best is still ${pace}.`;
   if (ahead > 0) return `You were done ${letters} before ${name}.`;
   return ahead === 0 ? `You and ${name} were done together.` : `${name} was done before you.`;
 }
