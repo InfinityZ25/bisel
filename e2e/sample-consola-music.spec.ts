@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { setOut, songOf } from "../site/samples/consola/songs.js";
+import { songs } from "../site/samples/consola/songs/all.js";
 import { hold } from "./clock.js";
 
 /** Straight into one of the two games with music, with Vera on the sofa. */
@@ -12,7 +13,7 @@ const open = async (page: Page, game: "plectrum" | "spinet", vera: object = {}) 
   await page.clock.install();
   await page.goto(`/bisel/samples/consola/#${game}`);
   await page.locator("html[data-ready]").waitFor();
-  await expect(page.locator("[data-song]")).toHaveCount(3);
+  await expect(page.locator("[data-song]")).toHaveCount(game === "plectrum" ? songs.length : 3);
   // How large it is it hears from the browser, in a picture of the browser's own that no clock of ours brings on. Before that it has nothing to draw on.
   await expect.poll(() => page.locator(game === "plectrum" ? ".ple-road" : ".spi-paper").evaluate((canvas: HTMLCanvasElement) => canvas.width)).not.toBe(300);
 };
@@ -27,10 +28,10 @@ const skip = async (page: Page, seconds: number) => {
 };
 
 /* ---- Plectrum ---- */
-const kettle = setOut(songOf("kettle")!);
+const kettle = setOut(songOf("kettle")!, "medium");
 /** From the press that starts it until its first bar: it's counted in, and there's a breath before that. */
 const COUNTED = 4 * kettle.beat + 0.35;
-const letters = ["KeyD", "KeyF", "KeyJ", "KeyK"];
+const letters = ["KeyD", "KeyF", "KeyJ", "KeyK", "KeyL"];
 const lane = (page: Page, index: number) => page.locator(`.ple-key[data-lane="${index}"]`);
 const points = (page: Page) => page.locator(".con-points");
 /** Starts the first song with the clock in our hands. Gives back a way to go on to a second of it. */
@@ -105,35 +106,123 @@ test("it stops for whoever has to answer the door, and counts them back in", asy
   await expect(points(page)).toHaveCount(0);
 });
 
-test("a pad plays it as well, with both thumbs", async ({ page }) => {
+/** A controller with shapes on it, and a way to press each of its buttons. */
+const withPad = async (page: Page) => {
   await page.addInitScript(() => {
-    const pad = { connected: true, index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    const pad = { id: "DualSense Wireless Controller", mapping: "standard", connected: true, index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     Object.assign(window, { pad });
     navigator.getGamepads = () => [pad] as unknown as Gamepad[];
   });
+  return {
+    connect: () => page.evaluate(() => dispatchEvent(new Event("gamepadconnected"))),
+    /** From 0 to 1, as far as it's pressed. */
+    async set(button: number, value: number) {
+      await page.evaluate(([button, value]) => void Object.assign((window as unknown as { pad: { buttons: object[] } }).pad.buttons[button], { pressed: value > 0.5, value }), [button, value] as const);
+      await go(page, 0.04);
+    },
+  };
+};
+/** L2, L1, R1, R2 and the lowest of the four, by the numbers a browser has for them. */
+const [L2, L1, R1, R2, CROSS] = [6, 4, 5, 7, 0];
+
+test("a pad plays it as well, with two fingers of each hand on its shoulders", async ({ page }) => {
+  const { connect, set } = await withPad(page);
   await open(page, "plectrum");
   const until = await begin(page);
-  await page.evaluate(() => dispatchEvent(new Event("gamepadconnected")));
-  const set = async (button: number, down: boolean) => {
-    await page.evaluate(([button, down]) => void ((window as unknown as { pad: { buttons: { pressed: boolean }[] } }).pad.buttons[button as number].pressed = down as boolean), [button, down] as const);
-    await go(page, 0.04);
-  };
+  await connect();
   const [first] = kettle.notes;
   await until(first.at);
-  await set([14, 15, 2, 0][first.lane], true);
+  await set([L2, L1, R1, R2][first.lane], 1);
   await expect(lane(page, first.lane)).toHaveAttribute("data-down");
   await expect(points(page)).toHaveText("100");
-  await expect(lane(page, 3)).toHaveText("A");
+  await expect(page.locator(".ple-key")).toHaveText(["L2", "L1", "R1", "R2"]);
   // Two at once, for a chord.
-  await set([14, 15, 2, 0][first.lane], false);
-  await set(4, true);
-  await set(5, true);
+  await set([L2, L1, R1, R2][first.lane], 0);
+  await set(L1, 1);
+  await set(R1, 1);
   await expect(page.locator(".ple-key[data-down]")).toHaveCount(2);
-  await set(4, false);
-  await set(5, false);
+  await set(L1, 0);
+  await set(R1, 0);
   await expect(page.locator(".ple-key[data-down]")).toHaveCount(0);
-  await set(1, true);
+  // A trigger doesn't have to go all the way, and one that a finger only rests on isn't pulled.
+  await set(L2, 0.1);
+  await expect(page.locator(".ple-key[data-down]")).toHaveCount(0);
+  await set(L2, 0.4);
+  await expect(lane(page, 0)).toHaveAttribute("data-down");
+  await set(L2, 0.05);
+  await expect(page.locator(".ple-key[data-down]")).toHaveCount(0);
+  // There's no fifth string here, and a thumb that slips costs nobody the song.
+  for (const button of [CROSS, 2, 3, 12, 14]) {
+    await set(button, 1);
+    await set(button, 0);
+  }
+  await expect(page.locator(".ple-key[data-down]")).toHaveCount(0);
+  await expect(lane(page, 0)).toBeFocused();
+  await set(1, 1);
   await expect(page.getByRole("dialog", { name: "Stopped" })).toBeVisible();
+});
+
+test("it has three strings, four or five, and a pad has a finger for each of them", async ({ page }) => {
+  const { connect, set } = await withPad(page);
+  await open(page, "plectrum", { songs: { "plectrum/kettle": 25240, "plectrum/kettle/hard": 310 } });
+  const [easy, medium, hard] = ["Easy", "Medium", "Hard"].map((name) => page.getByRole("radio", { name }));
+  const song = page.getByRole("button", { name: /^Kettle Weather/ });
+  await expect(medium).toBeChecked();
+  await expect(page.locator(".ple-key")).toHaveCount(4);
+  await expect(song).toContainText("25,240");
+  await easy.click();
+  await expect(page.locator(".ple-key")).toHaveCount(3);
+  await expect(page.getByRole("list", { name: "Songs on three strings" })).toBeVisible();
+  // What somebody did on four isn't what they did on three.
+  await expect(song).not.toContainText("25,240");
+  // With a pad the shoulders go from one to the next, and stop at the last.
+  await hold(page);
+  await connect();
+  for (let press = 0; press < 3; press++) {
+    await set(R1, 1);
+    await set(R1, 0);
+  }
+  await expect(hard).toBeChecked();
+  await expect(song).toContainText("310");
+  await expect(page.locator(".ple-key")).toHaveText(["L2", "L1", "R1", "R2", "Cross"]);
+  await song.focus();
+  await set(CROSS, 1);
+  await expect(page.getByRole("group", { name: "Five strings" })).toBeVisible();
+  await expect(lane(page, 0)).toBeFocused();
+  await set(CROSS, 0);
+  const { notes, beat } = setOut(songOf("kettle")!, "hard");
+  const fifth = notes.find(({ lane, at }) => lane === 4 && notes.filter((note) => note.at === at).length === 1)!;
+  // Since it began there have been two pictures of forty milliseconds.
+  await skip(page, fifth.at + 4 * beat + 0.35 - 0.08);
+  await set(CROSS, 1);
+  await expect(lane(page, 4)).toHaveAttribute("data-down");
+  await expect(points(page)).toHaveText("100");
+  await set(CROSS, 0);
+  await set(1, 1);
+  await expect(page.getByRole("dialog", { name: "Stopped" })).toBeVisible();
+  // It's how they like it, the next time as well.
+  expect((await kept(page)).level).toBe("hard");
+});
+
+test("on three strings the song is the same and there's less of it to play, by the letters or the arrows", async ({ page }) => {
+  await open(page, "plectrum", { level: "easy" });
+  const { notes, long } = setOut(songOf("kettle")!, "easy");
+  const until = await begin(page);
+  await expect(page.locator(".ple-key")).toHaveText(["D", "F", "J"]);
+  await expect(page.getByRole("button", { name: "The highest string" })).toHaveAttribute("data-lane", "2");
+  await until(notes[0].at);
+  await page.keyboard.press(["ArrowLeft", "ArrowDown", "ArrowUp"][notes[0].lane]);
+  await expect(points(page)).toHaveText("100");
+  // The keys of the other strings are nobody's, and spoil nothing.
+  for (const key of ["KeyK", "KeyL", "ArrowRight", "Slash"]) await page.keyboard.press(key);
+  await expect(page.locator(".ple-notches [data-on]")).toHaveCount(1);
+  await expect(lane(page, 0)).toBeFocused();
+  await until(long + 1.6);
+  const over = page.getByRole("dialog", { name: "That’s the song" });
+  await expect(over).toContainText(`1 of ${notes.length} notes on three strings`);
+  const { songs } = await kept(page);
+  expect(songs["plectrum/kettle/easy"]).toBe(100);
+  expect(songs["plectrum/kettle"]).toBeUndefined();
 });
 
 test("what was done of a song is kept when it's over, and the next one to beat it is told so", async ({ page }) => {
@@ -235,7 +324,7 @@ test("a phone that's turned has them as they'd be if it had always been held tha
   const lying = { width: 844, height: 390 };
   // How far the neck reaches at its foot, and how many keys there are and how wide.
   const shapes = {
-    plectrum: () => page.locator(".ple-stage").evaluate((stage) => stage.style.getPropertyValue("--ple-wide")),
+    plectrum: () => page.locator(".ple-stage").evaluate((stage) => stage.style.getPropertyValue("--ple-medium")),
     spinet: () => page.locator(".spi").evaluate((all) => all.getAttribute("style")),
   };
   for (const game of ["plectrum", "spinet"] as const) {

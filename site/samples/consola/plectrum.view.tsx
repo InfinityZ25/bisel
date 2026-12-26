@@ -1,4 +1,4 @@
-import { Button, celebrate, cn, onSize, touch } from "bisel";
+import { Button, celebrate, cn, onSize, Segmented, sound, touch } from "bisel";
 import { ListMusic, Pause, Play as Go, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -9,27 +9,31 @@ import { Big } from "./front.js";
 import { useCalm, useNight } from "./hooks.js";
 import { tell, useSave, win } from "./memory.js";
 import { Focused, Score, type GameProps } from "./play.js";
-import { LANES, timesOf, type Lane } from "./plectrum.js";
+import { LANES, levels, timesOf, type Lane, type Level } from "./plectrum.js";
 import css from "./plectrum.css?inline";
 import { inkOf, type View } from "./plectrum.draw.js";
 import { makePlaying, type Ended, type Playing } from "./plectrum.play.js";
 import { BookStyle, Everybody, Hard, Hearing, Songs } from "./songbook.js";
-import { setOut, songOf, songs, type Song } from "./songs.js";
+import { setOut, songOf, type Song } from "./songs.js";
+import { songs } from "./songs/all.js";
 
-/** Where the keys are on any keyboard, whatever is printed on them. Four in a row, or the arrows for whoever has one hand free. */
-const keys: Record<string, Lane> = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
-/** On a pad the left thumb has two and the right thumb two, and the shoulders are for chords. */
-const pads: Record<string, Lane> = { left: 0, l: 0, right: 1, up: 1, down: 1, x: 2, a: 3, r: 3 };
-const letters = { keys: ["D", "F", "J", "K"], pad: ["←", "→", "X", "A"] };
-const [first, second, third, fourth] = ["The lowest string", "The second string", "The third string", "The highest string"];
-const names = [first, second, third, fourth];
+/** Where the keys are on any keyboard, whatever is printed on them. In a row, or the arrows and the one beside them for whoever has one hand free. */
+const keys: Record<string, Lane> = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, KeyL: 4, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, Slash: 4 };
+/** On a pad it's held like the neck: two fingers of each hand on the shoulders and the triggers, and the fifth is the thumb's. */
+const pads: Record<string, Lane> = { lt: 0, l: 1, r: 2, rt: 3, a: 4 };
+const letters = { keys: ["D", "F", "J", "K", "L"], pad: ["LT", "L", "R", "RT", "A"] };
+const nth = ["lowest", "second", "third", "fourth"];
+const say: Record<Level, { name: string; many: string }> = { easy: { name: "Easy", many: "three" }, medium: { name: "Medium", many: "four" }, hard: { name: "Hard", many: "five" } };
+const levelOf = (name: string) => levels.find((level) => level === name) ?? "medium";
+/** What their best is kept under. On four strings it's the name alone: there was a time when there were no others. */
+const keptAs = (song: Song, level: Level) => `plectrum/${song.id}${level === "medium" ? "" : `/${level}`}`;
 const figure = (score: number) => score.toLocaleString("en-GB");
 const lasts = (song: Song) => {
-  const seconds = Math.round(setOut(song).long);
+  const seconds = Math.round(setOut(song, "medium").long);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-/** A road of four strings, and three songs that come down it. */
+/** A road of three strings, four or five, and the songs that come down it. */
 export function Plectrum({ sizes, onLeave }: GameProps) {
   const { by, light } = useConsole();
   const save = useSave();
@@ -47,14 +51,18 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
   const gone = useRef<HTMLElement>(null);
   const still = useRef(calm);
   still.current = calm;
-  const best = (id: string) => save.players[save.who ?? "guest"].songs[`plectrum/${id}`];
+  const me = save.players[save.who ?? "guest"];
+  const level = levelOf(me.level);
+  const lanes = LANES[level];
+  const best = (song: Song) => me.songs[keptAs(song, level)];
+  const opens = useRef(level);
 
   const over = useRef<(ended: Ended) => void>(() => {});
   over.current = (ended) => {
-    const record = ended.score > (best(song.id) ?? 0);
+    const record = ended.score > (best(song) ?? 0);
     setEnded({ ...ended, record });
     setPhase("over");
-    if (record) tell({ type: "song", song: `plectrum/${song.id}`, score: ended.score });
+    if (record) tell({ type: "song", song: keptAs(song, level), score: ended.score });
     if (record && ended.hits > ended.all * 0.6) celebrate(undefined, { strength: 0.6 });
     if (ended.best >= 50) win("fifty");
     if (ended.hits === ended.all) win("clean");
@@ -81,7 +89,7 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
       onSlip: () => light()?.rumble(0.35, 0, 70),
       onEnd: (ended) => over.current(ended),
     }));
-    now.show(songs[0]);
+    now.show(songs[0], opens.current);
     return () => now.stop();
   }, [light]);
   // The neck is painted for this room and this hour.
@@ -97,10 +105,14 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
         const strike = front - { wide: 78 * unit, tall: 74, low: 38 }[kind];
         const far = { wide: 34 * unit, tall: 40, low: 6 }[kind];
         const more = (front - far) / (strike - far);
-        const half = { wide: Math.min(Math.max(262 * unit, 230), width * 0.3), tall: (width / 2 - 14) / more, low: Math.min(190 * unit, width * 0.24) }[kind];
-        const view: View = { width, height, unit: kind === "low" ? unit * 0.72 : unit, front, strike, far, half, dark: night, sharp };
-        playing.current?.fit(view, [{ wide: 190 * unit, tall: 190, low: 96 }[kind], front - 26 * unit]);
-        stage.current?.style.setProperty("--ple-wide", `${Math.round(half * 2 * more)}px`);
+        const four = { wide: Math.min(Math.max(262 * unit, 230), width * 0.3), tall: (width / 2 - 14) / more, low: Math.min(190 * unit, width * 0.24) }[kind];
+        // A neck with fewer strings is narrower, though not by all of one. Held up, a phone has no width to spare for that.
+        const view = (level: Level): View => {
+          const half = kind === "tall" ? four : four * { easy: 0.84, medium: 1, hard: 1.12 }[level];
+          stage.current?.style.setProperty(`--ple-${level}`, `${Math.round(half * 2 * more)}px`);
+          return { width, height, unit: kind === "low" ? unit * 0.72 : unit, front, strike, far, half, lanes: LANES[level], dark: night, sharp };
+        };
+        playing.current?.fit({ easy: view("easy"), medium: view("medium"), hard: view("hard") }, [{ wide: 190 * unit, tall: 190, low: 96 }[kind], front - 26 * unit]);
       };
     });
   }, [sizes, night, calm]);
@@ -109,11 +121,11 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
     setSong(next);
     setEnded(null);
     setPhase("going");
-    playing.current?.start(next);
+    playing.current?.start(next, level);
   };
   const hold = () => {
     playing.current?.hold();
-    LANES.forEach(mark);
+    lanes.forEach(mark);
     setPhase("held");
   };
   const goOn = () => {
@@ -122,25 +134,38 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
   };
   const choose = () => {
     playing.current?.hold();
-    playing.current?.show(song);
+    playing.current?.show(song, level);
     setPhase("choose");
+  };
+  const turn = (next: Level) => {
+    tell({ type: "level", level: next });
+    playing.current?.show(song, next);
   };
   const going = phase === "going";
   const latest = useRef(hold);
   latest.current = hold;
 
   const strike = (lane: Lane, down: boolean, moment: number, mouse = false) => {
+    if (!lanes.includes(lane)) return;
     if (down) playing.current?.press(lane, moment, mouse);
     else playing.current?.release(lane, moment);
-    if (mouse) LANES.forEach(mark);
+    if (mouse) lanes.forEach(mark);
     else mark(lane);
   };
   useControls({
     back: () => (going ? (hold(), true) : false),
-    button: (name) => (name === "menu" && (going || phase === "held") ? ((going ? hold : goOn)(), true) : false),
+    button: (name) => {
+      if (name === "menu" && (going || phase === "held")) return (going ? hold : goOn)(), true;
+      if (phase !== "choose" || (name !== "l" && name !== "r")) return false;
+      const next = levels[levels.indexOf(level) + (name === "l" ? -1 : 1)];
+      if (next) turn(next), sound("detent", { volume: 0.5 });
+      return true;
+    },
     raw: (name, down, moment) => {
       const lane = pads[name];
-      if (lane === undefined || (!going && down)) return false;
+      // While it's played nothing else on a pad does anything, but for the two that stop it: a thumb that slips costs nobody the song.
+      if (lane === undefined) return going && name !== "b" && name !== "menu";
+      if (!going && down) return false;
       strike(lane, down, moment);
       return going;
     },
@@ -160,14 +185,15 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
     };
     document.addEventListener("keydown", onKey, { signal });
     document.addEventListener("keyup", onKey, { signal });
+    const many = lanes.length;
     const laneAt = (x: number, y: number): Lane | null => {
       const all = stage.current!.querySelector(".ple-keys")!.getBoundingClientRect();
       const room = stage.current!.getBoundingClientRect();
       const kind = stage.current!.closest<HTMLElement>(".consola")!.dataset.kind;
-      // Up on the road a thumb has the quarter of the screen that's its own. A mouse has the string it points at.
-      if (kind !== "wide") return y < room.top + room.height * 0.3 ? null : (Math.min(3, Math.max(0, Math.floor(((x - room.left) / room.width) * 4))) as Lane);
-      const place = ((x - all.left) / all.width) * 4;
-      return place < -0.6 || place > 4.6 ? null : (Math.min(3, Math.max(0, Math.floor(place))) as Lane);
+      // Up on the road each string has its own share of the screen. A mouse has the string it points at.
+      if (kind !== "wide") return y < room.top + room.height * 0.3 ? null : (Math.min(many - 1, Math.max(0, Math.floor(((x - room.left) / room.width) * many))) as Lane);
+      const place = ((x - all.left) / all.width) * many;
+      return place < -0.6 || place > many + 0.6 ? null : (Math.min(many - 1, Math.max(0, Math.floor(place))) as Lane);
     };
     stage.current!.addEventListener("pointerdown", (event) => {
       if (event.button) return;
@@ -184,10 +210,10 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
         if (lane === undefined) return;
         pointers.delete(event.pointerId);
         // A mouse that took several at once lets go of them all.
-        for (const each of event.pointerType === "mouse" ? LANES : [lane]) strike(each, false, event.timeStamp);
+        for (const each of event.pointerType === "mouse" ? lanes : [lane]) strike(each, false, event.timeStamp);
       }, { signal });
     // What's let go somewhere else is never heard of here.
-    addEventListener("blur", () => LANES.forEach((lane) => strike(lane, false, performance.now())), { signal });
+    addEventListener("blur", () => lanes.forEach((lane) => strike(lane, false, performance.now())), { signal });
     document.addEventListener("visibilitychange", () => document.hidden && latest.current(), { signal });
     stage.current!.querySelector<HTMLElement>("button")!.focus({ preventScroll: true });
     return () => heard.abort();
@@ -200,21 +226,26 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
       <BookStyle />
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <canvas ref={canvas} aria-hidden data-choosing={phase === "choose" || undefined} className="con-tall ple-road" />
-      <div ref={stage} role="group" aria-label="Four strings" data-going={going || undefined} inert={!going} className="ple-stage">
-        <div className="ple-keys">
-          {LANES.map((lane) => (
-            <button key={lane} type="button" data-lane={lane} data-ring-none data-sound="none" aria-label={names[lane]} style={{ "--lane": inkOf(lane) } as CSSProperties} className="ple-key raised">
+      <div ref={stage} role="group" aria-label={`${say[level].many[0].toUpperCase()}${say[level].many.slice(1)} strings`} data-going={going || undefined} inert={!going} className="ple-stage">
+        <div className="ple-keys" style={{ "--ple-wide": `var(--ple-${level})`, "--strings": lanes.length } as CSSProperties}>
+          {lanes.map((lane) => (
+            <button key={lane} type="button" data-lane={lane} data-ring-none data-sound="none" aria-label={`The ${lane === lanes.length - 1 ? "highest" : nth[lane]} string`} style={{ "--lane": inkOf(lane) } as CSSProperties} className="ple-key raised">
               <i aria-hidden />
               {by !== "finger" && <span aria-hidden>{by === "pad" ? <PadKey name={letters.pad[lane]} /> : letters.keys[lane]}</span>}
             </button>
           ))}
         </div>
       </div>
-      {phase === "going" ? <Score onLeave={hold} word="Pause" label="Pause" icon={<Pause aria-hidden />}>{hud()}</Score> : <Score onLeave={onLeave}>{phase === "choose" ? <><h2 className="con-named">Plectrum</h2><p className="con-of">Three songs by Olu, who has a kettle and isn’t afraid to use it.</p></> : hud()}</Score>}
+      {phase === "going" ? <Score onLeave={hold} word="Pause" label="Pause" icon={<Pause aria-hidden />}>{hud()}</Score> : <Score onLeave={onLeave}>{phase === "choose" ? <><h2 className="con-named">Plectrum</h2><p className="con-of">Songs by Olu, who has a kettle and isn’t afraid to use it.</p></> : hud()}</Score>}
       {going && count > 0 && <p aria-hidden className="con-counting"><b key={count}>{Math.min(count, 4)}</b></p>}
       {phase === "choose" && (
-        <div className="con-book floating-surface">
-          <Focused key="songs"><Songs label="Songs" at={song.id} pages={songs.map((each) => ({ id: each.id, name: each.name, about: <><Hard much={each.hard} />, {lasts(each)}</>, best: best(each.id) ? figure(best(each.id)) : undefined }))} onAt={(id) => { const next = songOf(id)!; if (next !== song) { setSong(next); playing.current?.show(next); } }} onChoose={(id) => start(songOf(id)!)} /></Focused>
+        <div className="con-book ple-book floating-surface">
+          <div className="ple-levels">
+            {by === "pad" && <span aria-hidden className="con-hint"><kbd data-pad><PadKey name="L" /></kbd></span>}
+            <Segmented full label="How hard" value={level} onValueChange={turn} options={levels.map((each) => ({ value: each, label: say[each].name }))} />
+            {by === "pad" && <span aria-hidden className="con-hint"><kbd data-pad><PadKey name="R" /></kbd></span>}
+          </div>
+          <Focused key="songs"><Songs className="fade-y" label={`Songs on ${say[level].many} strings`} at={song.id} pages={songs.map((each) => ({ id: each.id, name: each.name, about: <><Hard much={each.hard} words={["Unhurried", "Brisk", "Flat out"]} />, {lasts(each)}</>, best: best(each) ? figure(best(each)) : undefined }))} onAt={(id) => { const next = songOf(id)!; if (next !== song) { setSong(next); playing.current?.show(next, level); } }} onChoose={(id) => start(songOf(id)!)} /></Focused>
           <Hearing without="Silent, and it can be played by eye." />
         </div>
       )}
@@ -233,12 +264,12 @@ export function Plectrum({ sizes, onLeave }: GameProps) {
       {phase === "over" && ended && (
         <div role="dialog" aria-label="That’s the song" className="con-over-card con-asked floating-surface">
           <h2>{ended.hits === ended.all ? "Not a note dropped" : ended.record ? `${figure(ended.score)}, and that’s your best` : `${figure(ended.score)} for ${song.name}`}</h2>
-          <p>{ended.hits} of {ended.all} notes{share < 100 && `, ${share}%`}. {ended.best > 1 ? `${ended.best} in a row.` : "The strings were there all along."}</p>
-          <Everybody song={`plectrum/${song.id}`} say={figure} />
+          <p>{ended.hits} of {ended.all} notes on {say[level].many} strings{share < 100 && `, ${share}%`}. {ended.best > 1 ? `${ended.best} in a row.` : "The strings were there all along."}</p>
+          <Everybody song={keptAs(song, level)} say={figure} />
           <div className="con-again"><Focused><Big icon={<RotateCcw aria-hidden />} onClick={() => start(song)}>Again</Big></Focused><Button size="lg" onClick={choose}>Songs</Button></div>
         </div>
       )}
-      <p role="status" className="sr-only">{going ? `${song.name}.` : ended && phase === "over" ? `${figure(ended.score)}. ${ended.hits} of ${ended.all} notes.` : ""}</p>
+      <p role="status" className="sr-only">{going ? `${song.name}, on ${say[level].many} strings.` : ended && phase === "over" ? `${figure(ended.score)}. ${ended.hits} of ${ended.all} notes.` : ""}</p>
     </>
   );
 

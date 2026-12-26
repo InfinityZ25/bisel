@@ -74,6 +74,8 @@ export const lastPad = () => (there.find(({ index }) => index === last) ?? there
 
 const buttons: Record<number, PadButton> = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "l", 5: "r", 9: "menu" };
 const further: Record<number, PadMore> = { 6: "lt", 7: "rt", 8: "view" };
+/** A trigger goes from 0 to 1, and each browser says somewhere else that it's pressed. It's down from here on, and up again from a little before. */
+const [PULLED, LET] = [0.25, 0.15];
 const named = Object.fromEntries(Object.values(buttons).map((name) => [name, true]));
 const cross: [number, Way][] = [[14, "left"], [15, "right"], [12, "up"], [13, "down"]];
 
@@ -128,7 +130,9 @@ export function startPads({ onWay, onButton, onLean, onMore, onSteer }: PadHands
       }
       if (Math.hypot(bx, by) > 0.16) [x, y] = [bx, by];
       for (const [index, name] of Object.entries(onMore ? { ...buttons, ...further } : buttons)) {
-        const [id, down] = [`${pad.index} ${name}`, Boolean(all[Number(index)]?.pressed)];
+        const { pressed = false, value } = all[Number(index)] ?? {};
+        const id = `${pad.index} ${name}`;
+        const down = (name === "lt" || name === "rt") && value !== undefined ? value > (held.has(id) ? LET : PULLED) : pressed;
         if (down === held.has(id)) continue;
         held[down ? "add" : "delete"](id);
         if (last !== pad.index) {
@@ -155,7 +159,7 @@ export function startPads({ onWay, onButton, onLean, onMore, onSteer }: PadHands
 }
 
 const shapes: Record<string, [icon: LucideIcon, name: string]> = { A: [X, "Cross"], B: [Circle, "Circle"], X: [Square, "Square"], Y: [Triangle, "Triangle"] };
-const printed: Record<Marks, Record<string, string>> = { letters: {}, shapes: { L: "L1", R: "R1", LT: "L2", RT: "R2" }, swapped: { A: "B", B: "A", X: "Y", Y: "X", LT: "ZL", RT: "ZR" } };
+const printed: Record<Marks, Record<string, string>> = { letters: { L: "LB", R: "RB" }, shapes: { L: "L1", R: "R1", LT: "L2", RT: "R2" }, swapped: { A: "B", B: "A", X: "Y", Y: "X", LT: "ZL", RT: "ZR" } };
 /** The same in a word, for where there's only words. */
 export const keyName = (name: string, marks: Marks) => (marks === "shapes" && shapes[name]?.[1]) || (printed[marks][name] ?? name);
 /** A key of a pad, as it's printed on the one they have in their hands. It's told by where it is: A is the lowest of the four. */

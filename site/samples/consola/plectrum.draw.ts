@@ -5,7 +5,7 @@
  * as it's written down for a guitar: a sheet that lies still.
  */
 import { canvasOf, shade } from "./paint.js";
-import { LANES, type Lane, type Note, type Take } from "./plectrum.js";
+import type { Lane, Note, Take } from "./plectrum.js";
 
 export type View = {
   width: number;
@@ -17,8 +17,9 @@ export type View = {
   strike: number;
   /** Where all of it would meet, far away. */
   far: number;
-  /** Half of the neck, where it's struck. */
+  /** Half of the neck, where it's struck, and which strings lie on it. */
   half: number;
+  lanes: readonly Lane[];
   dark: boolean;
   /** Pixels of the screen to one of these. */
   sharp: number;
@@ -41,9 +42,13 @@ export type Scene = {
   now: number;
 };
 
-/** The four strings, from the lowest to the highest: each a little further round, and a little lighter. */
-const inks = [[0.6, 0.2, 305], [0.67, 0.2, 345], [0.75, 0.17, 30], [0.84, 0.155, 75]] as const;
+/** The strings, from the lowest to the highest: each a little further round, and a little lighter. */
+const inks = [[0.6, 0.2, 305], [0.67, 0.2, 345], [0.75, 0.17, 30], [0.84, 0.155, 75], [0.87, 0.18, 140]] as const;
 export const inkOf = (lane: Lane, light = 0, much = 1, alpha = 1) => `oklch(${(inks[lane][0] + light).toFixed(3)} ${(inks[lane][1] * much).toFixed(3)} ${inks[lane][2]} / ${alpha})`;
+
+/** How much of the neck is one string's, and how far that is from the middle. */
+const shareOf = ({ half, lanes }: View) => (half * 2) / lanes.length;
+const asideOf = ({ lanes }: View, lane: Lane) => lane - (lanes.length - 1) / 2;
 
 /** How quickly it gets smaller. */
 const DEEP = 4.4;
@@ -59,8 +64,8 @@ type Sprites = { picks: HTMLCanvasElement[]; gone: HTMLCanvasElement; glows: HTM
 const [WIDE, FLAT] = [0.74, 0.74];
 /** Everything that looks the same in every picture is painted once, for a room of this size. */
 function paint(view: View): Sprites {
-  const { half, sharp, dark, width, height, unit, front, strike, far } = view;
-  const lane = half / 2;
+  const { half, lanes, sharp, dark, width, height, unit, front, strike, far } = view;
+  const lane = shareOf(view);
   const size = lane * WIDE * 1.5;
   const pick = (face: (light: number) => string, edge: string) => canvasOf(size, size, sharp, (context) => {
     context.translate(size / 2, size / 2);
@@ -97,9 +102,9 @@ function paint(view: View): Sprites {
     context.restore();
   });
   return {
-    picks: LANES.map((each) => pick((light) => inkOf(each, light), inkOf(each, -0.2, 0.9))),
+    picks: lanes.map((each) => pick((light) => inkOf(each, light), inkOf(each, -0.2, 0.9))),
     gone: pick((light) => `oklch(${(dark ? 0.36 : 0.72) + light * 0.5} 0.01 320)`, dark ? "oklch(0.22 0.01 320)" : "oklch(0.58 0.01 320)"),
-    glows: LANES.map((each) => canvasOf(120, 120, 1, (context) => {
+    glows: lanes.map((each) => canvasOf(120, 120, 1, (context) => {
       const glow = context.createRadialGradient(60, 60, 0, 60, 60, 60);
       glow.addColorStop(0, `oklch(0.97 0.04 ${inks[each][2]} / 0.95)`);
       glow.addColorStop(0.22, inkOf(each, 0.1, 1, 0.72));
@@ -184,8 +189,8 @@ function paint(view: View): Sprites {
       context.strokeStyle = dark ? "rgb(0 0 0 / 0.7)" : "rgb(27 26 24 / 0.28)";
       context.lineWidth = 1;
       context.stroke();
-      for (const each of LANES) {
-        const x = (each - 1.5) * lane;
+      for (const each of lanes) {
+        const x = asideOf(view, each) * lane;
         const [rx, ry] = [lane * 0.32, tall * 0.33];
         context.fillStyle = dark ? "rgb(255 255 255 / 0.2)" : "#ffffff";
         context.beginPath();
@@ -218,16 +223,18 @@ const spritesOf = (view: View) => {
 const sizeAt = (due: number) => 1 / (1 + Math.max(-0.2, due) * DEEP);
 
 export function drawRoad(context: CanvasRenderingContext2D, scene: Scene, view: View) {
-  const { width, height, unit, front, strike, far, half, dark } = view;
+  const { width, height, unit, front, strike, far, half, lanes, dark } = view;
   const { notes, take, at, beat, ahead, down, sparks, warm, now } = scene;
   const { picks, gone, glows, ground, plate } = spritesOf(view);
-  const [middle, deep, lane] = [width / 2, strike - far, half / 2];
+  const [middle, deep, lane] = [width / 2, strike - far, shareOf(view)];
   const dueOf = (second: number) => (second - at) / ahead;
-  const across = (each: number, size: number) => middle + (each - 1.5) * lane * size;
+  const across = (each: Lane, size: number) => middle + asideOf(view, each) * lane * size;
   context.clearRect(0, 0, width, height);
   context.drawImage(ground, 0, 0, width, height);
 
   // The frets. Each is a wire with the light on its upper side and its own shade under it.
+  // How far from the middle each of a pair of dots is: between two strings, and not under one.
+  const apart = lanes.length % 2 ? lanes.length / 2 - 1 : 1;
   const last = 1 - (front - strike) / deep;
   const first = Math.ceil((at - ahead * 0.2) / beat);
   for (let count = first; count * beat < at + ahead * 1.15; count++) {
@@ -245,7 +252,7 @@ export function drawRoad(context: CanvasRenderingContext2D, scene: Scene, view: 
     const [py, r] = [far + deep * pearl, lane * 0.17 * pearl];
     if (py + r > strike) continue;
     context.fillStyle = dark ? "oklch(0.86 0.025 95 / 0.8)" : "oklch(0.5 0.04 60 / 0.55)";
-    for (const x of count % 32 === 26 ? [-1, 1] : [0]) {
+    for (const x of count % 32 === 26 ? [-apart, apart] : [0]) {
       context.beginPath();
       context.ellipse(middle + x * lane * pearl, py, r, r * 0.55, 0, 0, Math.PI * 2);
       context.fill();
@@ -268,9 +275,9 @@ export function drawRoad(context: CanvasRenderingContext2D, scene: Scene, view: 
 
   // The strings: the lowest is the thickest. One that has been struck swings, and is seen where it has been.
   const end = (front - far) / deep;
-  for (const each of LANES) {
+  for (const each of lanes) {
     const [x0, x1] = [across(each, 0.02), across(each, end)];
-    const thick = (4.6 - each * 0.9) * unit;
+    const thick = (4.6 - each * 0.8) * unit;
     const struck = sparks.findLast((spark) => spark.lane === each && spark.how !== "empty");
     const left = struck ? Math.max(0, 1 - (now - struck.since) / 380) : 0;
     const held = take.held[each] !== null;
@@ -305,7 +312,9 @@ export function drawRoad(context: CanvasRenderingContext2D, scene: Scene, view: 
     if (note.long) {
       const holding = take.held[note.lane] === index;
       if (fate !== "coming" && !holding && fate !== "missed") continue;
-      const [near, away] = [sizeAt(Math.max(holding ? 0 : -0.16, dueOf(note.at))), sizeAt(Math.min(1.1, dueOf(note.at + note.long)))];
+      // One that got away goes on to the end of the neck, and no further.
+      const near = Math.min(end, sizeAt(Math.max(holding ? 0 : -0.16, dueOf(note.at))));
+      const away = Math.min(end, sizeAt(Math.min(1.1, dueOf(note.at + note.long))));
       const wide = lane * (holding ? 0.2 : 0.15);
       context.fillStyle = fate === "missed" ? (dark ? "oklch(0.4 0.01 320 / 0.7)" : "oklch(0.66 0.01 320 / 0.7)") : inkOf(note.lane, holding ? 0.14 : 0.02, 1, holding ? 1 : 0.85);
       context.beginPath();
@@ -324,7 +333,7 @@ export function drawRoad(context: CanvasRenderingContext2D, scene: Scene, view: 
     }
   }
   context.drawImage(plate, middle - half * 1.15, strike - lane / 2, half * 2.3, lane);
-  for (const each of LANES) {
+  for (const each of lanes) {
     if (!down[each] && take.held[each] === null) continue;
     const wide = lane * (take.held[each] === null ? 0.95 : 1.5);
     context.drawImage(glows[each], across(each, 1) - wide / 2, strike - wide * 0.34, wide, wide * 0.68);
@@ -374,7 +383,7 @@ export function drawRoad(context: CanvasRenderingContext2D, scene: Scene, view: 
 }
 
 export function drawSheet(context: CanvasRenderingContext2D, scene: Scene, view: View, top: number, bottom: number) {
-  const { width, height, unit, dark, half } = view;
+  const { width, height, unit, dark, half, lanes } = view;
   const { notes, take, at, beat, down, sparks, now, warm } = scene;
   const { picks, gone, glows } = spritesOf(view);
   const wide = Math.min(width - 32, 860 * unit);
@@ -402,17 +411,17 @@ export function drawSheet(context: CanvasRenderingContext2D, scene: Scene, view:
     context.fill();
     context.fillStyle = dark ? "rgb(255 255 255 / 0.14)" : "#ffffff";
     context.fillRect(left + 18 * unit, y, wide - 36 * unit, 1.5);
-    const step = tall / 4.6;
+    const step = tall / (lanes.length + 0.6);
     // The lowest string is the lowest line, as it's written.
-    const lineOf = (lane: Lane) => y + tall / 2 + (1.5 - lane) * step;
+    const lineOf = (lane: Lane) => y + tall / 2 - asideOf(view, lane) * step;
     const x = (second: number) => start + ((second - own * lasts) / lasts) * run;
     for (let count = 0; count <= bars * 4; count++) {
       context.fillStyle = dark ? `rgb(255 255 255 / ${count % 4 ? 0.07 : 0.24})` : `rgb(80 50 20 / ${count % 4 ? 0.09 : 0.3})`;
-      context.fillRect(x((own * bars * 4 + count) * beat) - 0.75, lineOf(3), count % 4 ? 1.5 : 2.5, step * 3);
+      context.fillRect(x((own * bars * 4 + count) * beat) - 0.75, lineOf(lanes[lanes.length - 1]), count % 4 ? 1.5 : 2.5, step * (lanes.length - 1));
     }
-    for (const lane of LANES) {
+    for (const lane of lanes) {
       context.fillStyle = current && (down[lane] || take.held[lane] !== null) ? inkOf(lane, 0.05) : dark ? "oklch(0.6 0.015 80)" : "oklch(0.6 0.03 70)";
-      context.fillRect(start - 8 * unit, lineOf(lane) - 1, run + 16 * unit, Math.max(1, (2.6 - lane * 0.45) * unit));
+      context.fillRect(start - 8 * unit, lineOf(lane) - 1, run + 16 * unit, Math.max(1, (2.6 - lane * 0.4) * unit));
     }
     const size = Math.min(step * 1.25, half * 0.36);
     notes.forEach((note, index) => {

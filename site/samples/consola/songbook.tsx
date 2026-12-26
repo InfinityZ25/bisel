@@ -1,5 +1,5 @@
 /* What the games you choose a page of have in common: the list you choose it from, the question about the sound, and how everybody did. */
-import { Button, setFeel, sound, useFeel } from "bisel";
+import { Button, cn, setFeel, sound, useFeel } from "bisel";
 import { Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -12,17 +12,17 @@ export const BookStyle = () => <style href="con-book" precedence="default">{css}
 export type Page = { id: string; name: string; /** What there's to know before choosing it. */ about: ReactNode; /** How they did last time. */ best?: string };
 
 /** Out of three, and in a word. */
-export const Hard = ({ much }: { much: number }) => (
+export const Hard = ({ much, words = ["Easy", "Not so easy", "Hard"] }: { much: number; /** What each of the three is called. */ words?: [string, string, string] }) => (
   <>
     <span className="con-hard" aria-hidden>{[1, 2, 3].map((step) => <i key={step} data-on={step <= much || undefined} />)}</span>
-    {["Easy", "Not so easy", "Hard"][much - 1]}
+    {words[much - 1]}
   </>
 );
 
 /** A few to choose from. The first of them, or the one before, has the light. */
-export function Songs({ label, pages, at, onAt, onChoose }: { label: string; pages: Page[]; /** The one that had it before. */ at: string; /** The light is on it, or a hand is over it. */ onAt?: (id: string) => void; onChoose: (id: string) => void }) {
+export function Songs({ label, pages, at, onAt, onChoose, className }: { label: string; pages: Page[]; /** The one that had it before. */ at: string; /** The light is on it, or a hand is over it. */ onAt?: (id: string) => void; onChoose: (id: string) => void; className?: string }) {
   return (
-    <ul aria-label={label} className="con-songs">
+    <ul aria-label={label} className={cn("con-songs", className)}>
       {pages.map(({ id, name, about, best }) => (
         <li key={id}>
           <button type="button" data-first={id === at || undefined} data-song={id} onFocus={() => onAt?.(id)} onPointerEnter={() => onAt?.(id)} onClick={() => onChoose(id)} className="con-song raised press-wide focus-ring">

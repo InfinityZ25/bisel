@@ -7,7 +7,7 @@ import { getFeel } from "bisel";
 
 import { makeBand, type Band } from "./band.js";
 import { makeClock } from "./clock.js";
-import { begin, chordAt, LANES, pass, press, release, scoreAt, timesOf, type Lane, type Take } from "./plectrum.js";
+import { begin, chordAt, LANES, pass, press, release, scoreAt, timesOf, type Lane, type Level, type Take } from "./plectrum.js";
 import { drawRoad, drawSheet, SPARK, type Spark, type View } from "./plectrum.draw.js";
 import { BAR, setOut, type Song } from "./songs.js";
 
@@ -28,16 +28,20 @@ export type Playing = ReturnType<typeof makePlaying>;
 
 /** How far ahead of time the band is told what to play, in seconds. A page can be busy for that long, and nobody hears it. */
 const AHEAD = 0.32;
+/** How far ahead a note is seen, against how far the song says: with fewer strings they come more slowly. */
+const SEEN: Record<Level, number> = { easy: 1.2, medium: 1, hard: 0.86 };
 /** How long the last note rings before it's over. */
 const RINGS = 1.5;
 
 export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, { onScore, onCount, onGone, onHit, onSlip, onEnd }: Tellings) {
   const context = canvas.getContext("2d")!;
   const clock = makeClock();
-  let view: View | null = null;
+  /** The room, with as many strings as each level has. */
+  let views: Record<Level, View> | null = null;
   /** The sheet lies between these two, for whoever has less movement. */
   let sheet: [number, number] = [0, 0];
   let song: Song | null = null;
+  let level: Level = "medium";
   let take: Take = begin([]);
   let band: Band | null = null;
   let frame = 0;
@@ -49,11 +53,12 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, { on
   let [next, stick] = [0, 0];
   let [told, counted] = ["", -1];
   let sparks: Spark[] = [];
-  const down = LANES.map(() => false);
+  const down = LANES.hard.map(() => false);
   /** How warm the road is, from 0 to 1, and how warm it's getting. */
   let [warm, warmer] = [0, 0];
 
-  const score = () => setOut(song!);
+  const score = () => setOut(song!, level);
+  const ahead = () => song!.ahead * SEEN[level];
   const say = (at: number) => {
     const { notes, beat } = score();
     const now = scoreAt(notes, take, at, beat);
@@ -64,9 +69,10 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, { on
     warmer = (timesOf(take.streak) - 1) / 3;
   };
   const draw = (now: number) => {
-    if (!view || !song) return;
+    if (!views || !song) return;
+    const view = views[level];
     const { notes, beat } = score();
-    const scene = { notes, take, at: clock.at(now), beat, ahead: song.ahead, down, sparks, warm, now };
+    const scene = { notes, take, at: clock.at(now), beat, ahead: ahead(), down, sparks, warm, now };
     if (calm()) drawSheet(context, scene, view, ...sheet);
     else drawRoad(context, scene, view);
   };
@@ -133,25 +139,25 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, { on
 
   return {
     /** A room of another size. */
-    fit(size: View, sheetIn: [number, number]) {
-      [view, sheet] = [size, sheetIn];
+    fit(sizes: Record<Level, View>, sheetIn: [number, number]) {
+      [views, sheet] = [sizes, sheetIn];
       draw(performance.now());
     },
     /** How a song begins, for whoever is thinking about it. */
-    show(next: Song) {
+    show(next: Song, on: Level) {
       if (clock.going) return;
-      song = next;
+      [song, level] = [next, on];
       take = begin(score().notes);
       told = "";
       sparks = [];
       warm = warmer = 0;
       const first = score().notes[0].at;
-      clock.go(first - next.ahead * 0.42, 0);
+      clock.go(first - ahead() * 0.42, 0);
       clock.stop(0);
       draw(performance.now());
     },
-    start(next: Song) {
-      this.show(next);
+    start(next: Song, on: Level) {
+      this.show(next, on);
       say(0);
       go(0, BAR);
     },
@@ -161,7 +167,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, { on
       const at = clock.stop(performance.now());
       // In the middle of being counted in it begins there again.
       from = Math.max(from, at);
-      for (const lane of LANES) this.release(lane, performance.now());
+      for (const lane of LANES[level]) this.release(lane, performance.now());
       band?.hush();
       wake();
     },
