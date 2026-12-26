@@ -127,6 +127,8 @@ describe("a car", () => {
     expect(one.speed).toBeGreaterThan(4);
     expect(other.speed).toBeLessThan(12);
     expect(Math.hypot(one.x - other.x, one.z - other.z)).toBeGreaterThan(3.5);
+    // That's racing. What's counted against them is the grass and the rail.
+    expect([one.slips, other.slips]).toEqual([0, 0]);
   });
 });
 

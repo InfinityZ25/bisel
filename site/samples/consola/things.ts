@@ -20,7 +20,7 @@ export const trophies: Trophy[] = [
   { id: "fifty", name: "Fifty in a row", how: "For fifty notes of Plectrum without a slip", share: 16, earns: 40 },
   { id: "ten", name: "Ten storeys", how: "For ten slabs in Overhang", share: 14, earns: 50 },
   { id: "heart", name: "By heart", how: "For saying ten notes back to Spinet", share: 9, earns: 60 },
-  { id: "tidy", name: "Not a blade of grass", how: "For a race in Hairpin without touching a thing", share: 8, earns: 60 },
+  { id: "tidy", name: "Not a blade of grass", how: "For a race in Hairpin that never left the road", share: 8, earns: 60 },
   { id: "straight", name: "Dead straight", how: "For five in a row in Overhang, not a hair off", share: 6, earns: 80 },
   { id: "nans", name: "Faster than Nan", how: "For a lap of Hairpin quicker than hers", share: 5, earns: 80 },
   { id: "clean", name: "Not a note dropped", how: "For a whole song of Plectrum, every note of it", share: 4, earns: 80 },

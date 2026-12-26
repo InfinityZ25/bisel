@@ -43,7 +43,7 @@ export type Car = {
   since: number;
   /** When it was over the line for the last time. */
   ended: number | null;
-  /** How often it has been off the road or into something. */
+  /** How often it has been off the road or into the rail. Two cars that touch are only racing. */
   slips: number;
 };
 export type Race = {
