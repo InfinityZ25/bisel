@@ -17,6 +17,7 @@ const words: Record<string, string> = {
   hairpin: "The brake is the other one.",
   plectrum: "Blisters are not covered by the guarantee.",
   spinet: "Please wash your hands. The keys remember.",
+  ribbon: "Contains no letters. You’ll have to bring your own.",
   overhang: "The machine has never been beaten by a machine.",
   wrap: "Each bubble tested once, at the factory. We’re sorry.",
 };

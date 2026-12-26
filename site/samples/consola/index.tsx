@@ -215,7 +215,7 @@ export default function Consola() {
               {phase === "who" && <Suspense fallback={named}><Who sizes={sizes} room={room.width} first={save.who} onTry={setTrying} onChoose={(id) => { tell({ type: "sit", who: id }); setTrying(null); setPhase("home"); win("on"); }} /></Suspense>}
               {phase === "home" && save.who && (
                 <>
-                  <Home key={save.who} ref={home} sizes={sizes} room={room.width} alone={over === "alone"} away={Boolean(playing) || over === "alone"} covered={over === "settings" || over === "night"} flat={playing?.slug === "hairpin" || playing?.slug === "wrap" || playing?.slug === "spinet"} onOpen={setPlaying} onChosen={setChosen} onHold={setHolding} />
+                  <Home key={save.who} ref={home} sizes={sizes} room={room.width} alone={over === "alone"} away={Boolean(playing) || over === "alone"} covered={over === "settings" || over === "night"} flat={playing?.slug === "hairpin" || playing?.slug === "wrap" || playing?.slug === "spinet" || playing?.slug === "ribbon"} onOpen={setPlaying} onChosen={setChosen} onHold={setHolding} />
                   <div className="con-top-bar" inert={Boolean(playing) || over === "alone"}><Top who={save.who} gaze={0.6} /></div>
                   {over !== "alone" && <News narrow={sizes.kind === "tall"} />}
                 </>

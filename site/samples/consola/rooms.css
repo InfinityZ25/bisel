@@ -289,8 +289,8 @@
 /* ---- One of its own is being played: the machine stays, and everything else makes room ---- */
 .consola[data-playing="overhang"] .con-lower { transition: none; }
 .consola[data-playing="wrap"] .con-home > .con-lower { transform: translateY(calc(var(--machine) - 56px)); }
-/* A piano stands on it, and there is more of that to see. */
-.consola[data-playing="spinet"] .con-home > .con-lower { transform: translateY(calc(var(--machine) - 44 * var(--u))); }
+/* A piano stands on it, or a typewriter, and there is more of those to see. */
+.consola:is([data-playing="spinet"], [data-playing="ribbon"]) .con-home > .con-lower { transform: translateY(calc(var(--machine) - 44 * var(--u))); }
 .consola[data-playing] :is(.con-top-bar, .con-home .con-face) { opacity: 0; visibility: hidden; }
 /* A road goes behind the machine and in front of the wall, so what belongs to it stands among the machine's own things and not all together over them. */
 .consola[data-playing="hairpin"] { & .con-game { z-index: auto; } & .con-room { z-index: -2; } }

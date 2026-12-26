@@ -19,5 +19,7 @@
 .con-tar { stroke: light-dark(oklch(0.54 0.025 var(--own-hue)), oklch(0.36 0.02 var(--own-hue))); stroke-width: 56; }
 .con-dashes { stroke: rgb(255 255 255 / 0.6); stroke-width: 3; stroke-dasharray: 17 14; }
 .con-arms { stroke: light-dark(oklch(0.36 0.03 var(--own-hue)), oklch(0.2 0.02 var(--own-hue))); stroke-width: 2.6; }
+.con-typed { fill: none; stroke: light-dark(oklch(0.36 0.03 var(--own-hue)), oklch(0.2 0.02 var(--own-hue))); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 20 11; }
+.con-inked { fill: none; stroke: oklch(0.6 0.2 27); stroke-width: 5; stroke-linejoin: round; }
 .con-fret, .con-wire { fill: none; stroke: rgb(255 255 255 / 0.28); stroke-width: 2.5; }
 .con-wire { stroke: rgb(255 255 255 / 0.62); stroke-width: 1.5; }
