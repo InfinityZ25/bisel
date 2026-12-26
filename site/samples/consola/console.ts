@@ -3,12 +3,15 @@ import { createContext, useContext } from "react";
 
 import type { By, Light } from "./light.js";
 import type { Game } from "./games.js";
+import type { PadThere } from "./pad.js";
 import type { RoomId } from "./things.js";
 
 export type Place = "shelf" | "friends" | "trophies" | "shop" | "gallery" | "downloads";
 export const PLACES: Place[] = ["shelf", "friends", "trophies", "shop", "gallery", "downloads"];
 
 export type Console = {
+  /** Every controller there is. */
+  pads: readonly PadThere[];
   place: Place;
   visit: (place: Place) => void;
   /** Somebody is about to: the rooms are fetched, so that by the press there's no empty one to stand in. */

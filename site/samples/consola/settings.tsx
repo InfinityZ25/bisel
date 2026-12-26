@@ -1,12 +1,12 @@
 import { AppearancePicker, Button, ConfirmDialog, FeelSettings, Panel, PanelSection, sound, type SoundKit } from "bisel";
-import { Gamepad2, Moon, RotateCcw, Trash2, UserRound } from "lucide-react";
+import { Moon, RotateCcw, Trash2, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { useConsole } from "./console.js";
 import { useControls } from "./controls.js";
 import { Face } from "./face.js";
+import { PadSign } from "./front.js";
 import { tell, useSave } from "./memory.js";
-import { usePads } from "./pad.js";
 import css from "./over.css?inline";
 import { playerOf } from "./people.js";
 import { isOwned } from "./save.js";
@@ -43,14 +43,13 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 
 /** Which controllers there are. A browser says nothing of one before it has been pressed, so that's the first thing to know. */
 function Controllers() {
-  const { light } = useConsole();
-  const pads = usePads();
+  const { light, pads } = useConsole();
   if (!pads.length) return <p className="text-small text-pretty text-ink-3">Plug one in, or pair it in the settings of your computer. Then press any button on it, and it’s here. A second one is for whoever sits beside you.</p>;
   return (
     <ul className="grid gap-2">
       {pads.map(({ index, shakes }, at) => (
         <li key={index} className="flex min-h-11 items-center gap-3">
-          <Gamepad2 aria-hidden className="size-5 text-ink-2" />
+          <PadSign className="size-5 text-ink-2" />
           <span className="min-w-0 flex-1 text-body font-medium">Controller{pads.length > 1 && ` ${at + 1}`}</span>
           {shakes ? <Button size="sm" onClick={() => light()?.rumble(0.7, 0.7, 350, index)}>Shake it</Button> : <span className="text-small text-ink-3">It can’t shake in this browser</span>}
         </li>
