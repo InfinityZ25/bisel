@@ -92,6 +92,25 @@ const scenes: Record<string, () => ReactNode> = {
     </>
   ),
   overhang: Slabs,
+  hairpin: () => (
+    <g transform="translate(8 -1) rotate(-15 120 90) scale(0.94)">
+      <Cut d="M-60-70H116C196-70 238 10 238 90S196 246 116 246H-60Z" step={-1} />
+      <path d="M-60 40H112a50 50 0 0 1 0 100H-60" className="con-kerb" />
+      <path d="M-60 40H112a50 50 0 0 1 0 100H-60" className="con-kerb con-red-half" />
+      <path d="M-60 40H112a50 50 0 0 1 0 100H-60" className="con-tar" />
+      <path d="M-60 40H112a50 50 0 0 1 48 36" className="con-dashes" />
+      <g transform="translate(90 139) rotate(-8) scale(1.26)">
+        <path d="M-27-15V15M26-14V14" className="con-arms" />
+        {[[-36, -21, 18, 10], [-36, 11, 18, 10]].map(([x, y, w, h]) => <Cut key={y} d={plank(x, y, w, h, 3)} className="con-ink" />)}
+        {[-15.5, 15.5].map((y) => <Cut key={y} at={`translate(26 ${y}) rotate(-14)`} d={plank(-7.5, -4.5, 15, 9, 3)} className="con-ink" />)}
+        <Cut d={plank(38, -18, 9, 36, 3)} className="con-white" />
+        <Cut d="M46 0Q45 3.6 36 4.4L14 7 8 13H-16Q-22 13-25 8L-40 4.5V-4.5L-25-8Q-22-13-16-13H8L14-7 36-4.4Q45-3.6 46 0Z" className="con-hot" />
+        <Cut d={plank(-47, -14, 10, 28, 3)} className="con-white" />
+        <path d="M16 0Q15 5 6 5.4H-6V-5.4H6Q15-5 16 0Z" className="con-ink" />
+        <Cut d={disc(1, -0.6, 4.6)} className="con-white" />
+      </g>
+    </g>
+  ),
   plectrum: () => (
     <>
       <Cut d="M92-6H148L222 186H18Z" step={5} />
