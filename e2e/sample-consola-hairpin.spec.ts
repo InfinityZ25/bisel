@@ -35,6 +35,41 @@ test("a road is chosen, it's counted in, and the arrows drive", async ({ page })
   await page.keyboard.up("ArrowDown");
 });
 
+test("whoever's off before the page has said how large it is drives all the same", async ({ page }) => {
+  const noise: string[] = [];
+  page.on("pageerror", ({ message }) => noise.push(message));
+  // On a slow machine it says so late. Here it's when we say.
+  await page.addInitScript(() => {
+    const own = window as unknown as { sized: boolean; size: () => void };
+    const late: (() => void)[] = [];
+    const Observer = ResizeObserver;
+    window.ResizeObserver = class extends Observer {
+      constructor(told: ResizeObserverCallback) {
+        super((all, self) => {
+          if (own.sized || !all.some(({ target }) => target.matches(".hai-road"))) told(all, self);
+          else late.push(() => told(all, self));
+        });
+      }
+    };
+    own.size = () => {
+      own.sized = true;
+      late.splice(0).forEach((each) => each());
+    };
+  });
+  await open(page);
+  await hold(page);
+  await page.keyboard.press("Enter");
+  await expect(stage(page)).toBeFocused();
+  await go(page, 1);
+  await page.evaluate(() => (window as unknown as { size: () => void }).size());
+  // From above it's said how fast.
+  await page.keyboard.press("KeyC");
+  await page.keyboard.down("ArrowUp");
+  await go(page, 6);
+  expect(await speed(page)).toBeGreaterThan(90);
+  expect(noise).toEqual([]);
+});
+
 test("what you drive is chosen with a press or the arrows, and is there again the next time", async ({ page }) => {
   await open(page);
   await hold(page);
