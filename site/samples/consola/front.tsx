@@ -1,5 +1,5 @@
 import { Button, IconButton, PowerButton, cn, type ButtonProps } from "bisel";
-import { ArrowDownToLine, Circle, CircleArrowOutUpRight, Images, LibraryBig, Play, Power, ShoppingBag, Square, Triangle, Trophy, Undo2, Users, X, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, Circle, CircleArrowOutUpRight, Gamepad2, Images, LibraryBig, Play, Power, ShoppingBag, Square, Triangle, Trophy, Undo2, Users, X, type LucideIcon, type LucideProps } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { useConsole, type Place } from "./console.js";
@@ -33,6 +33,8 @@ export function Keys({ busy }: { /** How many things are on their way down. */ b
   );
 }
 
+/** A controller. It's in rooms that arrive at different times, and comes with this one, which is always there. */
+export const PadSign = (props: LucideProps) => <Gamepad2 aria-hidden {...props} />;
 const shapes: Record<string, [icon: LucideIcon, name: string]> = { A: [X, "Cross"], B: [Circle, "Circle"], X: [Square, "Square"], Y: [Triangle, "Triangle"] };
 const printed: Record<Marks, Record<string, string>> = { letters: {}, shapes: { L: "L1", R: "R1", LT: "L2", RT: "R2" }, swapped: { A: "B", B: "A", X: "Y", Y: "X", LT: "ZL", RT: "ZR" } };
 /** The same in a word, for where there's only words. */

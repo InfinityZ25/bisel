@@ -1,10 +1,11 @@
 import { cn } from "bisel";
-import { AudioWaveform, Bed, Flag, Flame, Gamepad2, Ghost, Glasses, Grid3x3, Guitar, Heart, Layers3, LibraryBig, Power, Ruler, ScrollText, Sofa, Sprout, Store, Timer, Users, type LucideIcon } from "lucide-react";
-import type { CSSProperties } from "react";
+import { AudioWaveform, Bed, Flag, Flame, Ghost, Glasses, Grid3x3, Guitar, Heart, Layers3, LibraryBig, Power, Ruler, ScrollText, Sofa, Sprout, Store, Timer, Users, type LucideProps } from "lucide-react";
+import type { ComponentType, CSSProperties } from "react";
 
+import { PadSign } from "./front.js";
 import { rarityOf, type Rarity, type Trophy } from "./things.js";
 
-const signs: Record<string, LucideIcon> = { on: Power, clicks: Gamepad2, back: Glasses, loud: AudioWaveform, window: Store, sleep: Bed, company: Users, sheet: Grid3x3, ten: Layers3, straight: Ruler, fifty: Flame, clean: Guitar, roll: ScrollText, heart: Heart, first: Flag, sofa: Sofa, tidy: Sprout, nans: Timer, shelf: LibraryBig, nobody: Ghost };
+const signs: Record<string, ComponentType<LucideProps>> = { on: Power, clicks: PadSign, back: Glasses, loud: AudioWaveform, window: Store, sleep: Bed, company: Users, sheet: Grid3x3, ten: Layers3, straight: Ruler, fifty: Flame, clean: Guitar, roll: ScrollText, heart: Heart, first: Flag, sofa: Sofa, tidy: Sprout, nans: Timer, shelf: LibraryBig, nobody: Ghost };
 
 /** Something round with so many lobes, this deep, in a box of 100. */
 function lobes(count: number, deep: number) {

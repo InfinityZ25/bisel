@@ -1,9 +1,10 @@
 import { Button, IconButton, Island, IslandActivity, IslandPiece, Ticker } from "bisel";
-import { ArrowDownToLine, CheckCircle2, Gamepad2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 
 import { useConsole } from "./console.js";
 import { Face } from "./face.js";
+import { PadSign } from "./front.js";
 import { heard, tell, useNotices, useSave, win, type Notice } from "./memory.js";
 import { leaveParty, useParty } from "./party.js";
 import { friends, playerOf, saidAt, type PlayerId } from "./people.js";
@@ -105,8 +106,8 @@ function Said({ notice }: { notice: Notice }) {
   const { visit } = useConsole();
   const trophy = trophies.find(({ id }) => id === notice.trophy);
   const friend = friends.find(({ id }) => id === notice.friend);
-  const icon = trophy ? won(trophy, 26) : friend ? <Face look={friend.face} size={26} /> : notice.kind === "download" ? <CheckCircle2 aria-hidden className="size-5" /> : notice.kind === "pad" ? <Gamepad2 aria-hidden className="size-5" /> : <Sparkles aria-hidden className="size-5" />;
-  const large = trophy ? won(trophy, 64) : friend ? <Face look={friend.face} size={56} /> : notice.kind === "pad" ? <Gamepad2 aria-hidden className="size-8" /> : <ArrowDownToLine aria-hidden className="size-8" />;
+  const icon = trophy ? won(trophy, 26) : friend ? <Face look={friend.face} size={26} /> : notice.kind === "download" ? <CheckCircle2 aria-hidden className="size-5" /> : notice.kind === "pad" ? <PadSign className="size-5" /> : <Sparkles aria-hidden className="size-5" />;
+  const large = trophy ? won(trophy, 64) : friend ? <Face look={friend.face} size={56} /> : notice.kind === "pad" ? <PadSign className="size-8" /> : <ArrowDownToLine aria-hidden className="size-8" />;
   return (
     <IslandActivity
       id={`said-${notice.id}`}

@@ -166,7 +166,7 @@ export default function Consola() {
   }, [coming]);
 
   const consola: Console = {
-    place, by, visit,
+    place, by, visit, pads,
     reach: () => void import("./places.js").catch(() => {}),
     light: getLight,
     take: (game) => { visit("shelf"); home.current?.take(game); },

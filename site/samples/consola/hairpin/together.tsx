@@ -1,9 +1,9 @@
 /* Several in front of one screen: who sits where and with what, a piece of the picture for each, and what each of them presses. */
-import { Gamepad2, Hand, Keyboard, Plus, X } from "lucide-react";
+import { Hand, Keyboard, Plus, X } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Face } from "../face.js";
-import { PadKey } from "../front.js";
+import { PadKey, PadSign } from "../front.js";
 import type { PadThere } from "../pad.js";
 import { playerOf } from "../people.js";
 import type { Shape } from "./panes.js";
@@ -16,7 +16,7 @@ import { hues, people, places } from "./who.js";
 function heldOf(on: Device, pads: readonly PadThere[]) {
   if (typeof on !== "number") return { arrows: { Icon: Keyboard, short: "Arrows", long: "the arrow keys" }, letters: { Icon: Keyboard, short: "W A S D", long: "the letters W, A, S and D" }, finger: { Icon: Hand, short: "Touch", long: "a finger" } }[on];
   const number = pads.length > 1 ? ` ${pads.findIndex(({ index }) => index === on) + 1}` : "";
-  return { Icon: Gamepad2, short: number.trim(), long: `controller${number}` };
+  return { Icon: PadSign, short: number.trim(), long: `controller${number}` };
 }
 
 /** Who's on the sofa. A press on a face is somebody else, and whoever has another controller sits down by pressing a button on it. */
