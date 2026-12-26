@@ -8,9 +8,13 @@ const open = async (page: Page, game: "plectrum" | "spinet", vera: object = {}) 
   // From one to the other it's another visit, and not a step on the same page.
   await page.goto("about:blank");
   await page.addInitScript((save) => localStorage.getItem("bisel-consola") ?? localStorage.setItem("bisel-consola", save), JSON.stringify({ version: 1, started: true, who: "vera", jobs: [], players: { vera: { last: "home", ...vera } } }));
+  // The clock is ours before there's a page. Taken over later, there may be a picture the game has asked for already, and on a slow machine nothing more is drawn until that comes.
+  await page.clock.install();
   await page.goto(`/bisel/samples/consola/#${game}`);
   await page.locator("html[data-ready]").waitFor();
   await expect(page.locator("[data-song]")).toHaveCount(3);
+  // How large it is it hears from the browser, in a picture of the browser's own that no clock of ours brings on. Before that it has nothing to draw on.
+  await expect.poll(() => page.locator(game === "plectrum" ? ".ple-road" : ".spi-paper").evaluate((canvas: HTMLCanvasElement) => canvas.width)).not.toBe(300);
 };
 const kept = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("bisel-consola")!).players.vera);
 /** Until the picture after this one: time stands still, and only what's sent goes. */
