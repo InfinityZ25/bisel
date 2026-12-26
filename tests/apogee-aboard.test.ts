@@ -7,6 +7,7 @@ import { nothing, readBook, resume, stateOf } from "../site/samples/apogee/aboar
 import { HATCH } from "../site/samples/apogee/aboard/shape.js";
 import { shapes } from "../site/samples/apogee/aboard/shapes.js";
 import { DOWN, LINE, begin, chapters, deed, go, isReady, rocks, type Chapter, type Happened, type Input, type Trip } from "../site/samples/apogee/aboard/trip.js";
+import { createView } from "../site/samples/apogee/aboard/view.js";
 import { deeds, dials, lamps, places, said, told } from "../site/samples/apogee/aboard/words.js";
 
 const FRAME = 1 / 60;
@@ -110,6 +111,48 @@ describe("nothing up there can be lost", () => {
       until(trip, () => trip.chapter === "sea");
     }
   }, 20_000);
+});
+
+describe("how it's seen", () => {
+  /** How far the camera strays, from one picture to the next, from where it would be if nothing shook. */
+  const strays = (chapter: Chapter, look: { calm: boolean; shakes: number }) => {
+    const seen = [{ calm: false, shakes: 0 }, look].map((each) => {
+      const [trip, view] = [begin(chapter), createView()];
+      return Array.from({ length: 480 }, () => {
+        go(trip, pilot(trip), FRAME);
+        const { eye } = view.picture(trip, { ...each, sparks: 1, aspect: 1.6, stripe: [0.7, 0.3, 0.1], flags: [], prints: [] }, FRAME);
+        trip.news.length = 0;
+        return eye;
+      });
+    });
+    return seen[0].reduce((most, [x, y], index) => Math.max(most, Math.hypot(x - seen[1][index][0], y - seen[1][index][1])), 0);
+  };
+
+  it("shakes as much as they've said it may, and not at all if they'd rather not", () => {
+    for (const chapter of ["burn", "up", "fall"] as const) {
+      const [half, all] = [0.5, 1].map((shakes) => strays(chapter, { calm: false, shakes }));
+      expect(all, chapter).toBeGreaterThan(0.01);
+      expect(half, chapter).toBeCloseTo(all / 2);
+      expect(strays(chapter, { calm: false, shakes: 0 }), chapter).toBe(0);
+      expect(strays(chapter, { calm: true, shakes: 1 }), chapter).toBe(0);
+    }
+  });
+
+  it("raises no dust for whoever's turned the sparks off", () => {
+    const [none, all] = [0, 1].map((sparks) => {
+      const [trip, view] = [begin("moon"), createView()];
+      let most = 0;
+      for (let frame = 0; frame < 300; frame += 1) {
+        go(trip, { x: 1, y: 0, press: frame % 90 > 60 }, FRAME);
+        most = Math.max(most, view.picture(trip, { calm: false, shakes: 1, sparks, aspect: 1.6, stripe: [0.7, 0.3, 0.1], flags: [], prints: [] }, FRAME).many);
+        trip.news.length = 0;
+      }
+      return most;
+    });
+    // The lamp on the helmet is still lit.
+    expect(none).toBe(1);
+    expect(all).toBeGreaterThan(10);
+  });
 });
 
 describe("what's said of it", () => {

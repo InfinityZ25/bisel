@@ -1,3 +1,5 @@
+import { feelOf } from "bisel";
+
 import type { Vec } from "./maths.js";
 import { goal, pilot } from "./pilot.js";
 import { getBook, resume, stateOf, write } from "./saved.js";
@@ -72,7 +74,7 @@ export function createGame({ chapter, calm }: { chapter: Chapter | null; calm: (
 
   let [frame, before, hidden, waited] = [0, 0, false, 0];
   const paint = (seconds: number) => {
-    const picture = view.picture(trip, { ...seen, calm: calm(), flags: base.flags, prints: old }, seconds);
+    const picture = view.picture(trip, { ...seen, calm: calm(), shakes: feelOf("shake"), sparks: feelOf("sparks"), flags: base.flags, prints: old }, seconds);
     last = picture;
     const to = goal(trip);
     const from = placeOf(trip);

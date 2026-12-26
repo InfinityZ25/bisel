@@ -13,7 +13,7 @@ import { poseWren } from "./wren.js";
 export const PRINTS = 24;
 export const PIECES = 20;
 
-export type Look = { aspect: number; /** They'd rather not see things move. */ calm: boolean; stripe: Vec; /** Flags planted on other days. */ flags: readonly number[]; prints: Trip["prints"] };
+export type Look = { aspect: number; /** They'd rather not see things move. */ calm: boolean; /** How much of the shaking they want, from none to all of it. */ shakes: number; /** And how much of the dust and spray. */ sparks: number; stripe: Vec; /** Flags planted on other days. */ flags: readonly number[]; prints: Trip["prints"] };
 type Light = Pick<Picture, "over" | "under" | "nadir" | "exposure" | "stars"> & { sun: Vec; bright: number; tone: Vec };
 
 const ORBIT: Light = { sun: unit([-0.7, 0.45, 0.55]), bright: 1, tone: [2.15, 2.05, 1.9], over: [0.012, 0.014, 0.02], under: [0.2, 0.34, 0.55], nadir: unit([-0.06, -0.97, -0.35]), exposure: 1.15, stars: 1 };
@@ -99,6 +99,7 @@ export function createView() {
       }
       chapter = trip.chapter;
     }
+    dust.allow(look.sparks);
     for (const { what, hard } of trip.news) mark(what, hard, trip, look);
     cut = Math.min(1, cut + seconds / 0.8);
 
@@ -166,7 +167,7 @@ export function createView() {
     to = blend([to[0] + lead[0], to[1] + lead[1], to[2]], toGoal, follow);
     high = mix(high, highGoal, follow);
     shake *= 1 - soon(seconds, 0.25);
-    const shaken = calm ? 0 : shake * 0.16 + (["burn", "up", "down"].includes(chapter) ? ship.engine * 0.022 : 0) + (chapter === "fall" ? ship.hot * 0.1 : 0);
+    const shaken = calm ? 0 : look.shakes * (shake * 0.16 + (["burn", "up", "down"].includes(chapter) ? ship.engine * 0.022 : 0) + (chapter === "fall" ? ship.hot * 0.1 : 0));
     const [sx, sy] = [Math.sin(clock * 61) * 0.6 + Math.sin(clock * 97 + 1) * 0.4, Math.sin(clock * 73 + 2) * 0.6 + Math.sin(clock * 109) * 0.4];
 
     /* ---- What there is ---- */
