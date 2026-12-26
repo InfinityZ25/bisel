@@ -161,6 +161,15 @@ describe("a race", () => {
     expect(skill(-200)).toBeGreaterThan(skill(0));
     expect(skill(5000)).toBe(skill(200));
   });
+  it("waits the longest on the easy road, so that whoever has never driven isn't left on their own", () => {
+    const [easy, , hard] = plans.map((plan) => {
+      const race = line(lay(plan), ["olu", "vera"], LAPS);
+      // Vera keeps off everything and lets it roll.
+      go(race, 60, (now, index) => index ? eased(now, now.cars[1], { ...still, go: 0.25 }) : byItself(now, now.cars[0], kindly(now, NAN, now.cars[0].at - now.cars[1].at)));
+      return race.cars[0].at - race.cars[1].at;
+    });
+    expect(easy).toBeLessThan(hard * 0.7);
+  });
 });
 
 describe("a lap on its own", () => {
