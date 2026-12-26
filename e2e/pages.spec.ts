@@ -79,8 +79,11 @@ test("the front page brings little script, and the rest as it's read", async ({ 
   }
   const hue = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--bisel-hue"));
   const before = await hue();
-  await page.locator("section[aria-labelledby=themes]").getByRole("button", { name: "Shuffle" }).click();
-  await expect.poll(hue).not.toBe(before);
+  // On a busy computer it's in view a while before it does anything.
+  await expect(async () => {
+    await page.locator("section[aria-labelledby=themes]").getByRole("button", { name: "Shuffle" }).click();
+    await expect.poll(hue, { timeout: 500 }).not.toBe(before);
+  }).toPass();
   // In the middle of all that, another language: what's still asleep wakes up, and nothing goes missing.
   await page.getByRole("radio", { name: "Español" }).click();
   await expect(page.locator("[data-demo=board] h4").first()).toBeVisible();

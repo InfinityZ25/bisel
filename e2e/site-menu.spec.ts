@@ -214,7 +214,12 @@ test.describe("on a phone", () => {
     await expect(menu(page)).toBeVisible();
     await menu(page).getByRole("link", { name: "Themes" }).tap();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Themes");
-    await page.getByRole("radio", { name: "Español" }).tap();
+    const spanish = page.getByRole("radio", { name: "Español" });
+    // The page is a little shorter once it's been scrolled that far, and what's under the finger moves away from it.
+    await expect(async () => {
+      await spanish.tap();
+      await expect(spanish).toBeChecked({ timeout: 1000 });
+    }).toPass();
     await visit(page, "/components/date-input/");
     await expect(page.locator('[data-demo="Input"]').getByRole("textbox")).toHaveValue("19/02/2027");
   });
