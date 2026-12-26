@@ -1,10 +1,11 @@
 import { Button, IconButton, PowerButton, cn, type ButtonProps } from "bisel";
-import { ArrowDownToLine, CircleArrowOutUpRight, Images, LibraryBig, Play, Power, ShoppingBag, Trophy, Undo2, Users, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, Circle, CircleArrowOutUpRight, Images, LibraryBig, Play, Power, ShoppingBag, Square, Triangle, Trophy, Undo2, Users, X, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { useConsole, type Place } from "./console.js";
 import type { Game } from "./games.js";
 import type { By } from "./light.js";
+import { useMarks, type Marks } from "./pad.js";
 import type { Sizes } from "./shelf.js";
 
 const keys: { place: Place; name: string; icon: LucideIcon }[] = [
@@ -32,10 +33,21 @@ export function Keys({ busy }: { /** How many things are on their way down. */ b
   );
 }
 
+const shapes: Record<string, [icon: LucideIcon, name: string]> = { A: [X, "Cross"], B: [Circle, "Circle"], X: [Square, "Square"], Y: [Triangle, "Triangle"] };
+const printed: Record<Marks, Record<string, string>> = { letters: {}, shapes: { L: "L1", R: "R1", LT: "L2", RT: "R2" }, swapped: { A: "B", B: "A", X: "Y", Y: "X", LT: "ZL", RT: "ZR" } };
+/** The same in a word, for where there's only words. */
+export const keyName = (name: string, marks: Marks) => (marks === "shapes" && shapes[name]?.[1]) || (printed[marks][name] ?? name);
+/** A key of a pad, as it's printed on the one they have in their hands. It's told by where it is: A is the lowest of the four. */
+export function PadKey({ name, marks }: { name: string; /** Of a pad that isn't the one used last. */ marks?: Marks }) {
+  const own = useMarks();
+  const [Icon, said] = ((marks ?? own) === "shapes" && shapes[name]) || [];
+  return Icon ? <><Icon aria-hidden className="con-shape" /><span className="sr-only">{said}</span></> : printed[marks ?? own][name] ?? name;
+}
+
 /** What a key is called on whatever they're holding. A finger needs no telling. */
 export function Hint({ by, on, children }: { by: By; on: { keys: string; pad: string }; children: ReactNode }) {
   if (by === "finger") return null;
-  return <span className="con-hint"><kbd data-pad={by === "pad" || undefined}>{by === "pad" ? on.pad : on.keys}</kbd>{children}</span>;
+  return <span className="con-hint"><kbd data-pad={by === "pad" || undefined}>{by === "pad" ? <PadKey name={on.pad} /> : on.keys}</kbd>{children}</span>;
 }
 
 /** The machine's face: the switch, the keys, and what's in the slot. On a phone it's what the thumb rests on. */

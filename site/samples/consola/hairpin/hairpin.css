@@ -73,7 +73,7 @@
 .consola .con-game > :is(.con-book, .con-over-card) { z-index: 8; }
 .hai-over > ol { margin-bottom: 18px; }
 /* Beside the car, which is worth looking at. */
-.consola[data-kind="wide"] .hai-over { left: calc(48 * var(--u) + 170px); }
+.consola[data-kind="wide"] .hai-over:not([data-many]) { left: calc(48 * var(--u) + 170px); }
 
 /* A phone held up: the machine is what the thumbs are on, one for the lever and one for the keys over it. */
 .consola[data-kind="tall"] {
@@ -107,8 +107,94 @@
   & .hai-flash { top: 14px; padding: 6px 18px 8px; border-radius: 18px; & b { font-size: 24px; } }
   & .hai-who { margin-top: 6px; }
 }
+
+/* ---- Who sits in front of it ---- */
+.hai-sofa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; & > li { position: relative; display: grid; } }
+.hai-seat {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  min-height: 96px;
+  padding: 8px 4px 7px;
+  border-radius: 18px;
+  font-size: var(--bisel-text-caption);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--bisel-ink-2);
+  & b { font-size: var(--bisel-text-small); font-weight: 600; color: var(--bisel-ink); }
+  & > span { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+  & > span > svg { width: 14px; height: 14px; }
+}
+button.hai-seat { cursor: pointer; }
+.hai-sat { animation: hai-sat 0.4s var(--bisel-spring, var(--bisel-ease-out)); }
+@keyframes hai-sat { from { transform: translateY(8px) scale(0.8); opacity: 0; } }
+.hai-seat-free { padding-inline: 12px; font-size: var(--bisel-text-small); text-wrap: balance; background: none; box-shadow: inset 0 0 0 1px var(--bisel-line); & > span { display: inline; white-space: normal; } & > svg { width: 20px; height: 20px; margin-bottom: 4px; } }
+/* Small to look at, and as large as a finger to press. */
+.hai-stand { position: absolute; top: -14px; right: -14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; cursor: pointer; & > i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; color: var(--bisel-ink-2); } & svg { width: 13px; height: 13px; } }
+
+/* ---- A piece of the picture for each ---- */
+.hai-panes { position: absolute; inset: 0 0 auto; height: var(--front); display: grid; }
+.hai-panes[data-shape="beside"] { grid-template-columns: 1fr 1fr; }
+.hai-panes[data-shape="over"] { grid-template-rows: 1fr 1fr; }
+.hai-panes[data-shape="quarters"] { grid-template: 1fr 1fr / 1fr 1fr; }
+/* The bars between them. It's one picture until they leave for the road, and then it falls apart. */
+.hai-panes::before, .hai-panes::after { content: ""; position: absolute; z-index: 1; background: light-dark(#ffffff, #0d0d0c); box-shadow: 0 0 0 1px light-dark(rgb(27 26 24 / 0.16), rgb(255 255 255 / 0.12)); animation: hai-seam 0.35s 0.1s var(--bisel-ease-out) backwards; }
+.hai-panes::before { left: calc(50% - 2px); width: 4px; top: 0; bottom: calc(7 * var(--u)); }
+.hai-panes::after { top: calc(50% - 2px); height: 4px; left: 0; right: 0; }
+.hai-panes[data-shape="beside"]::after, .hai-panes[data-shape="over"]::before { display: none; }
+@keyframes hai-seam { from { opacity: 0; } }
+.hai-pane {
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  & .hai-board { position: absolute; left: calc(20 * var(--u)); top: calc(16 * var(--u)); gap: calc(13 * var(--u)); padding: calc(7 * var(--u)) calc(17 * var(--u)) calc(8 * var(--u)) calc(14 * var(--u)); border-radius: calc(20 * var(--u)); font-size: max(12px, calc(13 * var(--u))); }
+  & .hai-place { font-size: calc(42 * var(--u)); }
+  & .hai-time { font-size: max(17px, calc(19 * var(--u))); }
+  & .hai-board .hai-charge { position: relative; inset: auto; display: block; height: max(5px, calc(6 * var(--u))); margin-top: calc(5 * var(--u)); }
+  & .hai-flash { top: calc(50% - 40 * var(--u)); padding: 7px 18px 9px; border-radius: 20px; & b { font-size: max(22px, calc(28 * var(--u))); } }
+  & .con-counting { inset: 0; height: auto; & b { font-size: calc(110 * var(--u)); } }
+  & .hai-wrong { top: max(38%, calc(60px + 74 * var(--u))); font-size: var(--bisel-text-body); padding: 6px 14px; }
+  & .hai-tags b { gap: 5px; padding: 1px 8px 1px 2px; font-size: var(--bisel-text-caption); }
+}
+/* The machine's own top is over the ones that are up there. */
+.hai-panes:not([data-shape="over"]) .hai-pane:nth-child(-n + 2) .hai-board, .hai-pane:first-child .hai-board { top: 60px; }
+.hai-panes:not([data-shape="over"]) .hai-pane:nth-child(-n + 2) .hai-home, .hai-pane:first-child .hai-home { top: 56px; }
+.hai-home { position: absolute; left: 0; right: 0; top: calc(12 * var(--u)); display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); animation: hai-sat 0.5s var(--bisel-ease-out); & b { font-size: calc(64 * var(--u)); line-height: 1; font-weight: 600; letter-spacing: -0.05em; color: var(--bisel-ink); text-shadow: 0 0 30px var(--bisel-canvas), 0 0 8px var(--bisel-canvas); } }
+.hai-panes[data-shape="over"] .hai-home { justify-content: start; padding-inline-start: 22px; }
+.hai-middle { position: absolute; z-index: 2; left: 50%; bottom: calc(14 * var(--u)); transform: translateX(-50%); }
+.hai-panes[data-shape="quarters"] .hai-middle { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.hai-panes[data-shape="over"] .hai-middle { left: auto; right: 16px; top: 50%; bottom: auto; transform: translateY(-50%); }
+/* It lies over the bars, on a plate. */
+.hai-middle { padding: calc(13 * var(--u)); border-radius: 99px; background: light-dark(rgb(255 255 255 / 0.86), rgb(20 20 19 / 0.82)); box-shadow: inset 0 0 0 1px var(--bisel-line), 0 6px 18px -6px rgb(0 0 0 / 0.4); }
+.hai-hud .hai-middle .hai-map { display: block; width: calc(92 * var(--u)); height: calc(92 * var(--u)); }
+.consola:not([data-kind="wide"]) .hai-middle { padding: 10px; & .hai-map { width: 64px; height: 64px; } }
+.hai-panes[data-many="4"] .hai-pane:nth-child(4) .hai-board { left: calc(72 * var(--u)); }
+.hai-spare { display: grid; place-items: center; & .hai-map { width: min(calc(230 * var(--u)), 80%); height: auto; aspect-ratio: 1; } }
+/* Of three the fourth quarter is nobody's. It's behind the machine, as the picture is. */
+.hai-wall { position: absolute; inset: calc(var(--front) / 2) 0 0 50%; z-index: -1; background: light-dark(oklch(0.93 0.004 var(--bisel-paper-hue)), oklch(0.16 0.004 var(--bisel-dusk-hue))); animation: hai-seam 0.35s 0.1s var(--bisel-ease-out) backwards; }
+/* On the machine's face, what each of them presses. */
+.hai-pressed { position: absolute; top: var(--front); bottom: 0; left: 0; right: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; margin: 0; padding: 0 calc(44 * var(--u)); list-style: none; & > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(8 * var(--u)) calc(14 * var(--u)); min-width: 0; } & b { font-size: max(15px, calc(17 * var(--u))); font-weight: 600; } }
+.hai-keys { display: flex; gap: calc(14 * var(--u)); }
+.consola[data-kind="tall"] .hai-pressed { padding-inline: 8px; & .con-hint + .con-hint { display: none; } }
+@media (max-width: 1000px) { .hai-hud[data-many] .hai-top .con-hint { display: none; } }
+@media (max-width: 1180px) { .hai-pressed[data-many="4"] .con-hint + .con-hint { display: none; } }
+@media (max-width: 360px) { .hai-pane .hai-board { left: 10px; gap: 8px; padding-inline: 10px 12px; } }
+/* Where there's no height for all of it the roads lie beside each other. */
+@media (max-height: 760px) {
+  .hai-book[data-many] {
+    & .con-songs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    & .con-song { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; min-height: 58px; padding: 6px 4px 8px; text-align: center; & b { overflow: visible; font-size: var(--bisel-text-small); line-height: 1.2; white-space: normal; } }
+    & .con-song-best { display: none; }
+    & .con-songs .con-song-about { gap: 0; font-size: 0; }
+    & .hai-seat { min-height: 88px; }
+  }
+}
+@media (max-height: 360px) { .hai-book[data-many] .con-hearing { display: none; } }
+
 @media (forced-colors: active) {
   .hai-charge > i, .hai-dot { forced-color-adjust: none; }
   .hai-key[data-down], .hai-lever > i { outline: 3px solid Highlight; }
   .hai-groove, .hai-charge { border: 1px solid CanvasText; }
+  .hai-pressed, .hai-middle { background: Canvas; }
 }

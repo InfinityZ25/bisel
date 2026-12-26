@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 import { games } from "./games.js";
+import { playerOf, type PlayerId } from "./people.js";
 import { begin, change, recall, type Happening, type Save } from "./save.js";
 import { trophies } from "./things.js";
 
@@ -29,7 +30,7 @@ export function getSave(): Save {
 export const useSave = () => useSyncExternalStore(subscribe, getSave, () => first);
 
 /** What there is to say, on the Island: the last few things that happened, oldest first. */
-export type Notice = { id: number; kind: "trophy" | "download" | "friend" | "plain"; title: string; text: string; trophy?: string; friend?: string };
+export type Notice = { id: number; kind: "trophy" | "download" | "friend" | "pad" | "plain"; title: string; text: string; trophy?: string; friend?: string };
 let notices: Notice[] = [];
 let count = 0;
 export const useNotices = () => useSyncExternalStore(subscribe, () => notices, () => none);
@@ -59,11 +60,13 @@ export function tell(happened: Happening) {
   if (happened.type === "fetch") for (const job of before.jobs) if (!save.jobs.some(({ id }) => id === job.id)) notify({ kind: "download", title: job.name, text: job.id === "update" ? "Installed. Nothing looks different" : "It’s here. Find it in the settings" });
 }
 
-/** Earned, if it wasn't already, and if anybody is sitting there to have earned it. */
-export function win(id: string) {
-  const { who, players } = getSave();
+/** Earned, if it wasn't already, and if anybody is sitting there to have earned it. Or by somebody who sits beside them. */
+export function win(id: string, by?: PlayerId) {
+  const { who: own, players } = getSave();
+  const who = by ?? own;
   const trophy = trophies.find((each) => each.id === id);
   if (!who || !trophy || players[who].won[id]) return;
-  tell({ type: "win", trophy: id, now: Date.now() });
-  notify({ kind: "trophy", title: trophy.name, text: trophy.how, trophy: id });
+  tell({ type: "win", trophy: id, now: Date.now(), who });
+  // Several who earn it together hear it once.
+  if (!notices.some((each) => each.trophy === id)) notify({ kind: "trophy", title: trophy.name, text: who === own ? trophy.how : `${playerOf(who).name} has it. ${trophy.how}`, trophy: id });
 }

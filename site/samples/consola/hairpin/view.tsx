@@ -5,41 +5,28 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useConsole } from "../console.js";
 import { useControls } from "../controls.js";
 import { Face } from "../face.js";
-import { Big, Hint } from "../front.js";
-import { useCalm, useNight } from "../hooks.js";
+import { Big, Hint, PadKey } from "../front.js";
+import { useCalm, useFinger, useNight } from "../hooks.js";
 import { tell, useSave, win } from "../memory.js";
-import { friends, players, type PlayerId } from "../people.js";
+import { lastPad, usePads } from "../pad.js";
+import { players, playerOf, type PlayerId } from "../people.js";
 import { Focused, type GameProps } from "../play.js";
 import { BookStyle, Hard, Hearing, Songs } from "../songbook.js";
 import css from "./hairpin.css?inline";
-import { makeHands } from "./hands.js";
+import { makeHands, type Hands } from "./hands.js";
 import { REACH } from "./land.js";
 import { drive, NAN } from "./lap.js";
+import { shapeOf, type Shape } from "./panes.js";
 import { makePlaying, type Driver, type Now, type Playing, type Result, type View } from "./play.js";
 import { LAPS } from "./race.js";
 import { lay, planOf, plans, type Plan, type Road, type RoadId } from "./road.js";
+import { devicesOf, hand, MOST, other, settle, sit, stand, type Seat } from "./seats.js";
+import { Panes, Pressed, Sofa, type Stood } from "./together.js";
 import { readTones } from "./tones.js";
+import { carOf, hues, lapse, people, places, rivals, running } from "./who.js";
 
-/** Everybody who may be on the road. Each has a car in the colour of their face. */
-const people = [...players, ...friends].map(({ id, name, face }) => ({ id, name: name.split(" ")[0], face }));
-const hues = people.map(({ face }) => face.hue);
-/** Who there is to beat, the quickest first. If one of them is who's playing, the last of them comes along. */
-const field = [{ id: "nan", skill: 0.865, off: 0, bold: 0.5 }, { id: "olu", skill: 0.82, off: 0.5, bold: 0.6 }, { id: "ines", skill: 0.775, off: -0.5, bold: 0.35 }, { id: "bea", skill: 0.82, off: 0.3, bold: 0.4 }];
-const carOf = (id: string): Driver => {
-  const coat = people.findIndex((each) => each.id === id);
-  return { id, name: people[coat].name, coat };
-};
-const [first, second, third, fourth] = ["1st", "2nd", "3rd", "4th"];
-const places = [first, second, third, fourth];
-
-/** A lap, to the hundredth. */
-const lapse = (seconds: number) => `${seconds >= 60 ? `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}` : seconds.toFixed(2)}`;
-/** What a watch says while it's running. */
-const running = (seconds: number) => {
-  const tenths = Math.max(0, Math.floor(seconds * 10));
-  return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, "0")}.${tenths % 10}`;
-};
-
+/** Three others, nobody, or whoever sits beside you and as many others as there are cars left. */
+type Mode = "race" | "alone" | "together";
 type Phase = "choose" | "going" | "held" | "over";
 
 /** Three roads that stand on the machine as models, until somebody goes down and drives one. */
@@ -51,117 +38,158 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   const me = save.who ?? "guest";
   const [phase, setPhase] = useState<Phase>("choose");
   const [plan, setPlan] = useState(plans[0]);
-  const [against, setAgainst] = useState(true);
-  const [view, setView] = useState<View>("behind");
+  const [mode, setMode] = useState<Mode>("race");
+  const against = mode !== "alone";
   const [count, setCount] = useState(0);
-  const [place, setPlace] = useState<[place: number, lap: number]>([4, 1]);
-  const [flash, setFlash] = useState<{ id: number; text: string; more: string } | null>(null);
+  /** How it is for everybody who's playing. It's nearly always one. */
+  const [stood, setStood] = useState<Stood[]>([]);
+  const change = (seat: number, next: (now: Stood) => Partial<Stood>) => setStood((all) => all.map((each, index) => (index === seat ? { ...each, ...next(each) } : each)));
   /** Who drives ahead of somebody who's on their own, as a car that can be seen through. */
   const [chased, setChased] = useState<Driver | null>(null);
   const [ended, setEnded] = useState<{ results: Result[]; at: number; best: number; record: boolean } | null>(null);
+  const pads = usePads();
+  const finger = useFinger();
+  const devices = useMemo(() => devicesOf(pads.map(({ index }) => index), finger), [pads, finger]);
+  /** Who'd play together, and who does. */
+  const [sofa, setSofa] = useState<Seat[]>([]);
+  const [team, setTeam] = useState<Seat[] | null>(null);
+  const [shape, setShape] = useState<Shape>("beside");
   const [state, setState] = useState<"waking" | "ready" | "none">("waking");
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const hud = useRef<HTMLDivElement>(null);
   const playing = useRef<Playing | null>(null);
-  const [hands] = useState(makeHands);
+  /** What each of those who are playing has in their hands. */
+  const hands = useRef<Hands[]>([]);
+  /** When each of them last felt the grass. */
+  const shaken = useRef<number[]>([]);
+  const letGo = () => hands.current.forEach((each) => each.letGo());
   /** Somebody has gone down to the road. A quick finger is off before the model of that road is even up, and then it isn't wanted any more. */
   const left = useRef(false);
   const still = useRef(calm);
   still.current = calm;
   const best = (id: RoadId) => save.players[me].laps[id] as number | undefined;
+  /** Whoever is playing comes last, in the order they sit in. */
   const drivers = useMemo<Driver[]>(() => {
-    const rivals = field.filter(({ id }) => id !== me).slice(0, 3).map(({ id, ...hand }) => ({ ...carOf(id), hand }));
-    return against ? [...rivals, carOf(me)] : [carOf(me)];
-  }, [me, against]);
+    const playing = team?.map(({ who }) => who) ?? [me];
+    return [...(against ? rivals(playing) : []), ...playing.map((id, seat) => ({ ...carOf(id), feet: () => hands.current[seat].read() }))];
+  }, [me, against, team]);
   const going = phase === "going";
+  /** Of a team, whoever's controller isn't there any more. */
+  const missing = team?.find(({ on }) => typeof on === "number" && !pads.some(({ index }) => index === on));
 
-  const on = useRef<{ lap: (time: number, path: number[]) => void; end: (results: Result[], slips: number) => void; picture: (now: Now) => void }>(null!);
+  const on = useRef<{ lap: (seat: number, time: number, path: number[]) => void; end: (results: Result[], slips: number[]) => void; picture: (nows: readonly Now[], dots: readonly { x: number; z: number }[]) => void; hit: (seat: number, hard: number) => void }>(null!);
   on.current = {
-    lap(time, path) {
-      const [mine, hers] = [best(plan.id), save.players.nan.laps[plan.id]];
+    lap(seat, time, path) {
+      const who = team?.[seat].who ?? me;
+      const [mine, hers] = [save.players[who].laps[plan.id] as number | undefined, save.players.nan.laps[plan.id]];
       const record = time < (mine ?? Infinity);
-      if (record) tell({ type: "lap", road: plan.id, time, path });
-      if (me !== "nan" && time < hers) win("nans");
-      setFlash({ id: Date.now(), text: lapse(time), more: record ? (mine ? `${lapse(mine - time)} quicker than before` : "Your first, and so your best") : `${lapse(time - mine!)} behind your best` });
+      if (record) tell({ type: "lap", road: plan.id, time, path, who: team?.[seat].who });
+      if (who !== "nan" && time < hers) win("nans", team?.[seat].who);
+      change(seat, () => ({ flash: { id: Date.now(), text: lapse(time), more: record ? (mine ? `${lapse(mine - time)} quicker than before` : "Your first, and so your best") : `${lapse(time - mine!)} behind your best` } }));
       sound(record ? "good" : "notice", { volume: 0.7 });
       if (record && !against) chase({ ...carOf(me), name: "You" }, path);
     },
     end(results, slips) {
-      const at = results.findIndex(({ id }) => id === me);
-      const quickest = results[at].best;
+      const playing = team?.map(({ who }) => who) ?? [me];
+      const at = results.findIndex(({ id }) => (playing as string[]).includes(id));
+      const quickest = team ? Math.min(...results.filter(({ id }) => (playing as string[]).includes(id)).map(({ best }) => best)) : results[at].best;
       setEnded({ results, at, best: quickest, record: quickest <= (best(plan.id) ?? Infinity) });
+      setStood((all) => all.map((each, seat) => ({ ...each, place: results.findIndex(({ id }) => id === playing[seat]) + 1, home: true, flash: null })));
       setPhase("over");
-      hands.letGo();
+      letGo();
       sound(at === 0 ? "level" : "good");
       if (at === 0) {
-        win("first");
+        win("first", team ? (results[0].id as PlayerId) : undefined);
         celebrate(undefined, { strength: 0.8 });
       }
-      if (!slips) win("tidy");
+      slips.forEach((often, seat) => often || win("tidy", team?.[seat].who));
+      team?.forEach(({ who }) => win("sofa", who));
     },
-    picture(now) {
-      const [root, face] = [hud.current, stage.current];
-      if (!root || !face) return;
-      const set = (name: string, value: string) => {
-        const each = root.querySelector<HTMLElement>(`[data-says="${name}"]`);
-        if (each && each.textContent !== value) each.textContent = value;
-      };
-      set("time", running(now.time));
-      set("speed", String(Math.round(now.speed * 3.6)));
-      set("wrong", now.wrong ? "The other way round" : "");
-      now.dots.forEach(({ x, z }, index) => {
-        const dot = root.querySelector(`[data-dot="${index}"]`);
+    hit(seat, hard) {
+      const pad = team?.[seat].on;
+      if (!team || typeof pad === "number") light()?.rumble(0.3 + hard * 0.7, hard, 90 + hard * 160, pad as number | undefined);
+    },
+    picture(nows, dots) {
+      const [all, face] = [hud.current, stage.current];
+      if (!all || !face) return;
+      dots.forEach(({ x, z }, index) => {
+        const dot = all.querySelector(`[data-dot="${index}"]`);
         dot?.setAttribute("transform", `translate(${x.toFixed(1)} ${z.toFixed(1)})`);
         dot?.setAttribute("visibility", "visible");
       });
-      now.tags.forEach(({ x, y, clear }, index) => {
-        const tag = root.querySelector<HTMLElement>(`[data-tag="${index}"]`);
-        if (!tag) return;
-        tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        tag.style.opacity = clear.toFixed(2);
+      nows.forEach((now, seat) => {
+        const root = (team && all.querySelector<HTMLElement>(`[data-pane="${seat}"]`)) || all;
+        const set = (name: string, value: string) => {
+          const each = root.querySelector<HTMLElement>(`[data-says="${name}"]`);
+          if (each && each.textContent !== value) each.textContent = value;
+        };
+        set("time", running(now.time));
+        set("speed", String(Math.round(now.speed * 3.6)));
+        set("wrong", now.wrong ? "The other way round" : "");
+        now.tags.forEach(({ x, y, clear }, index) => {
+          const tag = root.querySelector<HTMLElement>(`[data-tag="${index}"]`);
+          if (!tag) return;
+          tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+          tag.style.opacity = clear.toFixed(2);
+        });
+        // Whoever holds a pad feels the grass, a little at a time and for as long as they're on it.
+        const pad = team?.[seat].on;
+        if (now.rough > 0.1 && performance.now() - (shaken.current[seat] ?? 0) > 110 && (!team || typeof pad === "number")) {
+          shaken.current[seat] = performance.now();
+          light()?.rumble(now.rough * 0.22, now.rough * 0.3, 130, pad as number | undefined);
+        }
+        const filled = `scaleX(${now.charge.toFixed(3)})`;
+        const own = root.querySelector<HTMLElement>(".hai-charge > i");
+        if (own) own.style.transform = filled;
+        // What's on the face of the machine goes along with whoever has it under their fingers.
+        if (team && team[seat].on !== "finger") return;
+        const lever = face.querySelector<HTMLElement>(".hai-lever");
+        if (!lever) return;
+        const { steer, brake, push } = now.feet;
+        lever.style.transform = `translateX(${(steer * 50).toFixed(1)}%)`;
+        face.querySelector("[data-key=brake]")!.toggleAttribute("data-down", brake > 0.3);
+        face.querySelector("[data-key=push]")!.toggleAttribute("data-down", push);
+        face.querySelector<HTMLElement>(".hai-charge > i")!.style.transform = filled;
       });
-      const { steer, brake, push } = now.feet;
-      const lever = face.querySelector<HTMLElement>(".hai-lever")!;
-      lever.style.transform = `translateX(${(steer * 50).toFixed(1)}%)`;
-      face.querySelector("[data-key=brake]")!.toggleAttribute("data-down", brake > 0.3);
-      face.querySelector("[data-key=push]")!.toggleAttribute("data-down", push);
-      face.querySelector<HTMLElement>(".hai-charge > i")!.style.transform = `scaleX(${now.charge.toFixed(3)})`;
     },
   };
 
   useEffect(() => {
-    const now = (playing.current = makePlaying(canvas.current!, () => still.current, hands.read, {
+    const now = (playing.current = makePlaying(canvas.current!, () => still.current, {
       onReady: () => setState("ready"),
       onCount(left) {
         setCount(left);
         sound(left ? "count" : "go");
         light()?.rumble(0, left ? 0.3 : 0.8, left ? 60 : 160);
       },
-      onPlace: (place, lap) => setPlace([place, lap]),
-      onPass: (gained) => sound(gained ? "sparkle" : "tick", { volume: 0.4 }),
-      onPicture: (now) => on.current.picture(now),
-      onLap: (time, path) => on.current.lap(time, path),
+      onPlace: (seat, place, lap) => change(seat, () => ({ place, lap })),
+      onPass: (_, gained) => sound(gained ? "sparkle" : "tick", { volume: 0.4 }),
+      onPicture: (nows, dots) => on.current.picture(nows, dots),
+      onLap: (seat, time, path) => on.current.lap(seat, time, path),
+      onHome(seat, place) {
+        change(seat, () => ({ place, home: true }));
+        sound(place === 1 ? "level" : "good");
+      },
       onEnd: (results, slips) => on.current.end(results, slips),
-      onHit(what, hard, side) {
+      onHit(seat, what, hard, side) {
         sound(what === "wall" ? "boom" : "thud", { volume: 0.25 + hard * 0.6, from: side });
         touch(hard > 0.4 ? "thud" : "tick");
-        light()?.rumble(0.3 + hard * 0.7, hard, 90 + hard * 160);
+        on.current.hit(seat, hard);
       },
     }));
     if (!now) return setState("none");
     return () => now.stop();
-  }, [hands, light]);
+  }, [light]);
   // Painted for this hour.
   useEffect(() => playing.current?.paint(readTones(canvas.current!, night, hues)), [night]);
   // The model of the one they're looking at. While they drive it's under them already.
   useEffect(() => {
     if (phase === "choose" && !left.current) playing.current?.show(plan);
   }, [plan, phase]);
-  useEffect(() => playing.current?.look(view), [view]);
-  // Less movement is seen from further away.
-  useEffect(() => setView(calm ? "above" : "behind"), [calm]);
+  const looks = stood.map(({ view }) => view).join();
+  useEffect(() => stood.forEach(({ view }, seat) => playing.current?.look(seat, view)), [looks]);
   // As large as the room, and as fine as it's worth: past four million dots nobody sees more, and every card works harder.
   useEffect(() => {
     const element = canvas.current!;
@@ -180,15 +208,23 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
           low: { left: 20, right: over.left - 16, top: 104, bottom: front - 8 },
         }[kind];
         playing.current?.fit({ width, height, sharp, foot: face, stand });
+        setShape(shapeOf(team?.length ?? 1, width, height - face));
       };
     });
-  }, [sizes, phase === "choose"]);
+  }, [sizes, phase === "choose", team?.length]);
   // What was said goes away by itself.
+  const said = stood.map(({ flash }) => flash?.id).join();
   useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(() => setFlash(null), 2800);
+    if (!stood.some(({ flash }) => flash)) return;
+    const timer = setTimeout(() => setStood((all) => all.map((each) => (each.flash && Date.now() - each.flash.id > 2700 ? { ...each, flash: null } : each))), 2800);
     return () => clearTimeout(timer);
-  }, [flash]);
+  }, [said]);
+  // While they choose, whoever's controller goes is gone too, and a new one is only somebody's once it's pressed.
+  const choosing = mode === "together" && (phase === "choose" || phase === "over");
+  useEffect(() => {
+    if (choosing) setSofa((seats) => settle(seats, me, devices, by === "pad" ? lastPad() : undefined));
+    // eslint-disable-next-line
+  }, [choosing, devices, me]);
 
   const chase = (who: Driver, path: number[]) => {
     setChased(who);
@@ -196,22 +232,32 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   };
   const start = (next: Plan) => {
     left.current = true;
+    const several = mode === "together" && sofa.length > 1 ? sofa : null;
+    letGo();
+    hands.current = several ? several.map(({ on }) => makeHands(on)) : [makeHands()];
     setPlan(next);
     setEnded(null);
-    setFlash(null);
-    setPlace([drivers.length, 1]);
+    // Less movement is seen from further away.
+    setStood((before) => hands.current.map((_, seat, { length }) => ({ place: 5 - length + seat, lap: 1, view: before.length === hands.current.length ? before[seat].view : calm ? "above" : "behind", home: false, flash: null })));
     setCount(0);
-    hands.letGo();
+    setTeam(several);
+    setOff((now) => now + 1);
     setPhase("going");
-    const [mine, path] = [best(next.id), save.players[me].paths[next.id]];
-    playing.current?.start(next, drivers, against);
+  };
+  /** How often they've gone. Each time everybody is put in their places, once it's known who they are. */
+  const [off, setOff] = useState(0);
+  useEffect(() => {
+    if (!off) return;
+    const [mine, path] = [best(plan.id), save.players[me].paths[plan.id]];
+    playing.current?.start(plan, drivers, against, stood.map(({ view }) => view));
     if (against) setChased(null);
     else if (mine && path?.length) chase({ ...carOf(me), name: "You" }, path);
-    else chase(carOf("nan"), drive(next.id, NAN).path);
-  };
+    else chase(carOf("nan"), drive(plan.id, NAN).path);
+    // eslint-disable-next-line
+  }, [off]);
   const hold = () => {
     playing.current?.hold();
-    hands.letGo();
+    letGo();
     setPhase("held");
   };
   const goOn = () => {
@@ -221,11 +267,20 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   };
   const choose = () => {
     left.current = false;
+    setTeam(null);
     setPhase("choose");
   };
-  const turnView = () => setView((now) => (now === "behind" ? "above" : "behind"));
+  /** One of them sees it from somewhere else, or everybody does. */
+  const turnView = (seat?: number) => setStood((all) => all.map((each, index) => (seat === undefined || seat === index ? { ...each, view: (seat === undefined ? all[0] : each).view === "behind" ? "above" : "behind" } : each)));
   const latest = useRef(hold);
   latest.current = hold;
+  // Nobody races on without a wheel: a controller that's gone, or whose battery is, stops it for everybody.
+  const there = useRef(pads.length);
+  useEffect(() => {
+    if (going && (team ? missing : by === "pad" && pads.length < there.current)) hold();
+    there.current = pads.length;
+    // eslint-disable-next-line
+  }, [pads, missing?.on]);
 
   useControls({
     back: () => (going ? (hold(), true) : false),
@@ -240,26 +295,87 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       return true;
     },
     // While it's driven a pad is the car's, all but the two that stop it.
-    raw: (name, down) => {
+    raw: (name, down, _, index) => {
+      if (early()) return true;
+      if (phase === "held" && missing && index !== undefined && !team!.some(({ on }) => on === index)) {
+        if (down) takeOver(index);
+        return true;
+      }
+      if (phase === "choose" && mode === "together" && index !== undefined) return sits(index, name, down);
       if (!going || name === "b" || name === "menu") return false;
-      if (name === "y" && down) turnView();
+      if (name === "y" && down) turnView(team ? team.findIndex(({ on }) => on === index) : 0);
       return true;
     },
   });
+  /** Whoever was still letting the battery out as it ended, or as somebody else stopped it, didn't mean the card that has come since. */
+  const came = useRef(0);
+  const early = () => (phase === "over" || (phase === "held" && team !== null)) && performance.now() - came.current < 1000;
+  useEffect(() => {
+    if (phase !== "over" && phase !== "held") return;
+    came.current = performance.now();
+    const heard = new AbortController();
+    document.addEventListener("keydown", (event) => {
+      if ((event.key !== "Enter" && event.key !== " ") || !event.isTrusted || !early()) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, { capture: true, signal: heard.signal });
+    return () => heard.abort();
+    // eslint-disable-next-line
+  }, [phase]);
+  /** Another controller, for whoever's is gone. */
+  const takeOver = (index: number) => {
+    hands.current[team!.indexOf(missing!)] = makeHands(index);
+    setTeam(hand(team!, missing!.on, index));
+    setSofa((seats) => hand(seats, missing!.on, index));
+    sound("on");
+    light()?.rumble(0.3, 0.5, 120, index);
+  };
+  /** A button of a pad while they choose. The first press sits down with it, and the ones on its shoulders are for being somebody else. */
+  const sits = (index: number, name: string, down: boolean): boolean => {
+    const at = sofa.findIndex(({ on }) => on === index);
+    const take = () => setSofa((seats) => settle(sit(seats, index), me, devices));
+    if (at < 0) {
+      if (down && sofa.length < MOST) {
+        take();
+        sound("on");
+        light()?.rumble(0.3, 0.5, 120, index);
+      }
+      return sofa.length < MOST;
+    }
+    if (down && !sofa[at].sure) take();
+    if (name === "l" || name === "r") {
+      if (down) setSofa((seats) => other(seats, index, name === "l" ? -1 : 1));
+      return true;
+    }
+    if (name !== "b" || sofa.length < 3) return false;
+    if (down) setSofa((seats) => stand(seats, index));
+    return true;
+  };
+  // Whoever wants the other half of the keyboard only has to touch it.
+  useEffect(() => {
+    if (phase !== "choose" || mode !== "together") return;
+    const heard = new AbortController();
+    document.addEventListener("keydown", (event) => {
+      if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(event.code) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat) setSofa((seats) => sit(seats, "letters"));
+    }, { signal: heard.signal });
+    return () => heard.abort();
+  }, [phase, mode]);
 
   // The keys and the fingers, only while there's something to drive.
   useEffect(() => {
     if (!going) return;
+    /** Whoever has the machine itself under their fingers. */
+    const touching = () => hands.current[team ? team.findIndex(({ on }) => on === "finger") : 0] as Hands | undefined;
     const heard = new AbortController();
     const { signal } = heard;
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const down = event.type === "keydown";
-      if (event.code === "KeyC" && down && !event.repeat) turnView();
+      if (event.code === "KeyC" && down && !event.repeat) turnView(team ? undefined : 0);
       if (event.code === "KeyP" && down && !event.repeat) latest.current();
       // On a button that has been gone to, these two press it.
       if ((event.key === " " || event.key === "Enter") && (event.target as HTMLElement).closest(".hai-top button")) return;
-      if (hands.key(event.code, down)) event.preventDefault();
+      if (hands.current.filter((each) => each.key(event.code, down)).length) event.preventDefault();
     };
     document.addEventListener("keydown", onKey, { signal });
     document.addEventListener("keyup", onKey, { signal });
@@ -267,15 +383,15 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     let steering: { id: number; from: number; wide: number } | null = null;
     const lean = (x: number) => {
       const { from, wide } = steering!;
-      hands.lean(Math.min(1, Math.max(-1, (x - from) / wide)));
+      touching()?.lean(Math.min(1, Math.max(-1, (x - from) / wide)));
     };
     const root = stage.current!;
     root.addEventListener("pointerdown", (event) => {
-      if (event.button) return;
+      if (event.button || !touching()) return;
       const target = event.target as HTMLElement;
       const key = target.closest<HTMLElement>("[data-key]")?.dataset.key as "brake" | "push" | undefined;
       event.preventDefault();
-      if (key) return hands.hold(event.pointerId, key);
+      if (key) return touching()!.hold(event.pointerId, key);
       if (steering) return;
       const groove = target.closest(".hai-groove")?.getBoundingClientRect();
       // In the groove it goes to where the finger is. Anywhere else it's from there that it's turned.
@@ -287,20 +403,20 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     }, { signal, passive: true });
     for (const type of ["pointerup", "pointercancel"] as const)
       addEventListener(type, (event) => {
-        hands.hold(event.pointerId, null);
+        touching()?.hold(event.pointerId, null);
         if (event.pointerId !== steering?.id) return;
         steering = null;
-        hands.lean(null);
+        touching()?.lean(null);
       }, { signal });
-    addEventListener("blur", hands.letGo, { signal });
+    addEventListener("blur", letGo, { signal });
     document.addEventListener("visibilitychange", () => document.hidden && latest.current(), { signal });
     root.focus({ preventScroll: true });
     return () => {
       heard.abort();
-      hands.letGo();
+      letGo();
     };
     // eslint-disable-next-line
-  }, [going, hands]);
+  }, [going]);
 
   // The model can be taken hold of and looked at from every side.
   useEffect(() => {
@@ -335,20 +451,24 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     return () => heard.abort();
   }, [phase]);
 
-  const [now, lap] = place;
+  const [{ place: now, lap, view, flash } = { place: 4, lap: 1, view: "behind" as View, flash: null }] = stood;
+  const map = <Map road={lay(plan)} hues={[...drivers, ...(chased ? [chased] : [])].map(({ coat }) => hues[coat])} last={drivers.length - 1} many={team?.length ?? 1} />;
+  const counting = going && count > 0 && <p aria-hidden className="con-counting"><b key={count}>{count}</b></p>;
+  const touched = !team || team.some(({ on }) => on === "finger");
   const out = (label: string, icon: ReactNode, onClick: () => void, word: string) => <span className="flex items-center gap-3"><Hint by={by} on={{ keys: "Esc", pad: "B" }}>{word}</Hint><IconButton label={label} variant="secondary" size="lg" onClick={onClick}>{icon}</IconButton></span>;
   return (
     <>
       <BookStyle />
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <canvas ref={canvas} aria-hidden data-phase={phase} data-ready={state === "ready" || undefined} className="hai-road" />
+      {team?.length === 3 && phase !== "choose" && <div className="hai-wall" />}
 
-      <div ref={hud} className="hai-hud">
+      <div ref={hud} data-many={team?.length} className="hai-hud">
         <header className="con-score hai-top">
           <div className="min-w-0">
             {phase === "choose" ? (
               <><h2 className="con-named">Hairpin</h2><p className="con-of">Three roads, and people you know in the other cars.</p></>
-            ) : phase === "over" ? null : (
+            ) : phase === "over" || team ? null : (
               <div className="hai-board floating-surface">
                 {against && <p className="hai-place">{now}<small>{places[now - 1].slice(1)}</small></p>}
                 <div>
@@ -366,37 +486,39 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
             <div className="hai-right">
               <span className="flex items-center gap-3">
                 <Hint by={by} on={{ keys: "C", pad: "Y" }}>{null}</Hint>
-                <IconButton label={view === "behind" ? "See it from above" : "See it from behind"} variant="secondary" size="lg" onClick={() => { turnView(); stage.current?.focus({ preventScroll: true }); }}><Eye aria-hidden /></IconButton>
+                <IconButton label={view === "behind" ? "See it from above" : "See it from behind"} variant="secondary" size="lg" onClick={() => { turnView(team ? undefined : 0); stage.current?.focus({ preventScroll: true }); }}><Eye aria-hidden /></IconButton>
                 <Hint by={by} on={{ keys: "Esc", pad: "B" }}>{null}</Hint>
                 <IconButton label="Pause" variant="secondary" size="lg" onClick={hold}><Pause aria-hidden /></IconButton>
               </span>
-              <Map road={lay(plan)} hues={[...drivers, ...(chased ? [chased] : [])].map(({ coat }) => hues[coat])} me={drivers.length - 1} />
+              {!team && map}
             </div>
           ) : out("Leave the game", <X aria-hidden />, onLeave, "Leave")}
         </header>
-        {going && (
+        {team && phase !== "choose" && <Panes shape={shape} seats={team} stood={stood} drivers={drivers} map={phase !== "over" && map} count={going ? count : 0} />}
+        {going && !team && (
           <div aria-hidden className="hai-tags">
             {(chased ? [chased] : drivers.slice(0, -1)).map(({ id, name, coat }, index) => <span key={id} data-tag={index} style={{ opacity: 0 }}><b style={{ "--hue": hues[coat] } as CSSProperties}><Face look={people[coat].face} size={24} />{name}</b></span>)}
           </div>
         )}
-        {going && count > 0 && <p aria-hidden className="con-counting"><b key={count}>{count}</b></p>}
-        {going && <p className="hai-wrong" data-says="wrong" />}
-        {flash && going && <p key={flash.id} className="hai-flash floating-surface"><b>{flash.text}</b><span>{flash.more}</span></p>}
+        {!team && counting}
+        {going && !team && <p className="hai-wrong" data-says="wrong" />}
+        {flash && going && !team && <p key={flash.id} className="hai-flash floating-surface"><b>{flash.text}</b><span>{flash.more}</span></p>}
       </div>
 
-      <div ref={stage} role="group" tabIndex={-1} aria-label={`${plan.name}. The arrows drive, Space lets the battery out`} data-going={going || undefined} data-ring-none inert={!going} className="hai-stage">
-        <div className="hai-face">
-          <button type="button" tabIndex={-1} data-key="brake" data-ring-none data-sound="none" className="hai-key raised"><span>Brake</span>{by !== "finger" && <kbd aria-hidden>{by === "pad" ? "LT" : "↓"}</kbd>}</button>
+      <div ref={stage} role="group" tabIndex={-1} aria-label={team ? `${plan.name}, for ${team.length}` : `${plan.name}. The arrows drive, Space lets the battery out`} data-going={going || undefined} data-ring-none inert={!going} className="hai-stage">
+        {!touched && <Pressed seats={team!} pads={pads} />}
+        {touched && <div className="hai-face">
+          <button type="button" tabIndex={-1} data-key="brake" data-ring-none data-sound="none" className="hai-key raised"><span>Brake</span>{by !== "finger" && !team && <kbd aria-hidden>{by === "pad" ? <PadKey name="LT" /> : "↓"}</kbd>}</button>
           <div aria-hidden className="hai-groove"><span className="hai-ticks" /><span className="hai-lever"><i /></span></div>
           <button type="button" tabIndex={-1} data-key="push" data-ring-none data-sound="none" className="hai-key raised">
-            <span><Zap aria-hidden className="fill-current" />Push</span>{by !== "finger" && <kbd aria-hidden>{by === "pad" ? "A" : "Space"}</kbd>}
+            <span><Zap aria-hidden className="fill-current" />Push</span>{by !== "finger" && !team && <kbd aria-hidden>{by === "pad" ? <PadKey name="A" /> : "Space"}</kbd>}
             <span aria-hidden className="hai-charge"><i /></span>
           </button>
-        </div>
+        </div>}
       </div>
 
       {phase === "choose" && state !== "none" && (
-        <div ref={card} className="con-book hai-book floating-surface">
+        <div ref={card} data-many={mode === "together" || undefined} className="con-book hai-book floating-surface">
           <Focused key="roads">
             <Songs
               label="Roads"
@@ -406,7 +528,8 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
               onChoose={(id) => start(planOf(id)!)}
             />
           </Focused>
-          <Segmented full label="Who’s there" value={against ? "race" : "alone"} onValueChange={(value) => setAgainst(value === "race")} options={[{ value: "race", label: "Four cars" }, { value: "alone", label: "On your own" }]} className="hai-who" />
+          <Segmented full label="Who’s there" value={mode} onValueChange={(value) => setMode(value as Mode)} options={[{ value: "race", label: "Four cars" }, { value: "alone", label: "Alone" }, { value: "together", label: "Together" }]} className="hai-who" />
+          {mode === "together" && <Sofa seats={sofa} pads={pads} devices={devices} onSeats={setSofa} />}
           <Hearing without="Silent, and no slower for it." />
         </div>
       )}
@@ -420,7 +543,7 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       {phase === "held" && (
         <div role="dialog" aria-label="Stopped" className="con-over-card con-asked floating-surface">
           <h2>{plan.name}</h2>
-          <p>It waits. You’ll be counted back in.</p>
+          {missing ? <p>{playerOf(missing.who).name}’s controller has gone. Bring it back, or press a button on another.</p> : by === "pad" && !pads.length ? <p>The controller has gone. Bring it back, or go on with what you have.</p> : <p>It waits. You’ll be counted back in.</p>}
           {!against && <Laps road={plan.id} me={me} />}
           <Hearing without="The sound is off." />
           <div className="con-asked-keys">
@@ -431,14 +554,14 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
         </div>
       )}
       {phase === "over" && ended && (
-        <div role="dialog" aria-label="That’s the race" className="con-over-card con-asked hai-over floating-surface">
-          <h2>{ended.at === 0 ? "First over the line" : `${["", "Second", "Third", "Fourth"][ended.at]}, ${(ended.results[ended.at].time - ended.results[0].time).toFixed(1)} behind ${ended.results[0].name}`}</h2>
-          <p>Your quickest lap was {lapse(ended.best)}{ended.record ? ", and you’ve never done a quicker one" : `. Your best is ${lapse(best(plan.id)!)}`}.</p>
-          <ol>{ended.results.map(({ id, name, time }, index) => <li key={id} data-me={id === me || undefined}><span><Flag aria-hidden className={cn("me-2 inline size-4 align-[-2px]", index && "invisible")} />{name}</span><span className="tabular-nums">{index ? `+${(time - ended.results[0].time).toFixed(1)}` : running(time)}</span></li>)}</ol>
+        <div role="dialog" aria-label="That’s the race" data-many={team?.length} className="con-over-card con-asked hai-over floating-surface">
+          <h2>{team ? `${ended.results[0].name} wins` : ended.at === 0 ? "First over the line" : `${["", "Second", "Third", "Fourth"][ended.at]}, ${(ended.results[ended.at].time - ended.results[0].time).toFixed(1)} behind ${ended.results[0].name}`}</h2>
+          {team ? <p>{ended.at > 0 && `${ended.results[ended.at].name} is the first of you. `}{ended.results.find(({ best }) => best === ended.best)!.name} had your quickest lap, {lapse(ended.best)}.</p> : <p>Your quickest lap was {lapse(ended.best)}{ended.record ? ", and you’ve never done a quicker one" : `. Your best is ${lapse(best(plan.id)!)}`}.</p>}
+          <ol>{ended.results.map(({ id, name, time }, index) => <li key={id} data-me={(team ? team.some(({ who }) => who === id) : id === me) || undefined}><span><Flag aria-hidden className={cn("me-2 inline size-4 align-[-2px]", index && "invisible")} />{name}</span><span className="tabular-nums">{index ? `+${(time - ended.results[0].time).toFixed(1)}` : running(time)}</span></li>)}</ol>
           <div className="con-again"><Focused><Big icon={<RotateCcw aria-hidden />} onClick={() => start(plan)}>Again</Big></Focused><Button size="lg" onClick={choose}>Roads</Button></div>
         </div>
       )}
-      <p role="status" className="sr-only">{phase === "over" && ended ? `${places[ended.at]} of ${ended.results.length}.` : going ? (against ? `${places[now - 1]}, lap ${Math.min(lap, LAPS)} of ${LAPS}.` : `Lap ${lap}.`) + (flash ? ` ${flash.text}, ${flash.more}.` : "") : ""}</p>
+      <p role="status" className="sr-only">{phase === "over" && ended ? team ? ended.results.map(({ name }, index) => `${places[index]}, ${name}.`).join(" ") : `${places[ended.at]} of ${ended.results.length}.` : going && team ? stood.map(({ place }, seat) => `${playerOf(team[seat].who).name} ${places[place - 1]}.`).join(" ") : going ? (against ? `${places[now - 1]}, lap ${Math.min(lap, LAPS)} of ${LAPS}.` : `Lap ${lap}.`) + (flash ? ` ${flash.text}, ${flash.more}.` : "") : ""}</p>
     </>
   );
 }
@@ -450,8 +573,9 @@ function Laps({ road, me }: { road: RoadId; me: PlayerId }) {
   return <ol className="hai-laps">{all.map(({ id, name, time }) => <li key={id} data-me={id === me || undefined}><span>{name}</span><span className="tabular-nums">{time < Infinity ? lapse(time) : "nothing yet"}</span></li>)}</ol>;
 }
 
-/** The road from above, and a dot for everybody on it. The largest is you. */
-function Map({ road, hues, me }: { road: Road; hues: number[]; me: number }) {
+/** The road from above, and a dot for everybody on it. The largest is you, or are. */
+function Map({ road, hues, last, many }: { road: Road; hues: number[]; /** Of those who are playing, which are together. */ last: number; many: number }) {
+  const mine = (index: number) => index <= last && index > last - many;
   const path = useMemo(() => {
     const all = Array.from({ length: Math.ceil(road.count / 5) }, (_, index) => `${road.x[index * 5].toFixed(0)} ${road.z[index * 5].toFixed(0)}`);
     return `M${all.join("L")}Z`;
@@ -463,7 +587,7 @@ function Map({ road, hues, me }: { road: Road; hues: number[]; me: number }) {
       <path d={path} className="hai-map-road" />
       <path d={`M${road.x[0] - across[0] * 24} ${road.z[0] - across[1] * 24}L${road.x[0] + across[0] * 24} ${road.z[0] + across[1] * 24}`} className="hai-map-line" />
       {/* Yours last, so that it's over the others. */}
-      {[...hues.keys()].sort((a, b) => Number(a === me) - Number(b === me)).map((index) => <circle key={index} data-dot={index} visibility="hidden" r={index === me ? 24 : 18} style={{ "--hue": hues[index] } as CSSProperties} className="hai-dot" />)}
+      {[...hues.keys()].sort((a, b) => Number(mine(a)) - Number(mine(b))).map((index) => <circle key={index} data-dot={index} visibility="hidden" r={mine(index) ? 24 : 18} style={{ "--hue": hues[index] } as CSSProperties} className="hai-dot" />)}
     </svg>
   );
 }

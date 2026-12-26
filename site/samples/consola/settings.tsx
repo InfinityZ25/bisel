@@ -1,11 +1,12 @@
 import { AppearancePicker, Button, ConfirmDialog, FeelSettings, Panel, PanelSection, sound, type SoundKit } from "bisel";
-import { Moon, RotateCcw, Trash2, UserRound } from "lucide-react";
+import { Gamepad2, Moon, RotateCcw, Trash2, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { useConsole } from "./console.js";
 import { useControls } from "./controls.js";
 import { Face } from "./face.js";
 import { tell, useSave } from "./memory.js";
+import { usePads } from "./pad.js";
 import css from "./over.css?inline";
 import { playerOf } from "./people.js";
 import { isOwned } from "./save.js";
@@ -40,16 +41,35 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
   );
 }
 
+/** Which controllers there are. A browser says nothing of one before it has been pressed, so that's the first thing to know. */
+function Controllers() {
+  const { light } = useConsole();
+  const pads = usePads();
+  if (!pads.length) return <p className="text-small text-pretty text-ink-3">Plug one in, or pair it in the settings of your computer. Then press any button on it, and it’s here. A second one is for whoever sits beside you.</p>;
+  return (
+    <ul className="grid gap-2">
+      {pads.map(({ index, shakes }, at) => (
+        <li key={index} className="flex min-h-11 items-center gap-3">
+          <Gamepad2 aria-hidden className="size-5 text-ink-2" />
+          <span className="min-w-0 flex-1 text-body font-medium">Controller{pads.length > 1 && ` ${at + 1}`}</span>
+          {shakes ? <Button size="sm" onClick={() => light()?.rumble(0.7, 0.7, 350, index)}>Shake it</Button> : <span className="text-small text-ink-3">It can’t shake in this browser</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const owns = (kind: string) => (id: string) => `${kind}-${id}`;
 
 /** What slides in over anything: the few things worth changing without going anywhere. */
 export default function Settings({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { switchPlayer, sleep, forget, openSettings } = useConsole();
+  const { switchPlayer, sleep, forget } = useConsole();
   const save = useSave();
   const [sure, setSure] = useState(false);
   const player = save.players[save.who ?? "guest"];
   const someone = playerOf(save.who ?? "guest");
-  useControls({ button: (name) => (name === "menu" ? ((open ? onClose : openSettings)(), true) : false), back: () => (open ? (onClose(), true) : false) });
+  // Closed it asks for nothing: what opens it is the machine's own, and a game that's on may want that button for itself.
+  useControls({ button: (name) => (name === "menu" ? (onClose(), true) : false), back: () => (onClose(), true) }, open);
   const has = (kind: string, id: string, own: readonly string[]) => own.includes(id) || isOwned(save, owns(kind)(id)) || !wares.some((ware) => ware.id === owns(kind)(id));
   const pick = <T extends string>(kind: string, all: { id: T; name: string }[], now: T, own: readonly T[]) => all.filter(({ id }) => id === now || has(kind, id, own));
   const line = (title: string, children: ReactNode) => <PanelSection title={title}>{children}</PanelSection>;
@@ -65,6 +85,7 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
         <style dangerouslySetInnerHTML={{ __html: css }} />
         <div className="con-settings">
           {line("Feel", <FeelSettings />)}
+          {line("Controllers", <Controllers />)}
           {line("Day or night", <AppearancePicker />)}
           {line("Wall", <Choice<RoomId> label="Wall" value={player.room} options={pick<RoomId>("room", ROOMS, player.room, ["none", "silk", "field", "paper", someone.room])} onChange={(room) => tell({ type: "room", room })} />)}
           {line("Sounds as if made of", <Choice<SoundKit> label="Sounds" value={player.kit} options={pick<SoundKit>("kit", KITS, player.kit, ["felt", "glass", someone.kit])} onChange={(kit) => { tell({ type: "kit", kit }); sound("tap", { kit, volume: 0.8 }); }} />)}

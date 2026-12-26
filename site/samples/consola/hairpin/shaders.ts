@@ -140,7 +140,7 @@ void main(){P=at;N=normal;W=way;gl_Position=view*vec4(at,1.);}`;
 export const roadFragment = `${LIGHT}
 in vec3 P,N;in vec4 W;out vec4 ink;
 uniform vec3 road, roadFar, roadLit, seam, paint, kerb, gravel, field, skyLow, skyMid, meadow;
-uniform float half_, gloss;uniform sampler2D mirrored;uniform vec2 size;
+uniform float half_, gloss;uniform sampler2D mirrored;uniform vec2 size,corner,filled;
 /** A line this wide, no harder than the picture is fine. */
 float line(float d,float wide){float w=fwidth(d)*.75;return 1.-smoothstep(wide-w,wide+w,abs(d));}
 void main(){
@@ -177,10 +177,10 @@ void main(){
   if(wet>.004){
     vec3 r=reflect(-to,n);
     vec3 back_=mix(skyLow,skyMid,smoothstep(0.,.35,r.y));
-    vec2 at=gl_FragCoord.xy/size;
+    vec2 at=(gl_FragCoord.xy-corner)/size;
     float rough=(hash(floor(P.xz*9.))-.5);
     vec4 seen=vec4(0);
-    for(int i=0;i<6;i++){float t=(float(i)-1.5+rough)*.011;seen+=texture(mirrored,at+vec2(rough*.0016,t));}
+    for(int i=0;i<6;i++){float t=(float(i)-1.5+rough)*.011;seen+=texture(mirrored,min(at+vec2(rough*.0016,t),1.)*filled);}
     seen/=6.;
     c=mix(c,back_*.9,wet*.42);
     c=c*(1.-seen.a*wet*.8)+seen.rgb*wet*1.5;

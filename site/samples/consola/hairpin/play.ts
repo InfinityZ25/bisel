@@ -8,45 +8,50 @@ import { feelOf, getFeel } from "bisel";
 import { through } from "../../volta/body/matrix.js";
 import { LAMPS, WHEELS } from "./car.js";
 import { flying, focalOf, overlook, type Eye } from "./eye.js";
-import type { Feet } from "./feet.js";
+import { still, type Feet } from "./feet.js";
 import { REACH } from "./land.js";
 import { alone, follow, pen, type Path } from "./lap.js";
-import { byItself, eased, kindly, LAPS, line, order, step, TICK, willEnd, type Car, type Hand, type Race } from "./race.js";
+import { panesFor, piece, type Pane } from "./panes.js";
+import { byItself, eased, kindly, LAPS, lent, line, order, step, TICK, willEnd, type Car, type Hand, type Race } from "./race.js";
 import { along, lay, placeAt, turned, type Plan, type Road } from "./road.js";
 import { FULL, makeScene, type Glow, type Seen } from "./scene.js";
 import { makeMotor, type Motor } from "./sound.js";
 import type { Rgb, Tones } from "./tones.js";
 
 export type View = "behind" | "above";
-/** Somebody on the road: the colour of their car and of their helmet, by its place among those that were read, and how they drive. The one without a hand is whoever's playing. */
-export type Driver = { id: string; name: string; coat: number; hand?: Hand };
+/** Somebody on the road: the colour of their car and of their helmet, by its place among those that were read, and how they drive. The ones without a hand are whoever's playing, and each has their own piece of the picture. */
+export type Driver = { id: string; name: string; coat: number; hand?: Hand; /** What they're doing with whatever they're holding. */ feet?: () => Feet };
 /** What to draw in: how large it is and how fine, how much of its foot is behind the machine, and where the model has room, all from its upper left corner. With nothing said of that it stays where it was. */
 export type Frame = { width: number; height: number; sharp: number; foot: number; stand?: { left: number; top: number; right: number; bottom: number } };
 export type Result = { id: string; name: string; time: number; best: number };
-/** How it is in this picture. It's one and the same each time, and only good until the next. */
+/** How it is for one of those who are playing, in this picture. It's one and the same each time, and only good until the next. */
 export type Now = {
   time: number; speed: number; charge: number;
   feet: Feet;
-  /** Where everybody is, in metres from the middle of the land. */
-  dots: { x: number; z: number }[];
-  /** Where in the picture somebody's name goes, and how plainly it can be read. */
+  /** Where in their piece of the picture somebody's name goes, and how plainly it can be read: everybody's but their own. */
   tags: { x: number; y: number; clear: number; away: number }[];
   /** They're going round it the other way. */
   wrong: boolean;
+  /** How much the ground shakes them, from 0 to 1: the grass, and the quicker the more. */
+  rough: number;
 };
 export type Tellings = {
   onReady: () => void;
   /** Three, two, one, and 0 when it begins. */
   onCount: (left: number) => void;
-  onPlace: (place: number, lap: number) => void;
-  onPicture: (now: Now) => void;
+  onPlace: (seat: number, place: number, lap: number) => void;
+  /** One for each who's playing, and where everybody is, in metres from the middle of the land. */
+  onPicture: (now: readonly Now[], dots: readonly { x: number; z: number }[]) => void;
   /** A lap of theirs, and how it went if it's worth keeping. */
-  onLap: (time: number, path: Path) => void;
-  onEnd: (results: Result[], slips: number) => void;
+  onLap: (seat: number, time: number, path: Path) => void;
+  /** One of several is over the line, and the others aren't yet. */
+  onHome: (seat: number, place: number) => void;
+  /** It's over for everybody. How often each who's playing was off the road is in the order they sit in. */
+  onEnd: (results: Result[], slips: number[]) => void;
   /** Something hard, from 0 to 1, and from which side. */
-  onHit: (what: "wall" | "bump", hard: number, side: number) => void;
+  onHit: (seat: number, what: "wall" | "bump", hard: number, side: number) => void;
   /** One of those went by, or was gone by. */
-  onPass: (gained: boolean) => void;
+  onPass: (seat: number, gained: boolean) => void;
 };
 export type Playing = NonNullable<ReturnType<typeof makePlaying>>;
 
@@ -66,14 +71,34 @@ const GROWN = 1.9;
 /** How many marks of tyres there can be, and how many puffs and sparks. */
 const [MARKS, BITS] = [260, 120];
 const OVER = 7;
+/** How long the last of several has, once the first of them is there. */
+const PATIENCE = 60;
 
 /** Something that comes off a car and goes its own way: a puff, or a spark. */
 type Bit = { kind: "smoke" | "dust" | "spark"; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; lasts: number; size: number };
 /** What's seen of a car and doesn't matter to where it is. */
 type Skin = { rolled: number; dive: number; sway: number; braking: number; pushing: number; pull: number; before: number; smoked: number; last: ({ x: number; y: number; z: number } | null)[] };
+/** One of those who are playing: what they see of it, and how it is for them. */
+type Seat = {
+  car: number;
+  feet: Feet;
+  view: View;
+  pane: Pane;
+  /** From behind it to above it, from 0 to 1. */
+  risen: number;
+  yaw: number; high: number; shake: number; wide: number;
+  /** What was last said of their place. */
+  said: string; placed: number;
+  wrong: number; stuck: number;
+  /** How long they've been over the line for the last time. */
+  since: number | null;
+  written: ReturnType<typeof pen>;
+  motor: Motor | null;
+  now: Now;
+};
 const bare = (): Skin => ({ rolled: 0, dive: 0, sway: 0, braking: 0, pushing: 0, pull: 0, before: 0, smoked: 0, last: [null, null] });
 
-export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hands: () => Feet, tellings: Tellings) {
+export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tellings: Tellings) {
   const made = makeScene(canvas);
   if (!made) return null;
   let scene = made;
@@ -82,16 +107,14 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
   let mode: "model" | "race" | "held" | "over" = "model";
   let race: Race | null = null;
   let drivers: Driver[] = [];
-  let me = 0;
-  let view: View = "behind";
-  let motor: Motor | null = null;
+  let seats: Seat[] = [];
 
   let [asked, before, ready] = [0, 0, false];
   /** How far the model is turned, how far it still has to go, and how fast whoever let go of it had it going. */
   let [round, rounds, spun] = [1.12, 0, 0];
   let holding = false;
-  /** From the model down to the road, and from behind it to above it, both from 0 to 1. */
-  let [flown, risen] = [0, 0];
+  /** From the model down to the road, from 0 to 1. */
+  let flown = 0;
   /** Until it's let go, in seconds, and what was last said of that. */
   let [waits, counted] = [0, -1];
   let [left, time, since] = [0, 0, 0];
@@ -100,15 +123,14 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
   let skins: Skin[] = [];
   let [marks, bits] = [[] as Glow[], [] as Bit[]];
   let marked = 0;
-  let [yaw, high, shake, wide] = [0, 0, 0, 0];
-  let [said, placed] = ["", 0];
-  let [wrong, stuck] = [0, 0];
-  const written = pen();
   let ghost: { path: Path; coat: number } | null = null;
   let ghosted: ReturnType<typeof follow> = null;
   let began: number | null = null;
-  let feet: Feet = { steer: 0, go: 0, brake: 0, push: false };
-  const now: Now = { time: 0, speed: 0, charge: 0, feet, dots: [], tags: [], wrong: false };
+  /** Whose piece of the picture is whose, however large it is now. */
+  const divide = () => {
+    const panes = panesFor(seats.length, frame!.width, frame!.height, frame!.foot);
+    seats.forEach((seat, index) => (seat.pane = panes[index]));
+  };
 
   /** The slab from the side, in the part of the picture that's free. */
   const model = (): Eye => {
@@ -121,8 +143,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
     return overlook(corners, round + rounds, 0.72, focalOf(24), width / height, { left: (stand.left / width) * 2 - 1, right: (stand.right / width) * 2 - 1, top: 1 - (stand.top / height) * 2, bottom: 1 - (stand.bottom / height) * 2 });
   };
   /** How it's seen from in there. A picture that's higher than it's wide has to stand further back for the same road. */
-  const lookOut = (car: Seen, speed: number, pushing: number): Eye => {
-    const { width, height, foot } = frame!;
+  const lookOut = ({ pane: { width, height, foot }, risen, yaw, high, shake, wide, since: home }: Seat, car: Seen, speed: number, pushing: number): Eye => {
     const aspect = width / height;
     const quick = speed / 72;
     const sy = foot / height;
@@ -134,7 +155,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       const [jx, jy] = [(random() - 0.5) * rough, (random() - 0.5) * rough];
       const focal = min((focalOf(57 + 10 * quick + 5 * pushing) * (height - foot)) / height, aspect / 0.62);
       // At the end there's a card beside it, where there's the width for both.
-      const sx = mode === "over" ? 0.2 * smooth(0, 1.6, since) * (1 - narrow) : 0;
+      const sx = home !== null && seats.length === 1 ? 0.2 * smooth(0, 1.6, home) * (1 - narrow) : 0;
       return { x: car.x - c * back - s * jx, y: high + up + jy, z: car.z - s * back + c * jx, tx: car.x + c * 8, ty: high + 0.75 + sin(car.pitch) * 8 + jy, tz: car.z + s * 8, focal, roll: wide * -0.045 * quick, sx, sy };
     };
     const above = (): Eye => {
@@ -162,8 +183,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
   /** What a car leaves behind it, and what it throws up. */
   const shed = (seen: Seen, car: Car, skin: Skin, dt: number) => {
     const [c, s] = [cos(seen.heading), sin(seen.heading)];
-    const away = hypot(seen.x - race!.cars[me].x, seen.z - race!.cars[me].z);
-    if (away > 130) return;
+    if (seats.every((seat) => hypot(seen.x - race!.cars[seat.car].x, seen.z - race!.cars[seat.car].z) > 130)) return;
     const locks = car.braking && skin.braking > 0.85 && car.speed > 20 && car.speed < 52;
     const lets = !car.off && car.speed > 8 && (car.slide > 0.32 || locks);
     WHEELS.slice(0, 2).forEach(({ x, z }, index) => {
@@ -237,102 +257,131 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
 
   const draw = () => {
     if (!road || !tones || !frame) return;
+    const { width, height, foot } = frame;
     if (mode === "model") {
-      scene.draw({ eye: model(), cars: [], grown: 1, air: 0, haze: 1, time, cheer: 0, dial: null, lights: 0, go: false, floor: [], glows: [] });
+      scene.draw([{ pane: { x: 0, y: 0, width, height, foot }, eye: model(), cars: [], grown: 1, air: 0, haze: 1, time, cheer: 0, dial: null, lights: 0, go: false, floor: [], glows: [] }]);
       return;
     }
     const { cars } = race!;
     const share = between(left / TICK, 0, 1);
     const all = cars.map((car, index) => seen(car, index, share));
-    const [own, car] = [all[me], cars[me]];
-    const eye = flying(model(), lookOut(own, car.speed, skins[me].pushing), calm() ? 1 : smooth(0, 1, flown));
-    if (ghosted) all.push({ ...own, ...ghosted, pitch: atan(along(road, road.slope, ghosted.at)), roll: 0, dive: 0, sway: 0, steer: 0, braking: 0, pushing: 0, coat: coatOf(ghost!.coat), helmet: coatOf(ghost!.coat + 1), clear: 0.42 });
-    // Whoever is playing comes first: it's round them that there's light.
-    const from = smooth(0, 1, risen);
-    const [mine, ...others] = [own, ...all.filter((each) => each !== own)];
-    const { floor, glows } = lights(all, from);
-    // Whoever is right behind stands between the car and the eye, and is seen through.
-    for (const each of others) {
-      const [dx, dz] = [each.x - own.x, each.z - own.z];
-      const [ahead, aside] = [dx * cos(yaw) + dz * sin(yaw), abs(dz * cos(yaw) - dx * sin(yaw))];
-      each.clear *= 1 - (1 - from) * (each.clear < 1 ? 0.9 : 0.75) * smooth(-1.5, -4, ahead) * smooth(-15, -12, ahead) * smooth(4.6, 3, aside);
-    }
-    const down = calm() ? 1 : smooth(0.86, 1, flown);
-    const matrix = scene.draw({
-      eye, cars: [mine, ...others], grown: 1 + (GROWN - 1) * from, air: calm() ? 1 : smooth(0.5, 0.86, flown), haze: 1 - 0.88 * from, time, cheer: calm() ? 0 : mode === "over" ? 1 : 0.3,
-      dial: { shown: down * (1 - smooth(0, 0.4, risen)), speed: (abs(car.speed) * 3.6) / FULL, says: Math.round(abs(car.speed) * 3.6) },
-      lights: waits > 0 ? min(3, max(0, 4 - Math.ceil(waits))) : race!.clock < 2.4 ? 3 : 0, go: waits <= 0, floor, glows,
+    if (ghosted) all.push({ ...all[seats[0].car], ...ghosted, pitch: atan(along(road, road.slope, ghosted.at)), roll: 0, dive: 0, sway: 0, steer: 0, braking: 0, pushing: 0, coat: coatOf(ghost!.coat), helmet: coatOf(ghost!.coat + 1), clear: 0.42 });
+    const [whole, down] = [model(), calm() ? 1 : smooth(0.86, 1, flown)];
+    const waiting = waits > 0 ? min(3, max(0, 4 - Math.ceil(waits))) : race!.clock < 2.4 ? 3 : 0;
+    const matrices = scene.draw(seats.map((seat) => {
+      const { pane, risen, yaw } = seat;
+      const [own, car] = [all[seat.car], cars[seat.car]];
+      // All of them come down out of one picture, and it only falls apart as each goes to their own car.
+      const eye = flying(piece(whole, width, height, pane), lookOut(seat, own, car.speed, skins[seat.car].pushing), calm() ? 1 : smooth(0, 1, flown));
+      const from = smooth(0, 1, risen);
+      const { floor, glows } = lights(all, from);
+      // Whoever is right behind stands between the car and the eye, and is seen through.
+      const others = all.filter((each) => each !== own).map((each): Seen => {
+        const [dx, dz] = [each.x - own.x, each.z - own.z];
+        const [ahead, aside] = [dx * cos(yaw) + dz * sin(yaw), abs(dz * cos(yaw) - dx * sin(yaw))];
+        const hidden = (1 - from) * (each.clear < 1 ? 0.9 : 0.75) * smooth(-1.5, -4, ahead) * smooth(-15, -12, ahead) * smooth(4.6, 3, aside);
+        return hidden ? { ...each, clear: each.clear * (1 - hidden) } : each;
+      });
+      return {
+        pane, eye,
+        // Whoever is playing comes first: it's round them that there's light.
+        cars: [own, ...others], grown: 1 + (GROWN - 1) * from, air: calm() ? 1 : smooth(0.5, 0.86, flown), haze: 1 - 0.88 * from, time, cheer: calm() ? 0 : seat.since !== null ? 1 : 0.3,
+        dial: { shown: down * (1 - smooth(0, 0.4, risen)), speed: (abs(car.speed) * 3.6) / FULL, says: Math.round(abs(car.speed) * 3.6) },
+        lights: waiting, go: waits <= 0, floor, glows,
+      };
+    }));
+    seats.forEach(({ car: index, pane, risen, feet, wrong, now }, piece) => {
+      const [own, car, from] = [all[index], cars[index], smooth(0, 1, risen)];
+      now.tags = all.filter((each) => each !== own).map(({ x, y, z }) => {
+        const high = 1.35 + 0.9 * from * GROWN;
+        const { x: px, y: py, far } = through(matrices[piece], x, y + high, z);
+        const away = hypot(x - own.x, z - own.z);
+        const clear = far > 0 && abs(px) < 1.05 && abs(py) < 1 ? smooth(105, 70, away) * smooth(3.5, 6, away) * down : 0;
+        return { x: ((px + 1) / 2) * pane.width, y: ((1 - py) / 2) * pane.height - 16 * from, clear: from > 0.5 && far > 0 ? 1 : clear, away };
+      });
+      // Of two that would lie on each other only the nearer one is read.
+      const shown = now.tags.filter(({ clear }) => clear > 0.02).sort((a, b) => a.away - b.away);
+      shown.forEach((tag, index) => {
+        if (shown.slice(0, index).some((other) => other.clear && abs(other.x - tag.x) < 74 && abs(other.y - tag.y) < 30)) tag.clear = 0;
+      });
+      Object.assign(now, { time: car.ended ?? race!.clock - (race!.laps === null ? car.since : 0), speed: abs(car.speed), charge: car.charge, feet, wrong: wrong > 1.4, rough: mode === "race" && car.off ? min(1, abs(car.speed) / 40) : 0 });
     });
-    const { width, height } = frame;
-    now.dots = all.map(({ x, z }) => ({ x, z }));
-    now.tags = [...all.entries()].filter(([, each]) => each !== own).map(([, { x, y, z }]) => {
-      const high = 1.35 + 0.9 * from * GROWN;
-      const { x: px, y: py, far } = through(matrix, x, y + high, z);
-      const away = hypot(x - own.x, z - own.z);
-      const clear = far > 0 && abs(px) < 1.05 && abs(py) < 1 ? smooth(105, 70, away) * smooth(3.5, 6, away) * down : 0;
-      return { x: ((px + 1) / 2) * width, y: ((1 - py) / 2) * height - 16 * from, clear: from > 0.5 && far > 0 ? 1 : clear, away };
-    });
-    // Of two that would lie on each other only the nearer one is read.
-    const shown = now.tags.filter(({ clear }) => clear > 0.02).sort((a, b) => a.away - b.away);
-    shown.forEach((tag, index) => {
-      if (shown.slice(0, index).some((other) => other.clear && abs(other.x - tag.x) < 74 && abs(other.y - tag.y) < 30)) tag.clear = 0;
-    });
-    Object.assign(now, { time: race!.clock - (race!.laps === null ? car.since : 0), speed: abs(car.speed), charge: car.charge, feet, wrong: wrong > 1.4 });
-    tellings.onPicture(now);
+    tellings.onPicture(seats.map(({ now }) => now), all.map(({ x, z }) => ({ x, z })));
   };
 
   /** One step of the race itself, and what there is to be said about it. */
   const once = () => {
     const { cars, laps } = race!;
-    const [car, clock] = [cars[me], race!.clock];
+    const clock = race!.clock;
     was = cars.map(({ x, y, z, heading }) => ({ x, y, z, heading }));
+    // The others wait for the last of you, and whoever of you is behind is lent a little.
+    const out = seats.map(({ car }) => cars[car]).filter(({ ended }) => ended === null);
+    const [last, best] = [min(...out.map(({ at }) => at)), max(...seats.map(({ car }) => cars[car].at))];
+    if (seats.length > 1 && clock > 0) for (const car of out) car.charge = min(1, car.charge + lent(best - car.at));
     const said = step(race!, (each, index) => {
       const { hand } = drivers[index];
-      if (each.ended !== null || (index === me && mode === "over")) {
+      if (each.ended !== null || (!hand && mode === "over")) {
         // It's over: out of the others' way, and slowly.
         const { steer } = byItself(race!, each, { skill: 0.8, off: 2.4, bold: 0 });
         return { steer, go: 0, brake: 0.3, push: false };
       }
-      return hand ? byItself(race!, each, kindly(race!, hand, each.at - car.at)) : eased(race!, each, feet);
+      return hand ? byItself(race!, each, out.length ? kindly(race!, hand, each.at - last) : hand) : eased(race!, each, seats.find(({ car }) => car === index)!.feet);
     });
-    if (laps === null) {
-      if (began === null && car.at >= 0) {
-        began = car.since = race!.clock;
-        written.begin();
-      }
-      if (began !== null) written.write(race!.clock - car.since, car.at - road!.long * car.laps.length, car.side);
-    } else if (clock <= 0) written.begin();
-    else written.write(race!.clock - car.since, car.at - road!.long * car.laps.length, car.side);
+    for (const { car: index, written } of seats) {
+      const car = cars[index];
+      if (laps === null) {
+        if (began === null && car.at >= 0) {
+          began = car.since = race!.clock;
+          written.begin();
+        }
+        if (began !== null) written.write(race!.clock - car.since, car.at - road!.long * car.laps.length, car.side);
+      } else if (clock <= 0) written.begin();
+      else written.write(race!.clock - car.since, car.at - road!.long * car.laps.length, car.side);
+    }
     for (const each of said) {
-      if (each.type === "lap" && each.car === me) {
-        const path = written.end();
-        written.begin();
-        tellings.onLap(each.time, path);
-      } else if (each.type === "end" && each.car === me) {
-        mode = "over";
-        since = 0;
-        tellings.onEnd(order(cars).map((one) => ({ id: one.who, name: drivers[cars.indexOf(one)].name, time: willEnd(race!, one), best: min(...one.laps, Infinity) })).sort((a, b) => a.time - b.time), car.slips);
+      const seat = seats.findIndex(({ car }) => car === each.car);
+      if (each.type === "lap" && seat >= 0) {
+        const path = seats[seat].written.end();
+        seats[seat].written.begin();
+        tellings.onLap(seat, each.time, path);
+      } else if (each.type === "end" && seat >= 0) {
+        seats[seat].since = 0;
+        if (seats.every(({ since }) => since !== null)) finish();
+        else tellings.onHome(seat, order(cars).indexOf(cars[each.car]) + 1);
       } else if (each.type === "wall" || each.type === "bump") {
-        const mine = each.car === me || (each.type === "bump" && each.other === me);
         const { x, y, z, vx, vz, heading } = cars[each.car];
         const side = each.type === "wall" ? each.way : sign(-(cars[each.other].x - x) * sin(heading) + (cars[each.other].z - z) * cos(heading));
         sparks(x - sin(heading) * side * 1, y + 0.4, z + cos(heading) * side * 1, vx * 0.6, vz * 0.6, Math.ceil(each.hard * 16), 3);
-        if (!mine) continue;
-        shake = max(shake, 0.35 + each.hard * 0.6);
-        tellings.onHit(each.type, each.hard, each.car === me ? side : -side);
+        for (const [index, { car }] of seats.entries()) {
+          if (car !== each.car && !(each.type === "bump" && car === each.other)) continue;
+          seats[index].shake = max(seats[index].shake, 0.35 + each.hard * 0.6);
+          tellings.onHit(index, each.type, each.hard, car === each.car ? side : -side);
+        }
       }
     }
-    // The wrong way round, or up against something and going nowhere.
-    const off = abs(turned(car.heading - road!.heading[car.near]));
-    wrong = mode === "race" && off > 1.9 && car.speed > 3 ? wrong + TICK : 0;
-    stuck = mode === "race" && abs(car.speed) < 1.5 && feet.go > 0 && race!.clock > 2 ? stuck + TICK : 0;
-    if (stuck > 1.6) {
-      const at = car.at;
-      const { x, y, z, heading } = placeAt(road!, at, 0);
-      Object.assign(car, { x, y, z, heading, vx: 0, vz: 0, side: 0, slide: 0 });
-      was[me] = { x, y, z, heading };
-      stuck = 0;
+    for (const seat of seats) {
+      const car = cars[seat.car];
+      const driven = mode === "race" && seat.since === null;
+      // The wrong way round, or up against something and going nowhere.
+      const off = abs(turned(car.heading - road!.heading[car.near]));
+      seat.wrong = driven && off > 1.9 && car.speed > 3 ? seat.wrong + TICK : 0;
+      seat.stuck = driven && abs(car.speed) < 1.5 && seat.feet.go > 0 && race!.clock > 2 ? seat.stuck + TICK : 0;
+      if (seat.stuck > 1.6) {
+        const { x, y, z, heading } = placeAt(road!, car.at, 0);
+        Object.assign(car, { x, y, z, heading, vx: 0, vz: 0, side: 0, slide: 0 });
+        was[seat.car] = { x, y, z, heading };
+        seat.stuck = 0;
+      }
     }
+    if (mode === "race" && seats.some(({ since }) => since !== null && since > PATIENCE)) finish();
+  };
+  /** Everybody's there, or it has been long enough. Whoever isn't is given the time they would have had. */
+  const finish = () => {
+    const { cars } = race!;
+    mode = "over";
+    since = 0;
+    for (const seat of seats) seat.since ??= 0;
+    tellings.onEnd(order(cars).map((one) => ({ id: one.who, name: drivers[cars.indexOf(one)].name, time: willEnd(race!, one), best: min(...one.laps, Infinity) })).sort((a, b) => a.time - b.time), seats.map(({ car }) => cars[car].slips));
   };
 
   /** What's seen moves on, whether or not the race does. */
@@ -360,38 +409,53 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       else [bit.vx, bit.vz] = [bit.vx * exp(-dt * 2.4), bit.vz * exp(-dt * 2.4)];
     }
     bits = bits.filter(({ age, lasts }) => age < lasts);
-    const car = cars[me];
-    // It looks where the car is going more than where it's pointing, so that a slide is seen.
-    const going = car.speed > 6 ? atan2(car.vz, car.vx) : car.heading;
-    const about = mode === "over" && !calm() ? smooth(0.2, 6, since) * 2.5 : 0;
-    const wanted = car.heading + turned(going - car.heading) * 0.55 + about;
-    yaw += turned(wanted - yaw) * (1 - exp(-dt * (mode === "over" ? 3 : 7.5)));
-    high = near(high, car.y, 14, dt);
-    wide = near(wide, car.steer, 5, dt);
-    shake = max(0, shake - dt * 2.4);
-    ghosted = ghost && race!.laps === null && began !== null && mode !== "over" ? follow(road!, ghost.path, race!.clock - car.since) : null;
-    const next = `${order(cars).indexOf(car) + 1} ${min(car.laps.length + 1, race!.laps ?? Infinity)}`;
-    if (next !== said && mode === "race") {
+    const placed = order(cars);
+    for (const [index, seat] of seats.entries()) {
+      const car = cars[seat.car];
+      const home = seat.since !== null;
+      // It looks where the car is going more than where it's pointing, so that a slide is seen.
+      const going = car.speed > 6 ? atan2(car.vz, car.vx) : car.heading;
+      const about = home && !calm() ? smooth(0.2, 6, seat.since!) * 2.5 : 0;
+      const wanted = car.heading + turned(going - car.heading) * 0.55 + about;
+      seat.yaw += turned(wanted - seat.yaw) * (1 - exp(-dt * (home ? 3 : 7.5)));
+      seat.high = near(seat.high, car.y, 14, dt);
+      seat.wide = near(seat.wide, car.steer, 5, dt);
+      seat.shake = max(0, seat.shake - dt * 2.4);
+      if (home) seat.since! += dt;
+      const next = `${placed.indexOf(car) + 1} ${min(car.laps.length + 1, race!.laps ?? Infinity)}`;
+      if (next === seat.said || mode !== "race" || home) continue;
       const [place, lap] = next.split(" ").map(Number);
-      if (placed && place !== placed && waits <= 0 && race!.clock > 1) tellings.onPass(place < placed);
-      [said, placed] = [next, place];
-      tellings.onPlace(place, lap);
+      if (seat.placed && place !== seat.placed && waits <= 0 && race!.clock > 1) tellings.onPass(index, place < seat.placed);
+      [seat.said, seat.placed] = [next, place];
+      tellings.onPlace(index, place, lap);
     }
+    const [first] = seats;
+    ghosted = ghost && race!.laps === null && began !== null && mode !== "over" ? follow(road!, ghost.path, race!.clock - cars[first.car].since) : null;
   };
   const hear = () => {
     const { cars } = race!;
-    const car = cars[me];
-    if (!getFeel().sound) return void (motor = (motor?.close(), null));
-    motor ??= makeMotor();
-    let [least, beside] = [60, 0];
-    for (const other of cars) {
-      const [dx, dz] = [other.x - car.x, other.z - car.z];
-      const far = hypot(dx, dz);
-      if (other === car || far > least) continue;
-      [least, beside] = [far, (-dx * sin(yaw) + dz * cos(yaw)) / max(4, far)];
+    const on = getFeel().sound > 0;
+    for (const seat of seats) {
+      const car = cars[seat.car];
+      if (!on) {
+        seat.motor?.close();
+        seat.motor = null;
+        continue;
+      }
+      // From where they sit, as far as that's to a side at all.
+      const { x, width } = seat.pane;
+      seat.motor ??= seats.length > 1 ? makeMotor((((x + width / 2) / frame!.width) * 2 - 1) * 1.1, 0.72) : makeMotor();
+      let [least, beside] = [60, 0];
+      for (const other of cars) {
+        const [dx, dz] = [other.x - car.x, other.z - car.z];
+        const far = hypot(dx, dz);
+        if (other === car || far > least) continue;
+        [least, beside] = [far, (-dx * sin(seat.yaw) + dz * cos(seat.yaw)) / max(4, far)];
+      }
+      seat.motor?.set({ speed: min(1, abs(car.speed) / 74), go: car.ended === null ? seat.feet.go * (waits > 0 ? 0.25 : 1) : 0, push: skins[seat.car].pushing, slide: car.off ? 0 : min(1, car.slide * abs(car.aside) / 7), off: Number(car.off), near: 1 - least / 60, beside });
     }
-    motor?.set({ speed: min(1, abs(car.speed) / 74), go: car.ended === null ? feet.go * (waits > 0 ? 0.25 : 1) : 0, push: skins[me].pushing, slide: car.off ? 0 : min(1, car.slide * abs(car.aside) / 7), off: Number(car.off), near: 1 - least / 60, beside });
   };
+  const hush = () => seats.forEach(({ motor }) => motor?.hush());
 
   /** Too much for this card: a picture that's a little less fine is better than one that's late. */
   let [late, looked, best] = [0, 0, 1000];
@@ -425,9 +489,11 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       more = Boolean(rounds || spun);
     } else if (mode !== "held") {
       pace(gap);
-      feet = mode === "race" ? hands() : { steer: 0, go: 0, brake: 0, push: false };
       flown = calm() ? 1 : min(1, flown + dt / FLIGHT);
-      risen = calm() ? Number(view === "above") : between(risen + (view === "above" ? dt : -dt) / 0.7, 0, 1);
+      for (const seat of seats) {
+        seat.feet = (mode === "race" && seat.since === null && drivers[seat.car].feet?.()) || still;
+        seat.risen = calm() ? Number(seat.view === "above") : between(seat.risen + (seat.view === "above" ? dt : -dt) / 0.7, 0, 1);
+      }
       if (waits > 0) {
         waits -= dt;
         const count = max(0, Math.ceil(waits));
@@ -444,7 +510,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       live(dt);
       hear();
       more = mode !== "over" || since < OVER;
-      if (!more) motor?.hush();
+      if (!more) hush();
     }
     draw();
     if (more) wake();
@@ -455,18 +521,21 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
   };
 
   /** Everybody to their places. */
-  const set = (plan: Plan, who: Driver[], against: boolean) => {
+  const set = (plan: Plan, who: Driver[], against: boolean, views: readonly View[]) => {
     road = lay(plan);
     scene.lay(road);
     drivers = who;
-    me = who.findIndex(({ hand }) => !hand);
-    race = against ? line(road, who.map(({ id }) => id), LAPS) : alone(road, who[me].id);
+    race = against ? line(road, who.map(({ id }) => id), LAPS) : alone(road, who[0].id);
     const { cars } = race;
+    for (const { motor } of seats) motor?.close();
     was = cars.map(({ x, y, z, heading }) => ({ x, y, z, heading }));
     skins = cars.map(bare);
-    [marks, marked, bits, said, placed, left, since, shake, wide, risen, wrong, stuck, began, ghosted] = [[], 0, [], "", 0, 0, 0, 0, 0, Number(view === "above"), 0, 0, null, null];
-    [yaw, high] = [cars[me].heading, cars[me].y];
-    written.begin();
+    [marks, marked, bits, left, since, began, ghosted] = [[], 0, [], 0, 0, null, null];
+    seats = who.flatMap(({ hand }, car) => (hand ? [] : [car])).map((car, index): Seat => ({
+      car, feet: still, view: views[index], pane: { x: 0, y: 0, width: 1, height: 1, foot: 0 }, risen: Number(views[index] === "above"), yaw: cars[car].heading, high: cars[car].y, shake: 0, wide: 0,
+      said: "", placed: 0, wrong: 0, stuck: 0, since: null, written: pen(), motor: null, now: { time: 0, speed: 0, charge: 0, feet: still, tags: [], wrong: false, rough: 0 },
+    }));
+    divide();
   };
 
   // A card can be taken away, by a laptop that goes to sleep or by another that's stronger. When it's back everything is made again.
@@ -486,6 +555,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
     fit(next: Frame) {
       frame = next;
       stand = next.stand ?? stand;
+      if (seats.length) divide();
       scene.resize(next.width, next.height, next.sharp);
       if (ready) draw();
       else wake();
@@ -498,7 +568,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
     /** One of the roads as it stands there, for whoever is thinking about it. It comes round to where it's looked at from. */
     show(plan: Plan) {
       const other = road?.id !== plan.id;
-      motor?.hush();
+      hush();
       road = lay(plan);
       scene.lay(road);
       mode = "model";
@@ -520,9 +590,9 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       spun = calm() ? 0 : between(speed, -5, 5);
       if (mode === "model") wake();
     },
-    /** Off they go. */
-    start(plan: Plan, who: Driver[], against: boolean) {
-      set(plan, who, against);
+    /** Off they go. From where each of those who are playing looks at it is in the order they sit in. */
+    start(plan: Plan, who: Driver[], against: boolean, views: readonly View[]) {
+      set(plan, who, against, views);
       ghost = null;
       mode = "race";
       // Again, and there's nothing to fly down from.
@@ -538,7 +608,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
     hold() {
       if (mode !== "race") return;
       mode = "held";
-      motor?.hush();
+      hush();
     },
     goOn() {
       if (mode !== "held") return;
@@ -546,15 +616,14 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, hand
       [waits, counted, before] = [3, -1, 0];
       wake();
     },
-    look(next: View) {
-      view = next;
+    look(seat: number, next: View) {
+      if (seats[seat]) seats[seat].view = next;
       if (mode === "race") wake();
     },
     stop() {
       cancelAnimationFrame(asked);
       heard.abort();
-      motor?.close();
-      motor = null;
+      for (const seat of seats) seat.motor?.close();
       scene.close();
     },
   };

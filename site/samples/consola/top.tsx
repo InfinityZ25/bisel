@@ -1,5 +1,5 @@
 import { Button, IconButton, Island, IslandActivity, IslandPiece, Ticker } from "bisel";
-import { ArrowDownToLine, CheckCircle2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, Gamepad2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 
 import { useConsole } from "./console.js";
@@ -105,8 +105,8 @@ function Said({ notice }: { notice: Notice }) {
   const { visit } = useConsole();
   const trophy = trophies.find(({ id }) => id === notice.trophy);
   const friend = friends.find(({ id }) => id === notice.friend);
-  const icon = trophy ? won(trophy, 26) : friend ? <Face look={friend.face} size={26} /> : notice.kind === "download" ? <CheckCircle2 aria-hidden className="size-5" /> : <Sparkles aria-hidden className="size-5" />;
-  const large = trophy ? won(trophy, 64) : friend ? <Face look={friend.face} size={56} /> : <ArrowDownToLine aria-hidden className="size-8" />;
+  const icon = trophy ? won(trophy, 26) : friend ? <Face look={friend.face} size={26} /> : notice.kind === "download" ? <CheckCircle2 aria-hidden className="size-5" /> : notice.kind === "pad" ? <Gamepad2 aria-hidden className="size-5" /> : <Sparkles aria-hidden className="size-5" />;
+  const large = trophy ? won(trophy, 64) : friend ? <Face look={friend.face} size={56} /> : notice.kind === "pad" ? <Gamepad2 aria-hidden className="size-8" /> : <ArrowDownToLine aria-hidden className="size-8" />;
   return (
     <IslandActivity
       id={`said-${notice.id}`}
@@ -120,7 +120,7 @@ function Said({ notice }: { notice: Notice }) {
         <div className="flex items-center gap-4">
           <IslandPiece name="picture">{large}</IslandPiece>
           <div className="min-w-0 flex-1"><p className="text-body font-semibold text-pretty">{notice.title}</p><p className="text-small text-pretty text-ink-3">{notice.text}</p></div>
-          {notice.kind !== "plain" && <Button size="sm" onClick={() => { close(); heard(notice.id); visit(trophy ? "trophies" : friend ? "friends" : "downloads"); }}>Show me</Button>}
+          {notice.kind !== "plain" && notice.kind !== "pad" && <Button size="sm" onClick={() => { close(); heard(notice.id); visit(trophy ? "trophies" : friend ? "friends" : "downloads"); }}>Show me</Button>}
         </div>
       )}
     />

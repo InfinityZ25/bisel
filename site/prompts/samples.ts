@@ -129,7 +129,8 @@ export const sampleNotes: Record<string, SampleNote> = {
     ],
     good: [
       "Pushing a cartridge in is one movement with weight: it slides, clicks, the screen shakes a little and the light in the room takes its colour.",
-      "It works with a gamepad, with arrows and with a thumb, and always shows which is chosen.",
+      "It works with a gamepad, with arrows and with a thumb, always shows which is chosen, and calls each button what’s printed on the one they’re holding.",
+      "Whoever connects a second controller sits down by pressing a button on it, and a game for two divides the screen.",
     ],
     check: ["The sound is off until someone turns it on, and the start makes sense without it."],
   },

@@ -8,11 +8,13 @@ import cartridges from "./cart.css?inline";
 import machine from "./consola.css?inline";
 import { Consola as Context, PLACES, type Console, type Place } from "./console.js";
 import { askBack, askButton, askLean, askRaw, useControls } from "./controls.js";
+import { keyName } from "./front.js";
 import { gameOf, games, type Game } from "./games.js";
 import { useBeforePaint, useCalm } from "./hooks.js";
 import { Home, type HomeHandle } from "./home.js";
 import { startLight, type By, type Light } from "./light.js";
-import { getSave, tell, useSave, win } from "./memory.js";
+import { getSave, notify, tell, useSave, win } from "./memory.js";
+import { usePads } from "./pad.js";
 import { playerOf, type PlayerId } from "./people.js";
 import rooms from "./rooms.css?inline";
 import { sizesFor } from "./shelf.js";
@@ -116,6 +118,19 @@ export default function Consola() {
   }, [own, theme]);
 
   useBlinks(main, !calm && over !== "night");
+
+  // A controller that comes is welcomed, in its own hands and in the one place where things are said.
+  const pads = usePads();
+  const here = useRef<number[]>([]);
+  useEffect(() => {
+    for (const { index, marks } of pads) {
+      if (here.current.includes(index) || phase !== "home") continue;
+      notify({ kind: "pad", title: "Controller connected", text: `${keyName("A", marks)} chooses, and ${keyName("B", marks)} goes back` });
+      light.current?.rumble(0.2, 0.5, 140, index);
+    }
+    here.current = pads.map(({ index }) => index);
+    // eslint-disable-next-line
+  }, [pads]);
 
   // The settings are still on their way in the first moments, and a pad may ask for them already.
   useControls({ button: (name) => name === "menu" && phase === "home" && (setOver("settings"), true) });
