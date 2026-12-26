@@ -7,18 +7,22 @@ import { hold } from "./clock.js";
  * pictures, and without a graphics card each takes its time: unless a test is
  * about what's seen, nothing is drawn and all the rest is as it is.
  */
-const open = async (page: Page, { drawn = false, vera = {} }: { drawn?: boolean; vera?: object } = {}) => {
-  await page.addInitScript((save) => localStorage.getItem("bisel-consola") ?? localStorage.setItem("bisel-consola", save), JSON.stringify({ version: 1, started: true, who: "vera", jobs: [], players: { vera: { last: "home", ...vera } } }));
+const open = async (page: Page, { drawn = false }: { drawn?: boolean } = {}) => {
+  await page.addInitScript((save) => localStorage.getItem("bisel-consola") ?? localStorage.setItem("bisel-consola", save), JSON.stringify({ version: 1, started: true, who: "vera", jobs: [], players: { vera: { last: "home" } } }));
   if (!drawn) await page.addInitScript(() => {
     if (!window.WebGL2RenderingContext) return;
     const card = WebGL2RenderingContext.prototype;
     for (const each of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"] as const) card[each] = () => {};
   });
+  // The clock is ours before there's a page. Taken over later, there may be a picture the game has asked for already, and on a slow machine it waits for that while the test is seconds ahead.
+  if (!drawn) await page.clock.install();
   await page.goto("/bisel/samples/consola/#hairpin");
   await page.locator("html[data-ready]").waitFor();
   // Firefox has no WebGL on a machine without a screen, and there the game says so. The others have to draw it.
   test.skip(test.info().project.name === "firefox" && !(await page.evaluate(() => document.createElement("canvas").getContext("webgl2"))), "no WebGL here");
   await expect(page.locator(".hai-road[data-ready]")).toBeVisible();
+  // Before the light is there Enter is for nobody, nor is a pad's A.
+  await expect(road(page, "Lantern Way")).toBeFocused();
 };
 const kept = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("bisel-consola")!).players.vera);
 /** So many seconds of it, a tenth in every picture: more than that it never makes up for. */
@@ -32,7 +36,6 @@ const stage = (page: Page) => page.locator(".hai-stage");
 
 test("a road is chosen, it's counted in, and the arrows drive", async ({ page }) => {
   await open(page);
-  await expect(road(page, "Lantern Way")).toBeFocused();
   await hold(page);
   await page.keyboard.press("Enter");
   await expect(stage(page)).toBeFocused();
