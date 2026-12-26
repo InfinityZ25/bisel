@@ -20,6 +20,7 @@ const JobsByDay = later(() => import("../parts/bench/jobs.js").then((part) => pa
 const Papers = later(() => import("../parts/bench/papers.js").then((part) => part.Papers));
 const Heavens = wanted(() => import("../parts/sky.js").then((part) => part.Sky));
 const Hands = later(() => import("../parts/hands.js").then((part) => part.Hands));
+const Comparison = later(() => import("../parts/comparison/index.js").then((part) => part.Comparison));
 const Plenty = later(() => import("../parts/plenty.js").then((part) => part.Plenty));
 const EngineRoom = later(() => import("../parts/engine-room.js").then((part) => part.EngineRoom));
 const Turned = later(() => import("../parts/turned.js").then((part) => part.Turned));
@@ -62,6 +63,11 @@ export function Home() {
       <section aria-labelledby="hands" className="mx-auto mt-24 max-w-7xl page-x">
         <Heading id="hands" title="Made to be handled">Turn it, throw it, pull it past its end. What you hold stays under your hand, and carries on at the speed you let it go.</Heading>
         <Hands />
+      </section>
+
+      <section aria-labelledby="comparison" className="mx-auto mt-24 max-w-7xl page-x">
+        <Heading id="comparison" title="Light and dark">Change the city, tick off a habit or set the alarm. Both sides stay in sync.</Heading>
+        <Comparison />
       </section>
 
       <section aria-labelledby="plenty" className="mx-auto mt-24 max-w-7xl page-x">
