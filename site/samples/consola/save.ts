@@ -22,6 +22,9 @@ export type Player = {
   /** The quickest lap of each road in Hairpin, in seconds, and how it went, for whoever wants to go after it. */
   laps: Record<string, number>;
   paths: Record<string, number[]>;
+  /** What they like to drive in it, and what each of those laps was driven in. Hairpin knows them by these names. */
+  ride: string;
+  rode: Record<string, string>;
   /** Where the light was on the shelf when they left. */
   last: string | null;
 };
@@ -46,7 +49,7 @@ const songs: Partial<Record<PlayerId, Record<string, number>>> = {
 };
 /** Nan's are how she really drives it: a test sends her round. */
 const laps: Partial<Record<PlayerId, Record<string, number>>> = { teo: { lantern: 33.4 }, nan: { lantern: 27.48, harbour: 33.23, pass: 50.31 } };
-const fresh = (id: PlayerId): Player => ({ notches: { vera: 120, teo: 5, nan: 960, guest: 0 }[id], won: {}, owned: [], room: playerOf(id).room, kit: playerOf(id).kit, played: {}, high: { vera: 0, teo: 6, nan: 31, guest: 0 }[id], sheets: 0, songs: songs[id] ?? {}, laps: laps[id] ?? {}, paths: {}, last: null });
+const fresh = (id: PlayerId): Player => ({ notches: { vera: 120, teo: 5, nan: 960, guest: 0 }[id], won: {}, owned: [], room: playerOf(id).room, kit: playerOf(id).kit, played: {}, high: { vera: 0, teo: 6, nan: 31, guest: 0 }[id], sheets: 0, songs: songs[id] ?? {}, laps: laps[id] ?? {}, paths: {}, ride: "racer", rode: {}, last: null });
 export const begin = (): Save => ({
   version: 1, started: false, who: null, shell: "plain", slot: null, paused: false,
   jobs: [{ id: "update", name: "Consola 2.1", size: 184, done: 0, who: "vera" }],
@@ -71,7 +74,8 @@ export type Happening =
   | { type: "score"; score: number; tower: [x: number, width: number][] }
   | { type: "song"; song: string; score: number }
   /** Theirs, or somebody's who sits beside them. */
-  | { type: "lap"; road: string; time: number; path: number[]; who?: PlayerId }
+  | { type: "lap"; road: string; time: number; path: number[]; ride?: string; who?: PlayerId }
+  | { type: "ride"; ride: string; who?: PlayerId }
   | { type: "sheet" }
   | { type: "win"; trophy: string; now: number; who?: PlayerId }
   | { type: "forget" };
@@ -82,7 +86,7 @@ export const speedOf = (save: Save) => (save.paused || !save.jobs.length ? 0 : S
 export const secondsLeft = (save: Save, upTo = save.jobs.length) => save.jobs.slice(0, upTo).reduce((all, { size, done }) => all + size - done, 0) / SPEED;
 
 export function change(save: Save, happened: Happening): Save {
-  const who = (happened.type === "lap" || happened.type === "win" ? happened.who : undefined) ?? save.who;
+  const who = (happened.type === "lap" || happened.type === "ride" || happened.type === "win" ? happened.who : undefined) ?? save.who;
   /** What happens to whoever is sitting there. With nobody there it's nobody's. */
   const theirs = (part: (player: Player) => Partial<Player>): Save => (who ? { ...save, players: { ...save.players, [who]: { ...save.players[who], ...part(save.players[who]) } } } : save);
   switch (happened.type) {
@@ -127,7 +131,8 @@ export function change(save: Save, happened: Happening): Save {
     case "shell": return { ...save, shell: happened.shell };
     case "score": return theirs(({ high }) => (happened.score > high ? { high: happened.score, tower: happened.tower } : {}));
     case "song": return theirs(({ songs }) => (happened.score > (songs[happened.song] ?? 0) ? { songs: { ...songs, [happened.song]: happened.score } } : {}));
-    case "lap": return theirs(({ laps, paths }) => (happened.time < (laps[happened.road] ?? Infinity) ? { laps: { ...laps, [happened.road]: happened.time }, paths: { ...paths, [happened.road]: happened.path } } : {}));
+    case "ride": return theirs(() => ({ ride: happened.ride }));
+    case "lap": return theirs(({ laps, paths, rode }) => (happened.time < (laps[happened.road] ?? Infinity) ? { laps: { ...laps, [happened.road]: happened.time }, paths: { ...paths, [happened.road]: happened.path }, rode: { ...rode, [happened.road]: happened.ride ?? "racer" } } : {}));
     case "sheet": return theirs(({ sheets }) => ({ sheets: sheets + 1 }));
     case "win": {
       const trophy = trophies.find(({ id }) => id === happened.trophy);
@@ -169,6 +174,8 @@ export function recall(text: string | null): Save {
           songs: { ...own.songs, ...Object.fromEntries(Object.entries(object<unknown>(was.songs)).filter(([, score]) => number(score, 0))) } as Player["songs"],
           laps: { ...own.laps, ...Object.fromEntries(Object.entries(object<unknown>(was.laps)).filter(([, time]) => number(time, 0))) } as Player["laps"],
           paths: Object.fromEntries(Object.entries(object<unknown>(was.paths)).filter(([, path]) => Array.isArray(path) && path.every(Number.isFinite))) as Player["paths"],
+          ride: typeof was.ride === "string" ? was.ride : own.ride,
+          rode: Object.fromEntries(Object.entries(object<unknown>(was.rode)).filter(([, ride]) => typeof ride === "string")) as Player["rode"],
           owned: strings(was.owned),
           room: (typeof was.room === "string" ? was.room : own.room) as RoomId,
           kit: (["felt", "glass", "wood", "metal", "arcade"] as const).find((kit) => kit === was.kit) ?? own.kit,

@@ -3,7 +3,8 @@
  * by in steps that are always as long, so it's as fair on a slow screen as on a
  * quick one. No page and no picture in here.
  */
-import { AIR, BRAKES, GRIP, MORE, POWER, PUNCH, ROLL, type Feet } from "./feet.js";
+import { GRIP, ROLL, type Feet } from "./feet.js";
+import { rideOf, type Ride, type RideId } from "./rides.js";
 import { along, find, highAt, KERB, placeAt, turned, VERGE, type Road } from "./road.js";
 
 /** How long a step is, in seconds. */
@@ -12,6 +13,8 @@ export const LAPS = 3;
 
 export type Car = {
   who: string;
+  /** What they sit in, or on. */
+  ride: Ride;
   x: number;
   y: number;
   z: number;
@@ -66,24 +69,26 @@ const between = (value: number, low: number, high: number) => min(high, max(low,
 
 /** How far apart they stand at the start, and how far to each side. */
 const [ROW, LANE] = [9, 2.6];
-/** Two and two, and whoever is last in the list stands at the back. */
-export function line(road: Road, who: readonly string[], laps: number | null): Race {
+/** Two and two, and whoever is last in the list stands at the back. Whoever hasn't chosen anything has a single-seater. */
+export function line(road: Road, who: readonly string[], laps: number | null, rides: readonly (RideId | undefined)[] = []): Race {
   const cars = who.map((each, index): Car => {
     const at = who.length === 1 ? -14 : -7 - index * ROW;
     const side = who.length === 1 ? 0 : index % 2 ? LANE : -LANE;
     const { x, y, z, heading } = placeAt(road, at, side);
-    return { who: each, x, y, z, heading, vx: 0, vz: 0, speed: 0, aside: 0, steer: 0, slide: 0, charge: 0.4, pushing: false, braking: false, lee: 0, near: Math.round((at + road.long) / road.step) % road.count, side, at, off: false, laps: [], since: 0, ended: null, slips: 0 };
+    return { who: each, ride: rideOf(rides[index]), x, y, z, heading, vx: 0, vz: 0, speed: 0, aside: 0, steer: 0, slide: 0, charge: 0.4, pushing: false, braking: false, lee: 0, near: Math.round((at + road.long) / road.step) % road.count, side, at, off: false, laps: [], since: 0, ended: null, slips: 0 };
   });
   return { road, cars, clock: 0, laps };
 }
 
-/** How hard a slide and the brakes fill the battery, and how fast it's let out. */
-const [KEEPS, SLIDES, LETS] = [1 / 3400, 0.2, 0.42];
-/** Where two cars meet: three places along each, and how far from those. */
-const [ALONG, ROUND] = [[-1.65, 0, 1.65], 1];
+/** How much of what the brakes take ends up in the battery. */
+const KEEPS = 1 / 3400;
+/** Where two cars meet: three places along each, as far apart as it's long. */
+const ALONG = [-1, 0, 1];
 
 function drive(car: Car, { steer, go, brake, push }: Feet, road: Road, dt: number) {
-  const { slide } = car;
+  const { slide, ride } = car;
+  /** How much of what the grass does to anybody it does to them. */
+  const grass = car.off ? ride.grass : 0;
   // To where they're turned to, sooner back than out.
   car.steer += (steer - car.steer) * (1 - exp(-dt * (abs(steer) < abs(car.steer) || steer * car.steer < 0 ? 16 : 9)));
   const [fx, fz] = [cos(car.heading), sin(car.heading)];
@@ -94,12 +99,12 @@ function drive(car: Car, { steer, go, brake, push }: Feet, road: Road, dt: numbe
 
   // What moves it, and what holds it back.
   const steep = along(road, road.slope, car.near * road.step) * (fx * road.ahead[car.near] + fz * road.across[car.near]);
-  let pull = go * min(PUNCH + (car.pushing ? 9 : 0), (POWER + (car.pushing ? MORE : 0)) / max(8, speed));
-  pull -= sign(ahead) * (AIR * (1 - 0.32 * car.lee) * ahead * ahead + ROLL) + 7 * steep;
+  let pull = go * min(ride.punch + (car.pushing ? 9 : 0), (ride.power + (car.pushing ? ride.more : 0)) / max(8, speed));
+  pull -= sign(ahead) * (ride.air * (1 - 0.32 * car.lee) * ahead * ahead + ROLL) + 7 * steep;
   if (!go && !brake) pull -= sign(ahead) * 1.6;
-  if (car.off) pull -= sign(ahead) * (4 + 0.42 * speed);
-  if (car.pushing) car.charge = max(0, car.charge - LETS * dt);
-  const stops = brake * (BRAKES - 15 * slide) * (car.off ? 0.6 : 1);
+  if (grass) pull -= sign(ahead) * (4 + 0.42 * speed) * grass;
+  if (car.pushing) car.charge = max(0, car.charge - ride.lets * dt);
+  const stops = brake * (ride.brakes - 15 * slide) * (1 - 0.4 * grass);
   if (ahead > 0.4) {
     pull -= stops;
     car.charge = min(1, car.charge + stops * ahead * KEEPS * dt);
@@ -109,15 +114,15 @@ function drive(car: Car, { steer, go, brake, push }: Feet, road: Road, dt: numbe
   ahead = !go && !brake && ahead * next <= 0 ? 0 : next;
 
   // As much to the side as the road will take, and at a crawl as far as the wheels go.
-  const hold = GRIP * (car.off ? 0.6 : 1);
-  const turn = min(2.7 * min(1, speed / 6), hold / max(speed, 7)) * (1 + 0.42 * slide);
+  const hold = ride.grip * (1 - 0.4 * grass);
+  const turn = min(ride.turns * min(1, speed / 6), hold / max(speed, 7)) * (1 + 0.42 * slide);
   car.heading += car.steer * turn * sign(ahead) * dt;
   // The brakes in a bend let its tail go. It's got back by steering straight.
   const loose = speed > 12 && abs(car.steer) > 0.45 && !car.off && (brake > 0.3 || slide > 0.25) ? 1 : 0;
   car.slide += (loose - slide) * (1 - exp(-dt * (loose ? 7 : 5)));
   if (car.slide < 0.01) car.slide = 0;
-  if (slide > 0.4) car.charge = min(1, car.charge + slide * SLIDES * min(1, abs(aside) / 5) * dt);
-  const kept = aside * exp(-dt * (9.5 - 6.7 * car.slide) * (car.off ? 0.6 : 1));
+  if (slide > 0.4) car.charge = min(1, car.charge + slide * ride.slides * min(1, abs(aside) / 5) * dt);
+  const kept = aside * exp(-dt * (9.5 - 6.7 * car.slide) * (1 - 0.4 * grass));
   // What it stops doing to the side it mostly goes on doing ahead.
   const [was, now] = [hypot(ahead, aside), hypot(ahead, kept)];
   ahead *= 1 + (0.62 * (was - now)) / max(1, now);
@@ -134,7 +139,8 @@ function drive(car: Car, { steer, go, brake, push }: Feet, road: Road, dt: numbe
 
 /** Whoever goes past the grass meets the rail. It gives a little, takes some of the speed, and points them the right way again. */
 function rail(car: Car, index: number, { ahead: a, across: b, half, heading }: Road, said: Happened[]) {
-  const room = half + VERGE - 0.9;
+  // Whoever leans over it needs the room for that as well.
+  const room = half + VERGE - 0.9 * car.ride.round - max(0, car.ride.leans);
   if (abs(car.side) <= room) return;
   const way = sign(car.side) as -1 | 1;
   const [rx, rz] = [-b[car.near], a[car.near]];
@@ -158,26 +164,30 @@ function rail(car: Car, index: number, { ahead: a, across: b, half, heading }: R
   }
 }
 
-/** Two that want to be in the same place. Each gives half, and the quicker gives some of its speed away. */
+/** Two that want to be in the same place. Each gives half, or the lighter of them more, and the quicker gives some of its speed away. */
 function meet(cars: Car[], said: Happened[]) {
   for (let one = 0; one < cars.length; one++) for (let other = one + 1; other < cars.length; other++) {
     const [a, b] = [cars[one], cars[other]];
-    if (hypot(a.x - b.x, a.z - b.z) > 2 * (ALONG[2] + ROUND)) continue;
-    let [near, nx, nz] = [ROUND * 2, 0, 0];
-    for (const p of ALONG) for (const q of ALONG) {
+    const both = a.ride.round + b.ride.round;
+    if (hypot(a.x - b.x, a.z - b.z) > a.ride.ends + b.ride.ends + both) continue;
+    let [near, nx, nz] = [both, 0, 0];
+    for (const i of ALONG) for (const j of ALONG) {
+      const [p, q] = [i * a.ride.ends, j * b.ride.ends];
       const [dx, dz] = [b.x + cos(b.heading) * q - a.x - cos(a.heading) * p, b.z + sin(b.heading) * q - a.z - sin(a.heading) * p];
       const far = hypot(dx, dz);
       if (far < near) [near, nx, nz] = [far, dx / (far || 1), dz / (far || 1)];
     }
-    const over = ROUND * 2 - near;
+    const over = both - near;
     if (over <= 0 || (!nx && !nz)) continue;
-    a.x -= (nx * over) / 2; a.z -= (nz * over) / 2;
-    b.x += (nx * over) / 2; b.z += (nz * over) / 2;
+    /** How much of it each has to give. */
+    const [own, theirs] = [b, a].map(({ ride }) => ride.weight / (a.ride.weight + b.ride.weight));
+    a.x -= nx * over * own; a.z -= nz * over * own;
+    b.x += nx * over * theirs; b.z += nz * over * theirs;
     const hits = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
     if (hits <= 0) continue;
-    const push = hits * 0.62;
-    a.vx -= nx * push; a.vz -= nz * push;
-    b.vx += nx * push; b.vz += nz * push;
+    const push = hits * 1.24;
+    a.vx -= nx * push * own; a.vz -= nz * push * own;
+    b.vx += nx * push * theirs; b.vz += nz * push * theirs;
     if (hits > 1.2) said.push({ type: "bump", car: one, other, hard: min(1, hits / 14) });
   }
 }
@@ -241,8 +251,10 @@ export const willEnd = ({ clock, road, laps }: Race, car: Car) => car.ended ?? c
 
 /** How somebody drives: how much of what's possible they do, how far off the best line they like to be, and how gladly they let the battery out. */
 export type Hand = { skill: number; off: number; bold: number };
-/** What somebody does who isn't here to do it. They have the same car and the same road as you. */
-export function byItself({ road, cars }: Race, car: Car, { skill, off, bold }: Hand): Feet {
+/** What somebody does who isn't here to do it. They have the same road as you, and cars that do no more than yours could. */
+export function byItself({ road, cars }: Race, car: Car, { skill: does, off, bold }: Hand): Feet {
+  // A bend is as fast as what they sit in can hold it.
+  const skill = does * Math.sqrt(car.ride.grip / GRIP);
   const speed = max(0, car.speed);
   const side = (at: number) => along(road, road.line, at);
   // Whoever is just ahead and slower is gone round, on the side with more room.

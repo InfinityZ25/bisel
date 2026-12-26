@@ -5,12 +5,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { Face } from "../face.js";
 import { PadKey, PadSign } from "../front.js";
 import type { PadThere } from "../pad.js";
-import { playerOf } from "../people.js";
+import { playerOf, type PlayerId } from "../people.js";
 import type { Shape } from "./panes.js";
 import type { Driver, View } from "./play.js";
 import { LAPS } from "./race.js";
+import { Portrait } from "./garage.js";
+import { nextRide, rideOf, type RideId } from "./rides.js";
 import { more, MOST, other, stand, type Device, type Seat } from "./seats.js";
-import { hues, people, places } from "./who.js";
+import { coatOf, hues, people, places } from "./who.js";
 
 /** What somebody has in their hands, as a picture and in a word. Of several pads each has its number. */
 function heldOf(on: Device, pads: readonly PadThere[]) {
@@ -19,8 +21,8 @@ function heldOf(on: Device, pads: readonly PadThere[]) {
   return { Icon: PadSign, short: number.trim(), long: `controller${number}` };
 }
 
-/** Who's on the sofa. A press on a face is somebody else, and whoever has another controller sits down by pressing a button on it. */
-export function Sofa({ seats, pads, devices, onSeats }: { seats: readonly Seat[]; pads: readonly PadThere[]; /** All there is to drive with. */ devices: readonly Device[]; onSeats: (seats: Seat[]) => void }) {
+/** Who's on the sofa, and what each of them drives. A press on a face is somebody else, one on a car is another car, and whoever has another controller sits down by pressing a button on it. */
+export function Sofa({ seats, pads, devices, rideFor, onRide, onSeats }: { rideFor: (who: PlayerId) => RideId; onRide: (who: PlayerId, ride: RideId) => void; seats: readonly Seat[]; pads: readonly PadThere[]; /** All there is to drive with. */ devices: readonly Device[]; onSeats: (seats: Seat[]) => void }) {
   const next = devices.find((each) => !seats.some(({ on }) => on === each));
   const free = MOST - seats.length;
   return (
@@ -35,6 +37,7 @@ export function Sofa({ seats, pads, devices, onSeats }: { seats: readonly Seat[]
               <b>{name}</b>
               <span><Icon aria-hidden />{short}</span>
             </button>
+            <button type="button" aria-label={`${name} drives the ${rideOf(rideFor(who)).name.toLowerCase()}. Drive something else`} onClick={() => onRide(who, nextRide(rideFor(who)))} className="hai-drives raised press focus-ring"><Portrait ride={rideFor(who)} coat={coatOf(who)} /></button>
             {seats.length > 2 && <button type="button" aria-label={`${name} isn’t playing`} onClick={() => onSeats(stand(seats, on))} className="hai-stand focus-ring"><i className="raised"><X aria-hidden /></i></button>}
           </li>
         );

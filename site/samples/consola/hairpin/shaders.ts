@@ -4,7 +4,7 @@
  * and it throws shades. By night there are headlamps, and a road that's wet enough
  * to give back what stands over it.
  */
-import { part } from "./car.js";
+import { part } from "./parts.js";
 import { stuff, STUFFS } from "./tones.js";
 
 /** What everybody has to know: where it's seen from, where the light is, how far one can see. */
@@ -264,7 +264,7 @@ void main(){
 export const carFragment = `${LIGHT}
 in vec3 rest,P,N;flat in int kind;out vec4 ink;
 uniform vec3 coat, second, helmet, band, tail, head, skyHigh, skyMid, skyLow, road, charge;
-uniform float braking, pushing, mirror, clear;
+uniform float braking, pushing, mirror, clear, low;
 /** What shines in it: the sky, and the road under it. */
 vec3 round_(vec3 r){return r.y>0.?mix(skyLow,mix(skyMid,skyHigh,smoothstep(.2,.8,r.y)),smoothstep(0.,.3,r.y)):mix(skyLow,road,smoothstep(0.,-.12,r.y));}
 void main(){
@@ -288,6 +288,7 @@ void main(){
     c=mix(vec3(night>.5?.2:.44),dark*.6,slot)*(.55+.6*sky);
   }
   else if(kind==${part("carbon")}){c=dark*(.85+.7*sky+.5*k)+round_(r)*edge*.3;takes=.16;}
+  else if(kind==${part("metal")}){c=vec3(night>.5?.2:.56)*(.55+.55*sky+.3*k)+round_(r)*(night>.5?.4:.34);takes=.5;}
   else if(kind==${part("visor")}) c=dark*.6+round_(r)*(.35+.6*edge);
   else {
     vec3 paint=kind==${part("second")}?second:kind==${part("helmet")}?helmet:coat;
@@ -296,7 +297,7 @@ void main(){
     c+=smoothstep(.86,.97,dot(normalize(to+vec3(0.,1.,0.)+sun*.3),n))*(night>.5?.16:.2);
   }
   // While the battery is let out it glows from under itself.
-  c+=charge*pushing*smoothstep(.34,.08,rest.y)*step(float(kind),2.5)*.7;
+  c+=charge*pushing*smoothstep(low+.29,low+.03,rest.y)*step(float(kind),2.5)*.7;
   c+=vec3(.9,.92,.98)*beams(P,n)*night*takes*(1.-lit);
   c=away(min(c,vec3(1.)),P);
   ink=vec4(c,1.)*(mirror<0.?.95:clear);

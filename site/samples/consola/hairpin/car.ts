@@ -1,59 +1,16 @@
 /*
- * The car: a single-seater, all wings and wheels, with somebody's helmet
- * sticking out of it. Its middle is halfway between its axles, on the road, and
- * it looks along x. In metres.
+ * The single-seater, all wings and wheels, with somebody's helmet sticking out of
+ * it, and the wheels that all of them have.
  */
-import { making, type Mesh, type Point } from "./shapes.js";
+import { building, rib } from "./parts.js";
+import { rideOf } from "./rides.js";
+import type { Mesh, Point } from "./shapes.js";
 
-/** What it's made of, by the number its skin knows it by. */
-const parts = ["coat", "second", "carbon", "tyre", "rim", "tail", "head", "helmet", "visor", "band"] as const;
-export type Part = (typeof parts)[number];
-export const part = (name: Part) => parts.indexOf(name);
+const { cos, sin, PI, abs } = Math;
 
-/** Where its wheels are, how large, how wide, and which of them turn. */
-export const WHEELS = [
-  { x: -1.78, z: -0.8, round: 0.37, wide: 0.42, turns: false },
-  { x: -1.78, z: 0.8, round: 0.37, wide: 0.42, turns: false },
-  { x: 1.74, z: -0.83, round: 0.355, wide: 0.33, turns: true },
-  { x: 1.74, z: 0.83, round: 0.355, wide: 0.33, turns: true },
-];
-/** From one end to the other. */
-export const LONG = 5.4;
-/** Where its lamps are: two in the nose, one at its tail, and one down each side of its wing. */
-export const LAMPS = { head: { x: 2.32, y: 0.4, z: 0.2 }, tail: { x: -2.3, y: 0.36 }, wing: { x: -2.5, y: 0.72, z: 0.6 } };
-
-const { cos, sin, PI, abs, sign } = Math;
-/** A rib: round where it's soft, and squarer the more it has of corners. */
-const rib = (x: number, y: number, z: number, wide: number, high: number, square = 2.6, count = 16): Point[] => Array.from({ length: count }, (_, index) => {
-  const angle = (index / count) * PI * 2;
-  const bent = (value: number) => sign(value) * abs(value) ** (2 / square);
-  return [x, y + high * bent(sin(angle)), z - wide * bent(cos(angle))];
-});
-
-export function body(): Mesh {
-  const { flat, box, bar, ball, loft, done } = making<Part>(part);
-  /** A plate that stands or lies: the same on both of its sides, and as thick as this. */
-  const plate = (of: Part, outline: Point[], thick: Point) => {
-    const [near, far] = [1, -1].map((way) => outline.map((each) => each.map((value, axis) => value + (thick[axis] / 2) * way) as Point));
-    flat(of, ...near);
-    flat(of, ...[...far].reverse());
-    outline.forEach((_, index) => {
-      const next = (index + 1) % outline.length;
-      flat(of, near[next], near[index], far[index], far[next]);
-    });
-  };
-  /** A wing from one side to the other: how it's cut, from its front edge to its back, and where it's lifted. */
-  const wing = (of: Part, half: number, cut: [x: number, y: number][], lift = 0, back = 0) => {
-    const ribs = Array.from({ length: 9 }, (_, index) => {
-      const z = -half + (index / 8) * half * 2;
-      const far = abs(z) / half;
-      const over = cut.map(([x, y]): Point => [x - back * far, y + lift * far * far, z]);
-      const under = [...cut].reverse().map(([x, y]): Point => [x - back * far, y + lift * far * far - 0.026, z]);
-      return [...over, ...under];
-    });
-    loft(of, ribs.reverse());
-  };
-
+export function racer(): Mesh {
+  const { head } = rideOf("racer");
+  const { flat, box, bar, loft, plate, wing, helmet, done } = building();
   // Its nose and the tub somebody sits in.
   loft("coat", [rib(2.74, 0.25, 0, 0.02, 0.015), rib(2.7, 0.25, 0, 0.1, 0.05), rib(2.45, 0.3, 0, 0.15, 0.085), rib(2.05, 0.38, 0, 0.19, 0.125), rib(1.55, 0.445, 0, 0.235, 0.165), rib(1.05, 0.475, 0, 0.29, 0.2), rib(0.7, 0.485, 0, 0.34, 0.22), rib(0.2, 0.47, 0, 0.37, 0.24), rib(-0.35, 0.45, 0, 0.36, 0.24), rib(-0.75, 0.42, 0, 0.3, 0.22)]);
   loft("second", [rib(2.752, 0.25, 0, 0.02, 0.016), rib(2.712, 0.251, 0, 0.104, 0.054), rib(2.46, 0.302, 0, 0.154, 0.089), rib(2.36, 0.318, 0, 0.163, 0.099)]);
@@ -94,7 +51,7 @@ export function body(): Mesh {
     bar("carbon", [-2.05, 0.46, 0.1 * side], [-2.2, 0.82, 0.1 * side], 0.04);
     // And the one in front, two smaller ones.
     plate("coat", [[2.72, 0.07, 0.97 * side], [2.72, 0.17, 0.97 * side], [2.3, 0.33, 0.97 * side], [2.1, 0.33, 0.97 * side], [2.1, 0.07, 0.97 * side]], [0, 0, 0.03]);
-    box("head", [LAMPS.head.x, LAMPS.head.y, LAMPS.head.z * side], [0.1, 0.06, 0.09]);
+    box("head", [head.x, head.y, head.z * side], [0.1, 0.06, 0.09]);
   }
   bar("carbon", [0.98, 0.66, 0], [0.78, 0.95, 0], 0.05);
   // The floor, all of it.
@@ -109,25 +66,36 @@ export function body(): Mesh {
   box("carbon", [-2.26, 0.35, 0], [0.12, 0.17, 0.16]);
   box("tail", [-2.33, 0.36, 0], [0.03, 0.12, 0.11]);
   // And whoever drives it.
-  ball("helmet", [0.1, 0.83, 0], 0.155, 8, 14);
-  loft("visor", [-1, -0.5, 0, 0.5, 1].map((up) => Array.from({ length: 9 }, (_, index): Point => {
-    const angle = -1.15 + (index / 8) * 2.3;
-    const y = up * 0.045;
-    const wide = Math.sqrt(0.159 ** 2 - y ** 2);
-    return [0.1 + cos(angle) * wide, 0.84 + y, sin(angle) * wide];
-  })), false);
+  helmet(0.1, 0.83);
   return done();
 }
 
-/** One wheel as large and as wide as 1, round z, with its outside at z 1. */
-export function wheel(): Mesh {
-  const { loft, done } = making<Part>(part);
+/** One wheel as large and as wide as 1, round z, with its outside at z 1. One with lugs is nearly all tyre, and one between the legs of a fork is seen from both sides. */
+export type Tyre = "plain" | "lugs" | "both";
+export function wheel(kind: Tyre): Mesh {
+  const lugs = kind === "lugs";
+  const { loft, flat, done } = building();
   const count = 28;
   const ring = (wide: number, z: number): Point[] => Array.from({ length: count }, (_, index) => [cos((index / count) * PI * 2) * wide, sin((index / count) * PI * 2) * wide, z]);
-  loft("tyre", [ring(0.62, -0.5), ring(0.9, -0.5), ring(0.985, -0.42), ring(1, -0.3), ring(1, 0.3), ring(0.985, 0.42), ring(0.93, 0.49)].reverse());
-  loft("band", [ring(0.93, 0.49), ring(0.85, 0.505)].reverse());
-  loft("tyre", [ring(0.85, 0.505), ring(0.68, 0.5)].reverse());
-  loft("rim", [ring(0.68, 0.5), ring(0.62, 0.44), ring(0.2, 0.4), ring(0.001, 0.42)].reverse());
-  loft("rim", [ring(0.001, -0.45), ring(0.62, -0.5)].reverse());
+  const rim = lugs ? 0.52 : 0.68;
+  const tread = lugs ? 0.93 : 1;
+  const inside = kind === "both" ? [ring(tread - 0.07, -0.49)] : [ring(rim - 0.06, -0.5), ring(tread - 0.1, -0.5)];
+  loft("tyre", [...inside, ring(tread - 0.015, -0.42), ring(tread, -0.3), ring(tread, 0.3), ring(tread - 0.015, 0.42), ring(tread - 0.07, 0.49)].reverse());
+  for (const side of kind === "both" ? [1, -1] : [1]) {
+    // From the tyre in to the hub, or the other way round, so that it's the outside that's seen.
+    const face = (stuff: "band" | "tyre" | "rim", rings: [number, number][]) => loft(stuff, (side > 0 ? rings.reverse() : rings).map(([wide, z]) => ring(wide, z * side)));
+    face("band", [[tread - 0.07, 0.49], [tread - (lugs ? 0.11 : 0.15), 0.505]]);
+    face("tyre", [[tread - (lugs ? 0.11 : 0.15), 0.505], [rim, 0.5]]);
+    face("rim", [[rim, 0.5], [rim - 0.06, 0.44], [0.2, 0.4], [0.001, 0.42]]);
+  }
+  if (kind !== "both") loft("rim", [ring(0.001, -0.45), ring(rim - 0.06, -0.5)].reverse());
+  // One after the other, on this side and on that, and each of them slanted.
+  if (lugs) for (let lug = 0; lug < 32; lug++) {
+    const [way, angle] = [lug % 2 ? 1 : -1, (lug / 32) * PI * 2];
+    const at = (far: number, on: number, z: number): Point => [cos(angle + on) * far, sin(angle + on) * far, z * way];
+    const [low, high] = [[[-0.1, 0.02], [0.03, 0.02], [0.12, 0.5], [-0.01, 0.5]], [[-0.085, 0.04], [0.015, 0.04], [0.105, 0.47], [0.005, 0.47]]].map((corners, up) => corners.map(([on, z]) => at(up ? 1 : 0.9, on, z)));
+    flat("tyre", ...high);
+    for (let side = 0; side < 4; side++) flat("tyre", low[side], low[(side + 1) % 4], high[(side + 1) % 4], high[side]);
+  }
   return done();
 }

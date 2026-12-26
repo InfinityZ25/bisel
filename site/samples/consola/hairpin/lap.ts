@@ -5,6 +5,7 @@
  * see it drive again.
  */
 import { byItself, line, step, type Hand, type Race } from "./race.js";
+import type { RideId } from "./rides.js";
 import { along, lay, placeAt, planOf, turned, type Road, type RoadId } from "./road.js";
 
 /** So far along and so far to the side, one after the other: in tenths of a metre. */
@@ -13,12 +14,12 @@ export const EVERY = 0.2;
 /** How far before the line it sets off. */
 export const RUN = 90;
 
-/** Nobody has been round quicker than Nan. This is how she does it. */
+/** Nobody has been round quicker than Nan. This is how she does it, in a single-seater. */
 export const NAN: Hand = { skill: 0.88, off: 0, bold: 0 };
 
 /** One car, a little before the line, and as many laps as it likes. */
-export function alone(road: Road, who: string): Race {
-  const race = line(road, [who], null);
+export function alone(road: Road, who: string, ride?: RideId): Race {
+  const race = line(road, [who], null, [ride]);
   const [car] = race.cars;
   const { x, y, z, heading } = placeAt(road, -RUN, along(road, road.line, -RUN));
   Object.assign(car, { x, y, z, heading, at: -RUN, side: along(road, road.line, -RUN), near: Math.round((road.long - RUN) / road.step) % road.count });
@@ -53,9 +54,9 @@ export function follow(road: Road, path: Path, since: number) {
 }
 
 /** Somebody's second lap, driven here and now and written down. It takes a blink. */
-export function drive(id: RoadId, hand = NAN): { time: number; path: Path } {
+export function drive(id: RoadId, hand = NAN, ride?: RideId): { time: number; path: Path } {
   const road = lay(planOf(id)!);
-  const race = alone(road, "nan");
+  const race = alone(road, "nan", ride);
   const [car] = race.cars;
   const { begin, write, end } = pen();
   let since: number | null = null;

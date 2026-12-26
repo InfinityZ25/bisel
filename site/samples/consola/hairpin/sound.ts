@@ -8,8 +8,8 @@ import { audio, getFeel } from "bisel";
 const { min, max, random } = Math;
 const heardAs = (share: number) => 0.7 * min(1, max(0, share)) ** 1.7;
 
-/** What it's doing, each from 0 to 1, but for `beside`: where the nearest one is, from -1, left, to 1. */
-export type Doing = { speed: number; go: number; push: number; slide: number; off: number; near: number; beside: number };
+/** What it's doing, each from 0 to 1, but for `beside`: where the nearest one is, from -1, left, to 1. And how high its motor sings, and that of the nearest. */
+export type Doing = { speed: number; go: number; push: number; slide: number; off: number; near: number; beside: number; voice: number; other: number };
 export type Motor = NonNullable<ReturnType<typeof makeMotor>>;
 
 /** null where there's no sound at all. Only to be called for whoever has the sound on. With several on one sofa each has their own, from their side of it and not as loud. */
@@ -51,15 +51,15 @@ export function makeMotor(from = 0, much = 1) {
   const to = (param: AudioParam, value: number, soon = 0.05) => param.setTargetAtTime(value, context.currentTime, soon);
   let on = false;
   return {
-    set({ speed, go, push, slide, off, near, beside }: Doing) {
+    set({ speed, go, push, slide, off, near, beside, voice, other: theirs }: Doing) {
       audio(2);
       if (!on) to(out.gain, heardAs(getFeel().sound) * much, 0.12);
       on = true;
       const hz = 62 + 330 * speed ** 0.85 + push * 26;
-      for (const [each, times] of own.waves) to(each.frequency, hz * times, 0.04);
+      for (const [each, times] of own.waves) to(each.frequency, hz * voice * times, 0.04);
       to(own.filter.frequency, 420 + 2600 * speed * (0.35 + 0.65 * go) + push * 1500);
       to(own.gain.gain, 0.2 + 0.24 * go + 0.1 * push);
-      for (const [each, times] of other.waves) to(each.frequency, hz * 1.06 * times, 0.08);
+      for (const [each, times] of other.waves) to(each.frequency, hz * theirs * 1.06 * times, 0.08);
       to(other.filter.frequency, 500 + 1500 * near);
       to(other.gain.gain, 0.2 * near ** 1.5, 0.1);
       to(side.pan, beside * 0.7, 0.1);

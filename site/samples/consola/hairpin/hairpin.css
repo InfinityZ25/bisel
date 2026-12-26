@@ -3,6 +3,11 @@
 .hai-road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s var(--bisel-ease-out); }
 .hai-road[data-ready] { opacity: 1; }
 .hai-road[data-phase="choose"] { cursor: grab; touch-action: pan-y; &:active { cursor: grabbing; } }
+/* Close by there's a whole road behind the name of the game. It thins out there, so that the name and what's under it can be read. */
+.hai-haze { position: absolute; inset: 0 0 auto; z-index: -1; height: var(--front); pointer-events: none; opacity: 0; background: radial-gradient(ellipse 50% 78% at 0 0, color-mix(in oklab, var(--bisel-canvas) 86%, transparent) 30%, transparent); transition: opacity 0.5s var(--bisel-ease-out); &[data-near] { opacity: 1; } }
+/* Where it's small what they'd drive needs the room more than what's said about the game does. */
+.hai-top .con-of { transition: opacity 0.3s var(--bisel-ease-out), visibility 0.3s; }
+.consola:not([data-kind="wide"]) .hai-top[data-near] .con-of { opacity: 0; visibility: hidden; }
 .hai-hud { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .hai-top { z-index: 3; }
 /* How it stands, on a plate of its own: what's behind it may be a wall full of windows. */
@@ -69,6 +74,13 @@
 .hai-lever { position: absolute; inset: 0 14%; pointer-events: none; & > i { position: absolute; left: 50%; top: calc(5 * var(--u)); width: calc(84 * var(--u)); height: calc(48 * var(--u)); margin-left: calc(-42 * var(--u)); border-radius: 99px; background: linear-gradient(var(--plastic-high), var(--plastic) 50%, var(--plastic-low)); box-shadow: inset 0 0 0 1px var(--rim), inset 0 2px 0 var(--edge-high), 0 calc(3 * var(--u)) calc(7 * var(--u)) light-dark(rgb(48 44 38 / 0.32), rgb(0 0 0 / 0.7)); } & > i::after { content: ""; position: absolute; left: 50%; top: 26%; bottom: 26%; width: 3px; margin-left: -1.5px; border-radius: 2px; background: oklch(0.65 0.2 28); } }
 
 .hai-who { margin-top: 12px; }
+
+/* ---- What it's driven in ---- */
+.hai-garage { margin-top: 12px; & > p { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; margin-top: 7px; font-size: var(--bisel-text-small); line-height: 1.4; color: var(--bisel-ink-2); & b { font-weight: 600; color: var(--bisel-ink); } } }
+/* They're wide, and an end that's round would cut into them. */
+.hai-rides.hai-rides { --bisel-radius-control: 20px; height: 58px; & [role="radio"] { padding: 0; } }
+/* Whoever sits in one is in white, and so is what the chosen one lies on. */
+.hai-portrait { width: 100%; max-width: 72px; height: auto; aspect-ratio: 3 / 2; filter: drop-shadow(0 0.5px 0.75px rgb(27 26 24 / 0.6)); opacity: 0; transition: opacity 0.3s var(--bisel-ease-out); &[data-drawn] { opacity: 1; } }
 /* The clock hangs lower than the road does, and what's asked goes over it. */
 .consola .con-game > :is(.con-book, .con-over-card) { z-index: 8; }
 .hai-over > ol { margin-bottom: 18px; }
@@ -89,6 +101,7 @@
   & .hai-place { font-size: 40px; }
   & .hai-map { width: 92px; height: 92px; }
   & .hai-right { gap: 10px; }
+  & .hai-haze { height: 176px; background: linear-gradient(color-mix(in oklab, var(--bisel-canvas) 84%, transparent) 58%, transparent); }
   & .hai-book { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); padding: 12px; & .con-song { min-height: 52px; padding-block: 6px 7px; } & .con-hearing { margin-top: 10px; } & .hai-who { margin-top: 10px; } }
 }
 /* And lying down: a thumb at either end of it, with the road between them. */
@@ -127,6 +140,7 @@
   & > span > svg { width: 14px; height: 14px; }
 }
 button.hai-seat { cursor: pointer; }
+.hai-drives { display: grid; place-items: center; min-width: 0; height: 52px; margin-top: 6px; border-radius: 18px; cursor: pointer; & > .hai-portrait { width: auto; height: 46px; } }
 .hai-sat { animation: hai-sat 0.4s var(--bisel-spring, var(--bisel-ease-out)); }
 @keyframes hai-sat { from { transform: translateY(8px) scale(0.8); opacity: 0; } }
 .hai-seat-free { padding-inline: 12px; font-size: var(--bisel-text-small); text-wrap: balance; background: none; box-shadow: inset 0 0 0 1px var(--bisel-line); & > span { display: inline; white-space: normal; } & > svg { width: 20px; height: 20px; margin-bottom: 4px; } }
@@ -182,19 +196,30 @@ button.hai-seat { cursor: pointer; }
 @media (max-width: 360px) { .hai-pane .hai-board { left: 10px; gap: 8px; padding-inline: 10px 12px; } }
 /* Where there's no height for all of it the roads lie beside each other. */
 @media (max-height: 760px) {
-  .hai-book[data-many] {
+  .hai-book {
     & .con-songs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .con-song { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; min-height: 58px; padding: 6px 4px 8px; text-align: center; & b { overflow: visible; font-size: var(--bisel-text-small); line-height: 1.2; white-space: normal; } }
-    & .con-song-best { display: none; }
-    & .con-songs .con-song-about { gap: 0; font-size: 0; }
+    & .con-song-best { order: 1; font-size: var(--bisel-text-caption); line-height: 1.2; &:empty { display: none; } }
+    & .con-songs .con-song .con-song-about { gap: 0; font-size: 0; }
     & .hai-seat { min-height: 88px; }
   }
 }
-@media (max-height: 360px) { .hai-book[data-many] .con-hearing { display: none; } }
+/* A phone lying down has the height for a face and what it drives only if both are small. */
+.consola[data-kind="low"] .hai-book {
+  & .con-song { min-height: 44px; padding-block: 3px 5px; }
+  & .con-song-best { display: none; }
+  & .hai-garage { margin-top: 6px; & > p { margin-top: 4px; } }
+  & .hai-rides.hai-rides { height: 50px; }
+  & .hai-sofa { margin-top: 6px; }
+  & .hai-seat { min-height: 70px; padding: 4px; line-height: 1.25; & > .hai-sat { width: 32px; height: 32px; } }
+  & .hai-drives { height: 44px; margin-top: 4px; & > .hai-portrait { height: 38px; } }
+}
+@media (max-height: 360px) { .hai-book .con-hearing { display: none; } }
 
 @media (forced-colors: active) {
   .hai-charge > i, .hai-dot { forced-color-adjust: none; }
   .hai-key[data-down], .hai-lever > i { outline: 3px solid Highlight; }
   .hai-groove, .hai-charge { border: 1px solid CanvasText; }
   .hai-pressed, .hai-middle { background: Canvas; }
+  .hai-portrait { forced-color-adjust: none; }
 }
