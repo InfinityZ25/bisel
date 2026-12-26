@@ -135,7 +135,9 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
   let wanted: { into: CanvasRenderingContext2D; ride: Ride; coat: number }[] = [];
   /** Whose piece of the picture is whose, however large it is now. */
   const divide = () => {
-    const panes = panesFor(seats.length, frame!.width, frame!.height, frame!.foot);
+    // Whoever's off before the page has said how large it is gets their piece once it has.
+    if (!frame) return;
+    const panes = panesFor(seats.length, frame.width, frame.height, frame.foot);
     seats.forEach((seat, index) => (seat.pane = panes[index]));
   };
 
@@ -462,6 +464,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     ghosted = ghost && race!.laps === null && began !== null && mode !== "over" ? follow(road!, ghost.path, race!.clock - cars[first.car].since) : null;
   };
   const hear = () => {
+    if (!frame) return;
     const { cars } = race!;
     const on = getFeel().sound > 0;
     for (const seat of seats) {
@@ -473,7 +476,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       }
       // From where they sit, as far as that's to a side at all.
       const { x, width } = seat.pane;
-      seat.motor ??= seats.length > 1 ? makeMotor((((x + width / 2) / frame!.width) * 2 - 1) * 1.1, 0.72) : makeMotor();
+      seat.motor ??= seats.length > 1 ? makeMotor((((x + width / 2) / frame.width) * 2 - 1) * 1.1, 0.72) : makeMotor();
       let [least, beside, voice] = [60, 0, 1];
       for (const other of cars) {
         const [dx, dz] = [other.x - car.x, other.z - car.z];
