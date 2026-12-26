@@ -65,15 +65,17 @@ function foe(it: Foe, time: number, you: { x: number; y: number }): Item {
         return [body, ...[-1, 1].map((side) => turned(body, "z", side * 0.18 * Math.sin(beat * 8)))];
       }
       case "big": {
-        const shivers = it.does === "dive" && waits > 0 ? 0.035 * Math.sin(time * 38) : 0;
-        const breath = it.does === "aim" ? 1.1 : it.does === "sit" ? 0.84 + 0.02 * Math.sin(time * 7) : 1 + 0.03 * Math.sin(time * 2.4);
+        // About to come down it draws its arms in and shivers. Without the shiver there's still the rest.
+        const poised = it.does === "dive" && waits > 0;
+        const shivers = poised ? 0.035 * Math.sin(time * 38) : 0;
+        const breath = it.does === "aim" ? 1.1 : poised ? 0.9 : it.does === "sit" ? 0.84 + 0.02 * Math.sin(time * 7) : 1 + 0.03 * Math.sin(time * 2.4);
         const body = stand(-vx * 0.03 + shivers, breath);
         // It looks where you are.
         const [dx, dy] = [you.x - x, you.y - y];
         const far = Math.hypot(dx, dy) || 1;
         const dizzy = it.does === "sit";
         const [lx, ly] = dizzy ? [0.07 * Math.sin(time * 8), 0.07 * Math.cos(time * 8)] : [(dx / far) * 0.085, (dy / far) * 0.08];
-        const wave = it.does === "aim" ? 0.9 : 0.25 * Math.sin(time * 3);
+        const wave = it.does === "aim" ? 0.9 : poised ? -0.55 : 0.25 * Math.sin(time * 3);
         return [
           body,
           ...[-1, 1].map((side) => turned(moved(body, side * BIG.arm.x, BIG.arm.y, BIG.arm.z), "z", side * wave)),
@@ -86,15 +88,15 @@ function foe(it: Foe, time: number, you: { x: number; y: number }): Item {
   return { shape: kind, parts: parts.map((part) => own(part, flash, chill)) };
 }
 
-/** Puts it all where it is. `body` is you, piece by piece. */
-export function melee(trip: Trip, body: readonly Mat[], items: Item[], clear: Item[], glows: Glow[], time: number, flows: number) {
+/** Puts it all where it is. `body` is you, piece by piece. `time` is only for what moves of its own accord, and stands at 0 for whoever would rather it didn't. */
+export function melee(trip: Trip, body: readonly Mat[], items: Item[], clear: Item[], glows: Glow[], time: number) {
   const { fight, you, made, chapter } = trip;
   if (chapter !== "walk" && chapter !== "landed") return;
   const box = boxAt(trip);
   if (box !== null && chapter === "walk" && Math.abs(box - you.x) < 40) {
     const high = trip.world.ground(box);
     items.push({ shape: "parcel", parts: [turned(at(box, high + 0.3, -0.1), "y", 0.4)] });
-    glows.push({ at: [box, high + 0.75, 0.2], size: 0.9 + 0.12 * Math.sin(flows * 3), tone: [0.3, 1.1, 1], much: 0.35 });
+    glows.push({ at: [box, high + 0.75, 0.2], size: 0.9 + 0.12 * Math.sin(time * 3), tone: [0.3, 1.1, 1], much: 0.35 });
   }
   if (!made.blaster || chapter !== "walk") return;
   if (!trip.way) items.push({ shape: "gun", parts: [body[6]] });

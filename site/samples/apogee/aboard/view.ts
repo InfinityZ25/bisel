@@ -280,7 +280,7 @@ export function createView() {
       }
       if (chapter === "walk" || chapter === "landed") {
         around(trip, items, glows, calm ? 0 : clock);
-        melee(trip, body, items, clear, glows, trip.time, calm ? 0 : clock);
+        melee(trip, body, items, clear, glows, calm ? 0 : clock);
         world.finds.forEach(({ id, x }, which) => {
           if (!trip.rocks.includes(id) && Math.abs(x - you.x) < 30) items.push({ shape: `find ${world.index} ${which}`, parts: [grown(turned(at(x, ground(x) + 0.16, 0.05), "y", x), 0.27, 0.22, 0.25)] });
         });
