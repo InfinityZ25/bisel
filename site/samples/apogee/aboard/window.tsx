@@ -5,11 +5,14 @@ import { finer, fresh } from "../fine.js";
 import { lightOf } from "../light.js";
 import { hasCard } from "../scene.js";
 import type { Frame, Game } from "./game.js";
-import { shapes } from "./shapes.js";
+import { shapeOf } from "./shapes.js";
 import { createStage } from "./stage.js";
+import { landsOf } from "./view.js";
 
 /** How far from you a finger is, in pixels, before you go as fast as you can. */
 const FULL = 110;
+/** How far a finger draws the chart along, in pixels, before the next one's in front. */
+const DRAWN = 64;
 /** What there is to see, and where to go in it. Held on to, you go towards the finger. */
 export const View = memo(function View({ game }: { game: Game }) {
   const pane = useRef<HTMLDivElement>(null);
@@ -19,14 +22,17 @@ export const View = memo(function View({ game }: { game: Game }) {
   const clear = useRef([86, 74, 34]);
   const you = useRef<Frame["you"]>({ x: 0.5, y: 0.5 });
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  /** Where a finger came down on the chart, and from where it's drawing it on. */
+  const drawing = useRef<{ id: number; from: number; at: number } | null>(null);
   const [blind, setBlind] = useState(false);
 
   useEffect(() => {
     const element = canvas.current!;
-    const stage = createStage(element, shapes, hasCard);
+    const stage = createStage(element, shapeOf, hasCard);
     let fine = fresh();
     let [worst, usual, rest, waited] = [0, 16, 0, 0];
     let first = 0;
+    let lands = "";
     if (!stage) setBlind(true);
 
     const measure = () => {
@@ -36,7 +42,7 @@ export const View = memo(function View({ game }: { game: Game }) {
       game.again({ aspect: clientWidth / Math.max(1, clientHeight) });
     };
     const dress = () => game.again({ stripe: lightOf(element, "--bisel-accent", 0.72) });
-    const forget = game.each(({ picture, mark: to, you: me, seconds }) => {
+    const forget = game.each(({ picture, trip, mark: to, you: me, seconds }) => {
       you.current = me;
       const [wide, tall] = [pane.current!.clientWidth, pane.current!.clientHeight];
       point(mark.current!, to, wide, tall, clear.current);
@@ -59,6 +65,13 @@ export const View = memo(function View({ game }: { game: Game }) {
         fine = finer(fine, usual > 120 ? usual : Math.min(worst, 120), waited, { calmly: false, least: 0.42 });
       }
       stage.draw(picture, fine.share);
+      // The next one's made as soon as they've chosen it, in the dark between two pictures, and not when it's coming up.
+      const all = landsOf(trip);
+      if (all.join() !== lands) {
+        lands = all.join();
+        stage.forget((name) => name.startsWith("land") && !all.includes(name));
+        all.forEach(stage.load);
+      }
       waited = worst = 0;
       if (element.dataset.painted === undefined) element.dataset.painted = "";
     });
@@ -68,7 +81,7 @@ export const View = memo(function View({ game }: { game: Game }) {
     looks.observe(document.documentElement, { attributeFilter: ["data-appearance", "style", "class"] });
     dress();
     // Now, while there's nothing to miss, and not when the ground's coming up.
-    const early = setTimeout(() => stage && ["land", "chute", "water"].forEach(stage.load), 1800);
+    const early = setTimeout(() => stage && ["chute", "water"].forEach(stage.load), 1800);
     return () => {
       clearTimeout(early);
       cancelAnimationFrame(first);
@@ -89,15 +102,30 @@ export const View = memo(function View({ game }: { game: Game }) {
     game.point([dx * much, dy * much]);
   };
   const onDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button || finger.current) return;
+    if (event.button || finger.current || drawing.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (game.shown().choice) return void (drawing.current = { id: event.pointerId, from: event.clientX, at: event.clientX });
     finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     steer();
   };
   const onMove = (event: PointerEvent) => {
+    const draws = drawing.current;
+    if (draws?.id === event.pointerId) {
+      const steps = Math.trunc((draws.at - event.clientX) / DRAWN);
+      if (steps) (draws.at -= steps * DRAWN), game.choose(steps, true);
+      return;
+    }
     if (finger.current?.id === event.pointerId) Object.assign(finger.current, { x: event.clientX, y: event.clientY });
   };
   const onUp = (event: PointerEvent) => {
+    const draws = drawing.current;
+    if (draws?.id === event.pointerId && !(event.type === "lostpointercapture" && event.target !== event.currentTarget)) {
+      drawing.current = null;
+      // One that only came down there means whatever stands on that side.
+      const across = (event.clientX - pane.current!.getBoundingClientRect().left) / pane.current!.clientWidth;
+      if (event.type === "pointerup" && Math.abs(event.clientX - draws.from) < 10 && Math.abs(across - 0.5) > 0.16) game.choose(Math.sign(across - 0.5), true);
+      return;
+    }
     // A finger belongs to what it touched first, and that's told when it's taken over. It hasn't let go.
     if (finger.current?.id !== event.pointerId || (event.type === "lostpointercapture" && event.target !== event.currentTarget)) return;
     finger.current = null;

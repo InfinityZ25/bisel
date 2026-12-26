@@ -12,6 +12,7 @@ import layout from "./layout.css?inline";
 import { getLeft, keepLeft, type Left } from "./left.js";
 import lying from "./lying.css?inline";
 import { daybreak, nightfall } from "./night.js";
+import { startLight } from "./pads.js";
 import { recordOf } from "./report.js";
 import { rocketOf } from "./rockets.js";
 import { createRun, isOver, reopen, told, underWay, type Setup } from "./run.js";
@@ -30,11 +31,15 @@ const DUSK = 11e3;
 /** How often a day is put away, in case nobody says goodbye. */
 const SAVES = 2000;
 
+const back = () => {
+  location.hash = "";
+};
+
 export default function Apogee() {
   const [run] = useState(createRun);
   const hash = useSyncExternalStore(watchHash, () => location.hash, () => "");
-  /** Aboard, and from which part of it on, if the address says so. */
-  const aboard = /^#aboard(?:\/(\w+))?$/.exec(hash);
+  /** Aboard, and on which world and from which part of it on, if the address says so. */
+  const aboard = /^#aboard(?:\/([\w-]+(?:\/\w+)?))?$/.exec(hash);
   const place = aboard ? "aboard" : hash === "#hangar" ? "hangar" : /^#flight-\d+$/.test(hash) ? "flight" : "console";
   /** The number this day will have when it's written down, once it has been. */
   const written = useRef(0);
@@ -140,11 +145,14 @@ export default function Apogee() {
     else daybreak();
   }, [run, place]);
 
+  // A pad's for all of it, whichever room they're in.
+  useEffect(() => startLight(main.current!, {
+    back: () => /^#(hangar|flight)/.test(location.hash) && back(),
+    view: () => (/^#(hangar|flight|aboard)/.test(location.hash) ? back() : (location.hash = "hangar")),
+  }), []);
+
   const report = () => {
     if (written.current) location.hash = `flight-${written.current}`;
-  };
-  const back = () => {
-    location.hash = "";
   };
   const onRoll = (setup?: Partial<Setup>) => {
     if (underWay(run.shown().day)) return setInstead(setup ?? {});
@@ -160,7 +168,7 @@ export default function Apogee() {
         <div inert={place !== "console"} className="h-full"><Console run={run} calm={calm} onReport={report} onHangar={() => (location.hash = "hangar")} onAboard={() => (location.hash = "aboard")} /></div>
         {place === "aboard" && <Suspense fallback={<div className="apogee-wait" />}><Aboard key={aboard![1] ?? ""} from={aboard![1]} calm={calm} onBack={back} onAgain={() => (location.hash = "hangar")} /></Suspense>}
         {(place === "hangar" || place === "flight") && (
-          <div className="apogee-page">
+          <div data-scrolls="" className="apogee-page">
             <Suspense>
               {place === "hangar" ? <Hangar run={run} onBack={back} onRoll={onRoll} /> : <Report id={Number(hash.slice(8))} onBack={back} onRoll={onRoll} />}
               {instead && <Instead day={run.shown().day} rocket={instead.rocket ?? rocketOf(getKept().rocket)} onClose={() => setInstead(null)} onGo={() => { setInstead(null); finish(); roll(instead); back(); }} />}

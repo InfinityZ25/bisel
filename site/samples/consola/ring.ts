@@ -5,7 +5,7 @@
  */
 import { createPose, everyFrame, layAbove, moveLamp } from "bisel";
 
-import type { Box, Way } from "./way.js";
+import type { Box, Way } from "../../parts/pad/way.js";
 
 /** Between what it's round and the line, and how thick the line is. */
 const [GAP, LINE] = [4, 3];

@@ -12,6 +12,7 @@ import { LAST_STOP } from "./ground.js";
 import { CountKeys, FlightKeys } from "./keys.js";
 import { SILENCE, next, type Next } from "./next.js";
 import { Lamp, Plate, useRoom, useShown, type Room } from "./parts.js";
+import { byPad, relight, takePad } from "./pads.js";
 import { Recorder } from "./recorder.js";
 import { Ride } from "./ride.js";
 import type { Run } from "./run.js";
@@ -81,7 +82,7 @@ export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run;
     const before = tall.current;
     tall.current = element.offsetHeight;
     // Whoever got here by the keyboard, and had the big one under it, has the lever now.
-    if (before && !onGround && byKeys.current && (!document.activeElement || document.activeElement === document.body)) element.querySelector<HTMLElement>("[data-throttle]")?.focus({ preventScroll: true });
+    if (before && !onGround && byKeys.current && !byPad() && (!document.activeElement || document.activeElement === document.body)) element.querySelector<HTMLElement>("[data-throttle]")?.focus({ preventScroll: true });
     const by = before - tall.current;
     if (!before || Math.abs(by) < 8 || calm()) return;
     element.animate({ transform: [`translateY(${-by}px)`, "translateY(0)"] }, { duration: 760, easing: "cubic-bezier(0.3, 0.1, 0.1, 1)" });
@@ -90,31 +91,70 @@ export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run;
   // The keys press the buttons they're written on: what those can't do now, the keys can't either. And the arrows are the lever.
   useEffect(() => {
     const onPointer = () => void (byKeys.current = false);
+    const away = () => Boolean(stage.current!.closest("[inert]"));
+    /** Further with the lever, if it's theirs to move. */
+    const pull = (by: number) => {
+      const { phase: at, throttle } = run.shown().day;
+      if (at === "burn") run.order({ do: "throttle", to: Math.round((throttle.asked + by) * 20) / 20 });
+      return at === "burn";
+    };
+    const press = (which: "hold" | "ask" | "act") => {
+      const button = desk.current!.querySelector<HTMLButtonElement>(`[data-${which}]`);
+      if (button?.disabled || button?.ariaDisabled) denied(button);
+      else button?.click();
+      return true;
+    };
     const onKey = (event: KeyboardEvent) => {
       byKeys.current = true;
       const { key, ctrlKey, metaKey, altKey, repeat } = event;
       const target = event.target as HTMLElement;
-      if (ctrlKey || metaKey || altKey || stage.current!.closest("[inert]") || target.closest?.("[role=dialog]")) return;
+      if (ctrlKey || metaKey || altKey || away() || target.closest?.("[role=dialog]")) return;
       const lever = { ArrowUp: 0.05, ArrowDown: -0.05 }[key];
       if (lever) {
-        const { phase: at, throttle } = run.shown().day;
-        if (at !== "burn" || target.closest?.("input, [role=log]")) return;
-        event.preventDefault();
-        return void run.order({ do: "throttle", to: Math.round((throttle.asked + lever) * 20) / 20 });
+        if (!target.closest?.("input, [role=log]") && pull(lever)) event.preventDefault();
+        return;
       }
-      const which = { h: "hold", p: "ask", d: "act" }[key.toLowerCase()];
+      const which = ({ h: "hold", p: "ask", d: "act" } as const)[key.toLowerCase()];
       if (!which || repeat || target.closest?.("input:not([type=radio], [type=checkbox], [type=range])")) return;
-      const button = desk.current!.querySelector<HTMLButtonElement>(`[data-${which}]`);
-      if (button?.disabled || button?.ariaDisabled) denied(button);
-      else button?.click();
+      press(which);
     };
+    // A is what there is to do now, for as long as the light isn't on anything else. In the air the stick's the lever, and so are the two that are pulled.
+    const forget = takePad({
+      button(name, down, lit) {
+        if (away()) return false;
+        if (!down) return true;
+        switch (name) {
+          case "a": return !lit && press("act");
+          case "x": return press("ask");
+          case "y": return press("hold");
+          case "b": lit?.blur(); return true;
+          case "l": case "r": return faster(desk.current!, name === "r" ? 1 : -1);
+          case "lt": case "rt": pull(name === "rt" ? 0.1 : -0.1); return true;
+        }
+        return false;
+      },
+      way(way, cross) {
+        // Only the cross moves the light up there: whoever leans on the stick means the rocket, and not the switch that ends it.
+        if (away() || cross || !inTheAir(run.shown().day)) return false;
+        if (way === "up" || way === "down") pull(way === "up" ? 0.05 : -0.05);
+        return true;
+      },
+    });
     addEventListener("keydown", onKey);
     addEventListener("pointerdown", onPointer, true);
     return () => {
       removeEventListener("keydown", onKey);
       removeEventListener("pointerdown", onPointer, true);
+      forget();
     };
   }, [run]);
+  // With a pad the light goes out once a switch has been thrown, or the next press would throw it back.
+  const { pressing, internal } = day.ground;
+  useEffect(() => {
+    const { activeElement: on } = document;
+    if (byPad() && on?.matches("[data-panel=keys] input:checked")) (on as HTMLElement).blur();
+  }, [pressing, internal]);
+  useEffect(() => relight());
 
   const go = (to: NonNullable<Next["act"]>["to"]) => {
     if (to === "report") return onReport();
@@ -140,7 +180,7 @@ export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run;
           </div>
           <div className="flex items-center gap-1.5">
             <SoundToggle className="apogee-sound raised" />
-            <Popover label="How it feels" align="end" className="w-72" onOpenChange={() => setAsked(true)} trigger={<IconButton label="Sound, light and shaking" variant="secondary" className={icons}><Settings2 aria-hidden /></IconButton>}>{asked && <Suspense fallback={<div className="h-72" />}><FeelSettings /></Suspense>}</Popover>
+            <Popover label="How it feels" align="end" className="w-72" onOpenChange={() => setAsked(true)} trigger={<IconButton data-settings="" label="Sound, light and shaking" variant="secondary" className={icons}><Settings2 aria-hidden /></IconButton>}>{asked && <Suspense fallback={<div className="h-72" />}><FeelSettings /></Suspense>}</Popover>
           </div>
         </header>
         <div className="apogee-island"><Island label="The count" contained>
@@ -172,6 +212,15 @@ export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run;
       </div>
     </div>
   );
+}
+
+/** The next one along of how fast it goes, or the one button there is for it on a small screen. */
+function faster(desk: HTMLElement, by: number) {
+  const place = desk.querySelector(".apogee-pace");
+  const paces = [...(place?.querySelectorAll<HTMLButtonElement>("[role=radio]:not(:disabled)") ?? [])].filter((each) => each.getClientRects().length);
+  const next = paces.length ? paces[paces.findIndex((each) => each.ariaChecked === "true") + by] : place?.querySelector<HTMLButtonElement>("button:not(:disabled, [role=radio], .apogee-also)");
+  next?.click();
+  return true;
 }
 
 /** What it's flown with. It's put together during the last ten seconds, when there's time for it, and then left alone until it leaves. */

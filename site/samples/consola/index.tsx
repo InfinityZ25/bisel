@@ -1,6 +1,7 @@
 import { Soundscape, onSize, setFeel, sound, swallowClick, type BackdropHandle } from "bisel";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { keyName, usePads } from "../../parts/pad/pad.js";
 import { SampleFrame } from "../../parts/sample.js";
 import { useSentTheme, useSite, wear } from "../../theme.js";
 import { useBlinks } from "./blink.js";
@@ -8,13 +9,11 @@ import cartridges from "./cart.css?inline";
 import machine from "./consola.css?inline";
 import { Consola as Context, PLACES, type Console, type Place } from "./console.js";
 import { askBack, askButton, askLean, askRaw, useControls } from "./controls.js";
-import { keyName } from "./front.js";
 import { gameOf, games, type Game } from "./games.js";
 import { useBeforePaint, useCalm } from "./hooks.js";
 import { Home, type HomeHandle } from "./home.js";
 import { startLight, type By, type Light } from "./light.js";
 import { getSave, notify, tell, useSave, win } from "./memory.js";
-import { usePads } from "./pad.js";
 import { playerOf, type PlayerId } from "./people.js";
 import rooms from "./rooms.css?inline";
 import { sizesFor } from "./shelf.js";

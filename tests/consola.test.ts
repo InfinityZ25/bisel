@@ -8,7 +8,7 @@ import { friends, players, saidAt, voiceAt, whoIsAt } from "../site/samples/cons
 import { begin, canBuy, change, isComing, isOwned, recall, secondsLeft, type Save } from "../site/samples/consola/save.js";
 import { letGo, lightAt, notchAt, placeAt, sizesFor, standing } from "../site/samples/consola/shelf.js";
 import { ROOMS, rarityOf, trophies, wares } from "../site/samples/consola/things.js";
-import { leaning, pace, towards, type Box } from "../site/samples/consola/way.js";
+import { leaning, pace, towards, type Box } from "../site/parts/pad/way.js";
 import { left, noteOf, pop, roll } from "../site/samples/consola/wrap.js";
 import { samples } from "../site/samples.js";
 import { contrast, oklchToHex } from "../src/lib/color.js";

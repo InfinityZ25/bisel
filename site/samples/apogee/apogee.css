@@ -334,3 +334,15 @@
   overscroll-behavior: contain;
   background: var(--bisel-canvas);
 }
+
+/* ---- With a pad in their hands ---- */
+.apogee-pad-key {
+  border-radius: 0.625rem;
+  color: var(--bisel-ink);
+}
+/* The light, round whatever it's on. The page has only one, so it may be seen. */
+[data-lit]:not(.apogee-bay),
+.apogee-bay[data-lit] > .apogee-plaque {
+  outline: 3px solid var(--bisel-focus);
+  outline-offset: 3px;
+}

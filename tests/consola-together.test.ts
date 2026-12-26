@@ -4,7 +4,7 @@ import { panesFor, piece, shapeOf } from "../site/samples/consola/hairpin/panes.
 import { lent } from "../site/samples/consola/hairpin/race.js";
 import { begin, devicesOf, hand, more, other, settle, sit, stand, type Seat } from "../site/samples/consola/hairpin/seats.js";
 import { rivals } from "../site/samples/consola/hairpin/who.js";
-import { laid, marksOf } from "../site/samples/consola/pad.js";
+import { laid, marksOf } from "../site/parts/pad/pad.js";
 import { begin as fresh, change } from "../site/samples/consola/save.js";
 
 const said = (seats: readonly Seat[]) => seats.map(({ who, on }) => `${who} ${on}`).join(", ");

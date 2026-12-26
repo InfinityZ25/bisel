@@ -1,8 +1,8 @@
 /* Who a button is for: whoever came last and wants it. What's open over the rest is asked first. */
 import { useEffect, useRef } from "react";
 
-import type { PadButton } from "./pad.js";
-import type { Way } from "./way.js";
+import type { PadButton } from "../../parts/pad/pad.js";
+import type { Way } from "../../parts/pad/way.js";
 
 export type Controls = {
   /** Escape or B. */

@@ -1,5 +1,5 @@
 /* The keys of it: three rows and a long one, laid out as those under the hands are, if the browser says how that is. */
-import type { Way } from "../way.js";
+import type { Way } from "../../../parts/pad/way.js";
 
 export type Rows = readonly (readonly string[])[];
 const codes = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((row) => [...row].map((letter) => `Key${letter}`));

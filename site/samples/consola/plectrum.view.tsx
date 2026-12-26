@@ -2,9 +2,10 @@ import { Button, celebrate, cn, onSize, touch } from "bisel";
 import { ListMusic, Pause, Play as Go, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { PadKey } from "../../parts/pad/pad.js";
 import { useConsole } from "./console.js";
 import { useControls } from "./controls.js";
-import { Big, PadKey } from "./front.js";
+import { Big } from "./front.js";
 import { useCalm, useNight } from "./hooks.js";
 import { tell, useSave, win } from "./memory.js";
 import { Focused, Score, type GameProps } from "./play.js";

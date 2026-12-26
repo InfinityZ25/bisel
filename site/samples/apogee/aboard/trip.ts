@@ -1,7 +1,11 @@
-import { FAR, LEVEL, PROBE, RISE, ground } from "./land.js";
+import { fly, reach, setOff } from "./between.js";
+import { choosing, deedOn, openChart, openDrawers, pressOn } from "./choose.js";
+import { LEVEL } from "./land.js";
 import { ease, mix, soon } from "./maths.js";
-import type { PoseName } from "./person.js";
-import { CEILING, CORD, FEET, FLOOR, HATCH, SEAT, SKIN, STAND, TALL, TAP, WALL, WING } from "./shape.js";
+import { CEILING, CORD, FEET, FLOOR, HATCH, SEAT, SKIN, STAND, TALL, TAP, WALL } from "./shape.js";
+import { AWAY, DOWN, LINE, MOON_FAR, ORBIT, PARCEL, SILL, arrive, crewOf, enter, grip, isReady, near, say, still, type Body, type Deed, type Input, type Stop, type Trip } from "./state.js";
+import { around, company, deedOnFoot, leap, onFoot, pressOnFoot, steps } from "./walk.js";
+import { MOON } from "./worlds.js";
 
 /*
  * All that happens after orbit, a hundredth of a second at a time. Nothing in
@@ -9,149 +13,17 @@ import { CEILING, CORD, FEET, FLOOR, HATCH, SEAT, SKIN, STAND, TALL, TAP, WALL, 
  * says so. Metres and seconds, except where it says kilometres.
  */
 
-/** Where the story is. */
-export const chapters = ["aboard", "outside", "burn", "across", "above", "down", "landed", "moon", "up", "back", "near", "fall", "sea"] as const;
-export type Chapter = (typeof chapters)[number];
-/** What a hand asks for: which way, from -1 to 1, and whether the button's down. */
-export type Input = { x: number; y: number; press: boolean };
-/** What's just happened, for whoever wants to make a noise about it. */
-export type Happened =
-  | "bump" | "toy" | "ring" | "water" | "drink" | "spin" | "look" | "door" | "sit" | "stand" | "out" | "in"
-  | "pull" | "power" | "take" | "stow" | "burning" | "burnt" | "caught" | "land" | "step" | "jump" | "fell" | "rock" | "plant" | "wake" | "climb"
-  | "part" | "hot" | "cool" | "chute" | "splash" | "chapter";
-export type Deed = "spin" | "ring" | "water" | "look" | "back" | "sit" | "out" | "in" | "pull" | "take" | "engine" | "jump" | "rock" | "plant" | "wake" | "climb" | "chute";
-
-export type Body = { x: number; y: number; vx: number; vy: number; turn: number; spin: number };
-export type Drop = Body & { size: number; age: number };
-type Stop = { x: number; y: number; z: number; takes: number; pose?: PoseName; face?: number };
-export type RockId = "lava" | "glass" | "white" | "mixed" | "orange";
-/** What there is to pick up, where it lies, and what it turns out to be. All of it is true of the real one. */
-export const rocks: { id: RockId; name: string; x: number; says: string }[] = [
-  { id: "white", name: "A white one", x: 23, says: "It’s nearly as old as the Moon itself." },
-  { id: "mixed", name: "A lumpy one", x: 45, says: "Bits of other rocks, stuck together when something hit them." },
-  { id: "orange", name: "Orange soil", x: 58, says: "Tiny beads of glass, out of a volcano." },
-  { id: "lava", name: "A dark one", x: -23, says: "This was lava once, long before there were dinosaurs." },
-  { id: "glass", name: "A green one", x: -31, says: "A fountain of lava, frozen into glass." },
-];
-
-export type Trip = {
-  chapter: Chapter;
-  /** Seconds, since it began and since this part of it did. */
-  time: number;
-  since: number;
-  you: Body & {
-    /** How near to us, and which way you're looking: -1 is left. */
-    z: number;
-    face: number;
-    /** In the cabin, where places are told from its middle. */
-    inside: boolean;
-    grounded: boolean;
-    /** How far through a pair of steps. */
-    stride: number;
-    sitting: boolean;
-    looking: boolean;
-    holding: boolean;
-    /** How much there's left to give yourself a push with, from 0 to 1. */
-    boost: number;
-    dust: number;
-    /** What you're doing with your hands, and for how much longer. */
-    busy: { pose: PoseName; left: number } | null;
-  };
-  /** Being taken somewhere: what's left of the way, and what happens at the end of it. */
-  way: { stops: Stop[]; from: Omit<Stop, "takes">; gone: number; then: "out" | "in" | "sit" | "ground" | "home" | "stand" } | null;
-  ship: Body & { door: number; left: number[]; right: number[]; legs: number; lower: number; engine: number; bell: number; hot: number; scorch: number };
-  /** What the cabin feels, in m/s². */
-  weight: number;
-  /** Kilometres up over the world, along it, and how much of the way to the Moon that is. */
-  high: number;
-  along: number;
-  far: number;
-  /** Kilometres a second. */
-  speed: number;
-  ball: Body;
-  duck: Body;
-  bell: { swing: number; speed: number };
-  drops: Drop[];
-  parcel: Body & { where: "out" | "held" | "in" };
-  /** How many pieces of the wing have been pulled open. */
-  wing: number;
-  /** What's been found this time, and where the flag is, if it is. */
-  rocks: RockId[];
-  flag: number | null;
-  probe: boolean;
-  prints: { x: number; y: number; face: number }[];
-  /** Metres: the highest you've jumped, and what's just been reached. */
-  best: number;
-  jump: { from: number; top: number } | null;
-  /** How hard she came down, in metres a second, and whether the computer had to help. */
-  touched: number | null;
-  caught: boolean;
-  dust: number;
-  chute: number;
-  /** The button as it was, so that it's known when it goes down, and whether the engine was asked for. */
-  held: boolean;
-  lit: boolean;
-  /** They'd rather be there already. */
-  hurry: boolean;
-  news: { what: Happened; hard: number }[];
-};
-
-/** Coming down: how high she starts, how much she can push, and what's soft. */
-export const DOWN = { high: 110, push: 3.9, side: 1.5, soft: 2.2, hard: 4.5 };
-export const MOON = 1.62;
-/** How fast she has to be going to get there, and how fast she goes round the world, in km/s. */
-export const [ROUND, AWAY] = [7.7, 10.9];
-/** Seconds from the world to the Moon, and back. */
+/** Seconds from home to the Moon, and back. */
 export const [ACROSS, BACK] = [26, 18];
-export const ORBIT = 420;
-const MOON_FAR = 384400;
-/** How far the line reaches that you hang on. */
-export const LINE = 34;
-export const VISITOR = { x: -17.5, y: 6.2, turn: -0.22 };
-const PARCEL = { x: -13.6, y: 8.4 };
-/** Where you stand to go through the door, on either side of it. */
-const SILL = { in: { x: 2.15, y: FLOOR + STAND, z: 0 }, out: { x: 5, y: -1.35, z: 0.9 } };
-
-
-const still = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0, turn: 0, spin: 0 });
-/** The start of a part of it, as it would be if everything before had been done. */
-export function begin(chapter: Chapter = "aboard", stands = 3): Trip {
-  const past = (other: Chapter) => chapters.indexOf(chapter) >= chapters.indexOf(other);
-  const there = past("down") && !past("back");
-  const seated = ["burn", "down", "up", "fall", "sea"].includes(chapter);
-  const trip: Trip = {
-    chapter, time: 0, since: 0,
-    you: { ...still(seated ? SEAT.x : -0.4, seated ? SEAT.y : 0.1), z: seated ? -0.1 : 0.5, face: seated ? -1 : 1, inside: chapter !== "outside" && chapter !== "moon", grounded: false, stride: 0, sitting: seated, looking: false, holding: false, boost: 1, dust: past("up") ? 0.8 : 0, busy: null },
-    way: null,
-    ship: { ...still(0, 0), door: 0, left: [1, 1, 1, 1], right: past("burn") ? [1, 1, 1, 1] : [1, 0, 0, 0], legs: there ? 1 : 0, lower: past("sea") ? 60 : 0, engine: 0, bell: 0, hot: 0, scorch: past("sea") ? 1 : 0 },
-    weight: 0, high: past("across") && !past("near") ? MOON_FAR : ORBIT, along: 900, far: past("above") && !past("back") ? 1 : 0, speed: past("across") ? AWAY : ROUND,
-    ball: still(-0.9, 1.1), duck: still(1.25, 1.35), bell: { swing: 0.25, speed: 0 }, drops: [],
-    parcel: { ...still(PARCEL.x, PARCEL.y), turn: 0.4, spin: 0.12, where: past("burn") ? "in" : "out" },
-    wing: past("burn") ? 3 : 0, rocks: [], flag: past("up") ? RISE : null, probe: false, prints: [], best: 0, jump: null, touched: past("landed") ? 0 : null, caught: false, dust: 0, chute: past("sea") ? 1 : 0, held: false, lit: false, hurry: false, news: [],
-  };
-  Object.assign(trip.ball, { vx: 0.12, vy: 0.05, spin: 0.4 });
-  Object.assign(trip.duck, { vx: -0.1, vy: -0.06, spin: -0.3 });
-  if (chapter === "down") Object.assign(trip.ship, { x: -11, y: ground(-11) - FEET + DOWN.high, vx: 1.6, vy: -5 });
-  if (["landed", "moon", "up"].includes(chapter)) Object.assign(trip.ship, { x: stands, y: ground(stands) - FEET });
-  if (chapter === "outside") Object.assign(trip.you, SILL.out), (trip.ship.door = 1);
-  if (chapter === "moon") Object.assign(trip.you, { x: trip.ship.x + 5.2, y: ground(trip.ship.x + 5.2) + STAND, z: 0 }), (trip.ship.door = 1);
-  return trip;
-}
-
-/** Whether she's ready to leave: the wing's open and what was sent has been fetched. */
-export const isReady = ({ wing, parcel }: Trip) => wing >= 3 && parcel.where === "in";
-const near = (a: { x: number; y: number }, x: number, y: number, reach: number) => Math.hypot(a.x - x, a.y - y) < reach;
-/** Where the next piece of the wing is taken hold of. */
-export const grip = (wing: number) => ({ x: WING.root + 0.35 + WING.each * (wing + 1), y: WING.high - 0.55 });
-/** Where you'd be, seen from outside the ship. */
-export const placeOf = ({ you, ship }: Trip) => (you.inside ? { x: ship.x + you.x, y: ship.y + you.y } : { x: you.x, y: you.y });
-/** The foot of the ladder. */
-export const ladder = ({ ship }: Trip) => ship.x + 4.7;
+/** Where you kneel to get at the drawers, under the window. */
+export const DRAWERS = { x: 0.15, y: FLOOR + STAND };
 
 /** What the button would do if it were pressed now. */
 export function deed(trip: Trip): Deed | null {
-  const { you, chapter, ship } = trip;
+  const { you, chapter } = trip;
   if (trip.way || (you.busy && !["down", "burn", "up"].includes(chapter))) return null;
+  if (trip.choice) return deedOn(trip);
+  if (chapter === "between") return "boost";
   if (chapter === "burn" || chapter === "down" || chapter === "up") return "engine";
   if (chapter === "fall") return trip.chute === 0 && trip.high < 9 && trip.high > 0 ? "chute" : null;
   if (chapter === "sea") return null;
@@ -161,37 +33,33 @@ export function deed(trip: Trip): Deed | null {
     if (trip.parcel.where === "out" && near(you, trip.parcel.x, trip.parcel.y, 1.35)) return "take";
     return near(you, SILL.out.x, SILL.out.y, 1.7) ? "in" : "spin";
   }
-  if (chapter === "moon") {
-    if (trip.flag === null && Math.abs(you.x - RISE) < 2.4 && you.grounded) return "plant";
-    if (!trip.probe && Math.abs(you.x - PROBE) < 1.8 && you.grounded) return "wake";
-    const rock = rocks.find(({ id, x }) => !trip.rocks.includes(id) && Math.abs(you.x - x) < 1.3);
-    if (rock && you.grounded) return "rock";
-    return Math.abs(you.x - ladder(trip)) < 1.15 && you.grounded ? "climb" : "jump";
-  }
+  if (chapter === "walk") return deedOnFoot(trip);
   if (you.looking) return "back";
-  if (near(you, SEAT.x + 0.2, SEAT.y + 0.2, 1.15) && (chapter === "above" || chapter === "near" || (chapter === "aboard" && isReady(trip)) || (chapter === "landed" && trip.flag !== null))) return "sit";
+  if (near(you, SEAT.x + 0.2, SEAT.y + 0.2, 1.15) && (chapter === "above" || chapter === "near" || (chapter === "aboard" && isReady(trip)) || (chapter === "landed" && (trip.flag !== null || trip.probe)))) return "sit";
   if (you.x > 1.35 && you.y < -0.4 && (chapter === "aboard" ? !isReady(trip) : chapter === "landed")) return "out";
+  if (hasDrawers(trip) && near(you, DRAWERS.x, DRAWERS.y, 0.75)) return "drawers";
   if (near(you, CORD.x, CORD.y - CORD.long - 0.3, 0.95)) return "ring";
   if (near(you, TAP.x, TAP.y, 0.7)) return "water";
-  if (near(you, 0, 0.45, 0.62) && !ship.engine) return "look";
+  if (near(you, 0, 0.45, 0.62) && !trip.ship.engine) return "look";
   return trip.weight > 0.5 ? "jump" : "spin";
 }
 
-const say = (trip: Trip, what: Happened, hard = 1) => void trip.news.push({ what, hard });
-export function enter(trip: Trip, chapter: Chapter) {
-  Object.assign(trip, { chapter, since: 0, hurry: false });
-  say(trip, "chapter");
-}
-const walk = (trip: Trip, then: NonNullable<Trip["way"]>["then"], stops: Stop[]) => {
+/** There's nothing to do at the drawers for whoever's never found anything to put in them. */
+export const hasDrawers = ({ crystals, made }: Trip) => crystals > 0 || made.pack + made.boots + made.magnet > 0;
+
+const lead = (trip: Trip, then: NonNullable<Trip["way"]>["then"], stops: Stop[]) => {
   const { x, y, z, face } = trip.you;
   Object.assign(trip.you, { vx: 0, vy: 0, looking: false, grounded: false });
   trip.way = { stops, from: { x, y, z, face }, gone: 0, then };
 };
 
 function press(trip: Trip) {
-  const { you, ship } = trip;
+  const { you, ship, world } = trip;
+  if (trip.choice) return pressOn(trip);
   const what = deed(trip);
+  if (what && trip.chapter === "walk" && pressOnFoot(trip, what)) return;
   switch (what) {
+    case "drawers": return openDrawers(trip);
     case "spin": {
       you.spin = -you.face * 6.6;
       return say(trip, "spin");
@@ -209,16 +77,16 @@ function press(trip: Trip) {
       return say(trip, "look");
     }
     case "back": return void (you.looking = false);
-    case "sit": return walk(trip, "sit", [{ x: SEAT.x + 0.5, y: SEAT.y + 0.7, z: 0.5, takes: 0.6 }, { x: SEAT.x, y: SEAT.y, z: -0.1, takes: 0.7, pose: "sit", face: -1 }]);
+    case "sit": return lead(trip, "sit", [{ x: SEAT.x + 0.5, y: SEAT.y + 0.7, z: 0.5, takes: 0.6 }, { x: SEAT.x, y: SEAT.y, z: -0.1, takes: 0.7, pose: "sit", face: -1 }]);
     case "out": {
       say(trip, "door");
       const stops: Stop[] = [{ ...SILL.in, takes: 0.7, face: 1 }, { x: 3.7, y: SILL.in.y + 0.05, z: 0, takes: 0.9, face: 1 }];
-      if (trip.chapter !== "landed") return walk(trip, "out", [...stops, { ...SILL.out, takes: 0.8, face: 1 }]);
-      return walk(trip, "ground", [...stops, { x: 4.3, y: SILL.in.y + 0.45, z: 0, takes: 0.5, pose: "leap", face: 1 }]);
+      if (trip.chapter !== "landed") return lead(trip, "out", [...stops, { ...SILL.out, takes: 0.8, face: 1 }]);
+      return lead(trip, "ground", [...stops, { x: 4.3, y: SILL.in.y + 0.45, z: 0, takes: 0.5, pose: "leap", face: 1 }]);
     }
     case "in": {
       say(trip, "door");
-      return walk(trip, "in", [{ x: 4.1, y: SILL.in.y + 0.05, z: 0, takes: 0.7, face: -1 }, { ...SILL.in, takes: 0.9, face: -1 }, { x: 1.2, y: -0.9, z: 0.5, takes: 0.7, face: -1 }]);
+      return lead(trip, "in", [{ x: 4.1, y: SILL.in.y + 0.05, z: 0, takes: 0.7, face: -1 }, { ...SILL.in, takes: 0.9, face: -1 }, { x: 1.2, y: -0.9, z: 0.5, takes: 0.7, face: -1 }]);
     }
     case "pull": {
       trip.wing += 1;
@@ -236,31 +104,10 @@ function press(trip: Trip) {
       return say(trip, "take");
     }
     case "jump": return leap(trip);
-    case "rock": {
-      const rock = rocks.find(({ id, x }) => !trip.rocks.includes(id) && Math.abs(you.x - x) < 1.3)!;
-      you.busy = { pose: "bend", left: 0.9 };
-      you.face = Math.sign(rock.x - you.x) || you.face;
-      you.vx = 0;
-      trip.rocks.push(rock.id);
-      return say(trip, "rock");
-    }
-    case "plant": {
-      you.busy = { pose: "carry", left: 1.5 };
-      you.vx = 0;
-      trip.flag = you.x + you.face * 0.75;
-      return say(trip, "plant");
-    }
-    case "wake": {
-      you.busy = { pose: "bend", left: 1.3 };
-      you.face = Math.sign(PROBE - you.x) || you.face;
-      you.vx = 0;
-      trip.probe = true;
-      return say(trip, "wake");
-    }
     case "climb": {
       say(trip, "climb");
       const foot = ship.x + 4.05;
-      return walk(trip, "home", [{ x: foot, y: ground(foot) + STAND + 0.35, z: 0, takes: 0.6, pose: "climb", face: -1 }, { x: ship.x + 3.85, y: ship.y - 2.4, z: 0, takes: 2.2, pose: "climb", face: -1 }, { x: ship.x + 3.4, y: ship.y + SILL.in.y + 0.06, z: 0, takes: 0.8, pose: "climb", face: -1 }, { x: ship.x + 1.6, y: ship.y + SILL.in.y, z: 0.4, takes: 0.8, face: -1 }]);
+      return lead(trip, "home", [{ x: foot, y: world.ground(foot) + STAND + 0.35, z: 0, takes: 0.6, pose: "climb", face: -1 }, { x: ship.x + 3.85, y: ship.y - 2.4, z: 0, takes: 2.2, pose: "climb", face: -1 }, { x: ship.x + 3.4, y: ship.y + SILL.in.y + 0.06, z: 0, takes: 0.8, pose: "climb", face: -1 }, { x: ship.x + 1.6, y: ship.y + SILL.in.y, z: 0.4, takes: 0.8, face: -1 }]);
     }
     case "chute": {
       trip.chute = 0.001;
@@ -268,15 +115,6 @@ function press(trip: Trip) {
     }
   }
 }
-function leap(trip: Trip) {
-  const { you } = trip;
-  if (!you.grounded) return;
-  you.vy = you.inside ? 2 : 3.1;
-  you.grounded = false;
-  trip.jump = { from: you.y, top: you.y };
-  say(trip, "jump");
-}
-
 const STEP = 1 / 120;
 /** So many seconds on. What happened meanwhile is in `news` until somebody takes it out. */
 export function go(trip: Trip, input: Input, seconds: number) {
@@ -292,14 +130,16 @@ function step(trip: Trip, input: Input, dt: number) {
   if (down) press(trip);
   if (you.busy && (you.busy.left -= dt) <= 0) you.busy = null;
   if (you.looking && Math.hypot(input.x, input.y) > 0.4) you.looking = false;
+  if (trip.choice) choosing(trip, input, dt);
 
   story(trip, input, dt);
   if (trip.way) along(trip, dt);
-  else if (!you.sitting && !you.looking) {
+  else if (!you.sitting && !you.looking && !trip.choice) {
     if (you.inside) cabin(trip, input, dt);
     else if (trip.chapter === "outside") space(trip, input, dt);
-    else if (trip.chapter === "moon") moon(trip, input, dt);
+    else if (trip.chapter === "walk") onFoot(trip, input, dt);
   }
+  around(trip, dt);
   things(trip, dt);
 
   // The pieces of the wing swing out one after another, and shake a little when they're there.
@@ -307,7 +147,7 @@ function step(trip: Trip, input: Input, dt: number) {
     const goal = piece <= trip.wing ? 1 : 0;
     ship.right[piece] = much + (goal - much) * soon(dt, 0.16);
   });
-  const open = trip.chapter === "outside" || trip.chapter === "moon" || (trip.way !== null && ["out", "in", "ground", "home"].includes(trip.way.then));
+  const open = trip.chapter === "outside" || trip.chapter === "walk" || (trip.way !== null && ["out", "in", "ground", "home"].includes(trip.way.then));
   ship.door += ((open ? 1 : 0) - ship.door) * soon(dt, 0.28);
   ship.bell += (ship.engine - ship.bell) * soon(dt, ship.engine > ship.bell ? 0.5 : 2.4);
   trip.dust *= 1 - soon(dt, 1.6);
@@ -351,21 +191,34 @@ function along(trip: Trip, dt: number) {
     }
     case "ground": {
       Object.assign(you, { x: ship.x + you.x, y: ship.y + you.y, inside: false, vx: 0.75, vy: 0.2 });
+      company(trip);
       say(trip, "out");
-      return enter(trip, "moon");
+      return enter(trip, "walk");
     }
     case "home": {
       Object.assign(you, { x: you.x - ship.x, y: you.y - ship.y, inside: true, vx: 0, vy: 0, grounded: true });
       say(trip, "in");
+      const { friend } = trip;
+      if (friend?.with) {
+        trip.friend = null;
+        if (!trip.friends.includes(friend.from)) {
+          trip.friends.push(friend.from);
+          trip.crew = crewOf(trip.friends);
+          say(trip, "friend");
+        }
+      }
       return enter(trip, "landed");
     }
     case "sit": {
       Object.assign(you, { sitting: true, vx: 0, vy: 0, turn: 0, face: -1 });
       say(trip, "sit");
-      const next: Partial<Record<Chapter, Chapter>> = { aboard: "burn", above: "down", landed: "up", near: "fall" };
-      const to = next[trip.chapter];
-      if (to === "down") Object.assign(ship, { x: -11, y: ground(-11) - FEET + DOWN.high, vx: 1.6, vy: -5, legs: 0 });
-      if (to) enter(trip, to);
+      switch (trip.chapter) {
+        case "above": return arrive(trip), enter(trip, "down");
+        case "near": return enter(trip, "fall");
+        // Where to, when there's more than one answer.
+        case "aboard": return openChart(trip) ? undefined : ((trip.to = MOON), enter(trip, "burn"));
+        case "landed": return openChart(trip) ? undefined : ((trip.to = null), enter(trip, "up"));
+      }
       return;
     }
   }
@@ -412,7 +265,7 @@ function cabin(trip: Trip, input: Input, dt: number) {
     you.vy -= weight * dt;
     you.x += you.vx * dt;
     you.y += you.vy * dt;
-    pace(trip, dt);
+    steps(trip, dt);
   }
   // Off the walls, softly.
   const hit = (speed: number) => void (Math.abs(speed) > 0.25 && say(trip, "bump", Math.min(1, Math.abs(speed) / 2)));
@@ -455,76 +308,6 @@ export function depth(x: number, y: number) {
   return Math.max(0.9, round * fades);
 }
 
-function moon(trip: Trip, input: Input, dt: number) {
-  const { you } = trip;
-  you.z += (0 - you.z) * soon(dt, 0.3);
-  you.turn *= 1 - soon(dt, 0.2);
-  you.spin = 0;
-  const busy = you.busy !== null;
-  const wish = busy ? 0 : input.x * 3.5;
-  if (you.grounded) {
-    you.vx += (wish - you.vx) * soon(dt, 0.28);
-    if (input.y > 0.5 && !busy) leap(trip);
-    you.boost = Math.min(1, you.boost + dt * 2);
-  } else {
-    you.vx += (wish - you.vx) * soon(dt, 0.9);
-    // Held, the pack on your back carries you further up.
-    if ((input.press || input.y > 0.5) && you.boost > 0 && trip.jump && trip.time > 0) {
-      you.vy += 3.1 * dt;
-      you.boost -= dt / 1.35;
-    }
-  }
-  if (Math.abs(input.x) > 0.15 && !busy) you.face += (Math.sign(input.x) - you.face) * soon(dt, 0.1);
-  you.vy -= MOON * dt;
-  you.x += you.vx * dt;
-  you.y += you.vy * dt;
-  if (Math.abs(you.x) > FAR) {
-    you.x = Math.sign(you.x) * FAR;
-    you.vx = 0;
-  }
-  const foot = ground(you.x) + STAND;
-  if (trip.jump) trip.jump.top = Math.max(trip.jump.top, you.y);
-  if (you.y <= foot) {
-    if (!you.grounded) {
-      const hard = -you.vy;
-      if (trip.jump) {
-        const high = trip.jump.top - trip.jump.from;
-        trip.best = Math.max(trip.best, high);
-        trip.jump = null;
-      }
-      if (hard > 0.6) {
-        say(trip, "fell", Math.min(1, hard / 5));
-        print(trip, 0.16);
-        print(trip, -0.12);
-        you.dust = Math.min(1, you.dust + 0.05);
-      }
-    }
-    Object.assign(you, { y: foot, vy: 0, grounded: true });
-  } else if (you.y > foot + 0.07) you.grounded = false;
-  else if (you.grounded) Object.assign(you, { y: foot, vy: 0 });
-  pace(trip, dt);
-}
-const print = (trip: Trip, ahead: number) => {
-  const x = trip.you.x + ahead;
-  trip.prints.push({ x, y: trip.prints.length % 2 ? 0.13 : -0.13, face: Math.sign(trip.you.face) });
-  if (trip.prints.length > 420) trip.prints.shift();
-};
-/** Steps, for as long as there's ground under them. */
-function pace(trip: Trip, dt: number) {
-  const { you } = trip;
-  const fast = Math.abs(you.vx);
-  if (!you.grounded || fast < 0.12) return void (you.grounded && (you.stride *= 1 - soon(dt, 0.2)));
-  const before = Math.floor(you.stride / Math.PI);
-  you.stride += dt * (2.4 + fast * 1.55);
-  if (Math.floor(you.stride / Math.PI) === before) return;
-  say(trip, "step", Math.min(1, fast / 3.5));
-  if (you.inside) return;
-  print(trip, 0.1);
-  you.dust = Math.min(1, you.dust + 0.012);
-  // On the Moon nobody walks for long. They lope.
-  if (fast > 2) (you.vy = 0.75), (you.grounded = false);
-}
-
 /** Says so once each time it's lit. */
 function light(trip: Trip, on: boolean, hard = 1) {
   const now = on && !trip.lit;
@@ -556,7 +339,9 @@ function story(trip: Trip, input: Input, dt: number) {
         you.sitting = false;
         Object.assign(you, { vx: 0.5, vy: 0.5, z: 0.3 });
         say(trip, "burnt");
-        enter(trip, "across");
+        // The Moon's near enough to drift to. Everywhere else you fly.
+        if (trip.to === MOON) enter(trip, "across");
+        else setOff(trip);
       }
       return;
     }
@@ -566,11 +351,14 @@ function story(trip: Trip, input: Input, dt: number) {
       if (trip.weight < 0.05) trip.weight = 0;
       const takes = chapter === "across" ? ACROSS : BACK;
       const share = Math.min(1, since / takes);
-      trip.far = chapter === "across" ? glide(share) : 1 - glide(share);
+      const way = Math.min(1, glide(share));
+      trip.far = chapter === "across" ? way : 1 - way;
       trip.high = chapter === "across" ? mix(600, MOON_FAR, trip.far ** 1.6) : mix(ORBIT, MOON_FAR, trip.far ** 1.6);
       trip.speed = mix(chapter === "across" ? AWAY : AWAY + 0.1, 0.9, Math.min(1, Math.sin(share * Math.PI * (chapter === "across" ? 0.5 : 1)) ** 0.5));
       if (chapter === "back") dish();
-      if (share >= 1) enter(trip, chapter === "across" ? "above" : "near");
+      if (share < 1) return;
+      if (chapter === "across") reach(trip);
+      else enter(trip, "near");
       return;
     }
     case "above": {
@@ -583,33 +371,38 @@ function story(trip: Trip, input: Input, dt: number) {
       round();
       return engine(0);
     }
+    case "between": return hop(trip, input, dt);
     case "down": return coming(trip, input, dt);
     case "landed": {
-      trip.weight = MOON;
-      if (you.sitting && since > 1.4) {
+      trip.weight = trip.world.pull;
+      if (you.sitting && since > 1.4 && !trip.choice) {
         you.sitting = false;
         Object.assign(you, { x: SEAT.x + 0.75, y: FLOOR + STAND, z: 0.4, grounded: true });
         say(trip, "stand");
       }
       return engine(0, 0.08);
     }
-    case "moon": return engine(0, 0.08);
+    case "walk": return engine(0, 0.08);
     case "up": {
       const on = input.press && since > 0.5;
       if (light(trip, on)) trip.dust = 1;
+      const { ground, pull } = trip.world;
       const height = ship.y - (ground(ship.x) - FEET);
+      const push = pull + 2.98;
       // Let go of halfway, and she comes down again as slowly as she has to.
-      engine(on ? 1 : height > 0.05 && ship.vy < -1.5 ? 0.42 : 0);
-      ship.vy += (ship.engine * 4.6 - MOON) * dt;
+      engine(on ? 1 : height > 0.05 && ship.vy < -1.5 ? (pull + 0.31) / push : 0);
+      ship.vy += (ship.engine * push - pull) * dt;
       ship.y += ship.vy * dt;
       if (height < 0 || (height <= 0.001 && ship.vy < 0)) Object.assign(ship, { y: ground(ship.x) - FEET, vy: Math.max(0, ship.vy) });
-      trip.weight = Math.max(MOON, ship.engine * 4.6);
+      trip.weight = Math.max(pull, ship.engine * push);
       if (height > 95) {
         you.sitting = false;
         Object.assign(you, { vx: 0.4, vy: 0.4, z: 0.3 });
         Object.assign(ship, { x: 0, y: 0, vx: 0, vy: 0, turn: 0, spin: 0 });
         say(trip, "burnt");
-        enter(trip, "back");
+        trip.high = MOON_FAR;
+        if (trip.to === null && trip.world === MOON) enter(trip, "back");
+        else setOff(trip);
       }
       return;
     }
@@ -625,24 +418,31 @@ function story(trip: Trip, input: Input, dt: number) {
     }
   }
 }
+function hop(trip: Trip, input: Input, dt: number) {
+  if (!trip.hop) setOff(trip);
+  trip.weight *= 1 - soon(dt, 0.1);
+  fly(trip, input, dt);
+  if (trip.chapter === "near") Object.assign(trip, { far: 0, high: ORBIT });
+}
 /** Off slowly, on slowly, and quick in between. */
 const glide = (share: number) => share * share * share * (share * (share * 6 - 15) + 10);
 
 function coming(trip: Trip, input: Input, dt: number) {
-  const { ship } = trip;
+  const { ship, world: { ground, pull } } = trip;
+  const push = pull + DOWN.push;
   const floor = Math.max(ground(ship.x - 3.6), ground(ship.x), ground(ship.x + 3.6)) - FEET;
   const height = ship.y - floor;
   if (trip.touched !== null) {
     // Down. The dust goes, and it's quiet.
     ship.engine *= 1 - soon(dt, 0.06);
     ship.turn *= 1 - soon(dt, 0.2);
-    trip.weight = MOON;
+    trip.weight = pull;
     if (trip.since > 2.2) enter(trip, "landed");
     return;
   }
   ship.legs += (1 - ship.legs) * soon(dt, 0.7);
   // What it would take to stop her now, and a little to spare: then it isn't up to anyone any more.
-  const needs = ship.vy < 0 ? (ship.vy * ship.vy) / (2 * (DOWN.push - MOON)) : 0;
+  const needs = ship.vy < 0 ? (ship.vy * ship.vy) / (2 * DOWN.push) : 0;
   const late = ship.vy < -DOWN.soft && needs > height - 2.4;
   if (late && !trip.caught) {
     trip.caught = true;
@@ -653,16 +453,16 @@ function coming(trip: Trip, input: Input, dt: number) {
   const on = input.press || input.y > 0.4 || slow;
   light(trip, on, 0.6);
   // Slower and slower, but never up again. Whoever just holds it gets there too.
-  const much = on ? (ship.vy > -1 - height * 0.045 ? 0.35 : 1) : 0;
+  const much = on ? (ship.vy > -1 - height * 0.045 ? (pull - 0.255) / push : 1) : 0;
   ship.engine += (much - ship.engine) * soon(dt, 0.14);
   const middle = Math.abs(ship.x) > LEVEL - 7 ? -Math.sign(ship.x) * (Math.abs(ship.x) - LEVEL + 7) * 1.6 : 0;
   const side = input.x * DOWN.side + middle;
   ship.vx += (side - (Math.abs(input.x) < 0.1 ? ship.vx * 0.55 : ship.vx * 0.12)) * dt;
-  ship.vy += (ship.engine * DOWN.push - MOON) * dt;
+  ship.vy += (ship.engine * push - pull) * dt;
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
   ship.turn += (-input.x * 0.09 - ship.vx * 0.012 - ship.turn) * soon(dt, 0.5);
-  trip.weight = Math.max(0.6, ship.engine * DOWN.push);
+  trip.weight = Math.max(0.6, ship.engine * push);
   trip.dust = Math.max(trip.dust, ship.engine * (1 - ease(height, 1, 17)));
   if (height > 0.01) return;
   const hard = -ship.vy;
@@ -755,8 +555,9 @@ function things(trip: Trip, dt: number) {
   };
   loose(ball, 0.175, 0.72);
   loose(duck, 0.15, 0.55);
+  for (const one of trip.crew) loose(one, 0.27, 0.6);
   // A duck with weight ends up on its feet.
-  if (weight > 0.3) (duck.turn *= 1 - soon(dt, 0.3)), (duck.spin = 0);
+  if (weight > 0.3) for (const one of [duck, ...trip.crew]) (one.turn *= 1 - soon(dt, 0.3)), (one.spin = 0);
 
   bell.speed += (-(weight / CORD.long) * Math.sin(bell.swing) - (weight < 0.3 ? bell.swing * 1.5 : 0) - bell.speed * 0.55) * dt;
   bell.swing += bell.speed * dt;

@@ -1,58 +1,94 @@
-import { PROBE, RISE, ground } from "./land.js";
+import { deedOn, next } from "./choose.js";
+import { FAR } from "./land.js";
 import { between } from "./maths.js";
 import { FEET, SEAT, STAND, WING } from "./shape.js";
-import { DOWN, MOON, deed, grip, isReady, ladder, rocks, type Deed, type Input, type Trip } from "./trip.js";
+import { DOWN, grip, isReady, ladder, type Deed, type Input, type Trip } from "./state.js";
+import { deed } from "./trip.js";
+import { wants } from "./words.js";
 
 /* Where to go next, and Wren's computer, which can take you there. It has the same stick and the same button as you have. */
 
-export type Goal = { /** What it's called over the window. */ name: string; x: number; y: number; /** What's done there. */ does: Deed };
+export type Goal = { /** What it's called over the window. */ name: string; x: number; y: number; /** What's done there. null if it's enough to get there. */ does: Deed | null };
 
 /** The one place that takes the story on. null when there's nowhere to be. */
 export function goal(trip: Trip): Goal | null {
-  const { chapter, you, parcel, wing, flag, probe } = trip;
+  const { chapter, you, parcel, wing, flag, probe, world } = trip;
   const seat = { name: "Chair", x: SEAT.x + 0.3, y: SEAT.y + 0.45, does: "sit" } as const;
   const door = { name: "Door", x: 2.2, y: -1.4, does: "out" } as const;
-  if (trip.way || you.sitting) return null;
+  if (trip.way || you.sitting || trip.choice) return null;
   switch (chapter) {
     case "aboard": return isReady(trip) ? seat : door;
     case "above": case "near": return seat;
-    case "landed": return flag === null ? door : seat;
+    case "landed": return flag !== null && probe ? seat : door;
     case "outside": {
       if (you.holding) return { name: "Door", x: 5, y: -1.35, does: "in" };
       if (wing < 3) return { name: "Wing", ...grip(wing), does: "pull" };
       return parcel.where === "out" ? { name: "Parcel", x: parcel.x, y: parcel.y, does: "take" } : { name: "Door", x: 5, y: -1.35, does: "in" };
     }
-    case "moon": {
-      const on = (x: number) => ({ x, y: ground(x) + STAND });
-      if (flag === null) return { name: "The rise", ...on(RISE), does: "plant" };
-      if (!probe) return { name: "Something shiny", ...on(PROBE + 0.8), does: "wake" };
-      return { name: "Ladder", ...on(ladder(trip)), does: "climb" };
+    case "walk": {
+      const on = (x: number) => ({ x, y: world.ground(x) + STAND });
+      if (flag === null) return { name: "The rise", ...on(world.rise), does: "plant" };
+      if (!probe) return { name: "Something shiny", ...on(world.probe + 0.8), does: "wake" };
+      return shining(trip) ?? { name: "Ladder", ...on(ladder(trip)), does: "climb" };
     }
     default: return null;
   }
 }
+/** The nearest crystal that a jump would reach, for as long as her engine needs some. */
+function shining(trip: Trip): Goal | null {
+  const { world, taken, you } = trip;
+  if (wants(trip) <= trip.crystals + trip.coming.length) return null;
+  let [best, off] = [null as Goal | null, Infinity];
+  world.crystals.forEach(({ x, y }, index) => {
+    const far = Math.abs(x - you.x);
+    if (far >= off || taken.includes(index) || y - world.ground(x) > 3.3 || Math.abs(x) > FAR - 1) return;
+    [best, off] = [{ name: "Crystals", x, y, does: null }, far];
+  });
+  return best;
+}
 
-/** What the computer would do now. It presses, and lets go, and presses again. */
-export function pilot(trip: Trip): Input {
-  const { chapter, you, ship, since } = trip;
+/** What the computer would do now. It presses, and lets go, and presses again. `homeward` it goes no further than here, and then home. */
+export function pilot(trip: Trip, homeward = false): Input {
+  const { chapter, you, ship, since, world, hop } = trip;
   const beat = trip.time % 0.6 < 0.3;
   const idle: Input = { x: 0, y: 0, press: false };
+  if (trip.choice) {
+    const [does, at] = [deedOn(trip), homeward && chapter === "landed" ? 0 : next(trip)];
+    if (trip.choice.of === "drawers" || trip.choice.at === at) return { ...idle, press: does !== null && trip.choice.since > 0.7 && beat };
+    return { ...idle, x: beat ? Math.sign(at - trip.choice.at) : 0 };
+  }
   if (chapter === "burn" || chapter === "up") return { ...idle, press: true };
   if (chapter === "fall") return { x: between(ship.turn * 3 + ship.spin * 1.5, -1, 1), y: 0, press: deed(trip) === "chute" && beat };
+  if (chapter === "between") {
+    if (!hop) return idle;
+    const ahead = hop.things.filter(({ gone, at }) => !gone && at > hop.gone + 3 && at < hop.gone + 85);
+    const to = ahead.find(({ kind }) => kind !== "rock");
+    let [x, y] = to ? [(to.x - ship.x) * 0.4, (to.y - ship.y) * 0.4] : [ship.x * -0.1, ship.y * -0.1];
+    for (const { x: rx, y: ry, size, kind } of ahead) {
+      const [dx, dy] = [ship.x - rx, ship.y - ry];
+      const [off, room] = [Math.hypot(dx, dy) || 1, size * 0.8 + 4];
+      if (kind !== "rock" || off > room) continue;
+      (x += (dx / off) * 1.6), (y += (dy / off) * 1.6);
+    }
+    return { x: between(x, -1, 1), y: between(y, -1, 1), press: false };
+  }
   if (chapter === "down") {
-    const height = ship.y - (ground(ship.x) - FEET);
+    const height = ship.y - (world.ground(ship.x) - FEET);
     // As fast as can still be stopped with a good deal to spare, and at the end hardly at all.
-    const wish = Math.max(1.1, Math.min(8, Math.sqrt(2 * 0.55 * (DOWN.push - MOON) * Math.max(0, height - 2))));
+    const wish = Math.max(1.1, Math.min(8, Math.sqrt(2 * 0.55 * DOWN.push * Math.max(0, height - 2))));
     return { x: between((3 - ship.x) * 0.16 - ship.vx * 0.9, -1, 1), y: 0, press: ship.vy < -wish };
   }
   const to = goal(trip);
   if (!to || trip.way || you.busy) return idle;
   const [dx, dy] = [to.x - you.x, to.y - you.y];
-  if (chapter === "moon") {
-    // A stone on the way is picked up in passing.
-    const rock = rocks.find(({ id, x }) => !trip.rocks.includes(id) && Math.abs(you.x - x) < 0.6);
-    if (rock || Math.abs(dx) < (to.does === "climb" ? 0.8 : 1)) return { x: 0, y: 0, press: ["rock", to.does].includes(String(deed(trip))) && beat };
-    return { x: between(dx, -1, 1), y: 0, press: false };
+  if (chapter === "walk") {
+    const does = deed(trip);
+    // Somebody small is waved to, and a stone on the way is picked up in passing.
+    if (does === "wave" || does === "rock") return { ...idle, press: beat };
+    if (to.does && Math.abs(dx) < (to.does === "climb" ? 0.8 : 1)) return { ...idle, press: does === to.does && beat };
+    // What's out of reach is jumped for.
+    const jumps = !to.does && dy > 0.9 && Math.abs(dx) < 1.6;
+    return { x: between(dx * (jumps ? 0.5 : 1), -1, 1), y: 0, press: jumps && (you.grounded ? does === "jump" && beat : true) };
   }
   if (deed(trip) === to.does && Math.hypot(dx, dy) < 1.1) return { ...idle, press: beat };
   if (trip.weight > 0.3) return { x: between(dx * 1.4, -1, 1), y: 0, press: false };

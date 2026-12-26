@@ -2,13 +2,13 @@ import { Button, celebrate, cn, IconButton, onSize, Segmented, sound, touch } fr
 import { Eye, Flag, Pause, Play as Go, RotateCcw, Route, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { PadKey, lastPad, usePads } from "../../../parts/pad/pad.js";
 import { useConsole } from "../console.js";
 import { useControls } from "../controls.js";
 import { Face } from "../face.js";
-import { Big, Hint, PadKey } from "../front.js";
+import { Big, Hint } from "../front.js";
 import { useCalm, useFinger, useNight } from "../hooks.js";
 import { tell, useSave, win } from "../memory.js";
-import { lastPad, usePads } from "../pad.js";
 import { players, playerOf, type PlayerId } from "../people.js";
 import { Focused, type GameProps } from "../play.js";
 import { BookStyle, Hard, Hearing, Songs } from "../songbook.js";

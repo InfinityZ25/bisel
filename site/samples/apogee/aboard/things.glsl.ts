@@ -30,7 +30,7 @@ void main(){
   mat4 b=B[kind.x];vec3 p=at,n=way;paint=int(kind.y);
   // Where she's cut open, the face of the cut goes wherever the cut is.
   if(paint==${P.cut}){p.z=cut.x;p.x=sign(at.x)*sqrt(max(0.,at.x*at.x-cut.x*cut.x));}
-  vec3 raw=paint==${P.cut}?vec3(float(kind.z)/255.,0.,0.):way;
+  vec3 raw=paint==${P.cut}||paint==${P.fur}?vec3(float(kind.z)/255.,0.,0.):way;
   if(paint==${P.sea}){vec2 w=p.xz;float t=how.y;p.y+=.16*sin(w.x*.42+t*1.1)+.11*sin(w.y*.55-t*.9+w.x*.2)+.05*sin(w.x*1.3-w.y*.9+t*2.);
     n=normalize(vec3(-.067*cos(w.x*.42+t*1.1)-.022*cos(w.y*.55-t*.9+w.x*.2)-.065*cos(w.x*1.3-w.y*.9+t*2.),1.,-.06*cos(w.y*.55-t*.9+w.x*.2)+.045*cos(w.x*1.3-w.y*.9+t*2.)));}
   if(paint==${P.flag}){float k=clamp(at.x,0.,1.6),wave=sin(k*5.2+how.y*.0)*.05*k+sin(k*2.6+at.y*2.)*.05*k;p.z+=wave;n=normalize(vec3(-.26*cos(k*5.2)*k,0.,1.)*sign(way.z));}
@@ -45,6 +45,7 @@ void main(){if((paint==${P.hull}||paint==${P.quilt})&&hole(L))discard;if(paint==
   fragment: `${head}
 in vec3 W;flat in vec3 O;in vec3 N;in vec3 L;in vec3 M;in vec4 S;in vec4 R;flat in int paint;
 uniform vec3 eye;uniform vec4 light;uniform vec3 warm;uniform vec3 over;uniform vec3 under;uniform vec3 nadir;uniform vec4 cut;uniform vec4 how;
+uniform vec3 soil[3];uniform vec4 ground;uniform vec3 leaf;uniform vec3 bloom;
 uniform vec3 stripe;uniform vec4 lamp;uniform mat4 home;uniform vec4 room;uniform vec4 heat;uniform vec4 more;uniform vec3 fire;uniform vec4 fog;
 uniform sampler2DShadow shade;uniform sampler2DShadow shade2;
 out vec4 o;
@@ -169,11 +170,20 @@ void main(){
   else if(paint==${P.leaf}){base=vec3(.11,.27,.06)*(.7+.6*lump(L*20.));rough=.5;soft=.4;}
   else if(paint==${P.flag}){float k=L.x,h=L.y;base=mix(stripe,vec3(.86,.84,.78),step(.0,abs(h)-.13));base=mix(base,vec3(.86,.84,.78),smoothstep(.20,.19,length(vec2(k-.42,h))));base=mix(base,stripe,smoothstep(.115,.105,length(vec2(k-.42,h))));rough=.8;soft=.5;}
   else if(paint==${P.crate}){base=vec3(.50,.34,.18)*(.85+.3*lump(L*vec3(4.,40.,40.)));rough=.75;float strap=max(smoothstep(.045,.04,abs(L.x)),smoothstep(.045,.04,abs(L.z)));base=mix(base,vec3(.80,.78,.72),strap);}
-  else if(paint==${P.rock}||paint==${P.ground}||paint>=${P.pale}||paint==${P.soil}){
+  else if(paint==${P.rock}||paint==${P.ground}||(paint>=${P.pale}&&paint<=${P.print})||paint==${P.soil}){
     dust=1.;rough=1.;
     float far=length(eye-W),close=smoothstep(60.,6.,far);
     float g=lumps(W*vec3(.35,.35,.35)+7.,4);
-    base=vec3(.225,.216,.204)*(.66+.68*g);
+    base=mix(soil[0],soil[1],smoothstep(.34,.66,g))*(.66+.68*g);
+    // Laid down a layer at a time, where it's steep enough to see them.
+    if(ground.w>.0){float steep=smoothstep(.12,.45,1.-abs(N.y));float bed=lump(vec3(3.,W.y*1.15+1.2*lump(W*.09),9.));base*=1.+ground.w*steep*(1.1*bed-.62);base=mix(base,base*vec3(1.12,.86,.74),ground.w*steep*step(.5,fract(W.y*.23+.3*lump(W*.05))));}
+    vec2 vein_=vec2(0);
+    if(ground.x>.0){
+      float broad=abs(lumps(vec3(W.x*.085,W.y*.05,W.z*.085)+31.,3)-.44),fine=abs(lumps(vec3(W.x*.27,W.y*.2,W.z*.27)+57.,3)-.44);
+      vein_=vec2(smoothstep(.020,.004,broad)+.22*smoothstep(.055,.0,broad),smoothstep(.016,.003,fine))*ground.x;
+      base=mix(base,soil[2]*(ground.y>.5?.35:1.),min(1.,vein_.x*.8+vein_.y*.5));
+      glow+=soil[2]*ground.y*min(1.,vein_.x*.7+vein_.y*.6)*(.55+.25*sin(how.y*.7+W.x*.22))*smoothstep(150.,30.,far);
+    }
     base*=.86+.28*lump(W*31.)*close+.10*lump(W*9.);
     // Small stones and small holes, as many as anyone cares to look at.
     vec3 q=W;n=bump(q*2.1,n,.12,.10);n=bump(q*7.,n,.2,.05*close+.02);n=bump(q*27.,n,.25,.035*close);
@@ -183,6 +193,8 @@ void main(){
     if(paint==${P.green})base=mix(base,vec3(.10,.30,.17),.7);
     // Pressed in, and darker for it, with the lines of a sole.
     if(paint==${P.print}){base*=.62+.2*smoothstep(.3,.6,abs(fract(L.x*22.)-.5)*2.);n=normalize(n-(W-O)*3.4);}
+    // Ice, or something else that's wet: it takes the light as glass does, a patch at a time.
+    if(ground.z>.05&&paint!=${P.soil}){float sheen=ground.z*(.45+.55*smoothstep(.35,.62,lump(W*vec3(.6,.4,.6)+4.)))*(1.-min(1.,vein_.x*.6));dust=1.-smoothstep(.12,.5,sheen);rough=mix(1.,.24,sheen);}
   }else if(paint==${P.chute}){float k=fract((turn/6.2832)*8.);base=mix(vec3(.86,.84,.78),stripe,step(.5,k));base*=.8+.2*smoothstep(.0,.08,abs(fract(k*2.)-.5));rough=.8;soft=1.;}
   else if(paint==${P.bell}){base=vec3(.16,.15,.15)*(1.-.4*line(L.y,.11,.008));metal=.8;rough=.42;glow=vec3(1.,.28,.07)*heat.x*heat.x*2.2*smoothstep(-6.4,-5.2,L.y);}
   else if(paint==${P.red}){base=vec3(.62,.05,.03);rough=.3;}
@@ -202,13 +214,30 @@ void main(){
     base=mix(base,vec3(1.,.55,.08),step(abs(r.x)*1.6+abs(r.y+.125)*.8,.036));
   }
   else if(paint==${P.sea}){base=vec3(.012,.05,.065);rough=.10;}
+  else if(paint==${P.crystal}){
+    // Lit from inside, and most where it's looked at along an edge.
+    float nv_=max(0.,dot(n,v));base=vec3(.03,.42,.46);rough=.07;
+    float face=dot(n,normalize(vec3(-.45,.75,.5)));
+    glow=vec3(.02,.40,.46)*(.45+.55*face)+vec3(.30,1.2,1.15)*pow(max(0.,face),3.)*.75+vec3(.2,.9,.9)*pow(1.-nv_,3.)*.6+vec3(.02,.30,.38)*smoothstep(.2,-.3,L.y)*.5;
+  }
+  else if(paint==${P.leafy}){base=leaf*(.62+.7*lump(L*vec3(9.,3.,9.)));rough=.55;soft=.7;glow=leaf*ground.y*.12;}
+  else if(paint==${P.bloom}){
+    float spot=smoothstep(.62,.7,lump(L*7.5+3.));base=mix(bloom,vec3(.9,.88,.8),spot*.7)*(.8+.35*lump(L*3.));rough=.42;soft=.8;
+    glow=bloom*ground.y*(.32+.5*spot+.18*sin(how.y*.9+W.x*.3))+bloom*pow(1.-max(0.,dot(n,v)),2.)*.12;
+  }
+  else if(paint==${P.fur}){
+    // Tufts. Light goes a little way into them, and comes out again at the edge.
+    float hue=M.x;base=.42+.40*cos(6.2832*(hue-vec3(0.,.333,.667)));base=mix(base,vec3(.95,.90,.82),smoothstep(.12,.26,L.z+.06*lump(L*22.))*smoothstep(.02,.1,L.y)*smoothstep(.34,.24,L.y)*.8);
+    base*=.68+.55*lump(L*vec3(74.,38.,74.));rough=1.;soft=1.;n=bump(L*vec3(30.,17.,30.),n,.3,.24);
+  }
+  else if(paint==${P.frost}){base=vec3(.60,.76,.84)*(.85+.3*lump(L*6.));rough=.13;glow=vec3(.05,.13,.17)*(.4+pow(1.-max(0.,dot(n,v)),2.));n=bump(L*5.,n,.2,.1);}
 
   vec3 f0=mix(vec3(.04),base,metal),flesh=base*(1.-metal);
   float nv=max(.02,dot(n,v)),nl=dot(n,l);
   float lit=shadowed(shade,S,normalize(N),l,1./${2048}.);
   vec3 c=glow;
   // The sun. On dust it lies flat: seen from where it shines from there's hardly a shape to be seen.
-  float fall=dust>.5?smoothstep(.0,.05,nl)*max(0.,nl)/(max(0.,nl)*.5+nv*.38+.12)*.80:mix(max(0.,nl),max(0.,(nl+.28)/1.28)*smoothstep(-.28,.1,nl),soft*.6);
+  float fall=mix(mix(max(0.,nl),max(0.,(nl+.28)/1.28)*smoothstep(-.28,.1,nl),soft*.6),smoothstep(.0,.05,nl)*max(0.,nl)/(max(0.,nl)*.5+nv*.38+.12)*.80,dust);
   vec3 sun_=warm*lit;
   c+=flesh*sun_*fall+shine(n,v,l,f0,max(rough,.05))*sun_*max(0.,nl)*(1.-dust);
   // The lamps of the cabin.
@@ -224,7 +253,7 @@ void main(){
   float wall=3.05-length(at.xz),low=at.y+2.6,top_=2.8-at.y;
   float ao=mix(1.,(.45+.55*smoothstep(0.,.85,wall))*(.42+.58*smoothstep(0.,.9,low))*(.6+.4*smoothstep(0.,.5,top_)),in_);
   if(skin||paint==${P.panel})ao=mix(1.,(.42+.58*smoothstep(0.,.9,low))*(.6+.4*smoothstep(0.,.5,top_)),in_);
-  c+=flesh*around(n,1.,in_)*ao*(dust>.5?.35:1.);
+  c+=flesh*around(n,1.,in_)*ao*mix(1.,.35,dust);
   vec3 bounce=around(reflect(-v,n),rough,in_);
   float k=pow(1.-nv,5.);vec3 see=f0+(max(vec3(1.-rough),f0)-f0)*k;
   if(paint==${P.foil})bounce=mix(bounce,vec3(dot(bounce,vec3(.4,.4,.2)))*vec3(1.15,1.,.85),.75);

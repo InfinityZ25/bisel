@@ -1,11 +1,11 @@
 import { Button, IconButton, PowerButton, cn, type ButtonProps } from "bisel";
-import { ArrowDownToLine, Circle, CircleArrowOutUpRight, Gamepad2, Images, LibraryBig, Play, Power, ShoppingBag, Square, Triangle, Trophy, Undo2, Users, X, type LucideIcon, type LucideProps } from "lucide-react";
+import { ArrowDownToLine, CircleArrowOutUpRight, Gamepad2, Images, LibraryBig, Play, Power, ShoppingBag, Trophy, Undo2, Users, type LucideIcon, type LucideProps } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { PadKey } from "../../parts/pad/pad.js";
 import { useConsole, type Place } from "./console.js";
 import type { Game } from "./games.js";
 import type { By } from "./light.js";
-import { useMarks, type Marks } from "./pad.js";
 import type { Sizes } from "./shelf.js";
 
 const keys: { place: Place; name: string; icon: LucideIcon }[] = [
@@ -35,16 +35,6 @@ export function Keys({ busy }: { /** How many things are on their way down. */ b
 
 /** A controller. It's in rooms that arrive at different times, and comes with this one, which is always there. */
 export const PadSign = (props: LucideProps) => <Gamepad2 aria-hidden {...props} />;
-const shapes: Record<string, [icon: LucideIcon, name: string]> = { A: [X, "Cross"], B: [Circle, "Circle"], X: [Square, "Square"], Y: [Triangle, "Triangle"] };
-const printed: Record<Marks, Record<string, string>> = { letters: {}, shapes: { L: "L1", R: "R1", LT: "L2", RT: "R2" }, swapped: { A: "B", B: "A", X: "Y", Y: "X", LT: "ZL", RT: "ZR" } };
-/** The same in a word, for where there's only words. */
-export const keyName = (name: string, marks: Marks) => (marks === "shapes" && shapes[name]?.[1]) || (printed[marks][name] ?? name);
-/** A key of a pad, as it's printed on the one they have in their hands. It's told by where it is: A is the lowest of the four. */
-export function PadKey({ name, marks }: { name: string; /** Of a pad that isn't the one used last. */ marks?: Marks }) {
-  const own = useMarks();
-  const [Icon, said] = ((marks ?? own) === "shapes" && shapes[name]) || [];
-  return Icon ? <><Icon aria-hidden className="con-shape" /><span className="sr-only">{said}</span></> : printed[marks ?? own][name] ?? name;
-}
 
 /** What a key is called on whatever they're holding. A finger needs no telling. */
 export function Hint({ by, on, children }: { by: By; on: { keys: string; pad: string }; children: ReactNode }) {

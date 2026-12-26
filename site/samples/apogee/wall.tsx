@@ -1,8 +1,8 @@
-import { Button, EmptyState, HoldButton, Kbd, Segmented, cn } from "bisel";
+import { Button, EmptyState, HoldButton, Segmented, cn } from "bisel";
 import { memo } from "react";
 
 import type { Day, Entry } from "./day.js";
-import { Lamp, Plate } from "./parts.js";
+import { Key, Lamp, Plate } from "./parts.js";
 import { Recorder } from "./recorder.js";
 import type { Run } from "./run.js";
 import { stations as all, type Station } from "./stations.js";
@@ -22,7 +22,7 @@ export function Wall({ run, day, stations, page, onPage }: { run: Run; day: Day;
         <h2 data-of="log" className="apogee-untold ps-2 text-small font-semibold text-ink">The log</h2>
         <span data-of="room" className="ms-auto flex items-center gap-1.5">
           {noes && !asking && day.phase === "count" && <HoldButton size="sm" tone="danger" duration={900} done="Overruled" onHold={() => run.order({ do: "overrule" })}>Overrule</HoldButton>}
-          <Button data-ask="" aria-keyshortcuts="p" size="sm" variant={noes ? "ghost" : "secondary"} disabled={day.phase !== "count" || asking} onClick={() => run.order({ do: "poll" })}>Ask the room<Kbd aria-hidden className="max-xl:hidden touch:hidden">P</Kbd></Button>
+          <Button data-ask="" aria-keyshortcuts="p" size="sm" variant={noes ? "ghost" : "secondary"} disabled={day.phase !== "count" || asking} onClick={() => run.order({ do: "poll" })}>Ask the room<Key keys="P" pad="X" /></Button>
         </span>
       </header>
       <div className="flex min-h-0 flex-1">
