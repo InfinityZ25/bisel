@@ -19,6 +19,7 @@ import { createRun, isOver, reopen, told, underWay, type Setup } from "./run.js"
 const Hangar = lazy(() => import("./hangar.js"));
 const Report = lazy(() => import("./report.view.js"));
 const Instead = lazy(() => import("./instead.js"));
+const Aboard = lazy(() => import("./aboard/aboard.js"));
 
 const watchHash = (listener: () => void) => {
   addEventListener("hashchange", listener);
@@ -32,7 +33,9 @@ const SAVES = 2000;
 export default function Apogee() {
   const [run] = useState(createRun);
   const hash = useSyncExternalStore(watchHash, () => location.hash, () => "");
-  const place = hash === "#hangar" ? "hangar" : /^#flight-\d+$/.test(hash) ? "flight" : "console";
+  /** Aboard, and from which part of it on, if the address says so. */
+  const aboard = /^#aboard(?:\/(\w+))?$/.exec(hash);
+  const place = aboard ? "aboard" : hash === "#hangar" ? "hangar" : /^#flight-\d+$/.test(hash) ? "flight" : "console";
   /** The number this day will have when it's written down, once it has been. */
   const written = useRef(0);
   /** Another that was left half way, while they look at one somebody sent. */
@@ -77,7 +80,7 @@ export default function Apogee() {
     const look = () => {
       const { day, mission, still } = run.shown();
       // Only for whoever's there to see it.
-      if (day.body.height > DUSK && day.phase !== "lost" && !/^#(hangar|flight)/.test(location.hash)) nightfall();
+      if (day.body.height > DUSK && day.phase !== "lost" && !/^#(hangar|flight|aboard)/.test(location.hash)) nightfall();
       if (!written.current && isOver(day)) {
         written.current = getKept().count + 1;
         keepFlight(recordOf(mission.day, { id: written.current, seed: mission.seed, gentle: mission.gentle }));
@@ -123,10 +126,18 @@ export default function Apogee() {
     };
   }, [run, begin, roll, finish]);
 
+  /** Where they are now, and the console again after it. */
+  const was = useRef(place);
+  const main = useRef<HTMLElement>(null);
   useEffect(() => {
+    // What had the focus has gone. It goes on from the console, and not from the top of the page.
+    if (place === "console" && was.current !== place) main.current?.focus({ preventScroll: true });
+    was.current = place;
     run.setAway(place !== "console");
     // It's only dark up there. The hangar has a door.
-    if (place !== "console") daybreak();
+    if (place === "aboard") nightfall(true);
+    else if (place === "console" && run.shown().day.body.height > DUSK) nightfall();
+    else daybreak();
   }, [run, place]);
 
   const report = () => {
@@ -145,9 +156,10 @@ export default function Apogee() {
   return (
     <SampleFrame slug="apogee" app>
       <style dangerouslySetInnerHTML={{ __html: css + board + instruments + layout + lying + dusk }} />
-      <main id="bisel-main" tabIndex={-1} className="relative h-full overflow-clip outline-none">
-        <div inert={place !== "console"} className="h-full"><Console run={run} calm={calm} onReport={report} onHangar={() => (location.hash = "hangar")} /></div>
-        {place !== "console" && (
+      <main ref={main} id="bisel-main" tabIndex={-1} className="relative h-full overflow-clip outline-none">
+        <div inert={place !== "console"} className="h-full"><Console run={run} calm={calm} onReport={report} onHangar={() => (location.hash = "hangar")} onAboard={() => (location.hash = "aboard")} /></div>
+        {place === "aboard" && <Suspense fallback={<div className="apogee-wait" />}><Aboard key={aboard![1] ?? ""} from={aboard![1]} calm={calm} onBack={back} onAgain={() => (location.hash = "hangar")} /></Suspense>}
+        {(place === "hangar" || place === "flight") && (
           <div className="apogee-page">
             <Suspense>
               {place === "hangar" ? <Hangar run={run} onBack={back} onRoll={onRoll} /> : <Report id={Number(hash.slice(8))} onBack={back} onRoll={onRoll} />}

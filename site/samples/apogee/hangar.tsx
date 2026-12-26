@@ -1,7 +1,10 @@
-import { Badge, Button, Card, EmptyState, Facts, IconButton, Slider, cn } from "bisel";
+import { Badge, Button, ButtonLink, Card, EmptyState, Facts, IconButton, Slider, cn } from "bisel";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import moon from "./aboard/moon.webp";
+import { useBook } from "./aboard/saved.js";
+import { rocks } from "./aboard/trip.js";
 import { clock, whole } from "./clock.js";
 import { RocketDrawing } from "./drawing.js";
 import { keep, useKept } from "./kept.js";
@@ -19,6 +22,30 @@ const tones = { orbit: "good", lost: "bad", scrubbed: "neutral" } as const;
 const METRE = 10.6;
 /** Someone who works here, a metre and three quarters, or nobody would know how big these are. */
 const Someone = () => <svg aria-hidden viewBox="0 0 8 18" width={(METRE * 1.75 * 8) / 18} height={METRE * 1.75} className="apogee-someone"><path d="M4 0a1.75 1.75 0 0 1 .9 3.25C6.4 3.5 7 4.3 7 5.6V9.5a.6.6 0 0 1-1.2 0V6.2h-.2V17.4a.7.7 0 0 1-1.4 0V11h-.4v6.4a.7.7 0 0 1-1.4 0V6.2h-.2V9.5a.6.6 0 0 1-1.2 0V5.6C1 4.3 1.6 3.5 3.1 3.25A1.75 1.75 0 0 1 4 0Z" /></svg>;
+
+/** The one that doesn't stand here. She's up there already, and anyone can go aboard. */
+function Wren() {
+  const { chapter, trips, found, best, softest } = useBook();
+  const away = chapter !== null && chapter !== "sea" && chapter !== "aboard";
+  return (
+    <section aria-labelledby="wren" className="apogee-wren lifted edge rounded-card bg-surface">
+      <img src={moon} alt="Wren standing on the Moon on her four legs, with an astronaut and a flag beside her and the Earth low over the hills." width={960} height={480} loading="lazy" />
+      <div className="flex flex-col items-start gap-4 p-5">
+        <div>
+          <h2 id="wren" className="text-heading font-semibold tracking-tight text-ink">Wren, and the Moon</h2>
+          <p className="mt-1 text-body text-pretty text-ink-2">She’s in orbit, with room for one. Float about in her, mend a wing on the end of a line, then take her to the Moon and get out.</p>
+        </div>
+        <Facts layout="grid" className="w-full" items={[
+          { label: "Been there", value: trips ? `${trips} ${trips === 1 ? "time" : "times"}` : "Not yet" },
+          { label: "Rocks found", value: `${found.length} of ${rocks.length}` },
+          { label: "Highest jump", value: best ? `${best.toFixed(1)} m` : "None" },
+          { label: "Softest landing", value: softest === null ? "None" : `${softest.toFixed(1)} m/s` },
+        ]} />
+        <ButtonLink href="#aboard" className="mt-auto">{away ? "Back aboard" : "Go aboard"}</ButtonLink>
+      </div>
+    </section>
+  );
+}
 
 /** Where they stand when they aren't flying, and the book of the ones that have. */
 export default function Hangar({ run, onBack, onRoll }: { run: Run; onBack: () => void; onRoll: (setup?: Partial<Setup>) => void }) {
@@ -75,6 +102,7 @@ export default function Hangar({ run, onBack, onRoll }: { run: Run; onBack: () =
           </div>
         </Card>
       </div>
+      <Wren />
       <Card title="Flights" flush>
         {kept.flights.length ? (
           <ul className="divide-y divide-line">

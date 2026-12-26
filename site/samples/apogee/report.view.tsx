@@ -64,7 +64,10 @@ export default function Report({ id, onBack, onRoll }: { id: number; onBack: () 
             <p className="text-small text-ink-3 tabular-nums">Flight {flight.id}, {rocket.name}, {whole(flight.cargo)} kg</p>
             <h1 ref={title} tabIndex={-1} className="text-display font-semibold tracking-tight text-balance text-ink outline-none">{say}</h1>
             <p className="mt-1 mb-4 max-w-xl text-body text-pretty text-ink-2">{why}</p>
-            <SendDay flight={flight} />
+            <div className="flex flex-wrap gap-2">
+              {flight.orbit && <ButtonLink variant="primary" href="#aboard">Go aboard Wren</ButtonLink>}
+              <SendDay flight={flight} />
+            </div>
           </div>
           {flight.orbit && <Globe flight={flight} className="size-32 shrink-0 max-sm:hidden" />}
         </div>

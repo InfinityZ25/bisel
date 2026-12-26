@@ -38,6 +38,13 @@
     }
   }
 }
+/* While she's fetched. */
+.apogee-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #0b0c0e;
+}
 /* ---- Over the window ---- */
 .apogee-top {
   position: absolute;
@@ -179,7 +186,7 @@
   flex-shrink: 0;
   min-width: 8.25rem;
   justify-content: center;
-  & > button {
+  & > button:not(.apogee-also) {
     display: none;
   }
 }
