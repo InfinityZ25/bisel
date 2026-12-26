@@ -9,7 +9,9 @@ import { nameOf, stations as all, type Station } from "./stations.js";
 export type Next = {
   say: string;
   why?: string;
-  act?: { label: string; order?: Order; /** Somewhere to go instead: the part of the console where it's done, or afterwards. */ to?: "room" | "rocket" | "keys" | "report" | "skip" | "on" };
+  act?: { label: string; order?: Order; /** Somewhere to go instead: the part of the console where it's done, or afterwards. */ to?: "room" | "rocket" | "keys" | "report" | "aboard" | "skip" | "on" };
+  /** And something else to do, that isn't the point of it. */
+  also?: { label: string; to: "report" };
   tone?: "good" | "warn" | "bad";
 };
 
@@ -57,7 +59,7 @@ function now(day: Day, stations: Station[], cleared: boolean): Next {
   if (phase === "coast") return { say: "Coasting.", why: "Half way round the world with the engine off. It lights once more on the far side.", act: { label: "To the far side", to: "skip" } };
   if (phase === "kick") return { say: "Lit again.", why: "One small push, to stay up." };
   if (phase === "falling") return { say: "Not fast enough.", why: `It’s coming back down, ${howHigh(body.height)} up. There’s nothing left to do it with.`, tone: "bad", act: report };
-  if (phase === "orbit") return { say: "In orbit.", why: "It’ll be round again in an hour and a half.", tone: "good", act: report };
+  if (phase === "orbit") return { say: "In orbit.", why: "Wren’s up here. She’s going to the Moon.", tone: "good", act: { label: "Go aboard", to: "aboard" }, also: report };
   // The first thing anyone sees is that the numbers stop. Then somebody says it.
   if (phase === "lost") return day.since.lost! < SILENCE ? { say: "" } : { say: `Lost at ${clock(time)}.`, why: day.log.findLast(({ what }) => what === "lost")?.text, tone: "bad", act: report };
   return { say: "Not today.", why: day.log.at(-1)?.text, act: report };

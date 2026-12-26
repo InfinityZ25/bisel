@@ -36,9 +36,10 @@ export function leftToday({ window, time, phase }: Pick<Day, "window" | "time" |
 export function Bar({ run, day, now, rate, big, onGo }: { run: Run; day: Day; now: Next; rate: number; /** Whether the whole room is listening. */ big: boolean; onGo: (to: NonNullable<Next["act"]>["to"]) => void }) {
   const { phase, time, held } = day;
   const { pace, aloft } = useKept();
-  const { act } = now;
+  const { act, also } = now;
   const onHold = useSettled(null);
   const onAct = useSettled(act?.label);
+  const onAlso = useSettled(also?.label);
   const [counting, final] = [phase === "count", phase === "final"];
   const onGround = counting || final || phase === "ready" || phase === "scrubbed";
   const paused = counting && Boolean(held) && !held!.own;
@@ -76,7 +77,7 @@ export function Bar({ run, day, now, rate, big, onGo }: { run: Run; day: Day; no
             <Segmented label={onGround ? "How fast the count goes" : "How fast it goes"} value={String(chosen)} onValueChange={(to) => setPace(Number(to) as Pace)} options={paces.map((each) => ({ ...each, disabled: !hurries }))} />
             <Button size="sm" disabled={!hurries} aria-label={`${paces.find(({ value }) => value === String(chosen))!.name}. Change it.`} onClick={() => setPace(chosen === 1 ? 4 : chosen === 4 ? 16 : 1)}>{chosen}×</Button>
           </>
-        ) : rate > 1 && <span className="text-caption text-ink-3 tabular-nums">{rate}×<span className="apogee-wide"> as fast</span></span>}
+        ) : also ? <Button className="apogee-also" onClick={onAlso(() => onGo(also.to))}>{also.label}</Button> : rate > 1 && <span className="text-caption text-ink-3 tabular-nums">{rate}×<span className="apogee-wide"> as fast</span></span>}
       </div>
       <Button data-act="" variant="primary" aria-keyshortcuts="d" aria-disabled={!act || undefined} aria-label={act ? undefined : "Nothing to do for now"} data-empty={!act || undefined} className="apogee-act" onClick={onAct(() => act && (act.order ? run.order(act.order) : onGo(act.to)))}>
         {act?.label}{act && <Kbd aria-hidden className="max-xl:hidden touch:hidden">D</Kbd>}

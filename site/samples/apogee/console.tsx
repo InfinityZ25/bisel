@@ -34,7 +34,7 @@ function moodOf(day: Day, cleared: boolean, many: number): "poll" | "yours" | "d
 }
 
 /** The room: the window, and the console in front of it. */
-export function Console({ run, calm, onReport, onHangar }: { run: Run; calm: () => boolean; onReport: () => void; onHangar: () => void }) {
+export function Console({ run, calm, onReport, onHangar, onAboard }: { run: Run; calm: () => boolean; onReport: () => void; onHangar: () => void; onAboard: () => void }) {
   const { day, stations, cleared, rate, still, theirs } = useShown(run);
   const [page, setPage] = useState<Page>("room");
   /** Whether the settings have been opened. They aren't fetched before. */
@@ -118,6 +118,7 @@ export function Console({ run, calm, onReport, onHangar }: { run: Run; calm: () 
 
   const go = (to: NonNullable<Next["act"]>["to"]) => {
     if (to === "report") return onReport();
+    if (to === "aboard") return onAboard();
     if (to === "skip") return run.skip();
     if (to === "on") return run.go();
     if (!to) return;

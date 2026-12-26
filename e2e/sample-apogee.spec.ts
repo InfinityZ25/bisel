@@ -189,10 +189,14 @@ test("from the poll to orbit without a mouse, and it's written down", async ({ p
     await expect(button(page, "Launch")).toBeHidden({ timeout: 700 });
   }).toPass();
   await expect(says(page)).toContainText("In orbit", { timeout: 100_000 });
-  await doNow(page, "Read the report");
+  // There's somewhere to go from here. The report's still to be had, beside it.
+  await expect(act(page)).toContainText("Go aboard", LONG);
+  await page.waitForTimeout(400);
+  await button(page, "Read the report").click();
   await expect(page).toHaveURL(/#flight-1$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("In orbit");
   await expect(page.getByRole("img", { name: /The way up of flight 1/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go aboard Wren" })).toHaveAttribute("href", "#aboard");
   expect((await kept(page))!.flights).toMatchObject([{ ended: "orbit", cause: null, rocket: "thimble", seed: 2 }]);
 });
 
@@ -338,7 +342,7 @@ test("nothing on any page of it hangs over the edge, on the smallest phones and 
 test("whatever the one button says, it can be read", async ({ page }) => {
   await open(page, "#seed=2&gentle&at=-60", PHONE);
   // Everything it can say, or there'd be a day it took a whole flight to see.
-  const labels = ["Start the count", "Carry on", "Hold the count", "Back to full", "Part them", "To the far side", "Read the report", "See which", "To the switches", "Go on", "See the room", "To the button", "Ask the room", "Sound the horn", "Cycle the vent", "Open the bleed", "New battery", "Leave out A", "Listen to A"];
+  const labels = ["Start the count", "Carry on", "Hold the count", "Back to full", "Part them", "To the far side", "Read the report", "Go aboard", "See which", "To the switches", "Go on", "See the room", "To the button", "Ask the room", "Sound the horn", "Cycle the vent", "Open the bleed", "New battery", "Leave out A", "Listen to A"];
   for (const width of [320, 360, 375, 390, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 700 });
     const cut = await act(page).evaluate((button, all) => {

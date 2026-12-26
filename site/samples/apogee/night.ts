@@ -16,9 +16,11 @@ function turn(change: () => unknown, how: "dusk" | "dawn") {
 
 export const isDark = () => getAppearance() === "dark" || (getAppearance() === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
 
-export function nightfall() {
+/** `atOnce` for whoever's gone through a door into it. While it turns nothing on the page can be pressed. */
+export function nightfall(atOnce = false) {
   if (lent || isDark()) return;
   lent = true;
+  if (atOnce) return void (giveBack = lendAppearance("dark"));
   // The picture takes a moment to be made, and they may have been called in meanwhile.
   turn(() => lent && (giveBack = lendAppearance("dark")), "dusk");
 }

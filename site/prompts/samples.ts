@@ -211,12 +211,13 @@ export const sampleNotes: Record<string, SampleNote> = {
       "The desk is the lower half: the `Readout` with the count, tanks that fill (`Vessel`), dials (`Gauge`), and keys under covers (`GuardedSwitch`).",
       "A list of who has to say yes, and a log of what was said.",
       "Launch is one round button with hazard stripes round it, locked until everyone has.",
+      "What comes after orbit is played: aboard, outside on a line, and on the Moon, with a stick under one thumb and one round button (`PowerButton`) under the other that says what it does from here.",
     ],
     good: [
       "Everything on the desk is one machine: filling a tank moves its dial, cools it and lights its lamp.",
       "The launch is the one loud thing: light from below, a long shake, and then silence.",
     ],
-    check: ["It can be stopped at any second, and says why it stopped.", "With less motion asked for, the launch is light and sound and nothing shakes."],
+    check: ["It can be stopped at any second, and says why it stopped.", "With less motion asked for, the launch is light and sound and nothing shakes.", "Nothing up there can be lost: whoever’s stuck is shown, and a landing that goes wrong is caught."],
   },
   embers: {
     goal: "Build a card game for one: a coal to keep lit for nine nights, and a hand of cards to do it with.",

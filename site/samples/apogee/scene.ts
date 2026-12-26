@@ -68,7 +68,7 @@ function compile(gl: WebGL2RenderingContext, source = fragment) {
  * takes the better part of a minute to put together. So there it does a sum
  * first, three times over: a card is done with it before anyone has noticed.
  */
-function hasCard(gl: WebGL2RenderingContext) {
+export function hasCard(gl: WebGL2RenderingContext) {
   const names = gl.getExtension("WEBGL_debug_renderer_info");
   if (!names || gl.getParameter(names.UNMASKED_RENDERER_WEBGL) !== "Apple GPU") return true;
   const program = compile(gl, SUM);
