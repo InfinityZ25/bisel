@@ -5,7 +5,7 @@ import { finer, fresh } from "../fine.js";
 import { lightOf } from "../light.js";
 import { hasCard } from "../scene.js";
 import type { Frame, Game } from "./game.js";
-import { shapeOf } from "./shapes.js";
+import { BRAWL, shapeOf } from "./shapes.js";
 import { createStage } from "./stage.js";
 import { landsOf } from "./view.js";
 
@@ -24,6 +24,8 @@ export const View = memo(function View({ game }: { game: Game }) {
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
   /** Where a finger came down on the chart, and from where it's drawing it on. */
   const drawing = useRef<{ id: number; from: number; at: number } | null>(null);
+  /** What's shooting, for as long as it's down. */
+  const shooting = useRef<number | null>(null);
   const [blind, setBlind] = useState(false);
 
   useEffect(() => {
@@ -33,6 +35,8 @@ export const View = memo(function View({ game }: { game: Game }) {
     let [worst, usual, rest, waited] = [0, 16, 0, 0];
     let first = 0;
     let lands = "";
+    /** Who may be about there. Asked for as soon as you're down, and long before they're seen. */
+    let met = false;
     if (!stage) setBlind(true);
 
     const measure = () => {
@@ -72,6 +76,7 @@ export const View = memo(function View({ game }: { game: Game }) {
         stage.forget((name) => name.startsWith("land") && !all.includes(name));
         all.forEach(stage.load);
       }
+      if (!met && trip.world.index && (trip.chapter === "landed" || trip.chapter === "walk")) (met = true), BRAWL.forEach(stage.load);
       waited = worst = 0;
       if (element.dataset.painted === undefined) element.dataset.painted = "";
     });
@@ -101,14 +106,26 @@ export const View = memo(function View({ game }: { game: Game }) {
     const much = off < 18 ? 0 : Math.min(1, off / FULL) / off;
     game.point([dx * much, dy * much]);
   };
+  /** What it's pointed at, from 0 to 1. */
+  const look = ({ clientX, clientY }: PointerEvent) => {
+    const { left, top, width, height } = pane.current!.getBoundingClientRect();
+    game.look([(clientX - left) / width, (clientY - top) / height]);
+  };
   const onDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button || finger.current || drawing.current) return;
+    const touch = event.pointerType !== "mouse";
+    if (event.button === 2 && game.dashes()) return look(event), game.dash(true, "aim"), game.dash(false);
+    if (event.button || finger.current || drawing.current || shooting.current !== null) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    look(event);
+    if (game.shoots(touch)) return (shooting.current = event.pointerId), game.shoot("picture", true);
+    if (game.grab()) return;
     if (game.shown().choice) return void (drawing.current = { id: event.pointerId, from: event.clientX, at: event.clientX });
     finger.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     steer();
   };
   const onMove = (event: PointerEvent) => {
+    // A mouse points without being pressed. A finger only does while it's down, and the one that walks doesn't.
+    if (event.pointerType === "mouse" || shooting.current === event.pointerId) look(event);
     const draws = drawing.current;
     if (draws?.id === event.pointerId) {
       const steps = Math.trunc((draws.at - event.clientX) / DRAWN);
@@ -118,6 +135,10 @@ export const View = memo(function View({ game }: { game: Game }) {
     if (finger.current?.id === event.pointerId) Object.assign(finger.current, { x: event.clientX, y: event.clientY });
   };
   const onUp = (event: PointerEvent) => {
+    if (shooting.current === event.pointerId && event.type !== "lostpointercapture") {
+      shooting.current = null;
+      return game.shoot("picture", false), void (event.pointerType === "mouse" || game.look(null));
+    }
     const draws = drawing.current;
     if (draws?.id === event.pointerId && !(event.type === "lostpointercapture" && event.target !== event.currentTarget)) {
       drawing.current = null;
@@ -130,9 +151,10 @@ export const View = memo(function View({ game }: { game: Game }) {
     if (finger.current?.id !== event.pointerId || (event.type === "lostpointercapture" && event.target !== event.currentTarget)) return;
     finger.current = null;
     game.point(null);
+    if (event.pointerType !== "mouse") game.look(null);
   };
   return (
-    <div ref={pane} className="aboard-window" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onLostPointerCapture={onUp} onContextMenu={(event) => event.preventDefault()}>
+    <div ref={pane} className="aboard-window" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onLostPointerCapture={onUp} onPointerLeave={(event) => event.pointerType === "mouse" && shooting.current === null && game.look(null)} onContextMenu={(event) => event.preventDefault()}>
       <canvas ref={canvas} aria-hidden />
       {blind && <p className="aboard-blind">This browser can’t draw it. Everything still works: the words say what’s going on, and the arrow says where.</p>}
       <div ref={mark} aria-hidden hidden className="aboard-mark"><i><ChevronRight /></i><span /><b /></div>

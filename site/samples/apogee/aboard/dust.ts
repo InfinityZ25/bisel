@@ -5,7 +5,7 @@ import { mix, soon, type Vec } from "./maths.js";
 
 const [LIGHT, GAS, GRAIN, RING] = [0, 1, 2, 3];
 type Speck = { at: Vec; go: Vec; kind: number; age: number; lasts: number; size: number; grows: number; tone: Vec; much: number; falls: number; slows: number; turn: number };
-const MOST = 340;
+const MOST = 420;
 const by = (much: number) => (Math.random() * 2 - 1) * much;
 
 export function createDust() {
@@ -52,6 +52,22 @@ export function createDust() {
     /** Bits of what comes off when she parts, or of ice when a wing gives. */
     bits(at: Vec, many: number, wide: number) {
       for (let each = 0; each < many; each += 1) add({ at: [at[0] + by(wide), at[1] + by(0.2), at[2] + by(wide)], go: [by(1.1), by(1.1) - 0.3, by(1.1)], kind: GRAIN, lasts: 2.2, size: 0.012 + Math.random() * 0.02, grows: 0, tone: [1.1, 1.1, 1.05], much: 0.9, slows: 40 });
+    },
+    /** You're off: a ring, and what it threw out the other way. */
+    whoosh([x, y, z]: Vec, [dx, dy]: readonly [number, number]) {
+      add({ at: [x - dx * 0.3, y + 0.1 - dy * 0.3, z], go: [-dx, -dy, 0], kind: RING, lasts: 0.4, size: 0.15, grows: 0.9, tone: [0.6, 1, 1.1], much: 0.6 });
+      for (let each = 0; each < 12; each += 1) add({ at: [x + by(0.2), y + by(0.3), z - 0.2], go: [-dx * (3 + Math.random() * 6) + by(0.8), -dy * (3 + Math.random() * 6) + by(0.8), by(0.5)], lasts: 0.45, size: 0.09, grows: 0.7, much: 0.42, slows: 0.5 });
+    },
+    /** And where you've been, for as long as it lasts. */
+    trail([x, y, z]: Vec, [dx, dy]: readonly [number, number]) {
+      for (const off of [-0.35, 0.1, 0.5]) add({ at: [x - dy * off + by(0.1), y + (dx * off || off) + by(0.1), z], go: [-dx * 2.5, -dy * 2.5, 0], kind: LIGHT, lasts: 0.38, size: 0.13, grows: -0.1, tone: [0.35, 1, 1.05], much: 0.9, slows: 0.4 });
+    },
+    /** One of them's gone, and it was all jelly. */
+    goo([x, y, z]: Vec, tone: Vec, wide: number) {
+      const many = Math.round(14 + wide * 16);
+      for (let each = 0; each < many; each += 1) add({ at: [x + by(0.3) * wide, y + by(0.3) * wide, z], go: [by(4.2) * (0.6 + wide * 0.4), by(3.6) + 1.6, by(1.6)], kind: GRAIN, lasts: 0.95, size: 0.035 + Math.random() * 0.06 * (0.6 + wide), grows: -0.02, tone: [tone[0] * 1.5 + 0.1, tone[1] * 1.5 + 0.1, tone[2] * 1.5 + 0.1], much: 1, falls: 7, slows: 3 });
+      add({ at: [x, y, z], go: [0, 0, 0], kind: RING, lasts: 0.42, size: 0.2 * wide, grows: 1.1 + wide, tone, much: 0.8 });
+      add({ at: [x, y, z], go: [0, 0, 0], kind: LIGHT, lasts: 0.26, size: 0.7 * wide + 0.3, grows: 0.8, tone, much: 0.8 });
     },
     /** What's left of a crystal for a moment, once it's yours. */
     glint([x, y, z]: Vec, wide: number) {

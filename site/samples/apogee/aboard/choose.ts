@@ -1,3 +1,4 @@
+import { armOf, arms, type Arm } from "./arms.js";
 import { SEAT } from "./shape.js";
 import { enter, say, type Deed, type Input, type Made, type Trip } from "./state.js";
 import { worldOf, type World } from "./worlds.js";
@@ -5,25 +6,41 @@ import { worldOf, type World } from "./worlds.js";
 /* Where to go next, and what to have made. Both are a row of things, one of them in front of you, and the same stick and the same button as everything else. */
 
 export type Choice = { of: "chart" | "drawers"; /** Which one's in front, and which one was. */ at: number; was: number; /** Seconds since it was opened and since it last moved, and how long the stick's been over. */ open: number; since: number; held: number; /** The stick's been let go of since it was opened. */ free: boolean };
+export type Part = Exclude<keyof Made, "engine">;
 export type Option = {
   id: string;
   /** On the chart: where. null is home, and what's further than anyone knows has none. */
   world?: World | null;
-  part?: Exclude<keyof Made, "engine">;
+  part?: Part;
+  /** Something for the blaster to do. It's paid for in stones. */
+  arm?: Arm;
   state: "here" | "open" | "far" | "unknown" | "full";
-  /** How many crystals the next one costs. */
+  /** How many crystals the next one costs, or stones. */
   price: number;
 };
-/** The best there is of anything but the engine, for which there's always a better one. */
-export const BEST = 5;
-const parts = ["pack", "boots", "magnet"] as const;
+/** What each better one costs, up to the best there is. For the engine there's always a better one. */
+const prices: Record<Part, readonly number[]> = {
+  jets: [5, 9, 15, 23, 32], pack: [6, 10, 16, 24, 34], boots: [6, 10, 16, 24, 34], magnet: [6, 10, 16, 24, 34],
+  // The first blaster's found, not made.
+  blaster: [0, 10, 16, 24, 34], shield: [12, 22, 36], bot: [18, 30, 44],
+};
+export const parts = Object.keys(prices) as Part[];
+export const bestOf = (part: Part) => prices[part].length;
+export const partPrice = (part: Part, level: number) => prices[part][level] ?? 0;
+/** All that can be made of anything, and how much of it has been. */
+export const MOST = parts.reduce((all, part) => all + bestOf(part), 0);
+export const madeOf = ({ made }: Pick<Trip, "made">) => parts.reduce((all, part) => all + made[part], 0);
+/** What's in the drawers by now. Nobody needs a shield who hasn't met anybody. */
+const drawersOf = ({ made }: Trip): Part[] => (made.blaster ? parts : parts.slice(0, 4));
 
 export const enginePrice = (level: number) => Math.min(60, 8 + 6 * level);
-export const partPrice = (level: number) => [6, 10, 16, 24, 34][level] ?? 0;
 
 export function optionsOf(trip: Trip): Option[] {
   const { known, made, choice, world, chapter } = trip;
-  if (choice?.of === "drawers") return parts.map((part) => ({ id: part, part, state: made[part] >= BEST ? "full" : "open", price: partPrice(made[part]) }));
+  if (choice?.of === "drawers") return [
+    ...drawersOf(trip).map((part): Option => ({ id: part, part, state: made[part] >= bestOf(part) ? "full" : "open", price: partPrice(part, made[part]) })),
+    ...(made.blaster ? arms : []).map((arm): Option => ({ id: arm, arm, state: trip.arm === arm ? "here" : trip.arms.includes(arm) ? "full" : "open", price: armOf[arm].stones })),
+  ];
   const price = enginePrice(made.engine);
   const away = chapter === "landed";
   return [
@@ -50,8 +67,13 @@ export function openChart(trip: Trip): boolean {
   open(trip, "chart", next(trip));
   return true;
 }
+/** With what they've least of in front, of all that they could have. */
 export function openDrawers(trip: Trip) {
-  open(trip, "drawers", Math.max(0, parts.findIndex((part) => trip.made[part] < BEST && partPrice(trip.made[part]) <= trip.crystals)));
+  const { made, crystals } = trip;
+  const all = drawersOf(trip);
+  const level = (part: Part) => made[part] - (part === "blaster" ? 1 : 0);
+  const can = all.filter((part) => made[part] < bestOf(part) && partPrice(part, made[part]) <= crystals).sort((a, b) => level(a) - level(b));
+  open(trip, "drawers", Math.max(0, all.indexOf(can[0])));
 }
 function open(trip: Trip, of: Choice["of"], at: number) {
   Object.assign(trip.you, { vx: 0, vy: 0, spin: 0 });
@@ -96,7 +118,8 @@ export function choosing(trip: Trip, input: Input, dt: number) {
 
 /** What the button does to the one in front. */
 export function deedOn(trip: Trip): Deed | null {
-  const { state, price } = current(trip);
+  const { state, price, arm } = current(trip);
+  if (arm) return state === "full" ? "use" : state === "open" && price <= trip.stones ? "make" : "shut";
   if (trip.choice!.of === "drawers") return state === "full" || price > trip.crystals ? "shut" : "make";
   if (state === "here") return "stay";
   if (state === "open") return "go";
@@ -104,13 +127,23 @@ export function deedOn(trip: Trip): Deed | null {
 }
 export function pressOn(trip: Trip) {
   const { made, choice } = trip;
-  const { world = null, part, price } = current(trip);
+  const { world = null, part, arm, price } = current(trip);
   switch (deedOn(trip)) {
     case "stay": case "shut": return shut(trip);
+    case "use": {
+      trip.arm = arm!;
+      return say(trip, "swap");
+    }
     case "make": {
+      choice!.open = 0.2;
+      if (arm) {
+        trip.stones -= price;
+        trip.arms = arms.filter((each) => each === arm || trip.arms.includes(each));
+        trip.arm = arm;
+        return say(trip, "make");
+      }
       trip.crystals -= price;
       made[part ?? "engine"] += 1;
-      choice!.open = 0.2;
       return say(trip, "make");
     }
     case "go": {
@@ -123,9 +156,9 @@ export function pressOn(trip: Trip) {
 }
 
 /** One of them, as small as it can be told: for a row of things to press. */
-export type Chip = { id: string; name: string; state: Option["state"]; /** Its colour, where it has one. */ hue: string | null; part: Option["part"] };
+export type Chip = { id: string; name: string; state: Option["state"]; /** Its colour, where it has one. */ hue: string | null; part: Option["part"]; arm: Option["arm"] };
 export const chipsOf = (trip: Trip): Chip[] =>
-  optionsOf(trip).map(({ id, world, part, state }) => ({ id, name: part ? names[part] : world ? world.name : world === null ? "Home" : "?", state, part, hue: part || world === undefined ? null : hueOf(world) }));
-const names = { pack: "Pack", boots: "Boots", magnet: "Magnet" };
+  optionsOf(trip).map(({ id, world, part, arm, state }) => ({ id, name: part ? names[part] : arm ? armOf[arm].name : world ? world.name : world === null ? "Home" : "?", state, part, arm, hue: part || arm || world === undefined ? null : hueOf(world) }));
+const names: Record<Part, string> = { jets: "Jets", pack: "Pack", boots: "Boots", magnet: "Magnet", blaster: "Blaster", shield: "Shield", bot: "Bot" };
 /** The middle one of its colours, as a screen has it. */
 const hueOf = (world: World | null) => (world ? (world.index ? `rgb(${world.look.ball.skin[1].map((part) => Math.round(255 * Math.min(1, part * 1.25) ** 0.4545)).join(" ")})` : "rgb(168 165 160)") : "rgb(66 122 190)");

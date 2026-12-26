@@ -1,12 +1,14 @@
 import { feelOf } from "bisel";
 
 import { chipsOf, choose, shut, type Chip, type Choice } from "./choose.js";
+import { ARM, isArmed, isOn, swap } from "./fight.js";
+import { hudOf, type Hud } from "./hud.js";
 import type { Vec } from "./maths.js";
 import { goal, pilot } from "./pilot.js";
-import { carry, flagsOn, getBook, resume, stateOf, write } from "./saved.js";
-import { whereIn, type Picture } from "./stage.js";
-import { begin, chapters, placeOf, type Chapter, type Deed, type Happened, type Input, type Trip } from "./state.js";
-import { deed, go } from "./trip.js";
+import { carry, empty, flagsOn, getBook, getPlace, resume, stateOf, usePlace, write, type Place } from "./saved.js";
+import { underIn, whereIn, type Picture } from "./stage.js";
+import { begin, chapters, placeOf, type By, type Chapter, type Deed, type Happened, type Input, type Trip, type Way } from "./state.js";
+import { deed, go, pick } from "./trip.js";
 import { createView, type Look } from "./view.js";
 import { dials, lamps, placeName, said, told } from "./words.js";
 import { MOON, worldBy } from "./worlds.js";
@@ -14,7 +16,7 @@ import { MOON, worldBy } from "./worlds.js";
 /* The clock of it, and every hand that's on it. React is told only when there's something else to say. */
 
 /** What there is to say, a few times a second at most. */
-export type Shown = { chapter: Chapter; place: string; /** What the two figures are of. */ dials: string; choice: { of: Choice["of"]; at: number; chips: Chip[] } | null; say: string; why: string; deed: Deed | null; lamps: ReturnType<typeof lamps>; auto: boolean; /** It goes by faster. */ hurry: boolean; /** Nobody's touched it for a while, and it's waiting. */ resting: boolean; over: boolean; told: { id: number; text: string } | null };
+export type Shown = { chapter: Chapter; place: string; /** What the two figures are of. */ dials: string; choice: { of: Choice["of"]; at: number; chips: Chip[] } | null; say: string; why: string; deed: Deed | null; lamps: ReturnType<typeof lamps>; auto: boolean; /** It goes by faster. */ hurry: boolean; /** Nobody's touched it for a while, and it's waiting. */ resting: boolean; over: boolean; told: { id: number; text: string } | null; hud: Hud; /** How often it's been put away where they'd want to know of it. */ saved: number };
 /** Where the one place is that takes it on, in the window. */
 export type Mark = { name: string; x: number; y: number; far: number; /** It's done from here. */ here: boolean };
 export type Frame = { trip: Trip; picture: Picture; mark: Mark | null; /** Where you are in it yourself. */ you: { x: number; y: number }; /** Which way it's being sent, by whoever has it. */ hand: Readonly<Input>; seconds: number };
@@ -24,6 +26,10 @@ export type Game = ReturnType<typeof createGame>;
 const RESTS = 45;
 /** No hand on it at all. */
 const NOBODY: Input = { x: 0, y: 0, press: false };
+/** Seconds between putting away what's been picked up meanwhile. */
+const SAVES = 4;
+/** What's worth being told that it's safe. */
+const LARGE = new Set<Happened>(["chapter", "plant", "wake", "make", "box", "safe", "friend"]);
 /** Which way each key is. */
 const ways: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 
@@ -48,11 +54,15 @@ export function createGame({ from, calm }: { /** Where the address says to begin
   let idle = 0;
   let resting = false;
   let line: Shown["told"] = null;
+  let paused = false;
+  let by: By = "keys";
+  /** What's been picked up and not put away yet, how long ago the last time was, and how many there have been. */
+  let [loot, since, saves] = [false, 0, 0];
   let seen: Pick<Look, "aspect" | "stripe"> = { aspect: 1.6, stripe: [0.72, 0.28, 0.06] };
   let last: Picture | null = null;
   let hand: Input = { x: 0, y: 0, press: false };
 
-  const hands = { stick: [0, 0] as readonly [number, number], finger: null as readonly [number, number] | null, keys: new Set<string>(), press: new Set<string>() };
+  const hands = { stick: [0, 0] as readonly [number, number], finger: null as readonly [number, number] | null, keys: new Set<string>(), press: new Set<string>(), lean: null as Way | null, /** Where in the window the mouse or a finger is, from 0 to 1. */ spot: null as Way | null, shoot: new Set<string>(), dash: null as "there" | "aim" | null };
   /** What was put on it since it was last looked at, and what's been let go of again by then. That's only let go of once it's been seen: a quick press isn't lost on a slow screen. */
   const fresh = new Set<string>();
   const off = new Map<string, () => void>();
@@ -66,14 +76,30 @@ export function createGame({ from, calm }: { /** Where the address says to begin
     if (auto) return pilot(trip);
     let [x, y] = hands.finger ?? hands.stick;
     for (const key of hands.keys) if (ways[key]) (x += ways[key][0]), (y += ways[key][1]);
-    return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), press: hands.press.size > 0 };
+    (x = Math.max(-1, Math.min(1, x))), (y = Math.max(-1, Math.min(1, y)));
+    const aim = by === "pad" || hands.shoot.has("f") ? null : aimed();
+    const there: Way = Math.hypot(x, y) > 0.3 ? [x, y] : (aim ?? [trip.you.face < 0 ? -1 : 1, 0]);
+    return { x, y, press: hands.press.size > 0, lean: by === "pad" ? hands.lean : null, aim, shoot: hands.shoot.size > 0, dash: hands.dash && (hands.dash === "aim" ? (aim ?? there) : there) };
   };
+  /** From where you are to what's under the mouse, as it's seen now. */
+  const aimed = (): Way | null => {
+    if (!hands.spot || !last) return null;
+    const [x, y] = underIn(last, seen.aspect, hands.spot);
+    const you = placeOf(trip);
+    const [dx, dy] = [x - you.x, y - you.y - (trip.you.inside ? 0.1 : ARM.y)];
+    const long = Math.hypot(dx, dy);
+    return long < 0.2 ? null : [dx / long, dy / long];
+  };
+  /** A dash can be asked for wherever there's something to do it with. */
+  const dashes = () => trip.made.jets > 0 && !trip.you.inside && !trip.choice;
+  /** The picture's for shooting at, and not for walking to. A finger does both, so it only is while there's somebody there. */
+  const shoots = (touch: boolean) => trip.chapter === "walk" && !trip.way && isArmed(trip) && !trip.rover?.on && (!touch || isOn(trip));
 
   let shown: Shown;
   let written = "";
   const tell = () => {
     const { chapter, choice } = trip;
-    const now = { chapter, place: placeName(trip), dials: dials(trip).map(({ name, unit, most }) => `${name} ${unit} ${most}`).join(), choice: choice && { of: choice.of, at: choice.at, chips: chipsOf(trip) }, ...said(trip), deed: deed(trip), lamps: lamps(trip), auto, hurry: trip.hurry, resting, over: chapter === "sea" && trip.since > 2.6, told: line };
+    const now = { chapter, place: placeName(trip), dials: dials(trip).map(({ name, unit, most }) => `${name} ${unit} ${most}`).join(), choice: choice && { of: choice.of, at: choice.at, chips: chipsOf(trip) }, ...said(trip), deed: deed(trip), lamps: lamps(trip), auto, hurry: trip.hurry, resting, over: chapter === "sea" && trip.since > 2.6, told: line, hud: hudOf(trip), saved: saves };
     const text = JSON.stringify(now);
     if (text === written) return;
     written = text;
@@ -84,6 +110,7 @@ export function createGame({ from, calm }: { /** Where the address says to begin
     // What's in the book already isn't written in it twice.
     const next = stateOf(trip, base);
     write(next);
+    [loot, since] = [false, 0];
   };
   /** From here on it's what's in the book that was there before. */
   const turn = () => {
@@ -92,6 +119,7 @@ export function createGame({ from, calm }: { /** Where the address says to begin
   };
   const keep = (what: Happened) => {
     const book = getBook();
+    if (LARGE.has(what) && chapters.indexOf(trip.chapter) > 0) saves += 1;
     switch (what) {
       case "rock": write({ found: [...new Set([...book.found, trip.rocks.at(-1)!])] }); return save();
       case "plant": {
@@ -104,7 +132,8 @@ export function createGame({ from, calm }: { /** Where the address says to begin
       case "splash": return write({ trips: book.trips + 1 });
       // What was left on the last one is in the book, and there's nothing on this one yet.
       case "chapter": if (trip.chapter === "above") turn(); return save();
-      case "pull": case "wake": case "make": case "go": case "wave": case "friend": return save();
+      case "pull": case "wake": case "make": case "go": case "wave": case "friend": case "box": case "beaten": case "safe": case "swap": return save();
+      case "crystal": case "pop": loot = true; return;
     }
   };
 
@@ -122,16 +151,17 @@ export function createGame({ from, calm }: { /** Where the address says to begin
   };
   const tick = (now: number) => {
     frame = 0;
-    if (hidden || resting) return;
+    if (hidden || resting || paused) return;
     const seconds = Math.min(0.25, before ? (now - before) / 1000 : 1 / 60);
     before = now;
     if (gap) go(trip, NOBODY, 1 / 120);
     [loose, gap] = [off.size > 0, false];
+    trip.by = by;
     hand = input();
     fresh.clear();
     off.forEach((drop) => drop());
     off.clear();
-    const busy = auto || hand.press || hand.x || hand.y;
+    const busy = auto || hand.press || hand.x || hand.y || hand.lean || hand.shoot;
     idle = busy && trip.chapter !== "sea" ? 0 : idle + seconds;
     // Held over, the stick goes on along the chart. On a slow screen a tap lasts for a picture or two, and that isn't held.
     go(trip, hand, trip.choice ? Math.min(seconds, 0.12) : seconds);
@@ -142,6 +172,8 @@ export function createGame({ from, calm }: { /** Where the address says to begin
       if (text) line = { id: (line?.id ?? 0) + 1, text };
       keep(what);
     }
+    since += seconds;
+    if (loot && since > SAVES) save();
     const loud = trip.news.length > 0;
     trip.news.length = 0;
     if (idle > (trip.chapter === "sea" ? 25 : RESTS)) {
@@ -153,7 +185,7 @@ export function createGame({ from, calm }: { /** Where the address says to begin
     if (!resting) frame = requestAnimationFrame(tick);
   };
   const run = () => {
-    if (frame || hidden || resting) return;
+    if (frame || hidden || resting || paused) return;
     before = 0;
     frame = requestAnimationFrame(tick);
   };
@@ -181,6 +213,24 @@ export function createGame({ from, calm }: { /** Where the address says to begin
     if (fresh.has(name)) return void off.set(name, drop);
     drop();
     loose = true;
+  };
+  /** Whatever was going on, it's this now. */
+  const afresh = (next: Trip) => {
+    trip = next;
+    view = createView();
+    last = line = null;
+    auto = false;
+    wake();
+    tell();
+    if (paused) paint(0);
+    run();
+  };
+  const letGo = () => {
+    fresh.clear();
+    off.clear();
+    loose = true;
+    for (const each of [hands.keys, hands.press, hands.shoot]) each.clear();
+    Object.assign(hands, { stick: [0, 0], finger: null, lean: null, dash: null });
   };
   turn();
   tell();
@@ -222,14 +272,71 @@ export function createGame({ from, calm }: { /** Where the address says to begin
       else leave(key, () => hands.keys.delete(key));
       return true;
     },
-    letGo() {
-      fresh.clear();
-      off.clear();
-      loose = true;
-      hands.keys.clear();
-      hands.press.clear();
-      hands.stick = [0, 0];
-      hands.finger = null;
+    letGo,
+    /** What it's done with now. */
+    by(what: By) {
+      if (by === what) return;
+      by = what;
+      if (by === "pad") hands.spot = null;
+      tell();
+    },
+    lean(way: Way | null) {
+      const put = () => void (hands.lean = way);
+      if (way) take("lean", put);
+      else leave("lean", put);
+    },
+    /** Where in the window it's pointed at, and whether that's a hand on it. */
+    look: (spot: Way | null) => void (hands.spot = spot),
+    shoots,
+    dashes,
+    shoot(with_: string, down: boolean) {
+      if (down) take(`shoot ${with_}`, () => hands.shoot.add(with_));
+      else leave(`shoot ${with_}`, () => hands.shoot.delete(with_));
+    },
+    dash(down: boolean, to: "there" | "aim" = "there") {
+      if (down) take("dash", () => (hands.dash = to));
+      else leave("dash", () => (hands.dash = null));
+    },
+    /** The next thing for the blaster to do, or the one before. Or the one in that place, if they have it. */
+    swap(way: number, of?: number) {
+      if (trip.chapter !== "walk" || trip.choice) return;
+      const { arms } = trip;
+      if (of !== undefined && !arms[of]) return;
+      mine();
+      swap(trip, of === undefined ? way : of - arms.indexOf(trip.arm));
+      tell();
+    },
+    /** A press on the duck itself, or with it in hand on wherever it's to go. True if it was one of those. */
+    grab(): boolean {
+      if (!hands.spot || !last || !trip.you.inside || trip.way || trip.choice) return false;
+      const [x, y] = underIn(last, seen.aspect, hands.spot);
+      if (trip.you.toy) take("press toss", () => hands.press.add("toss")), leave("press toss", () => hands.press.delete("toss"));
+      else if (pick(trip, x - trip.ship.x, y - trip.ship.y)) mine();
+      else return false;
+      return true;
+    },
+    /** Stands still, with everything put away, until it's let go on. */
+    pause(on: boolean) {
+      if (paused === on) return;
+      paused = on;
+      letGo();
+      if (on) (cancelAnimationFrame(frame), (frame = 0), save());
+      else wake(), run();
+    },
+    /** Another place to keep it, and what's in there. */
+    usePlace(which: Place) {
+      if (which === getPlace()) return;
+      save();
+      usePlace(which);
+      turn();
+      afresh(resume(base));
+    },
+    /** Nothing's in it any more. It's the start of another. */
+    empty(which: Place) {
+      empty(which);
+      if (which !== getPlace()) return;
+      turn();
+      afresh(resume(base));
     },
     setAuto(on: boolean) {
       auto = on;
@@ -244,7 +351,7 @@ export function createGame({ from, calm }: { /** Where the address says to begin
       choose(trip, further ? trip.choice.at + at : at);
       tell();
     },
-    shut() {
+    shut(): boolean {
       if (!trip.choice) return false;
       mine();
       shut(trip);
@@ -262,13 +369,7 @@ export function createGame({ from, calm }: { /** Where the address says to begin
       const been = getBook().trips > 0;
       write({ chapter: "aboard", wing: been ? 3 : 0, parcel: been, flag: null, rocks: [], taken: [], world: 0, to: 0 });
       turn();
-      trip = resume(base);
-      view = createView();
-      line = null;
-      auto = false;
-      wake();
-      tell();
-      run();
+      afresh(resume(base));
     },
     hide(now: boolean) {
       if (now === hidden) return;

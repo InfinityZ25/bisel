@@ -1,5 +1,5 @@
-import { Button, Facts, Gauge, IconButton, Island, IslandActivity, Popover, PowerButton, SoundToggle, Surface, cn, type GaugeHandle } from "bisel";
-import { ArrowLeft, FastForward, Hand, Navigation, Settings2, X } from "lucide-react";
+import { Button, Facts, Gauge, IconButton, Island, IslandActivity, PowerButton, SoundToggle, Surface, cn, type GaugeHandle } from "bisel";
+import { ArrowLeft, FastForward, Hand, Navigation, Pause, X } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { relight, takePad, useByPad } from "../pads.js";
@@ -8,23 +8,33 @@ import css from "./aboard.css?inline";
 import { createAnswers } from "./answers.js";
 import { Chooser } from "./chooser.js";
 import { createGame, type Game, type Shown } from "./game.js";
+import { Overlay, Saved } from "./overlay.js";
 import { useBook } from "./saved.js";
+import type { By } from "./state.js";
 import { Stick } from "./stick.js";
 import { View } from "./window.js";
 import { called, deeds, dials } from "./words.js";
 import { worldOf } from "./worlds.js";
 
-const FeelSettings = lazy(() => import("../settings.js"));
+const Menu = lazy(() => import("./menu.js"));
 const icons = "[&_svg]:size-4.5";
 
 /** Everything after orbit: aboard Wren, outside her, to the Moon, to wherever's next, and home. */
 export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the address says to begin. */ from: string | undefined; calm: () => boolean; onBack: () => void; onAgain: () => void }) {
   const [game] = useState(() => createGame({ from, calm }));
   const shown = useSyncExternalStore(game.watch, game.shown, game.shown);
+  /** She waits, for as long as the menu's open. It isn't fetched before. */
+  const [paused, setPaused] = useState(false);
   const [asked, setAsked] = useState(false);
+  const [by, setBy] = useState<By>(() => (matchMedia("(pointer: coarse)").matches ? "touch" : "keys"));
   const stage = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const { chapter, place, choice, say, why, told, lamps, over, resting } = shown;
+  const { chapter, place, choice, say, why, told, lamps, over, resting, hud, saved } = shown;
+  const pause = useCallback((on: boolean) => {
+    if (on) setAsked(true);
+    setPaused(on);
+    game.pause(on);
+  }, [game]);
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -45,6 +55,22 @@ export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the 
       game.stop();
     };
   }, [game]);
+  // Whatever was touched last is what it's done with, and what's said is about that.
+  const pad = useByPad() !== null;
+  const now = pad ? "pad" : by;
+  useEffect(() => game.by(now), [game, now]);
+  useEffect(() => {
+    const onHand = (event: Event) => {
+      const { pointerType } = event as PointerEvent;
+      setBy(event.type === "keydown" || pointerType === "mouse" ? "keys" : "touch");
+    };
+    addEventListener("pointerdown", onHand, true);
+    addEventListener("keydown", onHand, true);
+    return () => {
+      removeEventListener("pointerdown", onHand, true);
+      removeEventListener("keydown", onHand, true);
+    };
+  }, []);
   useEffect(() => {
     if (resting) stage.current?.querySelector<HTMLElement>(".aboard-rests")?.scrollIntoView({ block: "nearest" });
   }, [resting]);
@@ -61,15 +87,24 @@ export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the 
       game.steer([x, -y]);
       return true;
     },
+    lean(x, y) {
+      if (done.current) return false;
+      game.lean(x || y ? [x, -y] : null);
+      return true;
+    },
     button(name, down) {
       if (done.current && down) return false;
-      if (name === "a" || name === "rt") return game.press(`pad ${name}`, down), true;
+      if (name === "a") return game.press("pad", down), true;
+      // Out there it's what shoots. Everywhere else it's the button, for whoever's used to that.
+      if (name === "rt") return down && game.shoots(false) ? game.shoot("pad", true) : (game.press("trigger", down), down || game.shoot("pad", false)), true;
       if (!down) return true;
       const { auto, hurry, choice } = game.shown();
-      if (name === "b") return game.shut(), true;
+      const on = name === "r" ? 1 : -1;
+      if (name === "b" && game.shut()) return true;
+      if (name === "b" || name === "lt") return game.dashes() && (game.dash(true), game.dash(false)), true;
       if (name === "x") return choice || game.setAuto(!auto), true;
       if (name === "y") return game.hurry(!hurry), true;
-      if (name === "l" || name === "r") return game.choose(name === "r" ? 1 : -1, true), true;
+      if (name === "l" || name === "r") return choice ? game.choose(on, true) : game.swap(on), true;
       return false;
     },
   }), [game]);
@@ -84,9 +119,17 @@ export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the 
       const target = event.target as HTMLElement;
       const down = event.type === "keydown";
       if (event.ctrlKey || event.metaKey || event.altKey || (down && target.closest?.("[role=dialog], input"))) return;
-      if (event.key === "Escape" && down && game.shut()) return void event.preventDefault();
-      if (game.key(event.key, down)) return void event.preventDefault();
-      if (event.key !== " " && event.key !== "Enter") return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if ((key === "Escape" || key === "p") && down && !event.repeat) {
+        if (key === "p" || !game.shut()) pause(true);
+        return void event.preventDefault();
+      }
+      if (game.key(key, down)) return void event.preventDefault();
+      if (key === "f") return event.repeat || game.shoot("f", down);
+      if (key === "Shift") return void (event.repeat || !down || !game.dashes() || (game.dash(true), game.dash(false)));
+      if (down && !event.repeat && (key === "q" || key === "e")) return game.swap(key === "e" ? 1 : -1);
+      if (down && /^[1-5]$/.test(key)) return game.swap(0, Number(key) - 1);
+      if (key !== " " && key !== "Enter") return;
       if (down && other(target)) return void (event.repeat || ours.delete(event.key));
       // What went down on another button has to come up on it too, or that's never pressed.
       if (down) ours.add(event.key);
@@ -100,7 +143,7 @@ export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the 
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
     };
-  }, [game]);
+  }, [game, pause]);
 
   return (
     <div ref={stage} className="aboard">
@@ -113,9 +156,11 @@ export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the 
         </div>
         <div className="flex items-center gap-1.5">
           <SoundToggle className="apogee-sound raised" />
-          <Popover label="How it feels" align="end" className="w-72" onOpenChange={() => setAsked(true)} trigger={<IconButton data-settings="" label="Sound, light and shaking" variant="secondary" className={icons}><Settings2 aria-hidden /></IconButton>}>{asked && <Suspense fallback={<div className="h-72" />}><FeelSettings /></Suspense>}</Popover>
+          <IconButton data-settings="" label="Stop for a while" variant="secondary" onClick={() => pause(true)} className={icons}><Pause aria-hidden /></IconButton>
         </div>
       </header>
+      {!over && <Overlay game={game} hud={hud} />}
+      <Saved times={saved} />
       <div className="apogee-island"><Island label="The trip" contained>
         <IslandActivity
           id="trip"
@@ -142,6 +187,7 @@ export default function Aboard({ from, calm, onBack, onAgain }: { /** Where the 
           </div>
         )}
       </section>
+      {asked && <Suspense fallback={null}><Menu game={game} by={now} open={paused} onClose={() => pause(false)} /></Suspense>}
       <p role="status" className="sr-only">{told ? `${told.text} ` : ""}{say} {why}</p>
     </div>
   );

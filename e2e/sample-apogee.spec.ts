@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { makePad } from "./pad.js";
+import { hidePads, makePad } from "./pad.js";
 
 const [PHONE, DESK] = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 /** For what the day itself takes. A machine without a graphics card can be half a minute over its first picture, and the count waits for it. */
@@ -42,6 +42,8 @@ const flip = async (page: Page, name: string) => {
   }).toPass();
 };
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+test.beforeEach(({ page }) => hidePads(page));
 
 test("the count starts, something goes wrong, and one button puts it right", async ({ page }) => {
   test.slow();

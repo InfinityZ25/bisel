@@ -1,10 +1,11 @@
 import { cn, onSize } from "bisel";
-import { Backpack, Footprints, Lock, Magnet } from "lucide-react";
+import { Backpack, Bot, Check, ChevronsUp, Footprints, Heart, Lock, Magnet, Swords } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { Game, Shown } from "./game.js";
+import { shots } from "./overlay.js";
 
-const icons = { pack: Backpack, boots: Footprints, magnet: Magnet };
+const icons = { jets: ChevronsUp, pack: Backpack, boots: Footprints, magnet: Magnet, blaster: Swords, shield: Heart, bot: Bot };
 
 /** What there is to choose from, in a row over the window. The stick goes along it too, and so does a finger on the picture. */
 export function Chooser({ game, choice: { of, at, chips } }: { game: Game; choice: NonNullable<Shown["choice"]> }) {
@@ -19,8 +20,8 @@ export function Chooser({ game, choice: { of, at, chips } }: { game: Game; choic
   }, [at]);
   return (
     <div ref={row} role="radiogroup" aria-label={of === "chart" ? "Where to" : "What to make"} className="aboard-chooser">
-      {chips.map(({ id, name, state, hue, part }, index) => {
-        const Icon = part && icons[part];
+      {chips.map(({ id, name, state, hue, part, arm }, index) => {
+        const Icon = part ? icons[part] : arm && shots[arm];
         return (
           <button
             key={id}
@@ -41,6 +42,7 @@ export function Chooser({ game, choice: { of, at, chips } }: { game: Game; choic
             {Icon ? <Icon aria-hidden /> : <i aria-hidden style={hue ? { background: hue } : undefined}>{hue ? null : "?"}</i>}
             {id !== "unknown" && <span>{name}</span>}
             {state === "far" && <Lock aria-hidden />}
+            {arm && state === "here" && <Check aria-hidden />}
           </button>
         );
       })}

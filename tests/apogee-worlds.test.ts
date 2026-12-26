@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { GATE, LONG, ROOM, setOff } from "../site/samples/apogee/aboard/between.js";
-import { BEST, choose, chipsOf, deedOn, enginePrice, optionsOf } from "../site/samples/apogee/aboard/choose.js";
+import { bestOf, choose, chipsOf, deedOn, enginePrice, optionsOf } from "../site/samples/apogee/aboard/choose.js";
 import { FAR, LEVEL } from "../site/samples/apogee/aboard/land.js";
 import { goal, pilot } from "../site/samples/apogee/aboard/pilot.js";
 import { nothing, readBook, resume, stateOf } from "../site/samples/apogee/aboard/saved.js";
 import { STAND } from "../site/samples/apogee/aboard/shape.js";
-import { begin, ladder, type Chapter, type Happened, type Input, type Trip } from "../site/samples/apogee/aboard/state.js";
+import { bare, begin, ladder, type Chapter, type Happened, type Input, type Trip } from "../site/samples/apogee/aboard/state.js";
 import { deed, go } from "../site/samples/apogee/aboard/trip.js";
 import { blows } from "../site/samples/apogee/aboard/walk.js";
 import { deeds, dials, placeName, said } from "../site/samples/apogee/aboard/words.js";
@@ -118,7 +118,7 @@ describe("going on from one to the next", () => {
   });
 
   it("goes along the chart with the stick, one at a time, and down is out", () => {
-    const trip = Object.assign(begin("landed", 3, mars), { known: 6, made: { engine: 6, pack: 0, boots: 0, magnet: 0 } });
+    const trip = Object.assign(begin("landed", 3, mars), { known: 6, made: { ...bare, engine: 6 } });
     until(trip, () => trip.choice?.of === "chart");
     choose(trip, 0);
     go(trip, idle, FRAME);
@@ -143,8 +143,8 @@ describe("going on from one to the next", () => {
     until(trip, () => trip.you.grounded, () => idle);
     expect(deed(trip)).toBe("drawers");
     press(trip);
-    for (let each = 0; each < BEST; each += 1) press(trip);
-    expect(trip.made.pack).toBe(BEST);
+    for (let each = 0; each < bestOf("jets"); each += 1) press(trip);
+    expect(trip.made.jets).toBe(bestOf("jets"));
     expect(optionsOf(trip)[0].state).toBe("full");
     expect(deedOn(trip)).toBe("shut");
   });
@@ -266,7 +266,7 @@ describe("what's only on some of them", () => {
 
 describe("what's kept of the way", () => {
   it("goes on from any part of it, with the crystals and all that's been made", () => {
-    const trip = Object.assign(begin("landed", 3, mars), { known: 4, crystals: 21, made: { engine: 3, pack: 2, boots: 1, magnet: 0 } });
+    const trip = Object.assign(begin("landed", 3, mars), { known: 4, crystals: 21, made: { ...bare, engine: 3, pack: 2, boots: 1 } });
     until(trip, () => trip.choice?.of === "chart");
     choose(trip, 4);
     press(trip);

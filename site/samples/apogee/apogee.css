@@ -65,6 +65,23 @@
 .apogee-island {
   display: none;
 }
+/* The way back to where they'd got to. It stands over the window, under who's on the pad. */
+.apogee-on {
+  position: absolute;
+  inset: 4rem auto auto 0.75rem;
+  z-index: 1;
+}
+.apogee-on-has {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  & > svg {
+    width: 1rem;
+    height: 1rem;
+    color: light-dark(oklch(0.55 0.11 210), #5fe3f2);
+  }
+}
 
 /* ---- The console ---- */
 .apogee-desk {

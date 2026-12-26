@@ -1,7 +1,7 @@
 import { FAR } from "./land.js";
 import { ease, soon } from "./maths.js";
 import { STAND } from "./shape.js";
-import { ladder, say, still, type Deed, type Input, type Trip } from "./state.js";
+import { boxAt, ladder, say, still, type Deed, type Input, type Trip, type Way } from "./state.js";
 import { worldOf, type World } from "./worlds.js";
 
 /* On foot, on whichever world it is: walking, jumping, flying where there's the air for it, and being driven about. */
@@ -32,13 +32,59 @@ export function footing({ ground, stones }: World, x: number, feet: number): { h
 
 const rockBy = ({ you, world, rocks }: Trip) => world.finds.find(({ id, x }) => !rocks.includes(id) && Math.abs(you.x - x) < 1.3);
 
+/* ---- Off, that way ---- */
+/** How many times before you've to touch the ground again, how fast it is, and how long it takes. */
+export const jetsOf = ({ made: { jets } }: Trip) => (jets ? 2 + Math.floor((jets - 1) / 2) : 0);
+const DASH = { takes: 0.2, fast: 13, more: 1.1 };
+const leans = (way: Way | null | undefined, much = 0.4): way is Way => !!way && Math.hypot(...way) > much;
+/** Which way the button would have you off now. Held over, the other stick says. Without it, it's a second press in the air. */
+export function off(trip: Trip): Way | null {
+  const { you, hand, world, rover } = trip;
+  if (you.jets < 1 || rover?.on || you.inside) return null;
+  if (leans(hand.lean)) return hand.lean;
+  const way: Way = [hand.x, hand.y];
+  if (trip.chapter !== "walk" || world.wings || you.grounded || !leans(way)) return null;
+  // Between two steps nobody's on the ground either, and what they want then is to jump.
+  return trip.jump || you.y - STAND - footing(world, you.x, you.y - STAND).high > 0.5 ? way : null;
+}
+export function dash(trip: Trip, [x, y]: Way) {
+  const { you } = trip;
+  if (you.jets < 1 || trip.rover?.on || you.busy) return;
+  const long = Math.hypot(x, y) || 1;
+  you.jets -= 1;
+  you.dash = DASH.takes;
+  you.push = [x / long, y / long];
+  you.safe = Math.max(you.safe, DASH.takes + 0.15);
+  if (Math.abs(x / long) > 0.2) you.face = Math.sign(x);
+  // It isn't the jump that got you up there.
+  trip.jump = null;
+  if (you.grounded && y / long > -0.3) (you.y += 0.09), (you.grounded = false);
+  say(trip, "dash");
+}
+/** As fast as that, for as long as it lasts, and at the end of it what's left. True while it does. */
+export function dashing(trip: Trip, dt: number): boolean {
+  const { you, made } = trip;
+  if (you.dash <= 0) return (you.dash = 0), false;
+  you.dash -= dt;
+  const fast = DASH.fast + DASH.more * made.jets;
+  const [x, y] = you.push;
+  Object.assign(you, { vx: x * fast, vy: y * fast });
+  if (you.dash <= 0) Object.assign(you, { dash: 0, vx: you.vx * 0.5, vy: you.vy * (y > 0 ? 0.26 : 0.7) });
+  return true;
+}
+
 /** What the button would do from here. */
 export function deedOnFoot(trip: Trip): Deed {
   const { you, world, friend, rover } = trip;
+  if (off(trip)) return "dash";
   // From up on a stone nobody can reach the ground.
   if (you.grounded && you.y - STAND - world.ground(you.x) < 0.7) {
     if (trip.flag === null && Math.abs(you.x - world.rise) < 2.4) return "plant";
     if (!trip.probe && Math.abs(you.x - world.probe) < 1.8) return "wake";
+    // Awake, it can call them back, for whoever hasn't had enough of them.
+    if (trip.fight.won && !trip.fight.siege && Math.abs(you.x - world.probe) < 1.3) return "call";
+    const box = boxAt(trip);
+    if (box !== null && Math.abs(you.x - box) < 1.3) return "box";
     if (rockBy(trip)) return "rock";
     if (Math.abs(you.x - ladder(trip)) < 1.15) return "climb";
     if (friend && !friend.with && Math.abs(friend.x - you.x) < 2.6) return "wave";
@@ -52,6 +98,22 @@ export function pressOnFoot(trip: Trip, what: Deed): boolean {
   const { you, world } = trip;
   if (what !== "jump") leave(trip);
   switch (what) {
+    case "dash": dash(trip, off(trip)!); return true;
+    case "box": {
+      you.busy = { pose: "bend", left: 0.9 };
+      you.vx = 0;
+      trip.made.blaster = 1;
+      trip.fight.waits = 2.4;
+      say(trip, "box");
+      return true;
+    }
+    case "call": {
+      you.busy = { pose: "wave", left: 0.8 };
+      you.vx = 0;
+      Object.assign(trip.fight, { siege: 1, waits: 2.2, foes: [], shots: [] });
+      say(trip, "siege");
+      return true;
+    }
     case "jump": leap(trip); return true;
     case "fly": return true;
     case "rock": {
@@ -60,6 +122,7 @@ export function pressOnFoot(trip: Trip, what: Deed): boolean {
       you.face = Math.sign(rock.x - you.x) || you.face;
       you.vx = 0;
       trip.rocks.push(rock.id);
+      trip.stones += 1;
       say(trip, "rock");
       return true;
     }
@@ -123,7 +186,8 @@ export function onFoot(trip: Trip, input: Input, dt: number) {
   if (trip.rover?.on) return drive(trip, input, dt);
   you.turn *= 1 - soon(dt, 0.2);
   const busy = you.busy !== null;
-  const spread = world.wings && !you.grounded;
+  const going = dashing(trip, dt);
+  const spread = world.wings && !you.grounded && !going;
   you.wings += ((spread ? 1 : 0) - you.wings) * soon(dt, 0.14);
   const wish = busy ? 0 : input.x * (spread ? 5.6 : paceOf(trip));
   const under = world.ground(you.x);
@@ -131,10 +195,24 @@ export function onFoot(trip: Trip, input: Input, dt: number) {
     you.vx += (wish - you.vx) * soon(dt, 0.28);
     if (input.y > 0.5 && !busy) leap(trip);
     you.boost = Math.min(1, you.boost + dt * 2);
-  } else {
+    you.jets = Math.min(jetsOf(trip), you.jets + dt * 5);
+  } else if (!going) {
     you.vx += (wish - you.vx) * soon(dt, spread ? 0.5 : 0.9);
     const up = input.press || input.y > 0.5;
-    if (spread && up) {
+    const { lean } = input;
+    if (input.press && made.jets && you.boost > 0 && leans(lean)) {
+      // With the other stick over, the pack pushes that way and not up.
+      const [x, y] = lean;
+      const push = 15 + made.jets;
+      you.vx += (x * 9.5 - you.vx) * soon(dt, 0.3) * Math.abs(x);
+      you.vy += y * push * dt + world.pull * Math.max(0, 1 + Math.min(0, y) * 2) * dt;
+      you.vy = Math.max(-11, Math.min(5.5, you.vy));
+      you.boost -= dt / (1.1 * (1 + 0.2 * made.pack));
+      trip.jump = null;
+    } else if (input.y < -0.5) {
+      // Nobody who wants to be down has to wait for it.
+      if (you.vy > -10) you.vy -= (spread ? 7 : 16) * dt;
+    } else if (spread && up) {
       // As often as you like, for as long as you like.
       const beat = Math.floor(you.beat);
       you.beat += dt * 1.9;
@@ -146,18 +224,24 @@ export function onFoot(trip: Trip, input: Input, dt: number) {
       // Held, the pack on your back carries you further up.
       you.vy += (world.pull + (you.vy < Math.sqrt(world.pull) * 4 ? 1.48 : 0)) * dt;
       you.boost -= dt / (1.35 * (1 + 0.2 * made.pack));
+    } else if (!up && trip.jump && you.vy > 0) {
+      // Let go of early, it's only a small jump.
+      you.vy -= (2.2 + world.pull * 1.1) * dt;
     }
   }
-  if (Math.abs(input.x) > 0.15 && !busy) you.face += (Math.sign(input.x) - you.face) * soon(dt, 0.1);
-  you.vy -= world.pull * dt;
+  // Pointing somewhere, that's where you look, whichever way you run.
+  if (Math.abs(input.x) > 0.15 && !busy && trip.fight.up < 0.5) you.face += (Math.sign(input.x) - you.face) * soon(dt, 0.1);
+  if (!going) you.vy -= world.pull * dt;
   // Air holds on to what falls through it.
-  if (you.vy < 0) you.vy -= you.vy * Math.min(1, ((world.pull * world.air) / 1.2) * dt);
+  if (you.vy < 0 && !going && input.y > -0.5) you.vy -= you.vy * Math.min(1, ((world.pull * world.air) / 1.2) * dt);
+  // With somebody about nobody wants to be up there for long.
+  const [most, fast] = trip.fight.foes.length ? [BLOWN / 3, 3.5] : [BLOWN, 8];
   for (const vent of world.vents) {
-    if (Math.abs(you.x - vent) > 1.4 || blows(trip.time, vent) < 0.6 || you.y - STAND - under > BLOWN) continue;
+    if (Math.abs(you.x - vent) > 1.4 || blows(trip.time, vent) < 0.6 || you.y - STAND - under > most) continue;
     if (you.vy < 1) say(trip, "vent");
-    you.vy = Math.min(8, you.vy + (world.pull + 26) * dt);
+    you.vy = Math.min(Math.max(fast, you.vy), you.vy + (world.pull + 26) * dt);
     you.vx *= 1 - soon(dt, 0.4);
-    Object.assign(you, { grounded: false, boost: 1 });
+    Object.assign(you, { grounded: false, boost: 1, jets: jetsOf(trip) });
     trip.jump = null;
   }
   const feet = you.y - STAND;
@@ -169,7 +253,11 @@ export function onFoot(trip: Trip, input: Input, dt: number) {
   const foot = high + STAND;
   if (trip.jump) trip.jump.top = Math.max(trip.jump.top, you.y);
   if (you.y <= foot) {
-    if (!you.grounded) fall(trip, -you.vy, hangs);
+    if (!you.grounded) {
+      // Come down on them as hard as that, and whoever's near feels it.
+      if (you.vy < -11 && made.jets) (you.dash = -1), (you.vx *= 0.4), say(trip, "stomp");
+      fall(trip, -you.vy, hangs);
+    }
     Object.assign(you, { y: foot, vy: 0, grounded: true });
   } else if (you.y > foot + 0.07) you.grounded = false;
   else if (you.grounded) Object.assign(you, { y: foot, vy: 0 });

@@ -1,6 +1,8 @@
-import { BEST, enginePrice, optionsOf, type Option } from "./choose.js";
+import { armOf } from "./arms.js";
+import { MOST, enginePrice, madeOf, optionsOf, type Option } from "./choose.js";
+import { isArmed, nameOfBig, theBig } from "./fight.js";
 import { FEET, STAND } from "./shape.js";
-import { LINE, MOON_FAR, isReady, outBy, type Chapter, type Deed, type Happened, type Trip } from "./state.js";
+import { LINE, MOON_FAR, boxAt, isReady, outBy, type By, type Chapter, type Deed, type Happened, type Trip } from "./state.js";
 import { hasDrawers } from "./trip.js";
 import { worldOf, type World } from "./worlds.js";
 
@@ -34,6 +36,13 @@ export const deeds: Record<Deed, { word: string; full: string }> = {
   fly: { word: "Fly", full: "Flap your wings. Hold it to go up" },
   wave: { word: "Wave", full: "Wave to them" },
   boost: { word: "Boost", full: "Go faster. Hold it down" },
+  dash: { word: "Dash", full: "Off you go, that way" },
+  duck: { word: "Duck", full: "Pick up the duck" },
+  ball: { word: "Ball", full: "Pick up the ball" },
+  throw: { word: "Throw", full: "Throw it where you point" },
+  box: { word: "Open", full: "Open the box" },
+  use: { word: "Use", full: "Put it on the blaster" },
+  call: { word: "Call", full: "Call them all back, and see how long you last" },
 };
 
 export type Said = { say: string; why: string };
@@ -42,22 +51,37 @@ const kilometres = (value: number) => (value >= 1000 ? `${Math.round(value / 100
 export const called = (world: World | null) => (!world ? "home" : world.index === 0 ? "the Moon" : world.name);
 const side = (x: number) => (x < 0 ? "left" : "right");
 export const crystals = (many: number) => `${many} ${many === 1 ? "crystal" : "crystals"}`;
+const stones = (many: number) => `${many} ${many === 1 ? "stone" : "stones"}`;
+/** The same thing, for whatever it is that they've got hold of. */
+const how: Record<"dash" | "aim" | "blaster", Record<By, string>> = {
+  dash: { pad: "Point the right stick, press jump, and you’re off that way.", keys: "Jump, then press again with an arrow down. Or press Shift.", touch: "Jump, then press again with the stick over." },
+  aim: { pad: "Point the right stick at them.", keys: "Point the mouse at them, and hold it down.", touch: "Touch them, and it shoots there." },
+  blaster: { pad: "A blaster! Point it with the right stick.", keys: "A blaster! Point it with the mouse, and hold it down. Or hold F.", touch: "A blaster! Touch the picture, and it shoots there." },
+};
 /** How many crystals her engine wants before she can get to the furthest place anyone knows, or 0. */
 export const wants = ({ made, known }: Trip) => (made.engine < known - 1 ? enginePrice(made.engine) : 0);
 
 /** What each thing that comes out of the drawers is, and what it's good for. */
 export const parts: Record<NonNullable<Option["part"]>, { name: string; does: string; done: string }> = {
+  jets: { name: "Jets", does: "Off you go, any way you like, as fast as anything.", done: "" },
   pack: { name: "Stronger pack", does: "Hold jump, and it carries you for longer.", done: "Your pack carries you for longer now." },
   boots: { name: "Springy boots", does: "You run faster and jump higher.", done: "Your boots are springier now." },
   magnet: { name: "Magnet", does: "Crystals come to you from further away.", done: "Crystals come to you from further away now." },
+  blaster: { name: "Better blaster", does: "It shoots quicker, and hits harder.", done: "Your blaster’s quicker now, and hits harder." },
+  shield: { name: "One more heart", does: "You can be bumped once more before Wren fetches you.", done: "That’s one more heart." },
+  bot: { name: "A small helper", does: "It flies along with you, and shoots by itself.", done: "It’ll be there as soon as you’re outside." },
 };
 /** What the one in front of you is, and what to do about it. */
 export function saidOf(trip: Trip, option: Option): Said {
-  const { state, price, world, part } = option;
+  const { state, price, world, part, arm } = option;
   const short = `You have ${trip.crystals}.`;
   if (part) {
     const { name, does } = parts[part];
     return { say: `${name}.`, why: state === "full" ? `${does} It can’t get any better.` : price > trip.crystals ? `${does} It takes ${crystals(price)}. ${short}` : `${does} ${crystals(price)}.` };
+  }
+  if (arm) {
+    const { name, does } = armOf[arm];
+    return { say: `${name}.`, why: state === "here" ? `${does} It’s on your blaster now.` : state === "full" ? does : price > trip.stones ? `${does} It takes ${stones(price)}. You have ${trip.stones}.` : `${does} ${stones(price)}.` };
   }
   if (state === "unknown") return { say: "Nobody knows.", why: `Something asleep on ${called(worldOf(trip.known - 1))} does. Go and wake it up.` };
   if (!world) return { say: "Home.", why: state === "here" ? "You’re going round it now." : "The sea, and everyone you know." };
@@ -94,6 +118,7 @@ export function said(trip: Trip): Said {
     }
     case "between": {
       if (trip.hop?.hurt) return { say: "Bump.", why: "She’s only slower for a moment. Nothing’s broken." };
+      if (since > 5 && since < 11 && isArmed(trip)) return { say: "Wren’s got one too.", why: "She shoots at whatever’s straight ahead. Rocks break, and there’s something in them." };
       if (since < 5) return { say: to ? `You’re flying her to ${called(to)}.` : "You’re flying her home.", why: "Steer through the rings, and pick up the crystals." };
       if (trip.far > 0.68) return { say: "There it is.", why: `${to?.name ?? "Home"}, straight ahead.` };
       return trip.lit ? { say: "Faster!", why: "Mind the rocks." } : { say: "It’s a long way.", why: "Hold the button, and she goes faster." };
@@ -125,7 +150,19 @@ export function said(trip: Trip): Said {
     }
     case "sea": return { say: "Home.", why: `You’ve been to ${called(world)}.` };
   }
-  function afoot({ prints, rocks, crystals: got }: Trip): Said {
+  function fighting({ fight, by }: Trip): Said | null {
+    const big = theBig(trip);
+    if (fight.out > 0) return { say: "Wren’s got you.", why: "Back to the ladder, with all your hearts. Nothing’s lost." };
+    if (big) return { say: `${nameOfBig(trip)}.`, why: big.does === "sit" ? "It’s dizzy. Now!" : big.does === "dive" ? "Look out, it’s coming down!" : how.aim[by] };
+    if (fight.siege && !fight.foes.length) return { say: `Wave ${fight.siege}.`, why: "Here they come. The ladder’s there when you’ve had enough." };
+    if (!fight.foes.length) return null;
+    return fight.siege ? { say: `Wave ${fight.siege}.`, why: how.aim[by] } : { say: "They’ve seen you.", why: how.aim[by] };
+  }
+  function afoot({ prints, rocks, crystals: got, fight }: Trip): Said {
+    const now = fighting(trip);
+    if (now) return now;
+    const box = boxAt(trip);
+    if (box !== null && since > 3) return Math.abs(you.x - box) < 1.4 ? { say: "Somebody left a box.", why: "There’s something in it for you." } : { say: "Somebody left a box.", why: "It’s by the ladder. Go and see what’s in it." };
     if (rover?.on) return { say: "You’re driving.", why: "Press to jump over things. Push down to get off." };
     if (world.wings && !you.grounded && you.y - STAND - world.ground(you.x) > 2.4) return { say: "You’re flying.", why: "Hold the button to flap. Let go, and you glide." };
     if (friend && !friend.with && Math.abs(friend.x - you.x) < 9) return { say: "Somebody’s looking at you.", why: "Go over and wave." };
@@ -136,6 +173,8 @@ export function said(trip: Trip): Said {
     if (!probe) return { say: "It’ll stand there for ever.", why: `Something’s shining, a long way to the ${side(world.probe)}.` };
     const price = wants(trip);
     if (price > got) return { say: `Next, ${called(worldOf(known - 1))}.`, why: `Wren’s engine needs ${crystals(price)} to get there. You have ${got}.` };
+    const some = isArmed(trip) && fight.raids.find(({ done }) => !done);
+    if (some) return { say: "Somebody’s still about.", why: some.big ? "Somebody large. It’ll come to you, away from the ladder." : `Over on the ${side(some.x - you.x)}. Or climb the ladder, if you’d rather.` };
     const left = world.finds.length - rocks.length;
     return left > 0 ? { say: price ? `You’ve enough for ${called(worldOf(known - 1))}.` : "It says hello to home.", why: `${left === 1 ? "One more rock" : `${left} more rocks`} to find, or climb the ladder.` } : { say: "You’ve found all there is.", why: "Climb the ladder when you’re ready." };
   }
@@ -157,8 +196,8 @@ export function lamps(trip: Trip): { name: string; on: boolean; next: boolean }[
     { name: about.name, on: there },
     { name: "Flag", on: there && trip.flag !== null },
     { name: "Hello", on: there && trip.probe },
+    { name: "Quiet", on: there && trip.fight.won },
     { name: "Rocks", on: there && trip.rocks.length >= about.finds.length },
-    { name: "Home", on: chapter === "sea" },
   ];
   const next = all.findIndex(({ on }) => !on);
   return all.map((lamp, index) => ({ ...lamp, next: index === next }));
@@ -181,6 +220,7 @@ export function placeName({ chapter, world, to }: Trip): string {
   }
 }
 
+const powers = { quick: "Quick! Twice as many, for a while.", large: "Big ones, for a while.", star: "Nothing can touch you, for a while." };
 /** What’s worth stopping for, over the window for a while. */
 export function told(what: Happened, trip: Trip): string | null {
   const { made, world, choice } = trip;
@@ -198,7 +238,18 @@ export function told(what: Happened, trip: Trip): string | null {
     case "ride": return "Left and right to drive. Press to jump, and push down to get off.";
     case "wave": return "It’s waving back. It wants to come along.";
     case "friend": return "Somebody small has come aboard. They’ve never been anywhere else.";
-    case "make": return choice?.of === "drawers" ? parts[optionsOf(trip)[choice.at].part!].done : `Now she can get to ${called(worldOf(made.engine))}.`;
+    case "make": {
+      if (choice?.of !== "drawers") return `Now she can get to ${called(worldOf(made.engine))}.`;
+      const { part, arm } = optionsOf(trip)[choice.at];
+      return arm ? `${armOf[arm].name}. It’s on your blaster now.` : part === "jets" ? how.dash[trip.by] : parts[part!].done;
+    }
+    case "box": return how.blaster[trip.by];
+    case "raid": return !trip.fight.count && !trip.safe.length ? "They only want to play. Pop them, and they’re home in time for tea." : null;
+    case "big": return `Here comes ${nameOfBig(trip)}.`;
+    case "safe": return `They’ve all gone home. ${world.name} is quiet now.`;
+    case "siege": return "“Hello? Everybody! Come back!”";
+    case "fetched": return "Wren fetched you. Nothing’s lost, and those who’ve gone home stay there.";
+    case "charge": return powers[trip.fight.power!.kind];
     default: return null;
   }
 }
@@ -221,22 +272,21 @@ const power: Dial = { name: "Power", unit: "%", most: 100, ticks: 25, read: ({ w
 const heat: Dial = { name: "Outside", unit: "°C", most: 2000, ticks: 500, read: ({ ship }) => 20 + ship.hot * 1650, format: (value) => String(Math.round(value / 10) * 10), scale: (value) => String(value), zones: [{ from: 1200, tone: "bad" }] };
 const above: Dial = { name: "Height", unit: "km", most: 120, ticks: 30, read: ({ high: far }) => far, format: (value) => (value < 10 ? tenth(value) : whole(value)) };
 const engine: Dial = { name: "Engine", unit: "", most: 12, ticks: 3, read: ({ made }) => made.engine + 1, format: whole };
-/** Green from where there are enough of them to go on. */
-const purse = (trip: Trip): Dial => {
-  const price = wants(trip);
-  return { name: "Crystals", unit: price ? `of ${price}` : "to spend", most: Math.max(24, Math.ceil(price / 12) * 16), ticks: 8, read: (now) => now.crystals, format: whole, zones: price ? [{ from: price, tone: "good" }] : undefined };
-};
+const pack: Dial = { name: "Pack", unit: "%", most: 100, ticks: 25, read: ({ you }) => Math.max(0, you.boost) * 100, format: whole };
+const come: Dial = { name: "Of the way", unit: "%", most: 100, ticks: 25, read: ({ far }) => far * 100, format: whole };
+const been: Dial = { name: "Worlds", unit: "known", most: 12, ticks: 3, read: ({ known }) => known, format: whole };
+const things: Dial = { name: "Made", unit: `of ${MOST}`, most: MOST, ticks: 8, read: madeOf, format: whole };
 
 /** The two that matter now. */
 export function dials(trip: Trip): readonly [Dial, Dial] {
-  if (trip.choice) return [purse(trip), trip.choice.of === "chart" ? engine : { name: "Made", unit: `of ${3 * BEST}`, most: 3 * BEST, ticks: 5, read: ({ made }) => made.pack + made.boots + made.magnet, format: whole }];
+  if (trip.choice) return [engine, trip.choice.of === "chart" ? been : things];
   switch (trip.chapter) {
-    case "aboard": return trip.known > 1 ? [purse(trip), speed] : [power, speed];
+    case "aboard": return [power, speed];
     case "outside": return [line, going];
     case "burn": return [speed, felt];
-    case "between": return [purse(trip), fast];
+    case "between": return [come, fast];
     case "down": return [sinking, up];
-    case "landed": case "walk": return [purse(trip), trip.world.wings ? high : best];
+    case "landed": case "walk": return [pack, trip.world.wings ? high : best];
     case "up": return [up, felt];
     case "fall": case "sea": return [heat, above];
     default: return [home, speed];

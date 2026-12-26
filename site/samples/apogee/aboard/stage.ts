@@ -369,6 +369,14 @@ export function whereIn({ eye, to, high }: Pick<Picture, "eye" | "to" | "high">,
   const [a, b, c] = [0, 1, 2].map((row) => view[row] * x + view[row + 4] * y + view[row + 8] * z + view[row + 12]);
   return { x: 0.5 + a / (-c * high * aspect) / 2, y: 0.5 - b / (-c * high) / 2, far: -c };
 }
+/** The other way round: what's under a place in the window, as far back as you are. */
+export function underIn({ eye, to, high }: Pick<Picture, "eye" | "to" | "high">, aspect: number, [x, y]: readonly [number, number]): readonly [number, number] {
+  const { right, up, back } = facing(eye, to);
+  const [a, b] = [(x - 0.5) * 2 * high * aspect, (0.5 - y) * 2 * high];
+  const way = [0, 1, 2].map((axis) => right[axis] * a + up[axis] * b - back[axis]);
+  const far = way[2] < -0.05 ? -eye[2] / way[2] : 40;
+  return [eye[0] + way[0] * far, eye[1] + way[1] * far];
+}
 /** Turns the page's own ways into the world's, in which up is away from it. A column at a time. */
 function against(up: Vec) {
   const across = unit([up[1], -up[0], 0]);

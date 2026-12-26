@@ -27,10 +27,12 @@ layout(location=0)in vec3 at;layout(location=1)in vec3 way;layout(location=2)in 
 uniform mat4 seen;uniform mat4 B[${PARTS}];uniform mat4 shades[2];uniform vec4 cut;uniform vec4 how;
 out vec3 W;flat out vec3 O;out vec3 N;out vec3 L;out vec3 M;out vec4 S;out vec4 R;flat out int paint;
 void main(){
-  mat4 b=B[kind.x];vec3 p=at,n=way;paint=int(kind.y);
+  // What a thing has of its own that isn't in its shape comes along in the row of its place that's always nothing.
+  mat4 b=B[kind.x];vec3 own=vec3(b[0].w,b[1].w,b[2].w);b[0].w=0.;b[1].w=0.;b[2].w=0.;
+  vec3 p=at,n=way;paint=int(kind.y);
   // Where she's cut open, the face of the cut goes wherever the cut is.
   if(paint==${P.cut}){p.z=cut.x;p.x=sign(at.x)*sqrt(max(0.,at.x*at.x-cut.x*cut.x));}
-  vec3 raw=paint==${P.cut}||paint==${P.fur}?vec3(float(kind.z)/255.,0.,0.):way;
+  vec3 raw=paint==${P.cut}||paint==${P.fur}?vec3(float(kind.z)/255.,0.,0.):paint==${P.slime}?vec3(float(kind.z)/255.,own.xy):paint==${P.bolt}?own:way;
   if(paint==${P.sea}){vec2 w=p.xz;float t=how.y;p.y+=.16*sin(w.x*.42+t*1.1)+.11*sin(w.y*.55-t*.9+w.x*.2)+.05*sin(w.x*1.3-w.y*.9+t*2.);
     n=normalize(vec3(-.067*cos(w.x*.42+t*1.1)-.022*cos(w.y*.55-t*.9+w.x*.2)-.065*cos(w.x*1.3-w.y*.9+t*2.),1.,-.06*cos(w.y*.55-t*.9+w.x*.2)+.045*cos(w.x*1.3-w.y*.9+t*2.)));}
   if(paint==${P.flag}){float k=clamp(at.x,0.,1.6),wave=sin(k*5.2+how.y*.0)*.05*k+sin(k*2.6+at.y*2.)*.05*k;p.z+=wave;n=normalize(vec3(-.26*cos(k*5.2)*k,0.,1.)*sign(way.z));}
@@ -229,6 +231,20 @@ void main(){
     // Tufts. Light goes a little way into them, and comes out again at the edge.
     float hue=M.x;base=.42+.40*cos(6.2832*(hue-vec3(0.,.333,.667)));base=mix(base,vec3(.95,.90,.82),smoothstep(.12,.26,L.z+.06*lump(L*22.))*smoothstep(.02,.1,L.y)*smoothstep(.34,.24,L.y)*.8);
     base*=.68+.55*lump(L*vec3(74.,38.,74.));rough=1.;soft=1.;n=bump(L*vec3(30.,17.,30.),n,.3,.24);
+  }
+  else if(paint==${P.slime}){
+    // Jelly. Light goes in on one side and comes out of the other, and there are bubbles in it. M: its colour, how lately it was hit, how cold it is.
+    vec3 tint_=.5+.5*cos(6.2832*(M.x-vec3(0.,.333,.667)));float nv_=max(0.,dot(n,v));
+    base=mix(tint_,vec3(dot(tint_,vec3(.4))),.08)*(.72+.3*smoothstep(-.5,.4,L.y));rough=.16;soft=1.;
+    float bubble=smoothstep(.66,.74,lump(L*9.+3.));base=mix(base,vec3(1.),bubble*.22);
+    glow=tint_*(.10+.34*pow(1.-nv_,2.)+.16*bubble)+tint_*tint_*.22*smoothstep(.5,-.5,dot(n,l));
+    base=mix(base,vec3(.72,.88,.96),M.z*.8);glow=mix(glow,vec3(.10,.24,.30)*(1.+pow(1.-nv_,2.)),M.z);
+    glow+=vec3(1.1,1.,.9)*M.y;
+  }
+  else if(paint==${P.bolt}){
+    // Nothing but light: its own colour, and white in the middle. M: its colour, and how strong.
+    float nv_=max(0.,dot(n,v));vec3 tint_=.5+.5*cos(6.2832*(M.x-vec3(0.,.333,.667)));
+    base=vec3(0.);rough=1.;soft=0.;glow=mix(tint_*tint_*2.1+tint_*.35,vec3(4.),pow(nv_,2.4)*.72)*M.y;
   }
   else if(paint==${P.frost}){base=vec3(.60,.76,.84)*(.85+.3*lump(L*6.));rough=.13;glow=vec3(.05,.13,.17)*(.4+pow(1.-max(0.,dot(n,v)),2.));n=bump(L*5.,n,.2,.1);}
 
