@@ -386,11 +386,14 @@ test("with less movement the roll goes on in one step, and lies still until the 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "spinet");
   await hold(page);
+  // Above what lights up where a key is pressed.
+  const paper = () => piece(page, ".spi-paper", 0.2, 0.2, 0.6, 0.4);
+  const bare = await paper();
   await page.getByRole("button", { name: /^Crumbs on the Lid/ }).focus();
   await page.keyboard.press("Enter");
   await expect(next(page)).toHaveAccessibleName("E 4");
-  // Above what lights up where a key is pressed.
-  const paper = () => piece(page, ".spi-paper", 0.2, 0.2, 0.6, 0.4);
+  // It's as wide as its keys, which are others now, and it hears of that as it did at first: from the browser.
+  await expect.poll(paper).not.toBe(bare);
   await go(page, 1);
   const before = await paper();
   await page.keyboard.press("KeyD");

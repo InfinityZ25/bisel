@@ -273,15 +273,16 @@ test("the road is really there, by day and by night", async ({ page }) => {
     await page.goto("about:blank");
     await open(page, { drawn: true });
     // Each of what there is to drive is a picture of its own, on nothing.
-    const small = await page.locator(".hai-rides canvas").evaluateAll((all) => all.map((canvas) => {
+    const rides = () => page.locator(".hai-rides canvas").evaluateAll((all) => all.map((canvas) => {
       const { width, height } = canvas as HTMLCanvasElement;
       const { data } = (canvas as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, width, height);
       let [filled, sum] = [0, 0];
       for (let index = 0; index < data.length; index += 4) if (data[index + 3] > 127) [filled, sum] = [filled + 1, (sum * 31 + index + data[index]) % 1e9];
       return { filled: filled / (width * height), sum };
     }));
-    expect(new Set(small.map(({ sum }) => sum)).size).toBe(5);
-    for (const { filled } of small) {
+    // They're asked for once the road can be drawn, and are there a picture later.
+    await expect.poll(async () => new Set((await rides()).map(({ sum }) => sum)).size).toBe(5);
+    for (const { filled } of await rides()) {
       expect(filled).toBeGreaterThan(0.08);
       expect(filled).toBeLessThan(0.8);
     }
