@@ -3,12 +3,14 @@
  * when somebody chooses it. After that a picture only says where the cars are and
  * where it's looked at from.
  */
-import { move, size, times, turn, type Matrix } from "../../volta/body/matrix.js";
-import { body, LAMPS, wheel, WHEELS } from "./car.js";
+import { about, move, size, times, turn, type Matrix } from "../../volta/body/matrix.js";
+import { bodies } from "./bodies.js";
+import { wheel, type Tyre } from "./car.js";
 import { makeCard, type Shape } from "./card.js";
-import { see, type Eye } from "./eye.js";
+import { focalOf, overlook, see, type Eye } from "./eye.js";
 import { CORNER, landOf, REACH, SEA, type Kind } from "./land.js";
 import type { Pane } from "./panes.js";
+import type { Ride, RideId } from "./rides.js";
 import { drop, highAt, KERB, VERGE, type Road } from "./road.js";
 import { carFragment, carVertex, dialFragment, dialVertex, glowFragment, glowVertex, landFragment, landVertex, nothing, roadFragment, roadVertex, skyFragment, skyVertex, waterFragment, worldFragment, worldVertex } from "./shaders.js";
 import { LIGHTS, RAIL, shapes, slice } from "./shapes.js";
@@ -16,10 +18,11 @@ import { stuff, type Rgb, type Tones } from "./tones.js";
 
 /** A car as it's seen. */
 export type Seen = {
+  ride: Ride;
   x: number; y: number; z: number; heading: number;
   /** Nose up, and leaning to its right, as the road does. */
   pitch: number; roll: number;
-  /** The same, and only of what stands on its wheels. */
+  /** The same, and only of what stands on its wheels. A motorbike does it with all it has. */
   dive: number; sway: number;
   steer: number;
   /** How far round its wheels are. */
@@ -41,6 +44,8 @@ export type Picture = {
   grown: number;
   /** 0 for a model that stands in the room, 1 for being in it. */
   air: number;
+  /** How far round the first car there are shades, in metres, if it isn't as far as somebody needs who drives. */
+  reach?: number;
   /** How much of the haze there is: none of it for whoever looks down through it. */
   haze: number;
   /** Seconds, for what goes round, and how glad everybody is. */
@@ -63,6 +68,11 @@ const [RINGS, ROUND] = [74, 296];
 /** What the dial goes up to, in km/h. */
 export const FULL = 300;
 const none = move(0, 0, 0);
+/** Every corner of the room one of them takes up, wherever it stands. */
+export const cornersOf = ({ nose, tail, wide, high }: Ride, { x, y, z, heading }: Pick<Seen, "x" | "y" | "z" | "heading">) => {
+  const [c, s] = [cos(heading), sin(heading)];
+  return [nose, tail].flatMap((ahead) => [-wide, wide].flatMap((aside) => [0, high].map((up) => [x + c * ahead - s * aside, y + up, z + s * ahead + c * aside] as const)));
+};
 
 /** A place on the side of the land, so far round from 0 to 1. */
 function rim(share: number) {
@@ -120,7 +130,16 @@ export function makeScene(canvas: HTMLCanvasElement) {
   const lit = [world, ground, water, tar, car];
   const [mirrored, shades] = [card.picture("colour"), card.picture("depth")];
 
-  const [shell, drum] = [body(), wheel()].map(({ points, faces }) => card.hold(points, [3, 3, 1], faces));
+  /** Whatever nobody drives is never made. */
+  const forms = new Map<RideId | Tyre, Shape>();
+  const formOf = (id: RideId | Tyre) => {
+    let form = forms.get(id);
+    if (!form) {
+      const { points, faces } = id in bodies ? bodies[id as RideId]() : wheel(id as Tyre);
+      forms.set(id, (form = card.hold(points, [3, 3, 1], faces)));
+    }
+    return form;
+  };
   const plane = card.hold(new Float32Array([[-5, -5], [5, -5], [-5, 5], [5, -5], [5, 5], [-5, 5]].flatMap(([x, z]) => [x, 0, z])), [3]);
   const whole = card.hold(new Float32Array(3), [1]);
   const six = () => card.hold(new Float32Array(6), [1]);
@@ -224,11 +243,11 @@ export function makeScene(canvas: HTMLCanvasElement) {
       if (index) rails.push(...[-2, -1, 0, -1, 1, 0].map((next) => railed.length / 7 - 2 + next));
     }
 
-    const forms = shapes(half);
-    const things = (Object.keys(forms) as Kind[]).flatMap((kind) => {
+    const stands = shapes(half);
+    const things = (Object.keys(stands) as Kind[]).flatMap((kind) => {
       const all = land.things.filter((thing) => thing.kind === kind);
       if (!all.length) return [];
-      const form = card.hold(forms[kind].points, [3, 3, 1], forms[kind].faces);
+      const form = card.hold(stands[kind].points, [3, 3, 1], stands[kind].faces);
       card.spread(form, 3, [4, 4], new Float32Array(all.flatMap(({ x, y, z, turn, size, tint, spin = 0, hop = 0 }) => [x, y, z, turn, size, tint, spin, hop])));
       return [form];
     });
@@ -263,21 +282,50 @@ export function makeScene(canvas: HTMLCanvasElement) {
   };
 
   /** One car, in as many pieces as it has. */
-  const put = (program: typeof car, { x, y, z, heading, pitch, roll, dive, sway, steer, rolled }: Seen, grown: number) => {
+  const put = (program: typeof car, { ride, x, y, z, heading, pitch, roll, dive, sway, steer, rolled }: Seen, grown: number) => {
     const at = times(times(move(x, y, z), times(turn("y", -heading), size(grown, grown, grown))), times(turn("z", pitch), turn("x", roll)));
-    // Its wheels stay on the road when the rest of it leans.
-    for (const { x, z, round, wide, turns } of WHEELS) {
-      const out = turns ? times(move(x, round, z), turn("y", -steer * 0.4)) : move(x, round, z);
-      program.set({ part: times(times(at, out), times(turn("z", -rolled / round), times(z < 0 ? turn("y", PI) : none, size(round, round, wide)))) });
-      card.draw(drum);
+    const [{ x: behind, round: axle }] = ride.wheels;
+    // Its wheels stay on the road when the rest of it leans. A motorbike leans as one, and rears up round the wheel behind.
+    const whole = ride.leans > 0;
+    const leant = whole ? times(times(at, turn("x", sway)), about(dive > 0 ? behind : -behind, axle, 0, "z", dive)) : times(at, times(turn("z", dive), turn("x", sway)));
+    for (const { x, z, round, wide, turns } of ride.wheels) {
+      const out = turns ? times(move(x, round, z), turn("y", -steer * (whole ? 0.12 : 0.4))) : move(x, round, z);
+      program.set({ part: times(times(whole ? leant : at, out), times(turn("z", -rolled / round), times(z < 0 ? turn("y", PI) : none, size(round, round, wide)))) });
+      card.draw(formOf(ride.lugs ? "lugs" : z ? "plain" : "both"));
     }
-    program.set({ part: times(at, times(turn("z", dive), turn("x", sway))) });
-    card.draw(shell);
+    program.set({ part: leant });
+    card.draw(formOf(ride.id));
+  };
+  /** What all of a car's skin has to know, whoever sits in it. */
+  const skin = ({ second, band, tail, head, skyHigh, skyMid, skyLow, road, charge }: Tones) => ({ second, band, tail, head, skyHigh, skyMid, skyLow, road, charge });
+  /** One of them on its own, as large as what it's drawn into, for whoever is choosing. It's drawn in a corner of the picture and taken from there, so the picture itself has to be drawn again. */
+  const portrait = (into: CanvasRenderingContext2D, seen: Seen) => {
+    if (!tones || gl.isContextLost()) return;
+    const { width, height } = into.canvas;
+    const focal = focalOf(20);
+    const eye = overlook(cornersOf(seen.ride, seen), 0.62, 0.2, focal, width / height, { left: -0.98, right: 0.98, top: 0.96, bottom: -0.96 }, 2);
+    const sight = see(eye, width / height, 1, 200);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, width, height);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    const dark = Number(tones.night);
+    car.use();
+    car.set({ ...skin(tones), view: sight.view, eye: sight.eye, sun: [0.5, 0.7, 0.5], haze: tones.skyLow, ridge: tones.ridge, night: dark, fog: 0, air: 0, shaded: 0, texel: 1, shadeView: none, shades: 0, lampAt: new Float32Array(16), lampTo: new Float32Array(16), mirror: 1, coat: seen.coat, helmet: seen.helmet, braking: 0, pushing: 0, clear: 1, low: seen.ride.low, ground: 0 });
+    put(car, seen, 1);
+    gl.disable(gl.SCISSOR_TEST);
+    into.clearRect(0, 0, width, height);
+    into.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
   };
 
   let dense = 1;
   /** One piece of the picture. What's read back from the wet of the road is as large as the largest of them. */
-  const draw = ({ pane, eye, cars, grown, air, haze, time, cheer, dial: shown, lights, go, floor, glows }: Picture, most: readonly [number, number]): Matrix => {
+  const draw = ({ pane, eye, cars, grown, air, reach: around, haze, time, cheer, dial: shown, lights, go, floor, glows }: Picture, most: readonly [number, number]): Matrix => {
     if (!tones || !place) return none;
     const { night } = tones;
     const [left, right, top, bottom] = [pane.x, pane.x + pane.width, pane.y, pane.y + pane.height].map((each) => round(each * dense));
@@ -310,28 +358,28 @@ export function makeScene(canvas: HTMLCanvasElement) {
     const near = cars.filter(({ clear }) => clear === 1).slice(0, 4);
     const lampAt = new Float32Array(16);
     const lampTo = new Float32Array(16);
-    if (night && air > 0.02) near.forEach(({ x, y, z, heading, pitch }, index) => {
+    if (night && air > 0.02) near.forEach(({ ride: { head }, x, y, z, heading, pitch }, index) => {
       const [c, s] = [cos(heading), sin(heading)];
       const down = -0.035 + pitch;
-      lampAt.set([x + c * LAMPS.head.x, y + 0.62, z + s * LAMPS.head.x, 1], index * 4);
+      lampAt.set([x + c * head.x, y + head.y + 0.22, z + s * head.x, 1], index * 4);
       lampTo.set([c * cos(down), sin(down), s * cos(down), (index ? 0.75 : 1) * air], index * 4);
     });
 
     // By day the sun throws shades: near by when we're in it, and everywhere when it stands before us.
-    const reach = air > 0.5 ? 92 : 470;
+    const reach = around ?? (air > 0.5 ? 92 : 470);
     let shadeView: Matrix = none;
     const fine = min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     if (!night) {
-      const [cx, cy, cz] = air > 0.5 ? [first.x + cos(first.heading) * 44, first.y, first.z + sin(first.heading) * 44] : [0, 0, 0];
+      const [cx, cy, cz] = around ? [first.x, first.y, first.z] : air > 0.5 ? [first.x + cos(first.heading) * 44, first.y, first.z + sin(first.heading) * 44] : [0, 0, 0];
       const eyeOf = { x: cx + sun[0] * 600, y: cy + sun[1] * 600, z: cz + sun[2] * 600, tx: cx, ty: cy, tz: cz, focal: 1, roll: 0, sx: 0, sy: 0 };
       const { right: along, up } = see(eyeOf, 1, 1, 2);
       // It moves by whole dots, or every edge would crawl.
       const dot = (2 * reach) / fine;
       const [a, b] = [along, up].map((way) => round((way[0] * cx + way[1] * cy + way[2] * cz) / dot) * dot);
       const c = sun[0] * cx + sun[1] * cy + sun[2] * cz;
-      const deep = air > 0.5 ? 260 : 700;
+      const deep = around || air > 0.5 ? 260 : 700;
       shadeView = new Float32Array([along[0] / reach, up[0] / reach, -sun[0] / deep, 0, along[1] / reach, up[1] / reach, -sun[1] / deep, 0, along[2] / reach, up[2] / reach, -sun[2] / deep, 0, -a / reach, -b / reach, c / deep, 1]);
       shades.open(fine, fine);
       gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -356,10 +404,10 @@ export function makeScene(canvas: HTMLCanvasElement) {
     world.set({ lit: tones.lit, shade: tones.shade, beam: tones.beam });
     const cast = (mirror: number) => {
       car.use();
-      car.set({ mirror, second: tones!.second, band: tones!.band, tail: tones!.tail, head: tones!.head, skyHigh, skyMid, skyLow, road: tones!.road, charge: tones!.charge });
+      car.set({ mirror, ...skin(tones!) });
       for (const each of cars) {
         if (mirror < 0 && each.clear < 1) continue;
-        car.set({ coat: each.coat, helmet: each.helmet, braking: each.braking, pushing: each.pushing, clear: each.clear, ground: each.y });
+        car.set({ coat: each.coat, helmet: each.helmet, braking: each.braking, pushing: each.pushing, clear: each.clear, low: each.ride.low, ground: each.y });
         put(car, each, grown);
       }
     };
@@ -424,7 +472,7 @@ export function makeScene(canvas: HTMLCanvasElement) {
       dial.use();
       // It lies on the road however that bends under it.
       gl.disable(gl.DEPTH_TEST);
-      dial.set({ view: sight.view, part: times(times(move(x, y + 0.03, z), turn("y", -heading)), times(turn("z", pitch), times(turn("x", roll), move(0.2, 0, 0)))), dial: tones.dial, dialEdge: tones.dialEdge, figure: tones.figure, charge: tones.charge, speed: min(1, shown.speed), shown: shown.shown, night: Number(night), print: 2, digits: [each[0], each[1] ?? -1, each[2] ?? -1, (3 - each.length) / 2] });
+      dial.set({ view: sight.view, part: times(times(move(x, y + 0.03, z), turn("y", -heading)), times(turn("z", pitch), times(turn("x", roll), times(move(0.2, 0, 0), size(first.ride.dial, 1, first.ride.dial))))), dial: tones.dial, dialEdge: tones.dialEdge, figure: tones.figure, charge: tones.charge, speed: min(1, shown.speed), shown: shown.shown, night: Number(night), print: 2, digits: [each[0], each[1] ?? -1, each[2] ?? -1, (3 - each.length) / 2] });
       card.draw(plane);
       gl.enable(gl.DEPTH_TEST);
     }
@@ -443,6 +491,7 @@ export function makeScene(canvas: HTMLCanvasElement) {
   };
   return {
     lay,
+    portrait,
     resize(width: number, height: number, density: number) {
       dense = density;
       canvas.width = max(1, round(width * density));

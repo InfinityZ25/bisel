@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { still, type Feet } from "../site/samples/consola/hairpin/feet.js";
 import { alone, drive, EVERY, follow, NAN, RUN } from "../site/samples/consola/hairpin/lap.js";
 import { byItself, eased, kindly, LAPS, line, order, step, TICK, type Happened, type Race } from "../site/samples/consola/hairpin/race.js";
+import { nextRide, rideOf, rides } from "../site/samples/consola/hairpin/rides.js";
 import { highAt, KERB, lay, locate, placeAt, plans, turned, VERGE } from "../site/samples/consola/hairpin/road.js";
+import { rivals } from "../site/samples/consola/hairpin/who.js";
 import { begin, change, recall } from "../site/samples/consola/save.js";
 
 const roads = plans.map((plan) => [plan.name, plan] as const);
@@ -132,12 +134,79 @@ describe("a car", () => {
   });
 });
 
+describe("what there is to drive", () => {
+  const road = lay(plans[0]);
+  it.each(rides.flatMap(({ name, id }) => plans.map((plan) => [name, plan.name, id, plan] as const)))("is as quick as any of the others: %s round %s", (_, __, id, plan) => {
+    const { time } = drive(plan.id, NAN, id);
+    const nan = begin().players.nan.laps[plan.id];
+    expect(time / nan).toBeGreaterThan(0.97);
+    expect(time / nan).toBeLessThan(1.05);
+  });
+  it.each(rides.map(({ name, id }) => [name, id] as const))("goes round by itself for whoever only holds on, and never beyond the rail: %s", (_, id) => {
+    const race = line(road, ["vera"], LAPS, [id]);
+    const [car] = race.cars;
+    let furthest = 0;
+    go(race, 170, () => {
+      furthest = Math.max(furthest, Math.abs(car.side));
+      return car.ended === null ? eased(race, car, flat()) : still;
+    });
+    expect(car.ended).not.toBeNull();
+    expect(furthest).toBeLessThanOrEqual(road.half + VERGE);
+  });
+  /** The same few seconds in each of two. */
+  const both = (ids: [string, string], seconds: number, feet: Feet, ready: (car: Race["cars"][number]) => void = () => {}) => ids.map((id) => {
+    const race = line(road, ["vera"], LAPS, [rideOf(id).id]);
+    ready(race.cars[0]);
+    go(race, seconds, () => eased(race, race.cars[0], feet));
+    return race.cars[0];
+  });
+  it("is each better at one thing: the motorbike is away first, the coupé pushes the longest, the kart turns the tightest and the truck doesn't mind the grass", () => {
+    const [bike, racer] = both(["bike", "racer"], 2, flat());
+    expect(bike.at).toBeGreaterThan(racer.at + 3);
+    const [coupe, other] = both(["coupe", "racer"], 2, flat({ push: true }), (car) => void (car.charge = 1));
+    expect(coupe.charge).toBeGreaterThan(other.charge + 0.2);
+    expect(rides.every(({ turns }) => turns <= rideOf("kart").turns)).toBe(true);
+    // Both beside the road, and both flat out.
+    const aside = (car: Race["cars"][number]) => {
+      const side = road.half + KERB + 3;
+      Object.assign(car, placeAt(road, 5, side), { at: 5, side });
+    };
+    const [truck, bogged] = [rideOf("truck"), rideOf("racer")].map(({ id }) => {
+      const race = line(road, ["vera"], LAPS, [id]);
+      aside(race.cars[0]);
+      go(race, 2.5, () => flat());
+      return race.cars[0];
+    });
+    expect(truck.speed).toBeGreaterThan(bogged.speed * 1.3);
+  });
+  it("gives less the heavier it is", () => {
+    const pushed = (id: "truck" | "bike") => {
+      const race = line(road, ["vera", "teo"], LAPS, [id, "racer"]);
+      const [one, other] = race.cars;
+      const { x, y, z, heading } = placeAt(road, one.at - 3.5, one.side);
+      Object.assign(other, { x, y, z, heading, at: one.at - 3.5, side: one.side, vx: Math.cos(heading) * 14, vz: Math.sin(heading) * 14 });
+      const from = one.at;
+      go(race, 0.4, () => still);
+      return one.at - from;
+    };
+    expect(pushed("bike")).toBeGreaterThan(pushed("truck") * 1.5);
+  });
+  it("comes round to the first again, and what isn't known is the single-seater", () => {
+    const seen = rides.reduce<string[]>((all) => [...all, nextRide(all.at(-1)!)], ["racer"]);
+    expect(new Set(seen).size).toBe(rides.length);
+    expect(seen.at(-1)).toBe("racer");
+    expect(rideOf("horse").id).toBe("racer");
+  });
+});
+
 describe("a race", () => {
   it.each(roads)("round %s is driven to its end by everybody, and none of them meets a rail", (_, plan) => {
     const road = lay(plan);
-    const race = line(road, ["nan", "olu", "ines", "bea"], LAPS);
-    const hands = [{ skill: 0.865, off: 0, bold: 0.5 }, { skill: 0.82, off: 0.5, bold: 0.6 }, { skill: 0.775, off: -0.5, bold: 0.35 }, { skill: 0.82, off: 0.3, bold: 0.4 }];
-    const said = go(race, plan.hard * 25 + 110, (now, index) => byItself(now, now.cars[index], hands[index]));
+    // Nan, Olu, Ines and Bea, each in what they like best.
+    const all = rivals([]);
+    expect(new Set(all.map(({ ride }) => ride)).size).toBe(4);
+    const race = line(road, all.map(({ id }) => id), LAPS, all.map(({ ride }) => ride));
+    const said = go(race, plan.hard * 25 + 110, (now, index) => byItself(now, now.cars[index], all[index].hand!));
     for (const { ended, laps, y, at, side } of race.cars) {
       expect(ended).not.toBeNull();
       expect(laps).toHaveLength(LAPS);
@@ -205,6 +274,16 @@ describe("a lap on its own", () => {
     expect(twice.players.vera.laps.lantern).toBe(30.9);
     expect(twice.players.vera.paths.lantern).toEqual([0, 0, 61, 1]);
     expect(recall(JSON.stringify(twice)).players.vera.paths).toEqual(twice.players.vera.paths);
+  });
+  it("is remembered with what it was driven in, and so is what they like to drive", () => {
+    const save = { ...begin(), who: "vera" as const };
+    const chosen = change(change(save, { type: "ride", ride: "truck" }), { type: "ride", ride: "bike", who: "teo" });
+    expect([chosen.players.vera.ride, chosen.players.teo.ride, chosen.players.nan.ride]).toEqual(["truck", "bike", "racer"]);
+    const once = change(chosen, { type: "lap", road: "lantern", time: 31.2, path: [0, 0], ride: "truck" });
+    // A slower one in something else changes nothing.
+    const twice = change(once, { type: "lap", road: "lantern", time: 33, path: [0, 0], ride: "kart" });
+    expect(recall(JSON.stringify(twice)).players.vera).toMatchObject({ ride: "truck", rode: { lantern: "truck" } });
+    expect(recall(JSON.stringify({ version: 1, players: { vera: { ride: 7, rode: { lantern: null, pass: "kart" } } } })).players.vera).toMatchObject({ ride: "racer", rode: { pass: "kart" } });
   });
   it("is forgotten when it can't have been one", () => {
     const { vera, nan } = recall(JSON.stringify({ version: 1, players: { vera: { laps: { lantern: "fast", pass: 0, harbour: 40 }, paths: { lantern: "round", harbour: [1, null] } }, nan: {} } })).players;

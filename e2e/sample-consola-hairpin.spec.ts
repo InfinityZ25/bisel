@@ -5,6 +5,7 @@ import { go, open, road, stage } from "./hairpin.js";
 
 const kept = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("bisel-consola")!).players.vera);
 const speed = async (page: Page) => Number(await page.locator('[data-says="speed"]').textContent());
+const drives = (page: Page, name: string) => page.getByRole("radiogroup", { name: "What you drive" }).getByRole("radio", { name: new RegExp(`^${name}`) });
 const time = (page: Page) => page.locator('[data-says="time"]').textContent();
 
 test("a road is chosen, it's counted in, and the arrows drive", async ({ page }) => {
@@ -32,6 +33,31 @@ test("a road is chosen, it's counted in, and the arrows drive", async ({ page })
   await go(page, 0.5);
   expect(await speed(page)).toBeLessThan(slower);
   await page.keyboard.up("ArrowDown");
+});
+
+test("what you drive is chosen with a press or the arrows, and is there again the next time", async ({ page }) => {
+  await open(page);
+  await hold(page);
+  await expect(drives(page, "Single-seater")).toBeChecked();
+  await expect(page.locator(".hai-rides canvas[data-drawn]")).toHaveCount(5);
+  // It's looked at from close by, until they look at a road again.
+  await drives(page, "Motorbike").click();
+  await expect(drives(page, "Motorbike")).toBeChecked();
+  await expect(page.locator(".hai-garage")).toContainText("First away, and fits any gap");
+  await expect(page.locator(".hai-haze")).toHaveAttribute("data-near");
+  await road(page, "Pell Harbour").focus();
+  await expect(page.locator(".hai-haze")).not.toHaveAttribute("data-near");
+  await drives(page, "Motorbike").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(drives(page, "Monster truck")).toBeChecked();
+  await expect(drives(page, "Monster truck")).toBeFocused();
+  expect((await kept(page)).ride).toBe("truck");
+  await page.clock.resume();
+  await page.reload();
+  await expect(drives(page, "Monster truck")).toBeChecked();
+  await expect(road(page, "Lantern Way")).toBeFocused();
 });
 
 test("it waits for whoever has to answer the door, and counts them back in", async ({ page }) => {
@@ -73,6 +99,7 @@ test("a race is driven to its end, and says how everybody did", async ({ page })
   test.slow();
   await open(page);
   await hold(page);
+  await drives(page, "Motorbike").click();
   await road(page, "Lantern Way").click();
   // Nobody touches a thing: it goes by itself, and along with the road as well as that can be done without looking.
   const over = page.getByRole("dialog", { name: "That’s the race" });
@@ -81,8 +108,9 @@ test("a race is driven to its end, and says how everybody did", async ({ page })
   await expect(over.getByRole("listitem")).toHaveCount(4);
   await expect(over.locator("[data-me]")).toContainText("Vera");
   await expect(page.locator(":focus")).toHaveText("Again");
-  const { laps, paths } = await kept(page);
+  const { laps, paths, rode } = await kept(page);
   expect(laps.lantern).toBeGreaterThan(20);
+  expect(rode.lantern).toBe("bike");
   expect(paths.lantern.length).toBeGreaterThan(200);
   await expect(over).toContainText(laps.lantern.toFixed(2));
   // Then it stands still again, and the road has their time on it.
@@ -164,6 +192,14 @@ test.describe("with fingers", () => {
       await page.setViewportSize(size);
       await open(page);
       await hold(page);
+      // Before that all of what's asked fits, and each is as large as a finger.
+      for (const each of await page.locator(".hai-book .con-song, .hai-book [role=radio], .hai-book .con-hearing button").all()) {
+        const { x, y, width, height } = (await each.boundingBox())!;
+        expect(Math.min(width, height)).toBeGreaterThanOrEqual(35.9);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + width).toBeLessThanOrEqual(size.width);
+        expect(y + height).toBeLessThanOrEqual(size.height);
+      }
       await road(page, "Lantern Way").click();
       await go(page, 7);
       for (const each of [".hai-groove", '[data-key="brake"]', '[data-key="push"]']) {
@@ -201,6 +237,19 @@ test("the road is really there, by day and by night", async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto("about:blank");
     await open(page, { drawn: true });
+    // Each of what there is to drive is a picture of its own, on nothing.
+    const small = await page.locator(".hai-rides canvas").evaluateAll((all) => all.map((canvas) => {
+      const { width, height } = canvas as HTMLCanvasElement;
+      const { data } = (canvas as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, width, height);
+      let [filled, sum] = [0, 0];
+      for (let index = 0; index < data.length; index += 4) if (data[index + 3] > 127) [filled, sum] = [filled + 1, (sum * 31 + index + data[index]) % 1e9];
+      return { filled: filled / (width * height), sum };
+    }));
+    expect(new Set(small.map(({ sum }) => sum)).size).toBe(5);
+    for (const { filled } of small) {
+      expect(filled).toBeGreaterThan(0.08);
+      expect(filled).toBeLessThan(0.8);
+    }
     await road(page, "Lantern Way").click();
     await expect.poll(() => time(page), { timeout: 60_000 }).not.toBe("0:00.0");
     // In the same picture as it was drawn in: afterwards there's nothing left to read.
@@ -232,6 +281,8 @@ test("at rest it does nothing, and neither does it while it waits", async ({ pag
     window.requestAnimationFrame = own;
     return asked;
   });
+  await expect.poll(pictures).toBeLessThan(3);
+  await drives(page, "Kart").click();
   await expect.poll(pictures).toBeLessThan(3);
   await road(page, "Tamsin Pass").click();
   await expect(stage(page)).toBeFocused();

@@ -6,23 +6,23 @@
 import { feelOf, getFeel } from "bisel";
 
 import { through } from "../../volta/body/matrix.js";
-import { LAMPS, WHEELS } from "./car.js";
 import { flying, focalOf, overlook, type Eye } from "./eye.js";
 import { still, type Feet } from "./feet.js";
 import { REACH } from "./land.js";
 import { alone, follow, pen, type Path } from "./lap.js";
 import { panesFor, piece, type Pane } from "./panes.js";
 import { byItself, eased, kindly, LAPS, lent, line, order, step, TICK, willEnd, type Car, type Hand, type Race } from "./race.js";
+import { rideOf, type Ride, type RideId } from "./rides.js";
 import { along, lay, placeAt, turned, type Plan, type Road } from "./road.js";
-import { FULL, makeScene, type Glow, type Seen } from "./scene.js";
+import { cornersOf, FULL, makeScene, type Glow, type Seen } from "./scene.js";
 import { makeMotor, type Motor } from "./sound.js";
 import type { Rgb, Tones } from "./tones.js";
 
 export type View = "behind" | "above";
-/** Somebody on the road: the colour of their car and of their helmet, by its place among those that were read, and how they drive. The ones without a hand are whoever's playing, and each has their own piece of the picture. */
-export type Driver = { id: string; name: string; coat: number; hand?: Hand; /** What they're doing with whatever they're holding. */ feet?: () => Feet };
+/** Somebody on the road: what they sit in, its colour and that of their helmet, by its place among those that were read, and how they drive. The ones without a hand are whoever's playing, and each has their own piece of the picture. */
+export type Driver = { id: string; name: string; coat: number; ride: RideId; hand?: Hand; /** What they're doing with whatever they're holding. */ feet?: () => Feet };
 /** What to draw in: how large it is and how fine, how much of its foot is behind the machine, and where the model has room, all from its upper left corner. With nothing said of that it stays where it was. */
-export type Frame = { width: number; height: number; sharp: number; foot: number; stand?: { left: number; top: number; right: number; bottom: number } };
+export type Frame = { width: number; height: number; sharp: number; foot: number; stand?: { left: number; top: number; right: number; bottom: number; /** And from where down it's free once somebody looks at what they drive. */ near?: number } };
 export type Result = { id: string; name: string; time: number; best: number };
 /** How it is for one of those who are playing, in this picture. It's one and the same each time, and only good until the next. */
 export type Now = {
@@ -71,6 +71,8 @@ const GROWN = 1.9;
 /** How many marks of tyres there can be, and how many puffs and sparks. */
 const [MARKS, BITS] = [260, 120];
 const OVER = 7;
+/** How far before the line one of them stands while it's being looked at, and how long it takes to go there. */
+const [STANDS, NEARER] = [-24, 1.1];
 /** How long the last of several has, once the first of them is there. */
 const PATIENCE = 60;
 
@@ -102,7 +104,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
   const made = makeScene(canvas);
   if (!made) return null;
   let scene = made;
-  let stand = { left: 0, top: 0, right: 1, bottom: 1 };
+  let stand: NonNullable<Frame["stand"]> = { left: 0, top: 0, right: 1, bottom: 1 };
   let [road, tones, frame] = [null as Road | null, null as Tones | null, null as Frame | null];
   let mode: "model" | "race" | "held" | "over" = "model";
   let race: Race | null = null;
@@ -123,9 +125,14 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
   let skins: Skin[] = [];
   let [marks, bits] = [[] as Glow[], [] as Bit[]];
   let marked = 0;
-  let ghost: { path: Path; coat: number } | null = null;
+  let ghost: { path: Path; coat: number; ride: Ride } | null = null;
   let ghosted: ReturnType<typeof follow> = null;
   let began: number | null = null;
+  /** What stands before the line to be looked at, how near they've come to it from 0 to 1, whether that's where they want to be, and from how far round it's seen. */
+  let parked: { ride: Ride; coat: number } | null = null;
+  let [close, closer, aside] = [0, false, -0.72];
+  /** Those who asked for one of them as a small picture, and haven't got it yet. */
+  let wanted: { into: CanvasRenderingContext2D; ride: Ride; coat: number }[] = [];
   /** Whose piece of the picture is whose, however large it is now. */
   const divide = () => {
     const panes = panesFor(seats.length, frame!.width, frame!.height, frame!.foot);
@@ -142,26 +149,40 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     }).flat();
     return overlook(corners, round + rounds, 0.72, focalOf(24), width / height, { left: (stand.left / width) * 2 - 1, right: (stand.right / width) * 2 - 1, top: 1 - (stand.top / height) * 2, bottom: 1 - (stand.bottom / height) * 2 });
   };
+  /** It as it stands there, with nobody touching anything. */
+  const standing = ({ ride, coat }: { ride: Ride; coat: number }, { x, y, z, heading } = placeAt(road!, STANDS, 0)): Seen => {
+    const bend = along(road!, road!.slope, STANDS);
+    return { ride, x, y, z, heading, pitch: atan(bend), roll: 0, dive: 0, sway: 0, steer: 0, rolled: 0, coat: coatOf(coat), helmet: coatOf(coat + 1), braking: 0, pushing: 0, clear: 1 };
+  };
+  /** And from close by, in the same part of the picture as the model. Any further away and whoever looks would stand among the people who watch. */
+  const beside = (car: Seen): Eye => {
+    const { width, height } = frame!;
+    return overlook(cornersOf(car.ride, car), car.heading + aside + rounds, 0.15, focalOf(38), width / height, { left: (stand.left / width) * 2 - 1, right: (stand.right / width) * 2 - 1, top: 1 - ((stand.near ?? stand.top) / height) * 2, bottom: 1 - (stand.bottom / height) * 2 }, 7, 20);
+  };
+  /** Whatever is looked at while somebody chooses, or anything between the two. */
+  const overview = (): Eye => (parked && close > 0 ? flying(model(), beside(standing(parked)), smooth(0, 1, close)) : model());
   /** How it's seen from in there. A picture that's higher than it's wide has to stand further back for the same road. */
   const lookOut = ({ pane: { width, height, foot }, risen, yaw, high, shake, wide, since: home }: Seat, car: Seen, speed: number, pushing: number): Eye => {
+    const { behind: far, over, high: tall } = car.ride;
     const aspect = width / height;
     const quick = speed / 72;
     const sy = foot / height;
     const narrow = smooth(1.2, 0.6, width / (height - foot));
     const behind = (): Eye => {
-      const [back, up] = [8 + 1.1 * quick + 0.8 * narrow, 3 + 0.9 * narrow];
+      const [back, up] = [far + 1.1 * quick + 0.8 * narrow, over + 0.9 * narrow];
+      // Over whoever is high the road ahead is seen from higher up.
+      const to = 0.75 + max(0, tall - 1.8) * 0.75;
       const [c, s] = [cos(yaw), sin(yaw)];
       const rough = shake * shake * feelOf("shake");
       const [jx, jy] = [(random() - 0.5) * rough, (random() - 0.5) * rough];
       const focal = min((focalOf(57 + 10 * quick + 5 * pushing) * (height - foot)) / height, aspect / 0.62);
       // At the end there's a card beside it, where there's the width for both.
       const sx = home !== null && seats.length === 1 ? 0.2 * smooth(0, 1.6, home) * (1 - narrow) : 0;
-      return { x: car.x - c * back - s * jx, y: high + up + jy, z: car.z - s * back + c * jx, tx: car.x + c * 8, ty: high + 0.75 + sin(car.pitch) * 8 + jy, tz: car.z + s * 8, focal, roll: wide * -0.045 * quick, sx, sy };
+      return { x: car.x - c * back - s * jx, y: high + up + jy, z: car.z - s * back + c * jx, tx: car.x + c * 8, ty: high + to + sin(car.pitch) * 8 + jy, tz: car.z + s * 8, focal, roll: wide * -0.045 * quick, sx, sy };
     };
     const above = (): Eye => {
-      const up = 1.02;
-      const far = 215;
-      return { x: car.x, y: car.y + sin(up) * far, z: car.z + cos(up) * far, tx: car.x, ty: car.y, tz: car.z, focal: min(focalOf(26), aspect / 0.17), roll: 0, sx: 0, sy };
+      const [up, away] = [1.02, 215];
+      return { x: car.x, y: car.y + sin(up) * away, z: car.z + cos(up) * away, tx: car.x, ty: car.y, tz: car.z, focal: min(focalOf(26), aspect / 0.17), roll: 0, sx: 0, sy };
     };
     return risen <= 0 ? behind() : risen >= 1 ? above() : flying(behind(), above(), smooth(0, 1, risen));
   };
@@ -173,7 +194,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     const off = sin(turned(car.heading - road!.heading[car.near]));
     const [slope, bank] = [along(road!, road!.slope, at), abs(car.side) > road!.half + 1 ? 0 : along(road!, road!.bank, at)];
     return {
-      x: one.x + (car.x - one.x) * share, y: one.y + (car.y - one.y) * share, z: one.z + (car.z - one.z) * share, heading,
+      ride: car.ride, x: one.x + (car.x - one.x) * share, y: one.y + (car.y - one.y) * share, z: one.z + (car.z - one.z) * share, heading,
       pitch: atan(slope * on + bank * off), roll: atan(slope * off - bank * on), dive: skin.dive, sway: skin.sway, steer: car.steer, rolled: skin.rolled,
       coat: coatOf(drivers[index].coat), helmet: coatOf(drivers[index].coat + 1), braking: skin.braking, pushing: skin.pushing, clear: 1,
     };
@@ -186,14 +207,15 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     if (seats.every((seat) => hypot(seen.x - race!.cars[seat.car].x, seen.z - race!.cars[seat.car].z) > 130)) return;
     const locks = car.braking && skin.braking > 0.85 && car.speed > 20 && car.speed < 52;
     const lets = !car.off && car.speed > 8 && (car.slide > 0.32 || locks);
-    WHEELS.slice(0, 2).forEach(({ x, z }, index) => {
+    const { wheels, wide: half, tail, low } = car.ride;
+    wheels.filter(({ turns }) => !turns).forEach(({ x, z, wide }, index) => {
       const place = { x: seen.x + c * x - s * z, y: seen.y + 0.02, z: seen.z + s * x + c * z };
       const last = skin.last[index];
       if (!lets) return void (skin.last[index] = null);
       if (last && hypot(place.x - last.x, place.z - last.z) < 0.9) return;
       if (last) {
         const dark = min(0.5, locks ? 0.16 : car.slide * 0.62);
-        marks[marked++ % MARKS] = [last.x, last.y, last.z, 0.2, place.x, place.y, place.z, 0.2, 0, 0, 0, dark, seen.y, 5];
+        marks[marked++ % MARKS] = [last.x, last.y, last.z, wide * 0.48, place.x, place.y, place.z, wide * 0.48, 0, 0, 0, dark, seen.y, 5];
       }
       skin.last[index] = place;
     });
@@ -201,11 +223,11 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     const puffs = (car.slide > 0.4 && car.speed > 12) || (car.off && car.speed > 6);
     if (puffs && skin.smoked > 0.045 && bits.length < BITS) {
       skin.smoked = 0;
-      const side = random() < 0.5 ? -0.8 : 0.8;
-      bits.push({ kind: car.off ? "dust" : "smoke", x: seen.x - c * 1.9 - s * side, y: seen.y + 0.25, z: seen.z - s * 1.9 + c * side, vx: car.vx * 0.3 + (random() - 0.5) * 2, vy: 0.7 + random(), vz: car.vz * 0.3 + (random() - 0.5) * 2, age: 0, lasts: 0.7 + random() * 0.5, size: 0.5 });
+      const side = (random() < 0.5 ? -0.76 : 0.76) * half;
+      bits.push({ kind: car.off ? "dust" : "smoke", x: seen.x + c * tail * 0.76 - s * side, y: seen.y + 0.25, z: seen.z + s * tail * 0.76 + c * side, vx: car.vx * 0.3 + (random() - 0.5) * 2, vy: 0.7 + random(), vz: car.vz * 0.3 + (random() - 0.5) * 2, age: 0, lasts: 0.7 + random() * 0.5, size: 0.4 + 0.1 * car.ride.weight });
     }
-    // Flat out, its floor touches the road now and then.
-    if (car.pushing && car.speed > 45 && feelOf("sparks") && random() < dt * 34 && bits.length < BITS) sparks(seen.x - c * 2.2, seen.y + 0.08, seen.z - s * 2.2, car.vx * 0.55, car.vz * 0.55, 3, 2.2);
+    // Flat out, its floor touches the road now and then, if it's as low as that.
+    if (low < 0.2 && car.pushing && car.speed > 45 && feelOf("sparks") && random() < dt * 34 && bits.length < BITS) sparks(seen.x + c * tail * 0.88, seen.y + 0.08, seen.z + s * tail * 0.88, car.vx * 0.55, car.vz * 0.55, 3, 2.2);
   };
   const sparks = (x: number, y: number, z: number, vx: number, vz: number, many: number, wild: number) => {
     if (!feelOf("sparks")) return;
@@ -217,29 +239,34 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     const { night, tail, head, charge } = tones!;
     const [floor, glows]: [Glow[], Glow[]] = [[...marks], []];
     const size = 1 + (GROWN - 1) * view;
-    for (const { x, y, z, heading, braking, pushing, clear } of cars) {
+    for (const { ride, x, y, z, heading, braking, pushing, clear } of cars) {
       const [c, s] = [cos(heading), sin(heading)];
       const at = (ahead: number, side: number) => [x + (c * ahead - s * side) * size, z + (s * ahead + c * side) * size] as const;
       if (clear < 1) continue;
-      const [[ax, az], [bx, bz]] = [at(-2.6, 0), at(2.5, 0)];
-      floor.push([ax, y + 0.03, az, 1.25 * size, bx, y + 0.03, bz, 1.1 * size, 0, 0, 0, night ? 0.62 : 0.34, y, 4]);
+      const { nose, tail: end, wide, low, back, sides } = ride;
+      const [[ax, az], [bx, bz]] = [at(end - 0.1, 0), at(nose - 0.3, 0)];
+      floor.push([ax, y + 0.03, az, wide * 1.19 * size, bx, y + 0.03, bz, wide * 1.05 * size, 0, 0, 0, (night ? 0.62 : 0.34) * (low > 0.5 ? 0.75 : 1), y, 4]);
       if (pushing > 0.03) {
         // Light under it, and behind it what it has just used.
-        const [[cx, cz], [dx, dz]] = [at(-1.2, 0), at(-2.4, 0)];
-        const [ex, ez] = at(-2.4 - 4.4 * pushing, 0);
+        const [[cx, cz], [dx, dz]] = [at(end / 2, 0), at(end + 0.1, 0)];
+        const [ex, ez] = at(end + 0.1 - 4.4 * pushing, 0);
+        const out = low + 0.37;
         floor.push([cx, y + 0.04, cz, 3 * size, cx, y + 0.04, cz, 3, charge[0] * 0.5 * pushing, charge[1] * 0.5 * pushing, charge[2] * 0.5 * pushing, 0, y, 3]);
-        glows.push([dx, y + 0.42 * size, dz, 0.3 * size, ex, y + 0.36, ez, 0.12, charge[0] * 0.75 * pushing, charge[1] * 0.75 * pushing, charge[2] * 0.75 * pushing, 0, y, 2]);
+        glows.push([dx, y + out * size, dz, 0.3 * size, ex, y + out - 0.06, ez, 0.12, charge[0] * 0.75 * pushing, charge[1] * 0.75 * pushing, charge[2] * 0.75 * pushing, 0, y, 2]);
       }
       if (!night) continue;
       const much = 0.2 + 0.6 * braking;
       const red = [tail[0] * much, tail[1] * much, tail[2] * much] as const;
-      const [mx, mz] = at(LAMPS.tail.x - 0.1, 0);
-      glows.push([mx, y + LAMPS.tail.y * size, mz, 0.75 * size, mx, y, mz, 0, ...red, 0, y, 0]);
-      for (const side of [-1, 1]) {
-        const [wx, wz] = at(LAMPS.wing.x - 0.06, LAMPS.wing.z * side);
-        const [hx, hz] = at(LAMPS.head.x + 0.1, LAMPS.head.z * side);
-        glows.push([wx, y + LAMPS.wing.y * size, wz, 0.55 * size, wx, y, wz, 0, ...red, 0, y, 0], [hx, y + LAMPS.head.y * size, hz, 0.5 * size, hx, y, hz, 0, head[0] * 0.45, head[1] * 0.45, head[2] * 0.42, 0, y, 0]);
-      }
+      /** One lamp, or two of them if it isn't in the middle. */
+      const lamp = ({ x: ahead, y: high, z: out }: { x: number; y: number; z: number }, large: number, [r, g, b]: readonly [number, number, number]) => {
+        for (const side of out ? [-1, 1] : [0]) {
+          const [px, pz] = at(ahead, out * side);
+          glows.push([px, y + high * size, pz, large * size, px, y, pz, 0, r, g, b, 0, y, 0]);
+        }
+      };
+      lamp({ x: back.x - 0.1, y: back.y, z: 0 }, 0.75, red);
+      if (sides) lamp({ ...sides, x: sides.x - 0.06 }, 0.55, red);
+      lamp({ ...ride.head, x: ride.head.x + 0.1 }, 0.5, [head[0] * 0.45, head[1] * 0.45, head[2] * 0.42]);
     }
     const [smoke, dust] = night ? [[0.3, 0.31, 0.35], [0.2, 0.18, 0.15]] : [[0.97, 0.97, 0.97], [0.8, 0.72, 0.56]];
     for (const { kind, x, y, z, vx, vy, vz, age, lasts, size } of bits) {
@@ -259,14 +286,16 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     if (!road || !tones || !frame) return;
     const { width, height, foot } = frame;
     if (mode === "model") {
-      scene.draw([{ pane: { x: 0, y: 0, width, height, foot }, eye: model(), cars: [], grown: 1, air: 0, haze: 1, time, cheer: 0, dial: null, lights: 0, go: false, floor: [], glows: [] }]);
+      // There's nothing at the line to be seen from up there.
+      const cars = parked && close > 0 ? [standing(parked)] : [];
+      scene.draw([{ pane: { x: 0, y: 0, width, height, foot }, eye: overview(), cars, grown: 1, air: close > 0 ? smooth(0.5, 0.86, close) : 0, reach: close > 0.6 ? 16 : undefined, haze: 1, time, cheer: 0, dial: null, lights: 0, go: false, ...(cars.length ? lights(cars, 0) : { floor: [], glows: [] }) }]);
       return;
     }
     const { cars } = race!;
     const share = between(left / TICK, 0, 1);
     const all = cars.map((car, index) => seen(car, index, share));
-    if (ghosted) all.push({ ...all[seats[0].car], ...ghosted, pitch: atan(along(road, road.slope, ghosted.at)), roll: 0, dive: 0, sway: 0, steer: 0, braking: 0, pushing: 0, coat: coatOf(ghost!.coat), helmet: coatOf(ghost!.coat + 1), clear: 0.42 });
-    const [whole, down] = [model(), calm() ? 1 : smooth(0.86, 1, flown)];
+    if (ghosted) all.push({ ...all[seats[0].car], ...ghosted, ride: ghost!.ride, pitch: atan(along(road, road.slope, ghosted.at)), roll: 0, dive: 0, sway: 0, steer: 0, braking: 0, pushing: 0, coat: coatOf(ghost!.coat), helmet: coatOf(ghost!.coat + 1), clear: 0.42 });
+    const [whole, down] = [overview(), calm() ? 1 : smooth(0.86, 1, flown)];
     const waiting = waits > 0 ? min(3, max(0, 4 - Math.ceil(waits))) : race!.clock < 2.4 ? 3 : 0;
     const matrices = scene.draw(seats.map((seat) => {
       const { pane, risen, yaw } = seat;
@@ -285,15 +314,15 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       return {
         pane, eye,
         // Whoever is playing comes first: it's round them that there's light.
-        cars: [own, ...others], grown: 1 + (GROWN - 1) * from, air: calm() ? 1 : smooth(0.5, 0.86, flown), haze: 1 - 0.88 * from, time, cheer: calm() ? 0 : seat.since !== null ? 1 : 0.3,
+        cars: [own, ...others], grown: 1 + (GROWN - 1) * from, air: calm() ? 1 : smooth(0.5, 0.86, max(flown, close)), haze: 1 - 0.88 * from, time, cheer: calm() ? 0 : seat.since !== null ? 1 : 0.3,
         dial: { shown: down * (1 - smooth(0, 0.4, risen)), speed: (abs(car.speed) * 3.6) / FULL, says: Math.round(abs(car.speed) * 3.6) },
         lights: waiting, go: waits <= 0, floor, glows,
       };
     }));
     seats.forEach(({ car: index, pane, risen, feet, wrong, now }, piece) => {
       const [own, car, from] = [all[index], cars[index], smooth(0, 1, risen)];
-      now.tags = all.filter((each) => each !== own).map(({ x, y, z }) => {
-        const high = 1.35 + 0.9 * from * GROWN;
+      now.tags = all.filter((each) => each !== own).map(({ ride, x, y, z }) => {
+        const high = ride.high + 0.3 + 0.9 * from * GROWN;
         const { x: px, y: py, far } = through(matrices[piece], x, y + high, z);
         const away = hypot(x - own.x, z - own.z);
         const clear = far > 0 && abs(px) < 1.05 && abs(py) < 1 ? smooth(105, 70, away) * smooth(3.5, 6, away) * down : 0;
@@ -393,8 +422,8 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       skin.rolled += car.speed * dt;
       skin.pull = near(skin.pull, (car.speed - skin.before) / max(dt, 0.001), 9, dt);
       skin.before = car.speed;
-      skin.dive = near(skin.dive, between(skin.pull * 0.0007, -0.026, 0.014), 10, dt);
-      skin.sway = near(skin.sway, -car.steer * min(1, car.speed / 30) * 0.022, 8, dt);
+      skin.dive = near(skin.dive, car.ride.dives(skin.pull), car.ride.leans > 0 ? 6 : 10, dt);
+      skin.sway = near(skin.sway, car.steer * min(1, car.speed / 30) * car.ride.leans, 8, dt);
       skin.braking = near(skin.braking, car.braking ? 1 : 0, 22, dt);
       skin.pushing = near(skin.pushing, car.pushing ? 1 : 0, car.pushing ? 14 : 5, dt);
     });
@@ -445,14 +474,14 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       // From where they sit, as far as that's to a side at all.
       const { x, width } = seat.pane;
       seat.motor ??= seats.length > 1 ? makeMotor((((x + width / 2) / frame!.width) * 2 - 1) * 1.1, 0.72) : makeMotor();
-      let [least, beside] = [60, 0];
+      let [least, beside, voice] = [60, 0, 1];
       for (const other of cars) {
         const [dx, dz] = [other.x - car.x, other.z - car.z];
         const far = hypot(dx, dz);
         if (other === car || far > least) continue;
-        [least, beside] = [far, (-dx * sin(seat.yaw) + dz * cos(seat.yaw)) / max(4, far)];
+        [least, beside, voice] = [far, (-dx * sin(seat.yaw) + dz * cos(seat.yaw)) / max(4, far), other.ride.voice];
       }
-      seat.motor?.set({ speed: min(1, abs(car.speed) / 74), go: car.ended === null ? seat.feet.go * (waits > 0 ? 0.25 : 1) : 0, push: skins[seat.car].pushing, slide: car.off ? 0 : min(1, car.slide * abs(car.aside) / 7), off: Number(car.off), near: 1 - least / 60, beside });
+      seat.motor?.set({ speed: min(1, abs(car.speed) / 74), go: car.ended === null ? seat.feet.go * (waits > 0 ? 0.25 : 1) : 0, push: skins[seat.car].pushing, slide: car.off ? 0 : min(1, car.slide * abs(car.aside) / 7), off: Number(car.off), near: 1 - least / 60, beside, voice: car.ride.voice, other: voice });
     }
   };
   const hush = () => seats.forEach(({ motor }) => motor?.hush());
@@ -484,9 +513,12 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       if (!holding) {
         rounds = abs(rounds) < 0.0006 ? 0 : near(rounds, 0, 6, dt);
         spun = abs(spun) < 0.01 ? 0 : near(spun, 0, 3.4, dt);
-        round += spun * dt;
+        if (closer) aside += spun * dt;
+        else round += spun * dt;
       }
-      more = Boolean(rounds || spun);
+      const goal = Number(closer && parked !== null);
+      close = calm() ? goal : between(close + (goal > close ? dt : -dt) / NEARER, min(goal, close), max(goal, close));
+      more = Boolean(rounds || spun) || close !== goal;
     } else if (mode !== "held") {
       pace(gap);
       flown = calm() ? 1 : min(1, flown + dt / FLIGHT);
@@ -512,6 +544,8 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       more = mode !== "over" || since < OVER;
       if (!more) hush();
     }
+    // Each of these is drawn where the picture is, which then covers it again.
+    if (tones && wanted.length) for (const { into, ride, coat } of wanted.splice(0)) scene.portrait(into, { ...standing({ ride, coat }, { x: 0, y: 0, z: 0, heading: 0 }), pitch: 0 });
     draw();
     if (more) wake();
     else before = 0;
@@ -525,7 +559,7 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
     road = lay(plan);
     scene.lay(road);
     drivers = who;
-    race = against ? line(road, who.map(({ id }) => id), LAPS) : alone(road, who[0].id);
+    race = against ? line(road, who.map(({ id }) => id), LAPS, who.map(({ ride }) => ride)) : alone(road, who[0].id, who[0].ride);
     const { cars } = race;
     for (const { motor } of seats) motor?.close();
     was = cars.map(({ x, y, z, heading }) => ({ x, y, z, heading }));
@@ -578,11 +612,29 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       before = 0;
       wake();
     },
+    /** What they'd drive, from close by, or nothing and it's the road they look at. It comes round to where it's looked at from, as the roads do. */
+    approach(next: { ride: RideId; coat: number } | null) {
+      closer = next !== null;
+      if (next) {
+        const ride = rideOf(next.ride);
+        if (close > 0 && parked && parked.ride !== ride && !calm()) rounds = -0.6;
+        parked = { ride, coat: next.coat };
+      }
+      if (mode === "model") wake();
+    },
+    /** One of them, drawn small into a canvas of theirs as soon as there's something to draw it with. */
+    portrait(canvas: HTMLCanvasElement, id: RideId, coat: number) {
+      const into = canvas.getContext("2d");
+      if (!into) return;
+      wanted = [...wanted.filter((each) => each.into !== into), { into, ride: rideOf(id), coat }];
+      wake();
+    },
     /** A hand turns it, by so much. When it lets go it goes on for a while. */
     turn(by: number) {
       if (mode !== "model") return;
       [holding, spun] = [true, 0];
-      round += by;
+      if (closer) aside += by;
+      else round += by;
       wake();
     },
     letGo(speed: number) {
@@ -601,9 +653,9 @@ export function makePlaying(canvas: HTMLCanvasElement, calm: () => boolean, tell
       before = 0;
       wake();
     },
-    /** From now on it's this lap you go after, in a car of this colour. */
-    after(path: Path, coat: number) {
-      ghost = { path, coat };
+    /** From now on it's this lap you go after, in what it was driven in and in this colour. */
+    after(path: Path, coat: number, ride: RideId) {
+      ghost = { path, coat, ride: rideOf(ride) };
     },
     hold() {
       if (mode !== "race") return;

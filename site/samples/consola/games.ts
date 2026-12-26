@@ -7,7 +7,7 @@ export type Game = { slug: string; name: string; kind: string; about: string; lo
 
 export const games: Game[] = [
   ...samples.filter(({ slug }) => slug !== "consola").map(({ slug, name, kind, about, look }) => ({ slug, name, kind, about, look })),
-  { slug: "hairpin", name: "Hairpin", kind: "Built in", about: "Three roads, four cars, and a corner that comes sooner than you think.", look: { hue: 18, chroma: 0.17 }, own: true },
+  { slug: "hairpin", name: "Hairpin", kind: "Built in", about: "Three roads, five things to drive, and a corner that comes sooner than you think.", look: { hue: 18, chroma: 0.17 }, own: true },
   { slug: "plectrum", name: "Plectrum", kind: "Built in", about: "Four strings, three songs, and a neck that keeps coming.", look: { hue: 335, chroma: 0.16 }, own: true },
   { slug: "spinet", name: "Spinet", kind: "Built in", about: "A small piano. Play what you like, or what’s on the roll.", look: { hue: 152, chroma: 0.09 }, own: true },
   { slug: "ribbon", name: "Ribbon", kind: "Built in", about: "A typewriter, a letter to write, and somebody who’s a little quicker.", look: { hue: 264, chroma: 0.15 }, own: true },

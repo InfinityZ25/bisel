@@ -12,6 +12,7 @@ import { lastPad, usePads } from "../pad.js";
 import { players, playerOf, type PlayerId } from "../people.js";
 import { Focused, type GameProps } from "../play.js";
 import { BookStyle, Hard, Hearing, Songs } from "../songbook.js";
+import { Draws, Garage } from "./garage.js";
 import css from "./hairpin.css?inline";
 import { makeHands, type Hands } from "./hands.js";
 import { REACH } from "./land.js";
@@ -19,11 +20,12 @@ import { drive, NAN } from "./lap.js";
 import { shapeOf, type Shape } from "./panes.js";
 import { makePlaying, type Driver, type Now, type Playing, type Result, type View } from "./play.js";
 import { LAPS } from "./race.js";
+import { nextRide, rideOf, type RideId } from "./rides.js";
 import { lay, planOf, plans, type Plan, type Road, type RoadId } from "./road.js";
 import { devicesOf, hand, MOST, other, settle, sit, stand, type Seat } from "./seats.js";
 import { Panes, Pressed, Sofa, type Stood } from "./together.js";
 import { readTones } from "./tones.js";
-import { carOf, hues, lapse, people, places, rivals, running } from "./who.js";
+import { carOf, coatOf, hues, lapse, people, places, rivals, running } from "./who.js";
 
 /** Three others, nobody, or whoever sits beside you and as many others as there are cars left. */
 type Mode = "race" | "alone" | "together";
@@ -70,11 +72,19 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   const still = useRef(calm);
   still.current = calm;
   const best = (id: RoadId) => save.players[me].laps[id] as number | undefined;
+  const rideFor = (who: PlayerId) => rideOf(save.players[who].ride).id;
+  /** Whose car they're looking at from close by, or nobody's: then it's the road. */
+  const [near, setNear] = useState<PlayerId | null>(null);
+  const setRide = (who: PlayerId, ride: RideId) => {
+    tell({ type: "ride", ride, who });
+    setNear(who);
+  };
   /** Whoever is playing comes last, in the order they sit in. */
   const drivers = useMemo<Driver[]>(() => {
     const playing = team?.map(({ who }) => who) ?? [me];
-    return [...(against ? rivals(playing) : []), ...playing.map((id, seat) => ({ ...carOf(id), feet: () => hands.current[seat].read() }))];
-  }, [me, against, team]);
+    return [...(against ? rivals(playing) : []), ...playing.map((id, seat) => ({ ...carOf(id, rideFor(id)), feet: () => hands.current[seat].read() }))];
+    // eslint-disable-next-line
+  }, [me, against, team, ...players.map(({ id }) => rideFor(id))]);
   const going = phase === "going";
   /** Of a team, whoever's controller isn't there any more. */
   const missing = team?.find(({ on }) => typeof on === "number" && !pads.some(({ index }) => index === on));
@@ -85,11 +95,11 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       const who = team?.[seat].who ?? me;
       const [mine, hers] = [save.players[who].laps[plan.id] as number | undefined, save.players.nan.laps[plan.id]];
       const record = time < (mine ?? Infinity);
-      if (record) tell({ type: "lap", road: plan.id, time, path, who: team?.[seat].who });
+      if (record) tell({ type: "lap", road: plan.id, time, path, ride: rideFor(who), who: team?.[seat].who });
       if (who !== "nan" && time < hers) win("nans", team?.[seat].who);
       change(seat, () => ({ flash: { id: Date.now(), text: lapse(time), more: record ? (mine ? `${lapse(mine - time)} quicker than before` : "Your first, and so your best") : `${lapse(time - mine!)} behind your best` } }));
       sound(record ? "good" : "notice", { volume: 0.7 });
-      if (record && !against) chase({ ...carOf(me), name: "You" }, path);
+      if (record && !against) chase({ ...carOf(me, rideFor(me)), name: "You" }, path);
     },
     end(results, slips) {
       const playing = team?.map(({ who }) => who) ?? [me];
@@ -188,6 +198,13 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   useEffect(() => {
     if (phase === "choose" && !left.current) playing.current?.show(plan);
   }, [plan, phase]);
+  // What they'd drive, from close by. A person and a car are looked at together: each has theirs in their own colour.
+  const nearly = near && rideFor(near);
+  useEffect(() => {
+    if (phase === "choose") playing.current?.approach(near && nearly && { ride: nearly, coat: coatOf(near) });
+  }, [near, nearly, phase]);
+  /** Has a small picture made of one. It's another function when the hour changes, and so they're all made again. */
+  const draws = useMemo(() => (state === "ready" ? (into: HTMLCanvasElement, ride: RideId, coat: number) => playing.current?.portrait(into, ride, coat) : null), [state, night]);
   const looks = stood.map(({ view }) => view).join();
   useEffect(() => stood.forEach(({ view }, seat) => playing.current?.look(seat, view)), [looks]);
   // As large as the room, and as fine as it's worth: past four million dots nobody sees more, and every card works harder.
@@ -204,8 +221,8 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
         const over = lies && { left: lies.left - left, right: lies.right - left, top: lies.top - top };
         const stand = over && {
           wide: { left: over.right + 24 * unit, right: width - 36 * unit, top: 84 * unit, bottom: front - 20 * unit },
-          tall: { left: 14, right: width - 14, top: 150, bottom: over.top - 14 },
-          low: { left: 20, right: over.left - 16, top: 104, bottom: front - 8 },
+          tall: { left: 14, right: width - 14, top: 150, near: 108, bottom: over.top - 14 },
+          low: { left: 20, right: over.left - 16, top: 104, near: 84, bottom: front - 8 },
         }[kind];
         playing.current?.fit({ width, height, sharp, foot: face, stand });
         setShape(shapeOf(team?.length ?? 1, width, height - face));
@@ -228,7 +245,7 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
 
   const chase = (who: Driver, path: number[]) => {
     setChased(who);
-    playing.current?.after(path, who.coat);
+    playing.current?.after(path, who.coat, who.ride);
   };
   const start = (next: Plan) => {
     left.current = true;
@@ -251,7 +268,7 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     const [mine, path] = [best(plan.id), save.players[me].paths[plan.id]];
     playing.current?.start(plan, drivers, against, stood.map(({ view }) => view));
     if (against) setChased(null);
-    else if (mine && path?.length) chase({ ...carOf(me), name: "You" }, path);
+    else if (mine && path?.length) chase({ ...carOf(me, rideOf(save.players[me].rode[plan.id]).id), name: "You" }, path);
     else chase(carOf("nan"), drive(plan.id, NAN).path);
     // eslint-disable-next-line
   }, [off]);
@@ -267,6 +284,7 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
   };
   const choose = () => {
     left.current = false;
+    setNear(null);
     setTeam(null);
     setPhase("choose");
   };
@@ -330,7 +348,7 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
     sound("on");
     light()?.rumble(0.3, 0.5, 120, index);
   };
-  /** A button of a pad while they choose. The first press sits down with it, and the ones on its shoulders are for being somebody else. */
+  /** A button of a pad while they choose. The first press sits down with it, the ones on its shoulders are for being somebody else, and the one on the left is for another car. */
   const sits = (index: number, name: string, down: boolean): boolean => {
     const at = sofa.findIndex(({ on }) => on === index);
     const take = () => setSofa((seats) => settle(sit(seats, index), me, devices));
@@ -342,9 +360,15 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       }
       return sofa.length < MOST;
     }
-    if (down && !sofa[at].sure) take();
+    const sure = sofa[at].sure;
+    if (down && !sure) take();
     if (name === "l" || name === "r") {
       if (down) setSofa((seats) => other(seats, index, name === "l" ? -1 : 1));
+      return true;
+    }
+    if (name === "x") {
+      // The press that sits them down doesn't take away what they had as well.
+      if (down && sure) setRide(sofa[at].who, nextRide(rideFor(sofa[at].who)));
       return true;
     }
     if (name !== "b" || sofa.length < 3) return false;
@@ -461,13 +485,14 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       <BookStyle />
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <canvas ref={canvas} aria-hidden data-phase={phase} data-ready={state === "ready" || undefined} className="hai-road" />
+      {phase === "choose" && <i aria-hidden data-near={near !== null || undefined} className="hai-haze" />}
       {team?.length === 3 && phase !== "choose" && <div className="hai-wall" />}
 
       <div ref={hud} data-many={team?.length} className="hai-hud">
-        <header className="con-score hai-top">
+        <header data-near={(phase === "choose" && near !== null) || undefined} className="con-score hai-top">
           <div className="min-w-0">
             {phase === "choose" ? (
-              <><h2 className="con-named">Hairpin</h2><p className="con-of">Three roads, and people you know in the other cars.</p></>
+              <><h2 className="con-named">Hairpin</h2><p className="con-of">Three roads, five things to drive, and people you know in the others.</p></>
             ) : phase === "over" || team ? null : (
               <div className="hai-board floating-surface">
                 {against && <p className="hai-place">{now}<small>{places[now - 1].slice(1)}</small></p>}
@@ -518,20 +543,21 @@ export function Hairpin({ sizes, onLeave }: GameProps) {
       </div>
 
       {phase === "choose" && state !== "none" && (
-        <div ref={card} data-many={mode === "together" || undefined} className="con-book hai-book floating-surface">
+        <Draws value={draws}><div ref={card} data-many={mode === "together" || undefined} className="con-book hai-book floating-surface">
           <Focused key="roads">
             <Songs
               label="Roads"
               at={plan.id}
               pages={plans.map((each) => ({ id: each.id, name: each.name, about: <><Hard much={each.hard} />, {(lay(each).long / 1000).toFixed(1)} km</>, best: best(each.id) ? lapse(best(each.id)!) : undefined }))}
-              onAt={(id) => setPlan(planOf(id)!)}
+              onAt={(id) => (setPlan(planOf(id)!), setNear(null))}
               onChoose={(id) => start(planOf(id)!)}
             />
           </Focused>
-          <Segmented full label="Who’s there" value={mode} onValueChange={(value) => setMode(value as Mode)} options={[{ value: "race", label: "Four cars" }, { value: "alone", label: "Alone" }, { value: "together", label: "Together" }]} className="hai-who" />
-          {mode === "together" && <Sofa seats={sofa} pads={pads} devices={devices} onSeats={setSofa} />}
+          {mode !== "together" && <Garage ride={rideFor(me)} coat={coatOf(me)} onRide={(ride) => setRide(me, ride)} onNear={() => setNear(me)} />}
+          <Segmented full label="Who’s there" value={mode} onValueChange={(value) => (setMode(value as Mode), setNear(null))} options={[{ value: "race", label: "Race" }, { value: "alone", label: "Alone" }, { value: "together", label: "Together" }]} className="hai-who" />
+          {mode === "together" && <Sofa seats={sofa} pads={pads} devices={devices} rideFor={rideFor} onRide={setRide} onSeats={setSofa} />}
           <Hearing without="Silent, and no slower for it." />
-        </div>
+        </div></Draws>
       )}
       {state === "none" && (
         <div role="alert" className="con-over-card con-asked floating-surface">

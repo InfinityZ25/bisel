@@ -109,6 +109,14 @@ test("whoever presses a controller sits down with it, and is whoever they like",
   await plug(page, 1);
   await press(page, 1, 2);
   await expect(seats.nth(1)).toHaveAccessibleName(/^Teo, with controller 2/);
+  // Each has something of their own to drive. The one on its left is for something else, and so is a press on what they have.
+  const drives = sofa(page).getByRole("button", { name: /Drive something else/ });
+  await expect(drives.nth(1)).toHaveAccessibleName(/^Teo drives the single-seater/);
+  await press(page, 1, 2);
+  await expect(drives.nth(1)).toHaveAccessibleName(/^Teo drives the motorbike/);
+  await drives.nth(1).click();
+  await expect(drives.nth(1)).toHaveAccessibleName(/^Teo drives the kart/);
+  await expect(drives.nth(0)).toHaveAccessibleName(/^Vera drives the single-seater/);
   // The ones on its shoulders are for being somebody else, and so is a press on the face.
   await press(page, 1, 5);
   await expect(seats.nth(1)).toHaveAccessibleName(/^Nan/);

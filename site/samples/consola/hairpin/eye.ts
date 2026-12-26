@@ -63,8 +63,8 @@ export function see({ x, y, z, tx, ty, tz, focal, roll, sx, sy }: Eye, aspect: n
 }
 export const focalOf = (degrees: number) => 1 / tan((degrees * PI) / 360);
 
-/** From the side and above, so far round and so high up, and as near as it can be with all of these places in that part of the picture. */
-export function overlook(places: readonly (readonly [number, number, number])[], round: number, up: number, focal: number, aspect: number, box: { left: number; right: number; top: number; bottom: number }): Eye {
+/** From the side and above, so far round and so high up, and as near as it can be with all of these places in that part of the picture, but no nearer than the least and, whether they fit or not, no further than the most. */
+export function overlook(places: readonly (readonly [number, number, number])[], round: number, up: number, focal: number, aspect: number, box: { left: number; right: number; top: number; bottom: number }, least = 10, most = Infinity): Eye {
   const middle = [0, 1, 2].map((axis) => (max(...places.map((each) => each[axis])) + min(...places.map((each) => each[axis]))) / 2);
   const out = [cos(up) * cos(round), sin(up), cos(up) * sin(round)];
   const [r, u] = [[sin(round), 0, -cos(round)], [-sin(up) * cos(round), cos(up), -sin(up) * sin(round)]];
@@ -79,13 +79,14 @@ export function overlook(places: readonly (readonly [number, number, number])[],
     const [xs, ys] = [seen.map(([a, , c]) => (a * focal) / aspect / (distance - c)), seen.map(([, b, c]) => (b * focal) / (distance - c))];
     return { left: min(...xs), right: max(...xs), bottom: min(...ys), top: max(...ys) };
   };
-  low = max(...seen.map(([, , c]) => c)) + 10;
+  low = max(...seen.map(([, , c]) => c)) + least;
   for (let turn = 0; turn < 40; turn++) {
     const half = (low + far) / 2;
     const { left, right, top, bottom } = spread(half);
     if (right - left > wide * 2 || top - bottom > high * 2) low = half;
     else far = half;
   }
+  far = min(far, most);
   const { left, right, top, bottom } = spread(far);
   return { x: middle[0] + out[0] * far, y: middle[1] + out[1] * far, z: middle[2] + out[2] * far, tx: middle[0], ty: middle[1], tz: middle[2], focal, roll: 0, sx: (box.left + box.right) / 2 - (left + right) / 2, sy: (box.top + box.bottom) / 2 - (top + bottom) / 2 };
 }
