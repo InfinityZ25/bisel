@@ -4,6 +4,8 @@
  *   @import "tailwindcss";
  *   @import "bisel/tailwind.css";
  */
+/* Said here too, so that it comes to the same if something puts the second line first. */
+@layer theme, base, components, utilities;
 @import "./tokens.css";
 @import "./theme.css";
 @import "./components.css";

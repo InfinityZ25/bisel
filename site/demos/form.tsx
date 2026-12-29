@@ -64,7 +64,7 @@ export function Everything() {
         onSubmit={(data) => setSent([...data].map(([name, value]) => [name, value instanceof File ? value.name : value]))}
       >
         <fieldset disabled={off} className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] items-start gap-x-6 gap-y-5">
-          <Field label="Title" name="title"><Input defaultValue="Alder table" /></Field>
+          <Field label="Title" name="title"><Input id="job-title" defaultValue="Alder table" /></Field>
           <Field label="Timber" name="timber"><Select defaultValue="alder"><option value="alder">Alder</option><option value="oak">Oak</option></Select></Field>
           <Field label="Price" name="price"><AmountInput defaultValue={2480} currency="$" /></Field>
           <Field label="Client" name="client"><Combobox defaultValue="harbour" options={[{ value: "harbour", label: "Harbour School" }, { value: "cafe", label: "Café Tramuntana" }]} /></Field>

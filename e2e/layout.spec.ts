@@ -129,6 +129,17 @@ test("light turns to dark from its button, and the page is itself again after", 
   await expect(page.locator("html[data-bisel-spreading]")).toHaveCount(0);
 });
 
+test("what somebody chose wins over a page that says it's light and dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, "/components/page-header");
+  // As a new project from Vite has it, in no layer.
+  await page.addStyleTag({ content: ":root { color-scheme: light dark }" });
+  for (const [name, scheme] of [["Light", "light"], ["Dark", "dark"], ["Light", "light"]] as const) {
+    await demo(page, "Appearance").getByRole("radio", { name }).click();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+  }
+});
+
 test("an event is under its day's number, also in a week without bars", async ({ page }) => {
   await open(page, "/components/event-calendar");
   const month = demo(page, "Month");

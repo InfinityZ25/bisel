@@ -59,7 +59,7 @@ export const hue: Both = ["Hue", "Tono"];
 export const increase: Both = ["Increase", "Aumentar"];
 export const invalidAmount: Both = ["Enter an amount, like 1,250.50", "Escribe un importe, como 1.250,50"];
 export const invalidDate: Both = ["Enter a real date", "Escribe una fecha real"];
-export const invalidEmail: Both = ["Enter an address like name@example.com", "Escribe una dirección como nombre@ejemplo.com"];
+export const invalidEmail: Both = ["Enter an address like name@example.com", "Escribe una dirección como nombre@example.com"];
 export const itemCount: Both<(count: number) => string> = [
   (count) => (count === 1 ? "1 item" : `${count} items`),
   (count) => (count === 1 ? "1 elemento" : `${count} elementos`),
