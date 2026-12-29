@@ -1,0 +1,7 @@
+# What the example leaves behind. node_modules, dist and *.tgz are the root's to say.
+.expo
+.shots
+.packed
+example/ios
+example/android
+expo-env.d.ts

@@ -45,7 +45,10 @@ export function Glide({ className, watch }: GlideProps) {
   useIsomorphicLayoutEffect(() => place.current?.(), [watch]);
   useIsomorphicLayoutEffect(() => {
     const element = thumb.current;
-    const group = element?.parentElement;
+    let around = element?.parentElement;
+    // Where Bisel is custom elements there may be some between it and its group, with no box of their own.
+    while (around?.matches("bisel-slot, [data-bisel]")) around = around.parentElement;
+    const group = around;
     if (!element || !group) return;
     let seen: HTMLElement | null = null;
     let leave = () => {};

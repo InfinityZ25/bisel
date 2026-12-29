@@ -1,0 +1,3710 @@
+{
+ "AppearanceToggle": {
+  "tag": "bisel-appearance-toggle",
+  "file": "components/appearance.js",
+  "props": {
+   "variant": "string",
+   "size": "string",
+   "pressed": "boolean",
+   "tip": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "ref": true
+ },
+ "Atlas": {
+  "tag": "bisel-atlas",
+  "file": "components/atlas.js",
+  "props": {
+   "label": "string",
+   "areas": "data",
+   "values": "data",
+   "from": "data",
+   "by": "string",
+   "per": "data",
+   "measure": "string",
+   "middle": "number",
+   "most": "number",
+   "points": "data",
+   "kinds": "data",
+   "marked": "number",
+   "onPick": "event",
+   "form": "string",
+   "defaultForm": "string",
+   "onFormChange": "event",
+   "origin": "data",
+   "picked": "data",
+   "defaultPicked": "data",
+   "onPickedChange": "event",
+   "format": "function",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "areas"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "form": "onFormChange",
+   "picked": "onPickedChange"
+  }
+ },
+ "Aura": {
+  "tag": "bisel-aura",
+  "file": "components/aura.js",
+  "props": {
+   "strength": "number",
+   "spread": "number",
+   "live": "boolean",
+   "source": "data"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "Backdrop": {
+  "tag": "bisel-backdrop",
+  "file": "components/backdrop.js",
+  "props": {
+   "kind": "data",
+   "strength": "number",
+   "calm": "number",
+   "quiet": "string",
+   "tones": "data",
+   "page": "boolean"
+  },
+  "rest": true,
+  "children": "node",
+  "required": [
+   "kind"
+  ],
+  "handle": [
+   "stir"
+  ],
+  "ref": true
+ },
+ "Beam": {
+  "tag": "bisel-beam",
+  "file": "components/beam.js",
+  "props": {
+   "watch": "data",
+   "working": "boolean",
+   "from": "data",
+   "tone": "data"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "ref": true
+ },
+ "Button": {
+  "tag": "bisel-button",
+  "file": "components/button.js",
+  "props": {
+   "variant": "string",
+   "size": "string",
+   "icon": "node",
+   "loading": "boolean"
+  },
+  "element": "HTMLButtonElement",
+  "rest": true,
+  "children": "node"
+ },
+ "ButtonGroup": {
+  "tag": "bisel-button-group",
+  "file": "components/button.js",
+  "props": {
+   "label": "string"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "label"
+  ]
+ },
+ "ButtonLink": {
+  "tag": "bisel-button-link",
+  "file": "components/button.js",
+  "props": {
+   "href": "string",
+   "variant": "string",
+   "size": "string",
+   "icon": "node"
+  },
+  "element": "HTMLAnchorElement",
+  "rest": true,
+  "required": [
+   "href"
+  ],
+  "children": "node"
+ },
+ "CopyButton": {
+  "tag": "bisel-copy-button",
+  "file": "components/button.js",
+  "props": {
+   "variant": "string",
+   "size": "string",
+   "pressed": "boolean",
+   "tip": "boolean",
+   "value": "string",
+   "label": "string"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "required": [
+   "value"
+  ]
+ },
+ "GroupButton": {
+  "tag": "bisel-group-button",
+  "file": "components/button.js",
+  "props": {
+   "size": "string"
+  },
+  "element": "HTMLButtonElement",
+  "rest": true,
+  "children": "node"
+ },
+ "IconButton": {
+  "tag": "bisel-icon-button",
+  "file": "components/button.js",
+  "props": {
+   "label": "string",
+   "variant": "string",
+   "size": "string",
+   "pressed": "boolean",
+   "tip": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "children": "node",
+  "required": [
+   "label"
+  ],
+  "ref": true
+ },
+ "TextLink": {
+  "tag": "bisel-text-link",
+  "file": "components/button.js",
+  "props": {
+   "href": "string"
+  },
+  "rest": true,
+  "element": "HTMLAnchorElement",
+  "children": "node",
+  "required": [
+   "href"
+  ]
+ },
+ "ToggleButton": {
+  "tag": "bisel-toggle-button",
+  "file": "components/button.js",
+  "props": {
+   "size": "string",
+   "icon": "node",
+   "pressed": "boolean",
+   "onPressedChange": "event",
+   "count": "node"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "children": "node",
+  "required": [
+   "pressed",
+   "onPressedChange"
+  ],
+  "two": {
+   "pressed": "onPressedChange"
+  }
+ },
+ "Carousel": {
+  "tag": "bisel-carousel",
+  "file": "components/carousel.js",
+  "props": {
+   "label": "string",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "width": "string",
+   "controls": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "children": "node",
+  "required": [
+   "label"
+  ],
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "BarChart": {
+  "tag": "bisel-bar-chart",
+  "file": "components/chart.js",
+  "props": {
+   "label": "string",
+   "series": "data",
+   "data": "data",
+   "stacked": "boolean",
+   "height": "number",
+   "format": "function",
+   "values": "boolean",
+   "onRead": "event"
+  },
+  "required": [
+   "label",
+   "series",
+   "data"
+  ],
+  "rest": false,
+  "className": true,
+  "asks": [
+   "onRead"
+  ]
+ },
+ "ChartHeader": {
+  "tag": "bisel-chart-header",
+  "file": "components/chart.js",
+  "props": {
+   "title": "node",
+   "value": "node",
+   "note": "node",
+   "actions": "node"
+  },
+  "required": [
+   "title"
+  ]
+ },
+ "Sparkline": {
+  "tag": "bisel-sparkline",
+  "file": "components/chart.js",
+  "props": {
+   "label": "string",
+   "values": "data",
+   "labels": "data",
+   "format": "function",
+   "width": "number",
+   "height": "number",
+   "area": "boolean"
+  },
+  "required": [
+   "label",
+   "values"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "Checkbox": {
+  "tag": "bisel-checkbox",
+  "file": "components/choice.js",
+  "props": {
+   "label": "node",
+   "description": "node",
+   "indeterminate": "boolean",
+   "onCheckedChange": "event"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "checked": "onCheckedChange"
+  }
+ },
+ "RadioGroup": {
+  "tag": "bisel-radio-group",
+  "file": "components/choice.js",
+  "props": {
+   "name": "string",
+   "label": "node",
+   "options": "data+nodes",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "variant": "string",
+   "hint": "node",
+   "required": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLFieldSetElement",
+  "className": true,
+  "required": [
+   "options"
+  ],
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Switch": {
+  "tag": "bisel-switch",
+  "file": "components/choice.js",
+  "props": {
+   "label": "node",
+   "description": "node",
+   "onCheckedChange": "event",
+   "end": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "checked": "onCheckedChange"
+  }
+ },
+ "Combobox": {
+  "tag": "bisel-combobox",
+  "file": "components/combobox.js",
+  "props": {
+   "aria-label": "string",
+   "disabled": "boolean",
+   "name": "string",
+   "autoFocus": "boolean",
+   "placeholder": "string",
+   "required": "boolean",
+   "options": "data+nodes",
+   "search": "function",
+   "value": "string",
+   "defaultValue": "string",
+   "selected": "data+nodes",
+   "onValueChange": "event",
+   "size": "string",
+   "clearable": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "className": true,
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "TagPicker": {
+  "tag": "bisel-tag-picker",
+  "file": "components/combobox.js",
+  "props": {
+   "aria-label": "string",
+   "disabled": "boolean",
+   "name": "string",
+   "placeholder": "string",
+   "options": "data",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "onCreate": "event"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "className": true,
+  "required": [
+   "options"
+  ],
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  },
+  "asks": [
+   "onCreate"
+  ]
+ },
+ "Compare": {
+  "tag": "bisel-compare",
+  "file": "components/compare.js",
+  "props": {
+   "label": "string",
+   "before": "node",
+   "after": "node",
+   "beforeLabel": "node",
+   "afterLabel": "node",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "name": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "label",
+   "before",
+   "after"
+  ],
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Decode": {
+  "tag": "bisel-decode",
+  "file": "components/decode.js",
+  "props": {
+   "from": "string",
+   "duration": "number",
+   "arrives": "boolean",
+   "onDecoded": "event"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "children": "string",
+  "ref": true
+ },
+ "CoverFlow": {
+  "tag": "bisel-cover-flow",
+  "file": "components/cover-flow.js",
+  "props": {
+   "label": "string",
+   "items": "data",
+   "renderItem": "draw",
+   "itemName": "function",
+   "caption": "draw",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "onOpen": "event",
+   "width": "string",
+   "ratio": "string"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "required": [
+   "label",
+   "items",
+   "renderItem",
+   "itemName"
+  ],
+  "two": {
+   "value": "onValueChange"
+  },
+  "asks": [
+   "onOpen"
+  ]
+ },
+ "Distribution": {
+  "tag": "bisel-distribution",
+  "file": "components/distribution.js",
+  "props": {
+   "label": "string",
+   "values": "data",
+   "groups": "data",
+   "from": "data",
+   "by": "string",
+   "form": "string",
+   "defaultForm": "string",
+   "onFormChange": "event",
+   "width": "number",
+   "defaultWidth": "number",
+   "onWidthChange": "event",
+   "widths": "data",
+   "format": "function",
+   "picked": "data",
+   "defaultPicked": "data",
+   "onPickedChange": "event",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "form": "onFormChange",
+   "width": "onWidthChange",
+   "picked": "onPickedChange"
+  }
+ },
+ "Dock": {
+  "tag": "bisel-dock",
+  "file": "components/dock.js",
+  "props": {
+   "label": "string",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "items": "data+nodes",
+   "magnify": "number",
+   "shelf": "string",
+   "side": "string",
+   "size": "number",
+   "contained": "boolean",
+   "onReorder": "event",
+   "onDetent": "event"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "className": true,
+  "required": [
+   "label",
+   "items"
+  ],
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  },
+  "asks": [
+   "onReorder"
+  ]
+ },
+ "DockTile": {
+  "tag": "bisel-dock-tile",
+  "file": "components/dock.js",
+  "props": {
+   "paint": "string",
+   "turn": "number"
+  },
+  "element": "HTMLSpanElement",
+  "rest": true,
+  "children": "node"
+ },
+ "TabBar": {
+  "tag": "bisel-tab-bar",
+  "file": "components/tab-bar.js",
+  "props": {
+   "label": "string",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "places": "data+nodes",
+   "variant": "string",
+   "action": "data+nodes",
+   "icons": "string",
+   "hides": "boolean",
+   "contained": "boolean",
+   "wrap": "draw",
+   "onDetent": "event"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "className": true,
+  "required": [
+   "label",
+   "places"
+  ],
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Rail": {
+  "tag": "bisel-rail",
+  "file": "components/rail.js",
+  "props": {
+   "label": "string",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "places": "data+nodes",
+   "header": "node",
+   "footer": "node",
+   "open": "boolean",
+   "defaultOpen": "boolean",
+   "onOpenChange": "event",
+   "opens": "string",
+   "folds": "boolean",
+   "defaultFolded": "data"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "className": true,
+  "required": [
+   "label",
+   "places"
+  ],
+  "ref": true,
+  "two": {
+   "value": "onValueChange",
+   "open": "onOpenChange"
+  }
+ },
+ "Places": {
+  "tag": "bisel-places",
+  "file": "components/places.js",
+  "props": {
+   "label": "string",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "places": "data+nodes",
+   "rail": "data+nodes",
+   "bar": "data+nodes"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "label",
+   "places"
+  ],
+  "children": "node",
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "FeelSettings": {
+  "tag": "bisel-feel-settings",
+  "file": "components/feel-settings.js",
+  "props": {
+   "kinds": "data"
+  },
+  "rest": true,
+  "element": "HTMLDivElement"
+ },
+ "SoundToggle": {
+  "tag": "bisel-sound-toggle",
+  "file": "components/sound-toggle.js",
+  "props": {
+   "variant": "string",
+   "size": "string",
+   "pressed": "boolean",
+   "tip": "boolean",
+   "volume": "number",
+   "label": "string"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "ref": true
+ },
+ "Field": {
+  "tag": "bisel-field",
+  "file": "components/field.js",
+  "props": {
+   "label": "node",
+   "name": "string",
+   "hint": "node",
+   "error": "node",
+   "optional": "boolean",
+   "aside": "node"
+  },
+  "required": [
+   "label"
+  ],
+  "rest": false,
+  "className": true,
+  "children": "node"
+ },
+ "Flame": {
+  "tag": "bisel-flame",
+  "file": "components/flame.js",
+  "props": {
+   "label": "string",
+   "calls": "data",
+   "format": "function",
+   "show": "string",
+   "defaultShow": "string",
+   "onShowChange": "event",
+   "about": "string",
+   "defaultAbout": "string",
+   "onAboutChange": "event",
+   "find": "string",
+   "defaultFind": "string",
+   "onFindChange": "event",
+   "link": "data",
+   "height": "number",
+   "strip": "boolean",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "calls"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "show": "onShowChange",
+   "about": "onAboutChange",
+   "find": "onFindChange"
+  }
+ },
+ "Gauge": {
+  "tag": "bisel-gauge",
+  "file": "components/gauge.js",
+  "props": {
+   "label": "string",
+   "value": "number",
+   "min": "number",
+   "max": "number",
+   "look": "string",
+   "shape": "string",
+   "size": "number",
+   "ticks": "data",
+   "minor": "number",
+   "place": "function",
+   "zones": "data",
+   "peak": "mixed",
+   "mass": "number",
+   "tremble": "number",
+   "wake": "boolean",
+   "tone": "string",
+   "format": "function",
+   "scale": "function",
+   "figure": "boolean",
+   "onZoneChange": "event",
+   "onPeg": "event"
+  },
+  "rest": true,
+  "handle": [
+   "set",
+   "reset"
+  ],
+  "required": [
+   "label"
+  ],
+  "children": "node",
+  "ref": true
+ },
+ "GuardedSwitch": {
+  "tag": "bisel-guarded-switch",
+  "file": "components/guard.js",
+  "props": {
+   "label": "node",
+   "onCheckedChange": "event",
+   "cover": "string",
+   "tone": "string",
+   "shutAfter": "number",
+   "size": "number",
+   "room": "boolean",
+   "onLift": "event",
+   "onShut": "event"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "checked": "onCheckedChange"
+  }
+ },
+ "Hand": {
+  "tag": "bisel-hand",
+  "file": "components/hand.js",
+  "props": {
+   "label": "string",
+   "cards": "data",
+   "renderCard": "draw",
+   "cardName": "function",
+   "back": "node",
+   "from": "data",
+   "targets": "data",
+   "playable": "function",
+   "onPlay": "event",
+   "onReorder": "event",
+   "onRaise": "event",
+   "onTake": "event",
+   "onAim": "event",
+   "cardWidth": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "label",
+   "cards",
+   "renderCard",
+   "cardName"
+  ],
+  "ref": true,
+  "asks": [
+   "onPlay",
+   "onReorder"
+  ]
+ },
+ "HandTarget": {
+  "tag": "bisel-hand-target",
+  "file": "components/hand.js",
+  "props": {
+   "name": "string",
+   "label": "string",
+   "accepts": "function",
+   "bare": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "name",
+   "label"
+  ],
+  "children": "draw",
+  "childrenType": "ReactNode | ((state: { open: boolean; aimed: boolean; }) => ReactNode)",
+  "ref": true
+ },
+ "PlayedCard": {
+  "tag": "bisel-played-card",
+  "file": "components/hand.js",
+  "props": {
+   "id": "string",
+   "back": "node",
+   "down": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "id"
+  ],
+  "children": "node",
+  "ref": true
+ },
+ "Heatmap": {
+  "tag": "bisel-heatmap",
+  "file": "components/heatmap.js",
+  "props": {
+   "label": "string",
+   "rows": "data",
+   "columns": "data",
+   "values": "data",
+   "counts": "data",
+   "from": "data",
+   "days": "string",
+   "middle": "number",
+   "domain": "data",
+   "order": "string",
+   "defaultOrder": "string",
+   "onOrderChange": "event",
+   "orders": "data",
+   "fixed": "boolean",
+   "rowsName": "string",
+   "columnsName": "string",
+   "edges": "boolean",
+   "format": "function",
+   "picked": "data",
+   "defaultPicked": "data",
+   "onPickedChange": "event",
+   "timeZone": "string",
+   "onPoint": "event",
+   "height": "mixed",
+   "legend": "boolean",
+   "controls": "boolean"
+  },
+  "required": [
+   "label"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "order": "onOrderChange",
+   "picked": "onPickedChange"
+  },
+  "asks": [
+   "onPoint"
+  ]
+ },
+ "Scatter": {
+  "tag": "bisel-scatter",
+  "file": "components/scatter.js",
+  "props": {
+   "label": "string",
+   "x": "data",
+   "y": "data",
+   "from": "data",
+   "xAxis": "data",
+   "yAxis": "data",
+   "kind": "data",
+   "kinds": "data",
+   "size": "data",
+   "names": "function",
+   "traits": "data",
+   "fit": "boolean",
+   "edges": "boolean",
+   "labels": "number",
+   "tool": "string",
+   "defaultTool": "string",
+   "onToolChange": "event",
+   "picked": "data",
+   "onPickedChange": "event",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "x",
+   "y"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "tool": "onToolChange",
+   "picked": "onPickedChange"
+  },
+  "asks": [
+   "onPickedChange"
+  ]
+ },
+ "Horizon": {
+  "tag": "bisel-horizon",
+  "file": "components/horizon.js",
+  "props": {
+   "label": "string",
+   "series": "data",
+   "data": "data",
+   "from": "data",
+   "times": "string",
+   "values": "string",
+   "step": "number",
+   "base": "mixed",
+   "fold": "number",
+   "order": "string",
+   "defaultOrder": "string",
+   "onOrderChange": "event",
+   "orders": "data",
+   "open": "data",
+   "defaultOpen": "data",
+   "onOpenChange": "event",
+   "figure": "string",
+   "height": "mixed",
+   "onPoint": "event",
+   "link": "data",
+   "format": "function",
+   "timeZone": "string",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "series"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "order": "onOrderChange",
+   "open": "onOpenChange"
+  },
+  "asks": [
+   "onPoint"
+  ]
+ },
+ "Island": {
+  "tag": "bisel-island",
+  "file": "components/island.js",
+  "props": {
+   "label": "string",
+   "at": "string",
+   "variant": "string",
+   "rest": "node",
+   "open": "string",
+   "onOpenChange": "event",
+   "onSplit": "event",
+   "contained": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "label"
+  ],
+  "children": "node",
+  "two": {
+   "open": "onOpenChange"
+  }
+ },
+ "IslandActivity": {
+  "tag": "bisel-island-activity",
+  "file": "components/island.js",
+  "props": {
+   "id": "string",
+   "label": "string",
+   "priority": "number",
+   "icon": "node",
+   "compact": "node",
+   "drop": "node",
+   "expanded": "draw",
+   "width": "number",
+   "flush": "boolean",
+   "urgent": "boolean",
+   "tone": "data"
+  },
+  "required": [
+   "id",
+   "label"
+  ]
+ },
+ "IslandPiece": {
+  "tag": "bisel-island-piece",
+  "file": "components/island.js",
+  "props": {
+   "name": "string"
+  },
+  "element": "HTMLSpanElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "name"
+  ]
+ },
+ "ContextMenu": {
+  "tag": "bisel-context-menu",
+  "file": "components/menu.js",
+  "props": {
+   "label": "string",
+   "menu": "node"
+  },
+  "required": [
+   "label",
+   "menu"
+  ],
+  "children": "node"
+ },
+ "Menu": {
+  "tag": "bisel-menu",
+  "file": "components/menu.js",
+  "props": {
+   "label": "string",
+   "trigger": "node",
+   "align": "string",
+   "area": "function",
+   "open": "boolean",
+   "defaultOpen": "boolean",
+   "onOpenChange": "event"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "label"
+  ],
+  "children": "node",
+  "two": {
+   "open": "onOpenChange"
+  }
+ },
+ "MenuItem": {
+  "tag": "bisel-menu-item",
+  "file": "components/menu.js",
+  "props": {
+   "icon": "node",
+   "description": "node",
+   "shortcut": "node",
+   "tone": "string",
+   "checked": "boolean",
+   "disabled": "boolean",
+   "href": "string",
+   "onSelect": "event"
+  },
+  "children": "node"
+ },
+ "MenuLabel": {
+  "tag": "bisel-menu-label",
+  "file": "components/menu.js",
+  "props": {},
+  "children": "node"
+ },
+ "MenuSeparator": {
+  "tag": "bisel-menu-separator",
+  "file": "components/menu.js",
+  "props": {}
+ },
+ "Submenu": {
+  "tag": "bisel-submenu",
+  "file": "components/menu.js",
+  "props": {
+   "label": "node",
+   "icon": "node",
+   "disabled": "boolean"
+  },
+  "required": [
+   "label"
+  ],
+  "children": "node"
+ },
+ "AutoSize": {
+  "tag": "bisel-auto-size",
+  "file": "components/motion.js",
+  "props": {},
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "Glide": {
+  "tag": "bisel-glide",
+  "file": "components/thumb.js",
+  "props": {
+   "watch": "data"
+  },
+  "required": [
+   "watch"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "Rearrange": {
+  "tag": "bisel-rearrange",
+  "file": "components/motion.js",
+  "props": {
+   "as": "data"
+  },
+  "children": "node",
+  "ref": true,
+  "rest": true
+ },
+ "Reveal": {
+  "tag": "bisel-reveal",
+  "file": "components/motion.js",
+  "props": {
+   "open": "boolean"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "open"
+  ],
+  "ref": true
+ },
+ "Swap": {
+  "tag": "bisel-swap",
+  "file": "components/motion.js",
+  "props": {
+   "id": "mixed",
+   "direction": "number",
+   "as": "string"
+  },
+  "required": [
+   "id"
+  ],
+  "rest": false,
+  "className": true,
+  "children": "node"
+ },
+ "Lever": {
+  "tag": "bisel-lever",
+  "file": "components/lever.js",
+  "props": {
+   "look": "string",
+   "value": "number",
+   "defaultValue": "number",
+   "min": "number",
+   "max": "number",
+   "step": "number",
+   "detents": "data+nodes",
+   "gate": "number",
+   "ends": "data",
+   "onValueChange": "event",
+   "onValueCommit": "event",
+   "onDetent": "event",
+   "onGate": "event",
+   "format": "function",
+   "tone": "string",
+   "size": "number"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Lit": {
+  "tag": "bisel-lit",
+  "file": "components/lit.js",
+  "props": {
+   "material": "string",
+   "height": "number",
+   "cast": "string",
+   "blur": "number",
+   "tint": "data",
+   "glow": "number",
+   "finish": "string",
+   "picture": "node",
+   "frame": "number",
+   "tone": "data",
+   "reach": "number",
+   "spread": "number",
+   "strength": "number"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "LitGroup": {
+  "tag": "bisel-lit-group",
+  "file": "components/lit.js",
+  "props": {
+   "tone": "data",
+   "reach": "number",
+   "spread": "number",
+   "strength": "number"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "Level": {
+  "tag": "bisel-level",
+  "file": "components/level.js",
+  "props": {
+   "label": "string",
+   "value": "number",
+   "min": "number",
+   "max": "number",
+   "look": "string",
+   "orientation": "string",
+   "lamps": "number",
+   "zones": "data",
+   "tone": "string",
+   "peak": "mixed",
+   "fall": "number",
+   "format": "function"
+  },
+  "rest": true,
+  "handle": [
+   "set"
+  ],
+  "required": [
+   "label"
+  ],
+  "ref": true
+ },
+ "Lightbox": {
+  "tag": "bisel-lightbox",
+  "file": "components/lightbox.js",
+  "props": {
+   "label": "string"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "label"
+  ]
+ },
+ "LightboxPicture": {
+  "tag": "bisel-lightbox-picture",
+  "file": "components/lightbox.js",
+  "props": {
+   "name": "string",
+   "caption": "node",
+   "ratio": "number",
+   "full": "node"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "children": "node",
+  "required": [
+   "name"
+  ],
+  "ref": true
+ },
+ "LineChart": {
+  "tag": "bisel-line-chart",
+  "file": "components/line-chart.js",
+  "props": {
+   "label": "string",
+   "series": "data",
+   "data": "data",
+   "height": "number",
+   "format": "function",
+   "zero": "boolean",
+   "baseline": "data",
+   "card": "boolean",
+   "onRead": "event"
+  },
+  "required": [
+   "label",
+   "series",
+   "data"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "LitText": {
+  "tag": "bisel-lit-text",
+  "file": "components/lit-text.js",
+  "props": {
+   "look": "string",
+   "tone": "data",
+   "lit": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "children": "string",
+  "ref": true
+ },
+ "Meter": {
+  "tag": "bisel-meter",
+  "file": "components/meter.js",
+  "props": {
+   "label": "string",
+   "value": "number",
+   "parts": "data",
+   "max": "number",
+   "limit": "number",
+   "tone": "string",
+   "format": "function",
+   "detailed": "boolean",
+   "shape": "string",
+   "size": "number"
+  },
+  "required": [
+   "label"
+  ],
+  "children": "draw",
+  "childrenType": "ReactNode | ((part: MeterPart | null) => ReactNode)",
+  "rest": false,
+  "className": true
+ },
+ "NavBar": {
+  "tag": "bisel-nav-bar",
+  "file": "components/nav-bar.js",
+  "props": {
+   "label": "string",
+   "brand": "node",
+   "items": "data+nodes",
+   "actions": "node",
+   "variant": "string",
+   "hides": "boolean",
+   "progress": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "required": [
+   "label",
+   "brand",
+   "items"
+  ],
+  "ref": true
+ },
+ "Overlaps": {
+  "tag": "bisel-overlaps",
+  "file": "components/overlaps.js",
+  "props": {
+   "label": "string",
+   "sets": "data",
+   "members": "data",
+   "from": "data",
+   "order": "string",
+   "defaultOrder": "string",
+   "onOrderChange": "event",
+   "least": "number",
+   "picked": "data",
+   "defaultPicked": "data",
+   "onPickedChange": "event",
+   "format": "function",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "sets",
+   "members"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "order": "onOrderChange",
+   "picked": "onPickedChange"
+  }
+ },
+ "PriceChart": {
+  "tag": "bisel-price-chart",
+  "file": "components/price-chart.js",
+  "props": {
+   "label": "string",
+   "bars": "data",
+   "height": "mixed",
+   "look": "string",
+   "defaultLook": "string",
+   "onLookChange": "event",
+   "scale": "string",
+   "defaultScale": "string",
+   "onScaleChange": "event",
+   "decimals": "number",
+   "format": "function",
+   "volume": "boolean",
+   "indicators": "data",
+   "defaultIndicators": "data",
+   "onIndicatorsChange": "event",
+   "compare": "data",
+   "marks": "data",
+   "lines": "data",
+   "defaultLines": "data",
+   "onLinesChange": "event",
+   "onLineCommit": "event",
+   "onCross": "event",
+   "onView": "event",
+   "onPoint": "event",
+   "side": "number",
+   "onSide": "event",
+   "hours": "data",
+   "baseline": "number",
+   "live": "function",
+   "start": "function",
+   "onEarlier": "event",
+   "tools": "boolean",
+   "lead": "node",
+   "drawings": "data",
+   "defaultDrawings": "data",
+   "onDrawingsChange": "event",
+   "replay": "number",
+   "defaultReplay": "number",
+   "onReplayChange": "event",
+   "magnet": "boolean",
+   "spans": "data",
+   "tones": "string",
+   "timeZone": "string",
+   "legend": "boolean",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "bars"
+  ],
+  "handle": [
+   "show",
+   "shown",
+   "point",
+   "latest",
+   "home"
+  ],
+  "rest": false,
+  "className": true,
+  "ref": true,
+  "two": {
+   "look": "onLookChange",
+   "scale": "onScaleChange",
+   "indicators": "onIndicatorsChange",
+   "lines": "onLinesChange",
+   "drawings": "onDrawingsChange",
+   "replay": "onReplayChange"
+  }
+ },
+ "BiselProvider": {
+  "tag": "bisel-provider",
+  "file": "components/provider.js",
+  "props": {
+   "locale": "string",
+   "messages": "data",
+   "link": "draw"
+  },
+  "children": "node"
+ },
+ "RadialMenu": {
+  "tag": "bisel-radial-menu",
+  "file": "components/radial-menu.js",
+  "props": {
+   "label": "string",
+   "items": "data+nodes",
+   "opens": "string",
+   "scrolls": "boolean",
+   "onAim": "event",
+   "onOpenChange": "event"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "label",
+   "items"
+  ],
+  "children": "node",
+  "ref": true
+ },
+ "PullCord": {
+  "tag": "bisel-pull-cord",
+  "file": "components/pull-cord.js",
+  "props": {
+   "onCheckedChange": "event",
+   "onPull": "event",
+   "length": "number",
+   "tone": "string",
+   "rose": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "checked": "onCheckedChange"
+  }
+ },
+ "Readout": {
+  "tag": "bisel-readout",
+  "file": "components/readout.js",
+  "props": {
+   "look": "string",
+   "size": "mixed",
+   "places": "number",
+   "tone": "string",
+   "bare": "boolean",
+   "onTurn": "event"
+  },
+  "rest": true,
+  "handle": [
+   "set"
+  ],
+  "children": "mixed",
+  "ref": true
+ },
+ "Scene": {
+  "tag": "bisel-scene",
+  "file": "components/scene.js",
+  "props": {
+   "follow": "data",
+   "travel": "number",
+   "haze": "number",
+   "air": "string",
+   "focus": "number",
+   "shadows": "boolean"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "SceneLayer": {
+  "tag": "bisel-scene-layer",
+  "file": "components/scene.js",
+  "props": {
+   "depth": "number"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "depth"
+  ]
+ },
+ "Sankey": {
+  "tag": "bisel-sankey",
+  "file": "components/sankey.js",
+  "props": {
+   "label": "string",
+   "links": "data",
+   "before": "data",
+   "nodes": "data",
+   "colors": "string",
+   "height": "number",
+   "format": "function",
+   "whole": "number",
+   "gather": "number",
+   "ends": "function",
+   "kept": "data",
+   "defaultKept": "data",
+   "onKeptChange": "event",
+   "only": "data",
+   "defaultOnly": "data",
+   "onOnlyChange": "event",
+   "open": "data",
+   "defaultOpen": "data",
+   "onOpenChange": "event",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "links"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "kept": "onKeptChange",
+   "only": "onOnlyChange",
+   "open": "onOpenChange"
+  }
+ },
+ "Soundscape": {
+  "tag": "bisel-soundscape",
+  "file": "components/soundscape.js",
+  "props": {
+   "kit": "string",
+   "volume": "number",
+   "haptics": "boolean",
+   "typing": "boolean"
+  }
+ },
+ "Fader": {
+  "tag": "bisel-fader",
+  "file": "components/slider.js",
+  "props": {
+   "disabled": "boolean",
+   "value": "number",
+   "defaultValue": "number",
+   "step": "number",
+   "origin": "number",
+   "max": "number",
+   "min": "number",
+   "onValueChange": "event",
+   "format": "function",
+   "bubble": "boolean",
+   "onValueCommit": "event"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "RangeSlider": {
+  "tag": "bisel-range-slider",
+  "file": "components/slider.js",
+  "props": {
+   "min": "number",
+   "max": "number",
+   "step": "number",
+   "format": "function",
+   "bubble": "boolean",
+   "marks": "data+nodes",
+   "bars": "data",
+   "orientation": "string",
+   "disabled": "boolean",
+   "label": "string",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "onValueCommit": "event",
+   "gap": "number",
+   "names": "data",
+   "name": "string",
+   "thumbLabels": "data",
+   "track": "string"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Slider": {
+  "tag": "bisel-slider",
+  "file": "components/slider.js",
+  "props": {
+   "min": "number",
+   "max": "number",
+   "step": "number",
+   "format": "function",
+   "bubble": "boolean",
+   "marks": "data+nodes",
+   "bars": "data",
+   "orientation": "string",
+   "disabled": "boolean",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "onValueCommit": "event",
+   "origin": "number",
+   "track": "string",
+   "wave": "data"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "SlideTo": {
+  "tag": "bisel-slide-to",
+  "file": "components/slide-to.js",
+  "props": {
+   "onSlide": "event",
+   "done": "node",
+   "icon": "node",
+   "tone": "string",
+   "size": "string",
+   "again": "mixed",
+   "onLand": "event",
+   "onBack": "event"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "children": "node",
+  "required": [
+   "onSlide"
+  ],
+  "ref": true
+ },
+ "Spans": {
+  "tag": "bisel-spans",
+  "file": "components/spans.js",
+  "props": {
+   "label": "string",
+   "spans": "data",
+   "lanes": "data",
+   "kinds": "data",
+   "orders": "data",
+   "order": "string",
+   "defaultOrder": "string",
+   "onOrderChange": "event",
+   "from": "data",
+   "picks": "string",
+   "picked": "data",
+   "defaultPicked": "data",
+   "onPickedChange": "event",
+   "marked": "number",
+   "onPick": "event",
+   "marks": "data",
+   "link": "data",
+   "format": "function",
+   "timeZone": "string",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "spans"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "order": "onOrderChange",
+   "picked": "onPickedChange"
+  },
+  "asks": [
+   "onPick"
+  ]
+ },
+ "Surface": {
+  "tag": "bisel-surface",
+  "file": "components/surface.js",
+  "props": {
+   "material": "string",
+   "height": "number",
+   "cast": "string",
+   "blur": "number",
+   "tint": "data",
+   "glow": "number",
+   "finish": "string"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "TimeChart": {
+  "tag": "bisel-time-chart",
+  "file": "components/time-chart.js",
+  "props": {
+   "label": "string",
+   "series": "data",
+   "data": "data",
+   "height": "number",
+   "format": "function",
+   "scale": "string",
+   "change": "mixed",
+   "zero": "boolean",
+   "bands": "data",
+   "limits": "data",
+   "events": "data",
+   "gap": "number",
+   "timeZone": "string",
+   "link": "data",
+   "start": "data",
+   "picked": "data",
+   "defaultPicked": "data",
+   "onPickedChange": "event",
+   "strip": "boolean",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "series",
+   "data"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "picked": "onPickedChange"
+  }
+ },
+ "Tilt": {
+  "tag": "bisel-tilt",
+  "file": "components/tilt.js",
+  "props": {
+   "picture": "node",
+   "foil": "string",
+   "foilMask": "string",
+   "film": "boolean",
+   "max": "number",
+   "glare": "number",
+   "reach": "number",
+   "to": "string",
+   "motion": "boolean"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "TiltLayer": {
+  "tag": "bisel-tilt-layer",
+  "file": "components/tilt.js",
+  "props": {
+   "depth": "number"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "depth"
+  ]
+ },
+ "HoverCard": {
+  "tag": "bisel-hover-card",
+  "file": "components/tooltip.js",
+  "props": {
+   "content": "node",
+   "label": "string",
+   "side": "string",
+   "align": "string",
+   "open": "boolean",
+   "defaultOpen": "boolean",
+   "onOpenChange": "event"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "className": true,
+  "children": "node",
+  "required": [
+   "content",
+   "label"
+  ],
+  "ref": true,
+  "two": {
+   "open": "onOpenChange"
+  }
+ },
+ "InfoTip": {
+  "tag": "bisel-info-tip",
+  "file": "components/tooltip.js",
+  "props": {
+   "label": "string"
+  },
+  "children": "node"
+ },
+ "Tooltip": {
+  "tag": "bisel-tooltip",
+  "file": "components/tooltip.js",
+  "props": {
+   "content": "node",
+   "side": "string"
+  },
+  "required": [
+   "content"
+  ],
+  "children": "node"
+ },
+ "Treemap": {
+  "tag": "bisel-treemap",
+  "file": "components/treemap.js",
+  "props": {
+   "label": "string",
+   "items": "data",
+   "name": "string",
+   "shade": "data",
+   "format": "function",
+   "figure": "string",
+   "path": "string",
+   "defaultPath": "string",
+   "onPathChange": "event",
+   "range": "data",
+   "defaultRange": "data",
+   "onRangeChange": "event",
+   "onPick": "event",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "items"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "path": "onPathChange",
+   "range": "onRangeChange"
+  }
+ },
+ "Veil": {
+  "tag": "bisel-veil",
+  "file": "components/veil.js",
+  "props": {
+   "label": "string",
+   "shown": "boolean",
+   "defaultShown": "boolean",
+   "onShownChange": "event"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "children": "string",
+  "required": [
+   "label"
+  ],
+  "ref": true,
+  "two": {
+   "shown": "onShownChange"
+  },
+  "asks": [
+   "onShownChange"
+  ]
+ },
+ "Vessel": {
+  "tag": "bisel-vessel",
+  "file": "components/vessel.js",
+  "props": {
+   "label": "string",
+   "value": "number",
+   "max": "number",
+   "shape": "data",
+   "tone": "data"
+  },
+  "rest": true,
+  "required": [
+   "label",
+   "value"
+  ],
+  "children": "node",
+  "handle": [
+   "knock"
+  ],
+  "ref": true
+ },
+ "Web": {
+  "tag": "bisel-web",
+  "file": "components/web.js",
+  "props": {
+   "label": "string",
+   "nodes": "data",
+   "links": "data",
+   "kinds": "data",
+   "kept": "data",
+   "defaultKept": "data",
+   "onKeptChange": "event",
+   "seed": "number",
+   "labels": "number",
+   "format": "function",
+   "height": "mixed",
+   "controls": "boolean"
+  },
+  "required": [
+   "label",
+   "nodes",
+   "links"
+  ],
+  "rest": false,
+  "className": true,
+  "two": {
+   "kept": "onKeptChange"
+  }
+ },
+ "ActionBar": {
+  "tag": "bisel-action-bar",
+  "file": "components/action-bar.js",
+  "props": {
+   "count": "number",
+   "onClear": "event"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "count",
+   "onClear"
+  ],
+  "ref": true
+ },
+ "RelativeTime": {
+  "tag": "bisel-relative-time",
+  "file": "components/activity.js",
+  "props": {
+   "date": "data"
+  },
+  "rest": true,
+  "element": "HTMLTimeElement",
+  "required": [
+   "date"
+  ]
+ },
+ "Activity": {
+  "tag": "bisel-activity",
+  "file": "components/activity.js",
+  "props": {
+   "label": "string",
+   "items": "data+nodes"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "label",
+   "items"
+  ]
+ },
+ "CommentBox": {
+  "tag": "bisel-comment-box",
+  "file": "components/activity.js",
+  "props": {
+   "onSend": "event",
+   "label": "string",
+   "placeholder": "string"
+  },
+  "rest": true,
+  "element": "HTMLFormElement",
+  "required": [
+   "onSend"
+  ]
+ },
+ "AppearancePicker": {
+  "tag": "bisel-appearance-picker",
+  "file": "components/appearance-picker.js",
+  "props": {}
+ },
+ "Avatar": {
+  "tag": "bisel-avatar",
+  "file": "components/avatar.js",
+  "props": {
+   "name": "string",
+   "src": "string",
+   "size": "string",
+   "decorative": "boolean"
+  },
+  "required": [
+   "name"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "AvatarGroup": {
+  "tag": "bisel-avatar-group",
+  "file": "components/avatar.js",
+  "props": {
+   "people": "data",
+   "max": "number",
+   "size": "string",
+   "label": "string"
+  },
+  "required": [
+   "people"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "Person": {
+  "tag": "bisel-person",
+  "file": "components/avatar.js",
+  "props": {
+   "name": "string",
+   "src": "string",
+   "role": "node",
+   "details": "node",
+   "compact": "boolean"
+  },
+  "required": [
+   "name"
+  ]
+ },
+ "Badge": {
+  "tag": "bisel-badge",
+  "file": "components/badge.js",
+  "props": {
+   "tone": "string",
+   "dot": "boolean",
+   "size": "string",
+   "icon": "node"
+  },
+  "element": "HTMLSpanElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "Count": {
+  "tag": "bisel-count",
+  "file": "components/badge.js",
+  "props": {
+   "tone": "string"
+  },
+  "element": "HTMLSpanElement",
+  "rest": true,
+  "children": "node"
+ },
+ "Stage": {
+  "tag": "bisel-stage",
+  "file": "components/badge.js",
+  "props": {
+   "progress": "number",
+   "tone": "string",
+   "label": "string"
+  },
+  "required": [
+   "progress"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "Tag": {
+  "tag": "bisel-tag",
+  "file": "components/badge.js",
+  "props": {
+   "color": "string",
+   "onRemove": "event",
+   "disabled": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "children": "string",
+  "asks": [
+   "onRemove"
+  ]
+ },
+ "Board": {
+  "tag": "bisel-board",
+  "file": "components/board.js",
+  "props": {
+   "label": "string",
+   "columns": "data+nodes",
+   "cards": "data",
+   "renderCard": "draw",
+   "cardName": "function",
+   "onMove": "event",
+   "canMove": "function",
+   "ordered": "boolean",
+   "menu": "draw",
+   "collapseEmpty": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "label",
+   "columns",
+   "cards",
+   "renderCard",
+   "cardName"
+  ],
+  "ref": true,
+  "asks": [
+   "onMove"
+  ]
+ },
+ "BoardCard": {
+  "tag": "bisel-board-card",
+  "file": "components/board.js",
+  "props": {
+   "title": "node",
+   "href": "string",
+   "onOpen": "event",
+   "subtitle": "node",
+   "meta": "node",
+   "value": "node",
+   "action": "node"
+  },
+  "required": [
+   "title"
+  ],
+  "asks": [
+   "onOpen"
+  ]
+ },
+ "Calendar": {
+  "tag": "bisel-calendar",
+  "file": "components/calendar.js",
+  "props": {
+   "autoFocus": "boolean",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "onSelect": "event",
+   "month": "string",
+   "min": "string",
+   "max": "string",
+   "isDisabled": "function",
+   "weekStartsOn": "number"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "DateInput": {
+  "tag": "bisel-date-input",
+  "file": "components/calendar.js",
+  "props": {
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "size": "string",
+   "label": "string",
+   "month": "string",
+   "min": "string",
+   "max": "string",
+   "isDisabled": "function",
+   "weekStartsOn": "number"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Card": {
+  "tag": "bisel-card",
+  "file": "components/card.js",
+  "props": {
+   "title": "node",
+   "description": "node",
+   "actions": "node",
+   "footer": "node",
+   "flush": "boolean",
+   "level": "number"
+  },
+  "element": "HTMLElement",
+  "rest": true,
+  "children": "node"
+ },
+ "Well": {
+  "tag": "bisel-well",
+  "file": "components/card.js",
+  "props": {},
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node"
+ },
+ "Facts": {
+  "tag": "bisel-facts",
+  "file": "components/card.js",
+  "props": {
+   "items": "data+nodes",
+   "layout": "string"
+  },
+  "element": "HTMLDListElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "items"
+  ]
+ },
+ "ColorSwatches": {
+  "tag": "bisel-color-swatches",
+  "file": "components/color-picker.js",
+  "props": {
+   "label": "string",
+   "options": "data",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "name": "string",
+   "size": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "options"
+  ],
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "ColorPicker": {
+  "tag": "bisel-color-picker",
+  "file": "components/color-picker.js",
+  "props": {
+   "id": "string",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "onValueCommit": "event",
+   "alpha": "boolean",
+   "swatches": "data",
+   "label": "string",
+   "name": "string",
+   "disabled": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "children": "node",
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Combo": {
+  "tag": "bisel-combo",
+  "file": "components/combo.js",
+  "props": {
+   "count": "number",
+   "time": "number",
+   "onLost": "event",
+   "heats": "data",
+   "onHeat": "event",
+   "paused": "boolean",
+   "label": "node",
+   "size": "number"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "count"
+  ]
+ },
+ "Pops": {
+  "tag": "bisel-pops",
+  "file": "components/combo.js",
+  "props": {
+   "most": "number"
+  },
+  "handle": [
+   "pop"
+  ],
+  "rest": false,
+  "className": true,
+  "ref": true
+ },
+ "CommandPalette": {
+  "tag": "bisel-command-palette",
+  "file": "components/command.js",
+  "props": {
+   "open": "boolean",
+   "onOpenChange": "event",
+   "commands": "data+nodes",
+   "search": "function",
+   "placeholder": "string",
+   "hotkey": "boolean"
+  },
+  "required": [
+   "open",
+   "onOpenChange",
+   "commands"
+  ],
+  "two": {
+   "open": "onOpenChange"
+  }
+ },
+ "Countdown": {
+  "tag": "bisel-countdown",
+  "file": "components/countdown.js",
+  "props": {
+   "from": "number",
+   "until": "data",
+   "running": "boolean",
+   "urgent": "number",
+   "go": "string",
+   "tone": "data",
+   "format": "function",
+   "onSecond": "event",
+   "onDone": "event"
+  },
+  "rest": true,
+  "element": "HTMLDivElement"
+ },
+ "Dial": {
+  "tag": "bisel-dial",
+  "file": "components/dial.js",
+  "props": {
+   "look": "string",
+   "value": "number",
+   "defaultValue": "number",
+   "min": "number",
+   "max": "number",
+   "step": "number",
+   "onValueChange": "event",
+   "onValueCommit": "event",
+   "format": "function",
+   "origin": "number",
+   "mark": "number",
+   "ticks": "number",
+   "bubble": "boolean",
+   "size": "number"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "children": "node",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "RangeCalendar": {
+  "tag": "bisel-range-calendar",
+  "file": "components/date-range.js",
+  "props": {
+   "autoFocus": "boolean",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "presets": "data",
+   "month": "string",
+   "min": "string",
+   "max": "string",
+   "maxDays": "number",
+   "isDisabled": "function",
+   "weekStartsOn": "number",
+   "months": "number"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "DateRangeInput": {
+  "tag": "bisel-date-range-input",
+  "file": "components/date-range.js",
+  "props": {
+   "id": "string",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "label": "string",
+   "names": "data",
+   "name": "string",
+   "size": "string",
+   "required": "boolean",
+   "disabled": "boolean",
+   "presets": "data",
+   "month": "string",
+   "min": "string",
+   "max": "string",
+   "maxDays": "number",
+   "isDisabled": "function",
+   "weekStartsOn": "number",
+   "months": "number"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Deck": {
+  "tag": "bisel-deck",
+  "file": "components/deck.js",
+  "props": {
+   "label": "string",
+   "items": "data",
+   "renderItem": "draw",
+   "itemName": "function",
+   "ways": "data",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "onThrow": "event",
+   "onUndo": "event",
+   "onAim": "event",
+   "ratio": "string",
+   "controls": "boolean",
+   "empty": "node"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "required": [
+   "label",
+   "items",
+   "renderItem",
+   "itemName",
+   "ways"
+  ],
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Modal": {
+  "tag": "bisel-modal",
+  "file": "components/dialog.js",
+  "props": {
+   "open": "boolean",
+   "onClose": "event",
+   "label": "string",
+   "placement": "string",
+   "sheet": "boolean",
+   "panel": "boolean",
+   "detents": "data",
+   "dismissible": "boolean",
+   "busy": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDialogElement",
+  "className": true,
+  "children": "node",
+  "required": [
+   "open",
+   "onClose"
+  ],
+  "ref": true,
+  "two": {
+   "open": "onClose"
+  }
+ },
+ "Dialog": {
+  "tag": "bisel-dialog",
+  "file": "components/dialog.js",
+  "props": {
+   "open": "boolean",
+   "onClose": "event",
+   "sheet": "boolean",
+   "dismissible": "boolean",
+   "busy": "boolean",
+   "title": "node",
+   "description": "node",
+   "size": "string",
+   "actions": "node",
+   "hideClose": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDialogElement",
+  "className": true,
+  "children": "node",
+  "required": [
+   "open",
+   "onClose",
+   "title"
+  ],
+  "two": {
+   "open": "onClose"
+  }
+ },
+ "ConfirmDialog": {
+  "tag": "bisel-confirm-dialog",
+  "file": "components/dialog.js",
+  "props": {
+   "open": "boolean",
+   "onClose": "event",
+   "title": "node",
+   "description": "node",
+   "confirmLabel": "node",
+   "cancelLabel": "node",
+   "tone": "string",
+   "disabled": "boolean",
+   "onConfirm": "event"
+  },
+  "rest": true,
+  "element": "HTMLDialogElement",
+  "className": true,
+  "required": [
+   "open",
+   "onClose",
+   "title",
+   "confirmLabel",
+   "onConfirm"
+  ],
+  "children": "node",
+  "two": {
+   "open": "onClose"
+  }
+ },
+ "Panel": {
+  "tag": "bisel-panel",
+  "file": "components/dialog.js",
+  "props": {
+   "open": "boolean",
+   "onClose": "event",
+   "detents": "data",
+   "dismissible": "boolean",
+   "busy": "boolean",
+   "title": "node",
+   "eyebrow": "node",
+   "icon": "node",
+   "context": "node",
+   "size": "string",
+   "actions": "node",
+   "supporting": "node",
+   "form": "draw"
+  },
+  "rest": true,
+  "element": "HTMLDialogElement",
+  "className": true,
+  "children": "node",
+  "required": [
+   "open",
+   "onClose",
+   "title"
+  ],
+  "two": {
+   "open": "onClose"
+  }
+ },
+ "PanelSection": {
+  "tag": "bisel-panel-section",
+  "file": "components/dialog.js",
+  "props": {
+   "title": "node",
+   "description": "node"
+  },
+  "required": [
+   "title"
+  ],
+  "children": "node"
+ },
+ "Disclosure": {
+  "tag": "bisel-disclosure",
+  "file": "components/disclosure.js",
+  "props": {
+   "title": "node",
+   "aside": "node"
+  },
+  "rest": true,
+  "element": "HTMLDetailsElement",
+  "children": "node",
+  "required": [
+   "title"
+  ],
+  "ref": true
+ },
+ "Accordion": {
+  "tag": "bisel-accordion",
+  "file": "components/disclosure.js",
+  "props": {
+   "name": "string",
+   "items": "data+nodes"
+  },
+  "required": [
+   "items"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "EmptyState": {
+  "tag": "bisel-empty-state",
+  "file": "components/empty.js",
+  "props": {
+   "icon": "node",
+   "title": "node",
+   "action": "node",
+   "size": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "children": "node",
+  "required": [
+   "title"
+  ]
+ },
+ "EventCalendar": {
+  "tag": "bisel-event-calendar",
+  "file": "components/event-calendar.js",
+  "props": {
+   "events": "data+nodes",
+   "month": "string",
+   "weekStartsOn": "number",
+   "actions": "node"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "required": [
+   "events"
+  ]
+ },
+ "FileName": {
+  "tag": "bisel-file-name",
+  "file": "components/file.js",
+  "props": {
+   "name": "string"
+  },
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "required": [
+   "name"
+  ]
+ },
+ "FileIcon": {
+  "tag": "bisel-file-icon",
+  "file": "components/file.js",
+  "props": {
+   "name": "string"
+  },
+  "rest": true,
+  "element": "SVGSVGElement",
+  "required": [
+   "name"
+  ]
+ },
+ "FileRow": {
+  "tag": "bisel-file-row",
+  "file": "components/file.js",
+  "props": {
+   "name": "string",
+   "size": "number",
+   "note": "node",
+   "href": "string",
+   "progress": "number",
+   "onRemove": "event",
+   "actions": "node"
+  },
+  "rest": true,
+  "element": "HTMLLIElement",
+  "required": [
+   "name"
+  ],
+  "asks": [
+   "onRemove"
+  ]
+ },
+ "FileList": {
+  "tag": "bisel-file-list",
+  "file": "components/file.js",
+  "props": {
+   "label": "string"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "required": [
+   "label"
+  ]
+ },
+ "FileUpload": {
+  "tag": "bisel-file-upload",
+  "file": "components/file.js",
+  "props": {
+   "disabled": "boolean",
+   "name": "string",
+   "accept": "string",
+   "multiple": "boolean",
+   "value": "data",
+   "onValueChange": "event",
+   "maxSize": "number",
+   "hint": "node",
+   "progress": "function"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "className": true,
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Flip": {
+  "tag": "bisel-flip",
+  "file": "components/flip.js",
+  "props": {
+   "back": "node",
+   "flipped": "boolean",
+   "defaultFlipped": "boolean",
+   "onFlippedChange": "event",
+   "label": "string",
+   "axis": "string",
+   "sideClassName": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "children": "node",
+  "required": [
+   "back"
+  ],
+  "ref": true,
+  "two": {
+   "flipped": "onFlippedChange"
+  }
+ },
+ "FilterBar": {
+  "tag": "bisel-filter-bar",
+  "file": "components/filter-bar.js",
+  "props": {
+   "active": "boolean",
+   "onClear": "event",
+   "aside": "node",
+   "label": "string"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "className": true,
+  "children": "node",
+  "ref": true,
+  "asks": [
+   "onClear"
+  ]
+ },
+ "FilterSelect": {
+  "tag": "bisel-filter-select",
+  "file": "components/filter-bar.js",
+  "props": {
+   "label": "string",
+   "value": "data",
+   "onValueChange": "event",
+   "options": "data",
+   "all": "string"
+  },
+  "rest": true,
+  "element": "HTMLSelectElement",
+  "required": [
+   "label",
+   "value",
+   "onValueChange",
+   "options",
+   "all"
+  ],
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "FloatingBar": {
+  "tag": "bisel-floating-bar",
+  "file": "components/floating-bar.js",
+  "props": {
+   "id": "mixed",
+   "label": "string",
+   "contained": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "children": "node",
+  "required": [
+   "id"
+  ]
+ },
+ "Form": {
+  "tag": "bisel-form",
+  "file": "components/form.js",
+  "props": {
+   "onSubmit": "event",
+   "failure": "node"
+  },
+  "rest": true,
+  "element": "HTMLFormElement",
+  "children": "node",
+  "required": [
+   "onSubmit"
+  ],
+  "ref": true
+ },
+ "SubmitButton": {
+  "tag": "bisel-submit-button",
+  "file": "components/form.js",
+  "props": {
+   "variant": "string",
+   "size": "string",
+   "icon": "node"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "children": "node"
+ },
+ "FormSection": {
+  "tag": "bisel-form-section",
+  "file": "components/form.js",
+  "props": {
+   "title": "node",
+   "description": "node"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "children": "node",
+  "required": [
+   "title"
+  ]
+ },
+ "FieldRow": {
+  "tag": "bisel-field-row",
+  "file": "components/form.js",
+  "props": {},
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node"
+ },
+ "FormActions": {
+  "tag": "bisel-form-actions",
+  "file": "components/form.js",
+  "props": {},
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node"
+ },
+ "HoldButton": {
+  "tag": "bisel-hold-button",
+  "file": "components/hold-button.js",
+  "props": {
+   "onHold": "event",
+   "tone": "string",
+   "size": "string",
+   "icon": "node",
+   "duration": "number",
+   "done": "node"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "children": "node",
+  "required": [
+   "onHold"
+  ],
+  "ref": true
+ },
+ "Input": {
+  "tag": "bisel-input",
+  "file": "components/input.js",
+  "props": {
+   "size": "string",
+   "prefix": "node",
+   "suffix": "node"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true
+ },
+ "Textarea": {
+  "tag": "bisel-textarea",
+  "file": "components/input.js",
+  "props": {},
+  "element": "HTMLTextAreaElement",
+  "rest": true,
+  "control": true
+ },
+ "Select": {
+  "tag": "bisel-select",
+  "file": "components/input.js",
+  "props": {
+   "size": "string",
+   "placeholder": "string"
+  },
+  "rest": true,
+  "element": "HTMLSelectElement",
+  "children": "node",
+  "control": true
+ },
+ "SearchInput": {
+  "tag": "bisel-search-input",
+  "file": "components/input.js",
+  "props": {
+   "size": "string",
+   "onValueChange": "event",
+   "shortcut": "string"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true
+ },
+ "PasswordInput": {
+  "tag": "bisel-password-input",
+  "file": "components/input.js",
+  "props": {
+   "prefix": "node",
+   "size": "string"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true
+ },
+ "AmountInput": {
+  "tag": "bisel-amount-input",
+  "file": "components/input.js",
+  "props": {
+   "size": "string",
+   "suffix": "node",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "currency": "string",
+   "decimals": "number"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Kbd": {
+  "tag": "bisel-kbd",
+  "file": "components/kbd.js",
+  "props": {
+   "listen": "mixed"
+  },
+  "element": "HTMLElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "NavMenu": {
+  "tag": "bisel-nav-menu",
+  "file": "components/nav-menu.js",
+  "props": {
+   "label": "string",
+   "items": "data+nodes"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "className": true,
+  "required": [
+   "label",
+   "items"
+  ]
+ },
+ "NavMenuLink": {
+  "tag": "bisel-nav-menu-link",
+  "file": "components/nav-menu.js",
+  "props": {
+   "href": "string",
+   "icon": "node",
+   "description": "node"
+  },
+  "required": [
+   "href"
+  ],
+  "rest": false,
+  "className": true,
+  "children": "node"
+ },
+ "Notice": {
+  "tag": "bisel-notice",
+  "file": "components/notice.js",
+  "props": {
+   "tone": "string",
+   "title": "node",
+   "action": "node",
+   "open": "boolean",
+   "onDismiss": "event"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "children": "node",
+  "asks": [
+   "onDismiss"
+  ]
+ },
+ "Breadcrumbs": {
+  "tag": "bisel-breadcrumbs",
+  "file": "components/page.js",
+  "props": {
+   "items": "data+nodes"
+  },
+  "required": [
+   "items"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "PageHeader": {
+  "tag": "bisel-page-header",
+  "file": "components/page.js",
+  "props": {
+   "title": "node",
+   "description": "node",
+   "badge": "node",
+   "actions": "node",
+   "above": "node"
+  },
+  "required": [
+   "title"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "BackLink": {
+  "tag": "bisel-back-link",
+  "file": "components/page.js",
+  "props": {
+   "href": "string"
+  },
+  "required": [
+   "href"
+  ],
+  "children": "node"
+ },
+ "PinInput": {
+  "tag": "bisel-pin-input",
+  "file": "components/pin-input.js",
+  "props": {
+   "length": "number",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "onComplete": "event",
+   "every": "number",
+   "mask": "boolean",
+   "letters": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Popover": {
+  "tag": "bisel-popover",
+  "file": "components/popover.js",
+  "props": {
+   "trigger": "node",
+   "label": "string",
+   "side": "string",
+   "align": "string",
+   "open": "boolean",
+   "defaultOpen": "boolean",
+   "onOpenChange": "event"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "trigger",
+   "label"
+  ],
+  "children": "draw",
+  "childrenType": "ReactNode | ((panel: { close: () => void; }) => ReactNode)",
+  "ref": true,
+  "two": {
+   "open": "onOpenChange"
+  }
+ },
+ "PowerButton": {
+  "tag": "bisel-power-button",
+  "file": "components/power-button.js",
+  "props": {
+   "label": "string",
+   "state": "string",
+   "tone": "data",
+   "size": "number"
+  },
+  "rest": true,
+  "element": "HTMLButtonElement",
+  "required": [
+   "label"
+  ],
+  "children": "node",
+  "ref": true
+ },
+ "Progress": {
+  "tag": "bisel-progress",
+  "file": "components/progress.js",
+  "props": {
+   "label": "node",
+   "value": "number",
+   "max": "number",
+   "detailed": "boolean",
+   "tone": "string"
+  },
+  "required": [
+   "label"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "Rating": {
+  "tag": "bisel-rating",
+  "file": "components/rating.js",
+  "props": {
+   "label": "string",
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "count": "number",
+   "step": "number",
+   "icon": "node",
+   "size": "string",
+   "readOnly": "boolean",
+   "required": "boolean",
+   "name": "string",
+   "disabled": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "ref": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Segmented": {
+  "tag": "bisel-segmented",
+  "file": "components/segmented.js",
+  "props": {
+   "label": "string",
+   "options": "data+nodes",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "size": "string",
+   "full": "boolean",
+   "name": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "options"
+  ],
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "AppShell": {
+  "tag": "bisel-app-shell",
+  "file": "components/shell.js",
+  "props": {
+   "sidebar": "node",
+   "topBar": "node",
+   "mobileNav": "node",
+   "collapsed": "boolean",
+   "defaultCollapsed": "boolean",
+   "onCollapsedChange": "event",
+   "skipLink": "boolean",
+   "inline": "boolean"
+  },
+  "required": [
+   "sidebar"
+  ],
+  "children": "node",
+  "rest": false,
+  "className": true,
+  "two": {
+   "collapsed": "onCollapsedChange"
+  }
+ },
+ "Sidebar": {
+  "tag": "bisel-sidebar",
+  "file": "components/shell.js",
+  "props": {
+   "header": "node",
+   "footer": "node",
+   "label": "string"
+  },
+  "children": "node"
+ },
+ "SidebarGroup": {
+  "tag": "bisel-sidebar-group",
+  "file": "components/shell.js",
+  "props": {
+   "label": "string"
+  },
+  "children": "node"
+ },
+ "SidebarLink": {
+  "tag": "bisel-sidebar-link",
+  "file": "components/shell.js",
+  "props": {
+   "href": "string",
+   "icon": "node",
+   "current": "boolean",
+   "count": "node",
+   "onClick": "event"
+  },
+  "required": [
+   "href",
+   "icon"
+  ],
+  "children": "string"
+ },
+ "TopBar": {
+  "tag": "bisel-top-bar",
+  "file": "components/shell.js",
+  "props": {
+   "title": "node",
+   "actions": "node"
+  },
+  "children": "node"
+ },
+ "MobileNav": {
+  "tag": "bisel-mobile-nav",
+  "file": "components/shell.js",
+  "props": {
+   "label": "string",
+   "items": "data+nodes",
+   "inline": "boolean"
+  },
+  "required": [
+   "label",
+   "items"
+  ]
+ },
+ "Skeleton": {
+  "tag": "bisel-skeleton",
+  "file": "components/skeleton.js",
+  "props": {
+   "lines": "number"
+  },
+  "element": "HTMLSpanElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "Placeholder": {
+  "tag": "bisel-placeholder",
+  "file": "components/skeleton.js",
+  "props": {
+   "ready": "boolean",
+   "skeleton": "node"
+  },
+  "required": [
+   "ready",
+   "skeleton"
+  ],
+  "rest": false,
+  "className": true,
+  "children": "node"
+ },
+ "SortableList": {
+  "tag": "bisel-sortable-list",
+  "file": "components/sortable.js",
+  "props": {
+   "label": "string",
+   "items": "data",
+   "renderItem": "draw",
+   "itemName": "function",
+   "onReorder": "event",
+   "layout": "string",
+   "handle": "boolean",
+   "name": "string",
+   "itemClassName": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "label",
+   "items",
+   "renderItem",
+   "itemName",
+   "onReorder"
+  ],
+  "ref": true
+ },
+ "Spinner": {
+  "tag": "bisel-spinner",
+  "file": "components/spinner.js",
+  "props": {
+   "label": "string"
+  },
+  "rest": true,
+  "element": "SVGSVGElement"
+ },
+ "SplitterPane": {
+  "tag": "bisel-splitter-pane",
+  "file": "components/splitter.js",
+  "props": {
+   "defaultSize": "number",
+   "min": "number",
+   "max": "number",
+   "collapsible": "boolean"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node"
+ },
+ "Splitter": {
+  "tag": "bisel-splitter",
+  "file": "components/splitter.js",
+  "props": {
+   "direction": "string",
+   "name": "string",
+   "onSizesChange": "event",
+   "handleLabel": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "children": "node",
+  "ref": true
+ },
+ "Delta": {
+  "tag": "bisel-delta",
+  "file": "components/stat.js",
+  "props": {
+   "value": "number",
+   "lowerIsBetter": "boolean"
+  },
+  "required": [
+   "value"
+  ],
+  "children": "node"
+ },
+ "Stat": {
+  "tag": "bisel-stat",
+  "file": "components/stat.js",
+  "props": {
+   "label": "node",
+   "value": "node",
+   "ticker": "boolean",
+   "note": "node",
+   "aside": "node",
+   "tone": "string",
+   "href": "string",
+   "active": "boolean",
+   "onSelect": "event"
+  },
+  "rest": true,
+  "className": true,
+  "required": [
+   "label",
+   "value"
+  ],
+  "element": "HTMLElement",
+  "ref": true,
+  "asks": [
+   "onSelect"
+  ]
+ },
+ "StatGrid": {
+  "tag": "bisel-stat-grid",
+  "file": "components/stat.js",
+  "props": {},
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node",
+  "ref": true
+ },
+ "NumberStepper": {
+  "tag": "bisel-number-stepper",
+  "file": "components/stepper.js",
+  "props": {
+   "value": "number",
+   "defaultValue": "number",
+   "onValueChange": "event",
+   "min": "number",
+   "max": "number",
+   "step": "number",
+   "format": "function",
+   "size": "string"
+  },
+  "rest": true,
+  "element": "HTMLInputElement",
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "Steps": {
+  "tag": "bisel-steps",
+  "file": "components/steps.js",
+  "props": {
+   "label": "string",
+   "steps": "data+nodes",
+   "current": "number",
+   "vertical": "boolean",
+   "onSelect": "event"
+  },
+  "required": [
+   "label",
+   "steps",
+   "current"
+  ],
+  "rest": false,
+  "className": true,
+  "asks": [
+   "onSelect"
+  ]
+ },
+ "SwipeRow": {
+  "tag": "bisel-swipe-row",
+  "file": "components/swipe-row.js",
+  "props": {
+   "name": "string",
+   "actions": "data+nodes",
+   "startActions": "data+nodes"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "required": [
+   "name"
+  ],
+  "children": "node",
+  "ref": true
+ },
+ "Table": {
+  "tag": "bisel-table",
+  "file": "components/table.js",
+  "props": {
+   "label": "string",
+   "columns": "data+nodes",
+   "rows": "data",
+   "rowId": "function",
+   "href": "function",
+   "onOpen": "event",
+   "selected": "data",
+   "onSelectedChange": "event",
+   "rowLabel": "function",
+   "sort": "data",
+   "defaultSort": "data",
+   "onSortChange": "event",
+   "page": "number",
+   "pageSize": "number",
+   "narrow": "draw",
+   "empty": "node",
+   "maxHeight": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "label",
+   "columns",
+   "rows",
+   "rowId"
+  ],
+  "two": {
+   "selected": "onSelectedChange",
+   "sort": "onSortChange"
+  },
+  "asks": [
+   "onOpen"
+  ]
+ },
+ "Pagination": {
+  "tag": "bisel-pagination",
+  "file": "components/table.js",
+  "props": {
+   "page": "number",
+   "pageSize": "number",
+   "total": "number",
+   "onPageChange": "event",
+   "hrefFor": "function"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "className": true,
+  "required": [
+   "page",
+   "pageSize",
+   "total"
+  ],
+  "two": {
+   "page": "onPageChange"
+  }
+ },
+ "Tabs": {
+  "tag": "bisel-tabs",
+  "file": "components/tabs.js",
+  "props": {
+   "label": "string",
+   "items": "data+nodes",
+   "value": "data",
+   "defaultValue": "data",
+   "onValueChange": "event",
+   "keepMounted": "boolean",
+   "slide": "boolean"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "label",
+   "items"
+  ],
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "TabLinks": {
+  "tag": "bisel-tab-links",
+  "file": "components/tabs.js",
+  "props": {
+   "label": "string",
+   "items": "data+nodes",
+   "current": "string"
+  },
+  "rest": true,
+  "element": "HTMLElement",
+  "required": [
+   "label",
+   "items",
+   "current"
+  ]
+ },
+ "Ticker": {
+  "tag": "bisel-ticker",
+  "file": "components/ticker.js",
+  "props": {},
+  "rest": true,
+  "element": "HTMLSpanElement",
+  "children": "mixed"
+ },
+ "Toaster": {
+  "tag": "bisel-toaster",
+  "file": "components/toast.js",
+  "props": {
+   "label": "string"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "ref": true
+ },
+ "Contents": {
+  "tag": "bisel-contents",
+  "file": "components/toc.js",
+  "props": {
+   "items": "data+nodes",
+   "title": "node",
+   "offset": "number"
+  },
+  "required": [
+   "items"
+  ],
+  "rest": false,
+  "className": true
+ },
+ "Toolbar": {
+  "tag": "bisel-toolbar",
+  "file": "components/toolbar.js",
+  "props": {
+   "label": "string",
+   "groups": "data+nodes"
+  },
+  "rest": true,
+  "element": "HTMLDivElement",
+  "className": true,
+  "required": [
+   "label",
+   "groups"
+  ],
+  "ref": true
+ },
+ "Tree": {
+  "tag": "bisel-tree",
+  "file": "components/tree.js",
+  "props": {
+   "label": "string",
+   "nodes": "data+nodes",
+   "load": "function",
+   "selected": "string",
+   "onSelect": "event",
+   "defaultExpanded": "data"
+  },
+  "rest": true,
+  "element": "HTMLUListElement",
+  "className": true,
+  "required": [
+   "label",
+   "nodes"
+  ],
+  "ref": true
+ },
+ "WheelPicker": {
+  "tag": "bisel-wheel-picker",
+  "file": "components/wheel-picker.js",
+  "props": {
+   "label": "string",
+   "options": "data",
+   "value": "string",
+   "defaultValue": "string",
+   "onValueChange": "event",
+   "onValueCommit": "event",
+   "loop": "boolean",
+   "unit": "node",
+   "rows": "number"
+  },
+  "rest": true,
+  "element": "HTMLSelectElement",
+  "required": [
+   "options"
+  ],
+  "ref": true,
+  "control": true,
+  "two": {
+   "value": "onValueChange"
+  }
+ },
+ "WheelPickerGroup": {
+  "tag": "bisel-wheel-picker-group",
+  "file": "components/wheel-picker.js",
+  "props": {
+   "label": "string"
+  },
+  "element": "HTMLDivElement",
+  "rest": true,
+  "children": "node"
+ }
+}

@@ -38,9 +38,11 @@ export type FloatingOptions = {
 
 /** The control inside a wrapper that takes no room itself, however many such wrappers there are: a Tooltip around a Menu's button, or the other way round. */
 export function controlIn(wrapper: Element | null | undefined) {
-  let element = wrapper?.firstElementChild ?? null;
-  while (element && takesNoRoom(element)) element = element.firstElementChild;
-  return element as HTMLElement | null;
+  // Asked of the document: a custom element may answer firstElementChild with what its page put in it, and not with what's drawn.
+  const inside = (element: Element) => element.querySelector<HTMLElement>(":scope > *");
+  let element = wrapper ? inside(wrapper) : null;
+  while (element && takesNoRoom(element)) element = inside(element);
+  return element;
 }
 /** Asking the browser how something is displayed makes it work out all the styles that are waiting, so that comes last. */
 const takesNoRoom = (element: Element) => element.classList.contains("contents") || (!element.matches("button, a, input, select, textarea, [tabindex]") && getComputedStyle(element).display === "contents");

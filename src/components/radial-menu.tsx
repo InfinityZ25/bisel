@@ -11,6 +11,7 @@ import { still } from "../lib/flip.js";
 import { controlIn, useIsomorphicLayoutEffect } from "../lib/floating.js";
 import { keyboardInitiated } from "../lib/modality.js";
 import { focusByHand, followPress, useRelease } from "../lib/press.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { createSpring, type LiveSpring } from "../lib/spring.js";
 import { useSteady } from "../lib/steady.js";
 import { useWords } from "./provider.js";
@@ -117,7 +118,7 @@ function Band({ fan, near, far, marks = [] }: { fan: Fan; near: number; far: num
  * button's own turns to where there's room, since a button stays where it is.
  * A right click opens it too, and so does the menu key.
  */
-export function RadialMenu({ label, items: given, opens = "hold", scrolls = true, onAim, onOpenChange, className, children, onPointerDown, onContextMenu, onKeyDown, onClick, onMouseDown, onDragStart, ...props }: RadialMenuProps) {
+export function RadialMenu({ label, items: given, opens = "hold", scrolls = true, onAim, onOpenChange, className, children, onPointerDown, onContextMenu, onKeyDown, onClick, onMouseDown, onDragStart, ref, ...props }: RadialMenuProps) {
   const [t, how] = [useWords(radialMenuWords), useId()];
   const [root, menu] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const [shown, setShown] = useState<Shown | null>(null);
@@ -437,7 +438,7 @@ export function RadialMenu({ label, items: given, opens = "hold", scrolls = true
 
   return (
     <div
-      ref={root}
+      ref={useMergedRefs(root, ref)}
       data-still={!scrolls || opens === "press" || undefined}
       className={cn("bisel-radial-ground", className)}
       onPointerDown={both(onPointerDown, press)}

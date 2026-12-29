@@ -51,7 +51,8 @@ const ALL: SceneFollow[] = ["hand", "scroll", "phone"];
 
 /** How an eye that moves sees each layer. Their places are written straight to them: React has nothing to say about a hand. */
 function watch(scene: HTMLElement, follows: SceneFollow[], travel: number) {
-  const layers = () => [...scene.querySelectorAll<HTMLElement>(":scope > .bisel-scene-layer")];
+  // Its own, and not those of a scene inside it. They needn't be its children: in a custom element there's another between.
+  const layers = () => [...scene.querySelectorAll<HTMLElement>(".bisel-scene-layer")].filter((layer) => layer.closest(".bisel-scene") === scene);
   let mine: { element: HTMLElement; depth: number; words: boolean }[] = [];
   /** How far the furthest goes, in pixels. */
   let far = 0;

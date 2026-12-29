@@ -1,0 +1,340 @@
+/*
+ * What the elements need beside Bisel's own styles: how they stand in a page
+ * without a box, and what's there of them before they're drawn. A page whose
+ * script is late then doesn't move when it arrives.
+ */
+@layer theme, base, components, utilities;
+@layer components.bisel, components.bisel-own, components.bisel-elements;
+
+@layer components.bisel-elements {
+  /* None of these is there to be seen. What goes down from a parent goes through them. */
+  bisel-slot {
+    display: contents;
+  }
+  [data-bisel] {
+    display: contents !important;
+  }
+  bisel-slot,
+  [data-bisel] {
+    border-radius: inherit;
+    gap: inherit;
+    max-height: inherit;
+  }
+  bisel-part {
+    display: none;
+  }
+  /* Hidden by the page: by the attribute, or as Vue's v-show and Alpine's x-show do it. */
+  [data-bisel][hidden],
+  [data-bisel][style*="display: none"],
+  [data-bisel][style*="display:none"] {
+    display: none !important;
+  }
+
+  /*
+   * Before they're drawn. The same room as after, from the same tokens, with
+   * the words in it to be read. Nothing looks as if it worked already. What a
+   * server drew needs none of this.
+   */
+  :is(bisel-dialog, bisel-modal, bisel-panel, bisel-confirm-dialog, bisel-command-palette, bisel-lightbox, bisel-action-bar, bisel-toaster, bisel-soundscape):not([data-bisel]),
+  :is(bisel-menu, bisel-popover, bisel-hover-card):not([data-bisel]) > :not([slot="trigger"]) {
+    display: none;
+  }
+  :not([data-bisel]) > bisel-part:is([slot="trigger"], [slot="icon"], :not([slot])) {
+    display: contents;
+  }
+
+  /* A menu makes its own button when it isn't given one. */
+  :is(bisel-button, bisel-button-link, bisel-submit-button, bisel-toggle-button, bisel-copy-button, bisel-group-button, bisel-menu:not(:has(> [slot="trigger"]))):not([data-bisel]) {
+    display: inline-flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: var(--bisel-control-md);
+    padding-inline: 1rem;
+    border-radius: var(--bisel-radius-control);
+    font-size: var(--bisel-text-body);
+    line-height: 1.375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--bisel-ink);
+    background: var(--bisel-surface);
+    box-shadow: inset 0 0 0 1px var(--bisel-line);
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    &:has(> [slot="icon"]) {
+      padding-inline-start: 0.875rem;
+    }
+    &[variant="primary"] {
+      color: var(--bisel-on-accent);
+      background: var(--bisel-accent);
+      box-shadow: none;
+    }
+    &[variant="ghost"] {
+      background: none;
+      box-shadow: none;
+    }
+    &[size="sm"] {
+      height: var(--bisel-control-sm);
+      padding-inline: 0.75rem;
+      font-size: var(--bisel-text-small);
+      line-height: 1.25rem;
+    }
+    &[size="lg"] {
+      height: var(--bisel-control-lg);
+      padding-inline: 1.25rem;
+      font-size: var(--bisel-text-title);
+      line-height: 1.5rem;
+      & svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+    }
+  }
+  bisel-menu:not([data-bisel]):not(:has(> [slot="trigger"])) {
+    padding-inline-end: 2.125rem;
+    &::before {
+      content: attr(label);
+    }
+  }
+  bisel-button-group:not([data-bisel]) {
+    display: inline-flex;
+    & > :not([data-bisel]) {
+      padding-inline: 0.875rem;
+      border-radius: 0;
+    }
+  }
+  :is(bisel-icon-button, bisel-appearance-toggle, bisel-sound-toggle):not([data-bisel]) {
+    display: inline-block;
+    width: var(--bisel-control-md);
+    height: var(--bisel-control-md);
+    vertical-align: middle;
+    visibility: hidden;
+    &[size="sm"] {
+      width: var(--bisel-control-sm);
+      height: var(--bisel-control-sm);
+    }
+    &[size="lg"] {
+      width: var(--bisel-control-lg);
+      height: var(--bisel-control-lg);
+    }
+  }
+
+  :is(bisel-input, bisel-select, bisel-textarea, bisel-search-input, bisel-password-input, bisel-amount-input, bisel-combobox, bisel-date-input, bisel-date-range-input, bisel-number-stepper, bisel-segmented):not([data-bisel]) {
+    display: block;
+    box-sizing: border-box;
+    height: var(--bisel-control-md);
+    overflow: hidden;
+    border-radius: var(--bisel-radius-control);
+    background: var(--bisel-surface);
+    box-shadow: inset 0 0 0 1px var(--bisel-line-field);
+    & > * {
+      visibility: hidden;
+    }
+    &[size="sm"] {
+      height: var(--bisel-control-sm);
+    }
+    &[size="lg"] {
+      height: var(--bisel-control-lg);
+    }
+  }
+  bisel-segmented:not([data-bisel]) {
+    background: var(--bisel-surface-2);
+    box-shadow: none;
+  }
+  /* Three lines, where it isn't told how many. */
+  bisel-textarea:not([data-bisel]) {
+    height: calc(4.75rem + 2px);
+    border-radius: min(var(--bisel-radius-control), var(--bisel-radius-card));
+  }
+  bisel-slider:not([data-bisel]) {
+    display: block;
+    height: 1.5rem;
+    background: linear-gradient(var(--bisel-groove) 0 0) 0 50% / 100% 0.375rem no-repeat;
+  }
+
+  :is(bisel-switch, bisel-checkbox):not([data-bisel]) {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 1.125rem;
+    min-height: 1.125rem;
+    vertical-align: middle;
+    font-size: var(--bisel-text-body);
+    line-height: 1.375rem;
+    color: var(--bisel-ink);
+    background: linear-gradient(var(--bisel-groove) 0 0) 0 0.125rem / 1.125rem 1.125rem no-repeat;
+    &[label] {
+      display: flow-root;
+      width: auto;
+      padding-inline-start: 1.75rem;
+      &::before {
+        content: attr(label);
+      }
+    }
+    &[description]::after {
+      content: attr(description);
+      display: block;
+      font-size: var(--bisel-text-caption);
+      line-height: 1.125rem;
+      color: var(--bisel-ink-3);
+    }
+  }
+  bisel-switch:not([data-bisel]) {
+    width: 2.25rem;
+    min-height: 1.375rem;
+    background-position-y: 0;
+    background-size: 2.25rem 1.375rem;
+    &[label] {
+      padding-inline-start: 2.875rem;
+    }
+  }
+
+  /* The line its label is on, the space under it, and the line its hint is on. */
+  bisel-field:not([data-bisel]) {
+    display: block;
+    &::before {
+      content: attr(label);
+      display: block;
+      min-height: 1.25rem;
+      margin-bottom: 0.375rem;
+      font-size: var(--bisel-text-small);
+      line-height: 1.25rem;
+      font-weight: 500;
+      color: var(--bisel-ink-2);
+    }
+    &:is([hint], [error])::after {
+      content: attr(hint);
+      display: block;
+      min-height: 1.125rem;
+      padding-top: 0.375rem;
+      font-size: var(--bisel-text-caption);
+      line-height: 1.125rem;
+      color: var(--bisel-ink-3);
+    }
+    &[error]::after {
+      content: attr(error);
+      color: var(--bisel-bad);
+    }
+  }
+
+  bisel-card:not([data-bisel]) {
+    display: block;
+    border-radius: var(--bisel-radius-card);
+    background: var(--bisel-surface);
+    box-shadow: inset 0 0 0 1px var(--bisel-line);
+    &:not([flush]) {
+      padding: 1.25rem;
+    }
+    &[title]:not([flush]) {
+      padding-top: 1rem;
+      &::before {
+        content: attr(title);
+        display: block;
+        margin-bottom: 0.875rem;
+        font-size: var(--bisel-text-title);
+        line-height: 1.5rem;
+        font-weight: 600;
+        color: var(--bisel-ink);
+      }
+      /* The line it's on. */
+      &[description]::before {
+        margin-bottom: 2.125rem;
+      }
+      &:has(> [slot="footer"]) {
+        padding-bottom: 0;
+      }
+    }
+    & > [slot="footer"] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1.25rem -1.25rem 0;
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid var(--bisel-line);
+    }
+  }
+  bisel-well:not([data-bisel]) {
+    display: block;
+    padding: 0.625rem;
+  }
+  bisel-stat-grid:not([data-bisel]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.625rem;
+  }
+  bisel-stat:not([data-bisel]) {
+    display: block;
+    min-height: 5.125rem;
+    &:is([note], :has(> [slot="note"])) {
+      min-height: 6.5rem;
+    }
+  }
+  bisel-page-header:not([data-bisel]) {
+    display: block;
+    min-height: 2.125rem;
+    &[description] {
+      min-height: 3.75rem;
+    }
+  }
+  bisel-notice:not([data-bisel]) {
+    display: flow-root;
+    padding: 0.75rem 0.875rem 0.75rem 2.5rem;
+    font-size: var(--bisel-text-body);
+    line-height: 1.375rem;
+    &[title]::before {
+      content: attr(title);
+      display: block;
+      font-weight: 500;
+    }
+  }
+  /* Shut, there's only the line that opens it. */
+  bisel-disclosure:not([data-bisel]) {
+    display: block;
+    height: var(--bisel-control-md);
+    overflow: hidden;
+    line-height: var(--bisel-control-md);
+    font-size: 0;
+    &::before {
+      content: attr(title);
+      padding-inline-start: 1.375rem;
+      font-size: var(--bisel-text-body);
+      font-weight: 500;
+    }
+  }
+  :is(bisel-badge, bisel-tag):not([data-bisel]) {
+    display: inline-block;
+    padding-inline: 0.5rem;
+    font-size: var(--bisel-text-caption);
+    line-height: 1.375rem;
+  }
+  bisel-avatar:not([data-bisel]) {
+    display: inline-block;
+    width: 2rem;
+    height: 2rem;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--bisel-accent-soft);
+    &[size="sm"] {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    &[size="lg"] {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+    &[size="xl"] {
+      width: 5rem;
+      height: 5rem;
+    }
+  }
+  bisel-progress:not([data-bisel]) {
+    display: block;
+    height: 0.375rem;
+  }
+  :is(bisel-line-chart, bisel-bar-chart, bisel-time-chart, bisel-price-chart):not([data-bisel]) {
+    display: block;
+    min-height: 15.5rem;
+  }
+}

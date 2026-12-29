@@ -1,0 +1,16 @@
+---
+import type { TableColumn } from "bisel-elements";
+
+type Quote = { id: string; client: string };
+const quotes: Quote[] = [{ id: "q-12", client: "Alder and Sons" }];
+const columns: TableColumn<Quote>[] = [{ id: "client", header: "Client" }];
+---
+<bisel-card id="quotes" title="Quotes" class="mt-4">
+  <bisel-switch label="Only mine" end name="mine" required checked></bisel-switch>
+  <bisel-input type="email" placeholder="Email" value="a"></bisel-input>
+  <bisel-slider aria-label="Amount" min="0" max={10} value="3"></bisel-slider>
+  <bisel-table label="Quotes" columns={JSON.stringify(columns)} rows={JSON.stringify(quotes)} max-height="24rem"></bisel-table>
+  <bisel-dialog title="Delete it?" hide-close>
+    <bisel-part slot="actions"><bisel-button variant="danger">Delete it</bisel-button></bisel-part>
+  </bisel-dialog>
+</bisel-card>

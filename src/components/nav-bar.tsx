@@ -6,6 +6,7 @@ import { cn } from "../lib/cn.js";
 import * as say from "../lib/say.js";
 import { still } from "../lib/flip.js";
 import { useIsomorphicLayoutEffect } from "../lib/floating.js";
+import { useMergedRefs } from "../lib/refs.js";
 import { onSize } from "../lib/size.js";
 import { prefersReducedMotion } from "../lib/spring.js";
 
@@ -55,7 +56,7 @@ function scrollerOf(element: Element) {
  * it is tied to the scroll and stops and turns round with it. Put it first in
  * what scrolls.
  */
-export function NavBar({ label, brand, items, actions, variant = "bar", hides = false, progress = false, className, ...props }: NavBarProps) {
+export function NavBar({ label, brand, items, actions, variant = "bar", hides = false, progress = false, className, ref, ...props }: NavBarProps) {
   const { Link } = useSettings();
   const t = useWords(words);
   const [root, row] = [useRef<HTMLElement>(null), useRef<HTMLDivElement>(null)];
@@ -154,7 +155,7 @@ export function NavBar({ label, brand, items, actions, variant = "bar", hides = 
   // The longest word in the sheet says how large they can all be.
   const longest = Math.max(8, ...items.flatMap((item) => (typeof item.label === "string" ? item.label.split(/\s+/).map((word) => word.length) : [])));
   return (
-    <header ref={root} data-variant={variant} onFocus={() => root.current?.removeAttribute("data-away")} className={cn("bisel-navbar pointer-events-none sticky top-0 z-20", variant === "ink" && "bisel-theme", className)} {...props}>
+    <header ref={useMergedRefs(root, ref)} data-variant={variant} onFocus={() => root.current?.removeAttribute("data-away")} className={cn("bisel-navbar pointer-events-none sticky top-0 z-20", variant === "ink" && "bisel-theme", className)} {...props}>
       <div className="bisel-navbar-slide layered">
         {variant === "bar" && (
           <>

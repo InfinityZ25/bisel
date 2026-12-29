@@ -1,0 +1,143 @@
+{
+  "name": "bisel-elements",
+  "version": "0.10.0",
+  "description": "Bisel as custom elements: tactile components with a machined edge for Vue, Svelte, Angular, Solid, Astro, server-rendered sites and plain HTML. No dependencies.",
+  "license": "MIT",
+  "author": {
+    "name": "Juan Cedeno",
+    "url": "https://github.com/InfinityZ25"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InfinityZ25/bisel.git",
+    "directory": "packages/elements"
+  },
+  "homepage": "https://component.jcedeno.us/",
+  "bugs": "https://github.com/InfinityZ25/bisel/issues",
+  "keywords": [
+    "custom-elements",
+    "web-components",
+    "components",
+    "component-library",
+    "ui",
+    "ui-kit",
+    "design-system",
+    "tactile",
+    "vue",
+    "svelte",
+    "angular",
+    "solid",
+    "astro",
+    "html",
+    "accessibility",
+    "dark-mode",
+    "theme",
+    "dialog",
+    "popover",
+    "toast",
+    "charts"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./dist/index.js",
+    "./dist/bisel-elements.js",
+    "./dist/elements/*.js"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./functions.js": {
+      "types": "./dist/types/functions.d.ts",
+      "default": "./dist/functions.js"
+    },
+    "./*.js": {
+      "types": "./dist/types/elements/*.d.ts",
+      "default": "./dist/elements/*.js"
+    },
+    "./styles.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./loud.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/loud.css"
+    },
+    "./loud/*.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/loud/*.css"
+    },
+    "./charts.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/charts.css"
+    },
+    "./tailwind.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/tailwind.css"
+    },
+    "./react": {
+      "types": "./dist/types/react.d.ts",
+      "default": "./dist/types/none.js"
+    },
+    "./preact": {
+      "types": "./dist/types/preact.d.ts",
+      "default": "./dist/types/none.js"
+    },
+    "./solid": {
+      "types": "./dist/types/solid.d.ts",
+      "default": "./dist/types/none.js"
+    },
+    "./solid-1": {
+      "types": "./dist/types/solid-1.d.ts",
+      "default": "./dist/types/none.js"
+    },
+    "./vue": {
+      "types": "./dist/types/vue.d.ts",
+      "default": "./dist/vue.js"
+    },
+    "./svelte": {
+      "types": "./dist/types/svelte.d.ts",
+      "default": "./dist/svelte.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/bisel-elements.js",
+  "jsdelivr": "./dist/bisel-elements.js",
+  "scripts": {
+    "meta": "node scripts/meta.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "npm run typecheck && npm run unit",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "unit": "vitest run",
+    "test": "playwright test --project=chromium",
+    "check:size": "node scripts/check-size.mjs",
+    "check:package": "publint --strict",
+    "parity": "node scripts/parity.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "lightningcss": "^1.33.0",
+    "lit": "^3.3.3",
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rolldown": "^1.6.0",
+    "solid-js": "^1.9.21",
+    "svelte": "^5.63.0",
+    "typescript": "~6.0",
+    "vitest": "^5.1.2",
+    "vue": "~3.5"
+  }
+}

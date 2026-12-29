@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
+    "paths": { "bisel/*": ["../../../dist/*"], "bisel-elements/server": ["./server.d.ts"] }
+  },
+  "include": ["*.ts"]
+}
