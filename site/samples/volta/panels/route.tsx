@@ -1,5 +1,5 @@
 /* Where to, when, and whether there's enough in the battery to get there. */
-import { Button, IconButton, Notice, Swap, Switch, Ticker } from "bisel";
+import { Button, IconButton, Notice, Swap, Switch, Ticker } from "@bisel/react";
 import { ArrowLeft, BedDouble, ChevronRight, Plug, Route as RouteIcon, Truck } from "lucide-react";
 import { useState } from "react";
 

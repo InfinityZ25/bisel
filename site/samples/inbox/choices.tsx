@@ -1,4 +1,4 @@
-import { Avatar, Calendar, MenuItem, Reveal, cn } from "bisel";
+import { Avatar, Calendar, MenuItem, Reveal, cn } from "@bisel/react";
 import { CalendarDays, CircleDashed } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 

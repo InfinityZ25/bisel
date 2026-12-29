@@ -1,4 +1,4 @@
-import { Button, Dial, IconButton, Ticker } from "bisel";
+import { Button, Dial, IconButton, Ticker } from "@bisel/react";
 import { Flame, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 

@@ -1,4 +1,4 @@
-import { Button, Steps } from "bisel";
+import { Button, Steps } from "@bisel/react";
 import { useState } from "react";
 
 const steps = [

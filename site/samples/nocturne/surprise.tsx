@@ -1,4 +1,4 @@
-import { Button, Deck, EmptyState, Swap, sound, touch } from "bisel";
+import { Button, Deck, EmptyState, Swap, sound, touch } from "@bisel/react";
 import { Bookmark, CloudMoon, Popcorn, Shuffle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 

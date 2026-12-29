@@ -1,4 +1,4 @@
-import { Dial, Fader, Glide, Slider, Swap, Ticker, cn } from "bisel";
+import { Dial, Fader, Glide, Slider, Swap, Ticker, cn } from "@bisel/react";
 import { Volume2 } from "lucide-react";
 import { memo, useRef, type Dispatch } from "react";
 

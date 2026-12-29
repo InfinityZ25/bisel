@@ -1,4 +1,4 @@
-import { Button, Deck, formatAmount, type DeckWay } from "bisel";
+import { Button, Deck, formatAmount, type DeckWay } from "@bisel/react";
 import { Bookmark, Heart, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 

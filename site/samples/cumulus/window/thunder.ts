@@ -3,7 +3,7 @@
  * one soft swell and never two close together, so it's a long way within what's
  * safe to look at; the shake and the sound ask the visitor's settings.
  */
-import { shakeScreen, sound, touch } from "bisel";
+import { shakeScreen, sound, touch } from "@bisel/react";
 
 import { exp, max, ramp } from "../model/maths.js";
 import { random } from "../sky/chance.js";

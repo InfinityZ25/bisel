@@ -1,4 +1,4 @@
-import { Ticker, cn } from "bisel";
+import { Ticker, cn } from "@bisel/react";
 import { useEffect, type ReactNode } from "react";
 
 import { useBeat } from "./beat.js";

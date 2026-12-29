@@ -1,4 +1,4 @@
-import type { WebLink, WebNode } from "bisel";
+import type { WebLink, WebNode } from "@bisel/react";
 
 /* A kitchen's book of dishes: what goes with what is whatever has been in the same pot, and how often. */
 

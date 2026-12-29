@@ -1,4 +1,4 @@
-import type { WebLink, WebNode } from "bisel";
+import type { WebLink, WebNode } from "@bisel/react";
 
 const dishes = ["butter, flour, egg, sugar", "strawberry, cream, sugar", "cod, butter, lemon", "anchovy, garlic, lemon", "egg, cream, lemon, sugar", "garlic, butter, parsley", "cod, potato, parsley"].map((dish) => dish.split(", "));
 export const DISHES_IN_ALL = dishes.length;

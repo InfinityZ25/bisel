@@ -1,5 +1,5 @@
 /* A small still life: one thing on a table, its shadow, and the wall behind. Lit from the same side as the page. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { Suspense, use, useId, useMemo, type ComponentProps } from "react";
 
 import { pen, type Thing } from "./light.js";

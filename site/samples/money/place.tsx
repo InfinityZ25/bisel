@@ -4,7 +4,7 @@
  */
 import { useId, type ReactNode } from "react";
 
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 import type { PlaceKind } from "./data.js";
 

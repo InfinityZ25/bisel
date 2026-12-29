@@ -1,5 +1,5 @@
 /* What's yours, on boards, in the same light. Anything on them can go back to the room. */
-import { Badge, Button, ButtonLink, Dialog, NumberStepper, sound, toast } from "bisel";
+import { Badge, Button, ButtonLink, Dialog, NumberStepper, sound, toast } from "@bisel/react";
 import { useState } from "react";
 
 import css from "./after.css?inline";

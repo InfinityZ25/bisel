@@ -1,4 +1,4 @@
-import { formatDate } from "bisel";
+import { formatDate } from "@bisel/react";
 
 import css from "./back.css?inline";
 import { smallPrintOf } from "./backs.js";

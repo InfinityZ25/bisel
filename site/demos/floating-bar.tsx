@@ -1,4 +1,4 @@
-import { Avatar, Button, FloatingBar, IconButton, Progress, Segmented, Ticker } from "bisel";
+import { Avatar, Button, FloatingBar, IconButton, Progress, Segmented, Ticker } from "@bisel/react";
 import { Check, Pause, Phone, PhoneOff, Play, Square, Timer, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 

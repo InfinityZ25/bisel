@@ -1,4 +1,4 @@
-import { AutoSize, Button, Input, Reveal, Swap, Switch } from "bisel";
+import { AutoSize, Button, Input, Reveal, Swap, Switch } from "@bisel/react";
 import { useState } from "react";
 
 /** The page makes room for it, and closes up after it. */

@@ -1,5 +1,5 @@
 /* The clocks, in the shape at the top: the rest, the rounds, and iron that's cooling. They're told by the time of day, so a phone in a pocket loses nothing. */
-import { Button, Island, IslandActivity, IslandPiece, cn } from "bisel";
+import { Button, Island, IslandActivity, IslandPiece, cn } from "@bisel/react";
 import { Flame, Pause, Play, SkipForward, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

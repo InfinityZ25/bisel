@@ -1,5 +1,5 @@
 /* The way there from above, and under it how it climbs. The same points the road is drawn from; the car on it moves with every frame, and nothing else here does. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { roadOf } from "../model/road.js";

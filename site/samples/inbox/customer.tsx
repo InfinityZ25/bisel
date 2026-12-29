@@ -1,4 +1,4 @@
-import { Avatar, Ticker, cn } from "bisel";
+import { Avatar, Ticker, cn } from "@bisel/react";
 
 import { contacts, type Thread } from "./data.js";
 import { useDesk } from "./desk.js";

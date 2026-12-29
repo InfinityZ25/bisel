@@ -1,4 +1,4 @@
-import { Button, Delta, Sparkline, Stat, StatGrid } from "bisel";
+import { Button, Delta, Sparkline, Stat, StatGrid } from "@bisel/react";
 import { useState } from "react";
 
 const months = [

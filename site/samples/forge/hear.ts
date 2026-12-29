@@ -1,5 +1,5 @@
 /* What each thing sounds, shakes and shines like. All of it is an answer to something somebody did. */
-import { burst, glowScreen, jolt, ripple, shakeScreen, sound, thump, touch } from "bisel";
+import { burst, glowScreen, jolt, ripple, shakeScreen, sound, thump, touch } from "@bisel/react";
 
 import type { Spot } from "./pose.js";
 

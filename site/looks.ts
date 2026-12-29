@@ -1,5 +1,5 @@
 /* Somewhere to start. Each is a whole theme, so changing one thing in it leaves the rest as they were. */
-import { defaultTheme, edges, type Theme } from "bisel";
+import { defaultTheme, edges, type Theme } from "@bisel/react";
 
 export type Look = { name: string; /** What it's like, in a few words. */ about: string; /** One idea, taken all the way: what it's made of, where its light is, and how it moves. */ loud: boolean; theme: Theme };
 const look = (name: string, about: string, theme: Partial<Theme>, loud = false): Look => ({ name, about, loud, theme: { ...defaultTheme, ...theme } });

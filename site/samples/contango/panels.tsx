@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "bisel";
+import { Button, EmptyState } from "@bisel/react";
 import { Component, Suspense, lazy, type ReactNode } from "react";
 
 import { Depth } from "./depth.js";

@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog, Dialog, FeelSettings, Field, Input, Kbd, Segmented, Switch } from "bisel";
+import { Button, ConfirmDialog, Dialog, FeelSettings, Field, Input, Kbd, Segmented, Switch } from "@bisel/react";
 import { useState } from "react";
 
 import { floor } from "./floor.js";

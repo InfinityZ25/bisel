@@ -1,4 +1,4 @@
-import { Button, Dial, Ticker, cn } from "bisel";
+import { Button, Dial, Ticker, cn } from "@bisel/react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 
 import { lookAt, loudnessOf, steps } from "../loudness.js";

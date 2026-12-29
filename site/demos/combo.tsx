@@ -1,4 +1,4 @@
-import { Button, Combo, Pops, Stat, Ticker, type PopsHandle } from "bisel";
+import { Button, Combo, Pops, Stat, Ticker, type PopsHandle } from "@bisel/react";
 import { Hammer, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 

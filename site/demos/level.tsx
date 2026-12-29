@@ -1,4 +1,4 @@
-import { Button, Level, Slider, type LevelHandle } from "bisel";
+import { Button, Level, Slider, type LevelHandle } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 const names = ["Kick", "Snare", "Hat", "Toms", "Bass", "Keys", "Pad", "Strings", "Voice", "Echo", "Left", "Right"];

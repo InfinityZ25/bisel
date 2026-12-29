@@ -1,5 +1,5 @@
 /* Beside the bench: what the machine is, what it's doing, and everything there is to do to it. */
-import { Button, Disclosure, Segmented, Slider, Switch } from "bisel";
+import { Button, Disclosure, Segmented, Slider, Switch } from "@bisel/react";
 import { useId, type ReactNode, type Ref } from "react";
 
 import { about } from "./about.js";

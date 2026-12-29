@@ -1,4 +1,4 @@
-import { Backdrop, Gauge, GuardedSwitch, Island, IslandActivity, IslandPiece, Lever, Readout, SoundToggle, Surface, Vessel, burst, ember, hum, shakeScreen, sound, themeStyle, type GaugeHandle, type VesselHandle } from "bisel";
+import { Backdrop, Gauge, GuardedSwitch, Island, IslandActivity, IslandPiece, Lever, Readout, SoundToggle, Surface, Vessel, burst, ember, hum, shakeScreen, sound, themeStyle, type GaugeHandle, type VesselHandle } from "@bisel/react";
 import { Flame, Gauge as Dial, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

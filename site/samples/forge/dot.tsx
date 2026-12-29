@@ -1,5 +1,5 @@
 /* What a set looks like from across the room: a disc as hot as it was hard. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 import { heatColor } from "./fire.js";
 import type { SetPlanned } from "./plan.js";

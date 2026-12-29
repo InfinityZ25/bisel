@@ -1,4 +1,4 @@
-import { Avatar, ContextMenu, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Submenu, toast } from "bisel";
+import { Avatar, ContextMenu, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Submenu, toast } from "@bisel/react";
 import { Archive, ArrowRightLeft, Copy, LogOut, MoreHorizontal, Pencil, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 

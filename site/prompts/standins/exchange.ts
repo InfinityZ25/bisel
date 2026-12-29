@@ -1,4 +1,4 @@
-import type { TreemapItem } from "bisel";
+import type { TreemapItem } from "@bisel/react";
 
 export const MINUTES = 24;
 const sectors = [

@@ -1,5 +1,5 @@
 /* Forge: training with weights, held in one hand between two sets. On a desk the same year lies open. */
-import { BiselProvider, IconButton, Rail, SoundToggle, TabBar, getSoundKit, setSoundKit, sound, useSettings, type Place } from "bisel";
+import { BiselProvider, IconButton, Rail, SoundToggle, TabBar, getSoundKit, setSoundKit, sound, useSettings, type Place } from "@bisel/react";
 import { CalendarDays, Dumbbell, History, PersonStanding, Settings2 } from "lucide-react";
 import { Suspense, lazy, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import type { CSSProperties } from "react";
 
 import type { Look, Shape } from "./people.js";

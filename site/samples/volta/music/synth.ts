@@ -1,5 +1,5 @@
 /* A small synthesizer: it's told where the record is, and sets out the notes of the next moment ahead of time, so nothing the page does is heard. */
-import { audio } from "bisel";
+import { audio } from "@bisel/react";
 
 import { barOf, type Note, type Track } from "./score.js";
 

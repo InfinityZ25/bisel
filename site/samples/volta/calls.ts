@@ -1,5 +1,5 @@
 /* Who rings, who's rung, and what they say. The line is good and the people are kind; none of them exist. */
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 import { player } from "./music/player.js";

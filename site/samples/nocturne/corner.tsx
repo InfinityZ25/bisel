@@ -1,4 +1,4 @@
-import { cn, createPose, followPress, IconButton, Island, IslandActivity, type Pose, project, sound, swallowClick, touch, useRelease, velocityTracker } from "bisel";
+import { cn, createPose, followPress, IconButton, Island, IslandActivity, type Pose, project, sound, swallowClick, touch, useRelease, velocityTracker } from "@bisel/react";
 import { Maximize2, Moon, Pause, Play, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 

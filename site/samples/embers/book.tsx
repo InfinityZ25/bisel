@@ -1,5 +1,5 @@
 /* Everything that can be looked up without leaving the table. */
-import { Button, CopyButton, Dialog, EmptyState, FeelSettings, Kbd, Tabs, cn, toast } from "bisel";
+import { Button, CopyButton, Dialog, EmptyState, FeelSettings, Kbd, Tabs, cn, toast } from "@bisel/react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 

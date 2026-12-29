@@ -1,4 +1,4 @@
-import { cn, holdCursor, type Theme } from "bisel";
+import { cn, holdCursor, type Theme } from "@bisel/react";
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 const names: [upTo: number, name: string][] = [[12, "pink"], [40, "red"], [68, "orange"], [92, "amber"], [115, "yellow"], [135, "lime"], [165, "green"], [195, "teal"], [228, "cyan"], [262, "blue"], [285, "indigo"], [312, "violet"], [340, "magenta"], [360, "pink"]];

@@ -1,4 +1,4 @@
-import { Button, Readout, Segmented, sound, type ReadoutHandle } from "bisel";
+import { Button, Readout, Segmented, sound, type ReadoutHandle } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 /** Four kinds of display for the same clock. Each changes the way its kind does. */

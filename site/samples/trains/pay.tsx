@@ -1,5 +1,5 @@
 /* Who's going, where the ticket is sent, and what it comes to. */
-import { Facts, Field, Form, Input, SubmitButton, Ticker, formatDate, useSettings } from "bisel";
+import { Facts, Field, Form, Input, SubmitButton, Ticker, formatDate, useSettings } from "@bisel/react";
 import { Lock } from "lucide-react";
 
 import { BICYCLE, childFare, clock, fare, money, total, town, type Journey, type Party } from "./data.js";

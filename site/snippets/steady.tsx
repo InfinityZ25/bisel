@@ -1,4 +1,4 @@
-import { Badge, Table, type TableColumn } from "bisel";
+import { Badge, Table, type TableColumn } from "@bisel/react";
 
 type Job = { id: string; piece: string; state: string };
 

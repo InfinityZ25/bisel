@@ -1,5 +1,5 @@
 /* A lamp on a table against a wall. Still, wherever one is shown; stage.tsx makes the big one move. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { colourOf, cordOf, woodOf, type Lamp } from "./data.js";

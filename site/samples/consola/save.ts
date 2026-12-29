@@ -1,5 +1,5 @@
 /* Everything the machine remembers, and every way it can change. No page and no clock in here: what time it is comes with what happened. */
-import type { SoundKit } from "bisel";
+import type { SoundKit } from "@bisel/react";
 
 import { playerOf, players, type PlayerId } from "./people.js";
 import { trophies, wareOf, type RoomId, type ShellId } from "./things.js";

@@ -1,4 +1,4 @@
-import { Button, Countdown } from "bisel";
+import { Button, Countdown } from "@bisel/react";
 import { Hand, Play, RotateCcw, SkipForward, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 

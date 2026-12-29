@@ -1,4 +1,4 @@
-import { Button, Card, Field, Form, FormActions, IconButton, Input, Menu, MenuItem, MenuSeparator, Segmented, SubmitButton, Switch, Table, accentFromHex, edges, themeStyle, toast, type TableColumn, type Theme } from "bisel";
+import { Button, Card, Field, Form, FormActions, IconButton, Input, Menu, MenuItem, MenuSeparator, Segmented, SubmitButton, Switch, Table, accentFromHex, edges, themeStyle, toast, type TableColumn, type Theme } from "@bisel/react";
 import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 

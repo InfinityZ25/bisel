@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import type { Day } from "./day.js";

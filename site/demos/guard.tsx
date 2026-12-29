@@ -1,4 +1,4 @@
-import { GuardedSwitch, Readout, sound } from "bisel";
+import { GuardedSwitch, Readout, sound } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 /** Two presses, and never by accident. The first lifts the cover, or you do it by hand; the second throws the switch. */

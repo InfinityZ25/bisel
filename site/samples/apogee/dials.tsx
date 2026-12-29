@@ -1,4 +1,4 @@
-import { Gauge, Vessel, cn, type GaugeHandle } from "bisel";
+import { Gauge, Vessel, cn, type GaugeHandle } from "@bisel/react";
 import { memo, useEffect, useRef, type CSSProperties } from "react";
 
 import { kilometres, whole } from "./clock.js";

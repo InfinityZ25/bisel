@@ -2,7 +2,7 @@
  * Everything that can be done, as what was there before and what's there after.
  * The time is handed in, so that a minute can be a minute in a test as well.
  */
-import { addDays, type DateString } from "bisel";
+import { addDays, type DateString } from "@bisel/react";
 
 import type { Interval, Rest, Rounds } from "./clock.js";
 import { goOn, stop } from "./clock.js";

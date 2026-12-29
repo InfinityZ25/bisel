@@ -4,7 +4,7 @@
  * there's work and cold for the rest. Under it a bar of iron for every round,
  * heated from one end to the other, and cooling behind the one that's on.
  */
-import { IconButton, still } from "bisel";
+import { IconButton, still } from "@bisel/react";
 import { X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 

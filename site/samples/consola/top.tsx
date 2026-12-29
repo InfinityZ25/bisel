@@ -1,4 +1,4 @@
-import { Button, IconButton, Island, IslandActivity, IslandPiece, Ticker } from "bisel";
+import { Button, IconButton, Island, IslandActivity, IslandPiece, Ticker } from "@bisel/react";
 import { ArrowDownToLine, CheckCircle2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 

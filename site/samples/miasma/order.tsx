@@ -1,5 +1,5 @@
 /* Who's suspected, what speaks for it, and the order that has to be signed. */
-import { Combobox, HoldButton, Button, cn, land, sound, type ComboboxOption } from "bisel";
+import { Combobox, HoldButton, Button, cn, land, sound, type ComboboxOption } from "@bisel/react";
 import { Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 

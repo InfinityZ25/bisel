@@ -1,4 +1,4 @@
-import { SlideTo } from "bisel";
+import { SlideTo } from "@bisel/react";
 import { useState } from "react";
 
 /** Take it across, or throw it. Let go too soon and it runs back; held on the keyboard, it goes by itself. */

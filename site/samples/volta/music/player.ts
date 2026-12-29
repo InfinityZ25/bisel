@@ -4,7 +4,7 @@
  * sound on comes in at the right bar. What makes the noise is only fetched, and
  * the sound card only asked for, once somebody wants to hear it.
  */
-import { getFeel } from "bisel";
+import { getFeel } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 import { getCar, setCar } from "../garage.js";

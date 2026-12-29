@@ -1,5 +1,5 @@
 /* What there is to hear of the auctioneer, and of a room that's waiting for him. */
-import { feelOf, hum, type Hum, sound } from "bisel";
+import { feelOf, hum, type Hum, sound } from "@bisel/react";
 
 
 /** One knock of the tongue a word, quicker and higher the more there is at stake. */

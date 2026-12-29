@@ -1,5 +1,5 @@
 /* What there is to filter, for whichever of the two ways of holding it. */
-import { useCrossfilter } from "bisel";
+import { useCrossfilter } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 import { Cases, table } from "./cases.js";

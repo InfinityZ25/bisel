@@ -1,4 +1,4 @@
-import { IconButton, Menu, MenuItem, MenuLabel, cn } from "bisel";
+import { IconButton, Menu, MenuItem, MenuLabel, cn } from "@bisel/react";
 import { ArrowDownUp, Star } from "lucide-react";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 

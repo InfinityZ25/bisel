@@ -1,7 +1,7 @@
 /* What is measured: many of each component, as a busy page would have them. */
 import {
   Accordion, Atlas, Avatar, Badge, BarChart, Board, BoardCard, Button, Calendar, Card, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, DateInput, Dial, Dialog, Disclosure, Dock, EventCalendar, Field, Gauge, GuardedSwitch, IconButton, Input, Level, Lightbox, LightboxPicture, LineChart, Lit, Menu, MenuItem, Meter, NumberStepper, Overlaps, PinInput, Popover, PriceChart, Progress, Rating, Readout, Sankey, Segmented, Select, Slider, SortableList, Spans, Splitter, SplitterPane, Stat, Surface, SwipeRow, Switch, Table, Tabs, TagPicker, Ticker, Tilt, TimeChart, Tooltip, Tree, Treemap, Web, WheelPicker, cn,
-} from "bisel";
+} from "@bisel/react";
 import type { ReactNode } from "react";
 
 export type Case = { name: string; count: number; /** One of them, or all at once when count is 1. The tick changes when only its parent does. */ make: (index: number, tick: number) => ReactNode };

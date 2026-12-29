@@ -1,5 +1,5 @@
 /* The air. You take hold of it and put it where you want it; how warm, how much and what the seats do are under it. */
-import { Button, IconButton, Slider, Ticker, cn, prefersReducedMotion, sound } from "bisel";
+import { Button, IconButton, Slider, Ticker, cn, prefersReducedMotion, sound } from "@bisel/react";
 import { Armchair, Minus, Plus, Power } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 

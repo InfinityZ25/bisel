@@ -1,4 +1,4 @@
-import { cn, canTouch, touch, type TouchName } from "bisel";
+import { cn, canTouch, touch, type TouchName } from "@bisel/react";
 import { useState, useSyncExternalStore } from "react";
 
 import { Stand } from "./said.js";

@@ -1,4 +1,4 @@
-import { Badge, Button, Count, Rearrange, Tag, type Tone } from "bisel";
+import { Badge, Button, Count, Rearrange, Tag, type Tone } from "@bisel/react";
 import { Check } from "lucide-react";
 import { useState } from "react";
 

@@ -3,7 +3,7 @@
  * all the way, stays down for a moment, cold, and comes up with what's next on
  * it. While it's down nobody can press it, so nobody writes down a set twice.
  */
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import type { Fire } from "./act.js";

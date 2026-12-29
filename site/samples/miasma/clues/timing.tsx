@@ -1,5 +1,5 @@
 /* From when they were there until they fell ill. If that's where it was caught, it takes everybody about as long. */
-import { Distribution, EmptyState, Segmented, Spans, type SpansMark } from "bisel";
+import { Distribution, EmptyState, Segmented, Spans, type SpansMark } from "@bisel/react";
 import { Clock } from "lucide-react";
 import { useMemo, useState } from "react";
 

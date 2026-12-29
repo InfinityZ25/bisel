@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog, Dialog, Facts, Field, Form, FormActions, Input, RadioGroup, SubmitButton, Swap, Textarea, toast } from "bisel";
+import { Button, ConfirmDialog, Dialog, Facts, Field, Form, FormActions, Input, RadioGroup, SubmitButton, Swap, Textarea, toast } from "@bisel/react";
 import { useState } from "react";
 
 /** A short form over the page. It starts on its first field; a press outside doesn't close it, because a slip would lose what was typed. On a phone it rises from the bottom. */

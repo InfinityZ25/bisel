@@ -1,4 +1,4 @@
-import { Fader, Field, Segmented, Slider, drawSound, hum, sound, touch, type Hum, type SoundKit, type SoundName } from "bisel";
+import { Fader, Field, Segmented, Slider, drawSound, hum, sound, touch, type Hum, type SoundKit, type SoundName } from "@bisel/react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { Said, Silent, Stand, chooseKit, kits, letItBeHeard, short, useKit } from "./said.js";

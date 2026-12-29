@@ -1,6 +1,6 @@
 "use client";
 
-import { BiselProvider } from "bisel";
+import { BiselProvider } from "@bisel/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 

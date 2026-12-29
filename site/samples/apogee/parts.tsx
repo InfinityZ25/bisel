@@ -1,4 +1,4 @@
-import { Kbd, cn } from "bisel";
+import { Kbd, cn } from "@bisel/react";
 import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 
 import { PadKey } from "../../parts/pad/pad.js";

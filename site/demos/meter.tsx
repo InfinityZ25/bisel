@@ -1,4 +1,4 @@
-import { Meter, Segmented, Slider, Ticker } from "bisel";
+import { Meter, Segmented, Slider, Ticker } from "@bisel/react";
 import { useState } from "react";
 
 /** How much of something is used. Past its limit it turns red, and the mark on the rail says where that was. */

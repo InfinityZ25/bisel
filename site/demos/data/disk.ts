@@ -1,4 +1,4 @@
-import type { TreemapItem } from "bisel";
+import type { TreemapItem } from "@bisel/react";
 
 import { once, seeded } from "./random.js";
 

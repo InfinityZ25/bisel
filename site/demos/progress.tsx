@@ -1,4 +1,4 @@
-import { Avatar, Button, Card, Placeholder, Progress, Skeleton, Spinner } from "bisel";
+import { Avatar, Button, Card, Placeholder, Progress, Skeleton, Spinner } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 /** How far along something is. A full bar says it's done. */

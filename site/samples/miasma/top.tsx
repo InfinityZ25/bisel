@@ -1,5 +1,5 @@
 /* Where it is, when it is, and what's been picked out of it all. */
-import { Button, Tag, cn, useNarrowed } from "bisel";
+import { Button, Tag, cn, useNarrowed } from "@bisel/react";
 
 import { count, said, useCases } from "./cases.js";
 

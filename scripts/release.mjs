@@ -36,6 +36,8 @@ function stop(message) {
   console.error(process.env.GITHUB_ACTIONS ? `::error::${message}` : message);
   process.exit(1);
 }
+/** What npm calls its tarball: @bisel/react is bisel-react. */
+const plain = (name) => name.replace(/^@/, "").replace("/", "-");
 const warn = (message) => console.log(process.env.GITHUB_ACTIONS ? `::warning::${message}` : message);
 
 /** Its part of CHANGELOG.md. A beta can go by the version it leads to. */
@@ -87,7 +89,7 @@ function send({ name, file }, dry) {
 }
 
 async function publish() {
-  const all = folders.map(read).map(({ name }) => ({ name, file: resolve(out, `${name}-${version}.tgz`) }));
+  const all = folders.map(read).map(({ name }) => ({ name, file: resolve(out, `${plain(name)}-${version}.tgz`) }));
   const left = [];
   for (const each of all) {
     if (await there(each)) console.log(`${each.name}@${version} is there`);
@@ -114,9 +116,9 @@ async function start() {
     fresh.push(name);
     if (now) continue;
     // Never approved, and never to be rejected: npm takes the whole package away with it.
-    const empty = mkdtempSync(join(tmpdir(), `${name}-`));
+    const empty = mkdtempSync(join(tmpdir(), `${plain(name)}-`));
     writeFileSync(join(empty, "package.json"), JSON.stringify({ name, version: "0.0.0-placeholder", description: "The name, until the first release.", license, repository }));
-    run("stage", "publish", empty, "--tag", "placeholder");
+    run("stage", "publish", empty, "--tag", "placeholder", "--access", "public");
   }
   for (const name of fresh) {
     console.log(`Waiting for npm to look ${name} over. It can take ten minutes.`);

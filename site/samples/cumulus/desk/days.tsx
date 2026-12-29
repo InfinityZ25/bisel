@@ -1,4 +1,4 @@
-import { cn, Glide } from "bisel";
+import { cn, Glide } from "@bisel/react";
 import { useEffect, useMemo, useRef } from "react";
 
 import { DAY, midnight } from "../model/heavens.js";

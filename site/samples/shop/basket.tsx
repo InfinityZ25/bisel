@@ -1,5 +1,5 @@
 /* What you're taking: the button it goes into, the way it gets there, and the panel that shows it. */
-import { Button, EmptyState, Meter, NumberStepper, Panel, Rearrange, Swap, Ticker, toast } from "bisel";
+import { Button, EmptyState, Meter, NumberStepper, Panel, Rearrange, Swap, Ticker, toast } from "@bisel/react";
 import { ShoppingBasket } from "lucide-react";
 import { useRef, type CSSProperties, type Ref } from "react";
 

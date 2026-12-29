@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
 
 import { useProjector } from "./booth.js";

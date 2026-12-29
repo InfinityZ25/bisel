@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { SampleFrame } from "../../parts/sample.js";

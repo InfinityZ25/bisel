@@ -1,4 +1,4 @@
-import { bars, type Bar, type Bars } from "bisel";
+import { bars, type Bar, type Bars } from "@bisel/react";
 
 const A_DAY = 86_400_000;
 /** Prices that wander, in place of yours. */

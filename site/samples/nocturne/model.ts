@@ -3,7 +3,7 @@
  * what they'd like next. No page and no clock in here: the same house always
  * gives the same shelves.
  */
-import { fold } from "bisel";
+import { fold } from "@bisel/react";
 import { filmOf, films, genres, isFilm, minutes, moods, tonight, type Film, type FilmId, type Genre, type Mood } from "./films.js";
 import { seeded } from "./posters/press.js";
 

@@ -1,5 +1,5 @@
 /* Eight questions, one after the other, as somebody who has done this before would ask them. Each lays the desk out for its answer: the filters, the chart, and who's suspected. Nobody has to follow them. */
-import type { Crossfilter } from "bisel";
+import type { Crossfilter } from "@bisel/react";
 
 import { masksLike } from "./cases.js";
 import { placesSuspect, placeSuspect, standOut, supplierSuspect } from "./model/ask.js";

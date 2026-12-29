@@ -383,8 +383,8 @@ describe("the guide", () => {
   it("says which stylesheet these need, as the sources do", () => {
     const wanted = new Set(["surface", "lit", "beam"].flatMap((name) => [...needs().get(`components/${name}.tsx`)!]));
     expect([...wanted]).toEqual(["loud"]);
-    for (const family of wanted) expect(read("snippets/surface.tsx")).toContain(`import "bisel/${family}.css";`);
-    expect(read("pages/light.tsx")).toContain("bisel/loud.css");
+    for (const family of wanted) expect(read("snippets/surface.tsx")).toContain(`import "@bisel/react/${family}.css";`);
+    expect(read("pages/light.tsx")).toContain("@bisel/react/loud.css");
   });
 });
 

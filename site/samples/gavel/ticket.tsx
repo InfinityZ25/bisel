@@ -1,5 +1,5 @@
 /* The lot's ticket, on card. The figure is on it, and so is whatever the hammer leaves. Under it is the evening so far. */
-import { Ticker, cn } from "bisel";
+import { Ticker, cn } from "@bisel/react";
 
 import { bidderOf, type Who } from "./bidders.js";
 import type { Room } from "./engine.js";

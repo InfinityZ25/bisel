@@ -1,1 +1,1 @@
-npm install bisel
+npm install @bisel/react

@@ -1,4 +1,4 @@
-import type { CrossFilter } from "bisel";
+import type { CrossFilter } from "@bisel/react";
 
 const STATIONS = ["Harbour", "Saltmarsh", "Quay", "Junction", "Pinefold", "Loom"];
 const LINES = ["1 Harbour", "2 Coast", "3 Loom", "4 Hill", "5 Marsh", "6 Orchard", "7 Valley"];

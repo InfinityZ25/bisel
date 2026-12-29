@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { AudioWaveform, Bed, Eraser, Flag, Flame, Gauge, Ghost, Glasses, Grid3x3, Guitar, Heart, Layers3, LibraryBig, Power, Ruler, ScrollText, Sofa, Sprout, Stamp, Store, Timer, Users, type LucideProps } from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
 

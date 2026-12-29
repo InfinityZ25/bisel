@@ -1,5 +1,5 @@
 /* The way up to the window, for whatever's pressed further down and changes what's in it. */
-import { animateSpring, keyboardInitiated, prefersReducedMotion } from "bisel";
+import { animateSpring, keyboardInitiated, prefersReducedMotion } from "@bisel/react";
 
 let scroller: HTMLElement | null = null;
 export const scrollsIn = (element: HTMLElement | null) => void (scroller = element);

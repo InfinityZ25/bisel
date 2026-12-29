@@ -1,4 +1,4 @@
-import { createSpring, holdCursor, prefersReducedMotion, still, Ticker, Tooltip } from "bisel";
+import { createSpring, holdCursor, prefersReducedMotion, still, Ticker, Tooltip } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import type { Home } from "./data.js";

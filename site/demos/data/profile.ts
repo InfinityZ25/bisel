@@ -1,4 +1,4 @@
-import type { FlameColumns } from "bisel";
+import type { FlameColumns } from "@bisel/react";
 
 import { once, seeded } from "./random.js";
 

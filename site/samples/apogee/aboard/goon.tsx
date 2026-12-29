@@ -1,4 +1,4 @@
-import { ButtonLink } from "bisel";
+import { ButtonLink } from "@bisel/react";
 import { Gem, Play } from "lucide-react";
 
 import { useBook } from "./saved.js";

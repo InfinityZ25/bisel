@@ -1,5 +1,5 @@
 /* Gavel: an auction house, live. A desk with the next sale on it, a catalogue, a shelf, a ledger, and the room where it happens. */
-import { BiselProvider, IconButton, Popover, SoundToggle, TabBar, TabLinks, getSoundKit, setSoundKit, useSettings, type Place } from "bisel";
+import { BiselProvider, IconButton, Popover, SoundToggle, TabBar, TabLinks, getSoundKit, setSoundKit, useSettings, type Place } from "@bisel/react";
 import { Armchair, BookOpen, Library, ReceiptText, Settings2 } from "lucide-react";
 import { Suspense, lazy, useEffect, useState, type ComponentType, type ReactNode } from "react";
 

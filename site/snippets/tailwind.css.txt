@@ -1,2 +1,2 @@
 @import "tailwindcss";
-@import "bisel/tailwind.css";
+@import "@bisel/react/tailwind.css";

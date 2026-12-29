@@ -1,5 +1,5 @@
 /* The choices, in the order you'd make them, and what each one adds. */
-import { Button, ColorSwatches, Glide, Segmented, Slider, Swap, Ticker, cn } from "bisel";
+import { Button, ColorSwatches, Glide, Segmented, Slider, Swap, Ticker, cn } from "@bisel/react";
 import { ShoppingBasket } from "lucide-react";
 import { useId, type ReactNode } from "react";
 

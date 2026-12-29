@@ -1,4 +1,4 @@
-import { keyboardInitiated, Places, toast, useFeel, type Place as Entry } from "bisel";
+import { keyboardInitiated, Places, toast, useFeel, type Place as Entry } from "@bisel/react";
 import { Clapperboard, LayoutGrid, ListVideo, Shuffle } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 

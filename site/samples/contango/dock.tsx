@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { memo, useLayoutEffect, useRef } from "react";
 
 import { Bar, useCarry, type Zone } from "./dock-bar.js";

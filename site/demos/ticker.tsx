@@ -1,4 +1,4 @@
-import { Button, Segmented, Ticker } from "bisel";
+import { Button, Segmented, Ticker } from "@bisel/react";
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 

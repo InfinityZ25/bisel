@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 
 import { filmOf, type FilmId } from "./films.js";

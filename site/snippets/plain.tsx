@@ -1,1 +1,1 @@
-import "bisel/styles.css";
+import "@bisel/react/styles.css";

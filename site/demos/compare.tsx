@@ -1,4 +1,4 @@
-import { Compare } from "bisel";
+import { Compare } from "@bisel/react";
 
 import { GrainPicture, WindowPicture } from "../parts/pictures.js";
 

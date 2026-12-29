@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Web } from "bisel";
+import { Card, ChartHeader, Web } from "@bisel/react";
 
 import { DISHES_IN_ALL, ingredients, KINDS, together } from "./data/kitchen.js";
 import { modules, PARTS } from "./data/modules.js";

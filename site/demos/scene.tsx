@@ -1,4 +1,4 @@
-import { Button, Scene, SceneLayer, Segmented } from "bisel";
+import { Button, Scene, SceneLayer, Segmented } from "@bisel/react";
 import { useId, useState } from "react";
 
 import { Dusk, Ferns, Larches, Peaks, Tent } from "../parts/camp.js";

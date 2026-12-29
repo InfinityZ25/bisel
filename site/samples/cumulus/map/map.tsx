@@ -1,4 +1,4 @@
-import { Button, cn, IconButton, Ticker } from "bisel";
+import { Button, cn, IconButton, Ticker } from "@bisel/react";
 import { AppWindow, Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 

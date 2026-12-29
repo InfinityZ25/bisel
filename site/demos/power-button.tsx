@@ -1,4 +1,4 @@
-import { PowerButton } from "bisel";
+import { PowerButton } from "@bisel/react";
 import { Flame } from "lucide-react";
 import { useEffect, useState } from "react";
 

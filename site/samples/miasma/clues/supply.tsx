@@ -1,5 +1,5 @@
 /* Who brings what to whom: 180 places, and 24 who go round with a cart. */
-import { Web, type WebLink, type WebNode } from "bisel";
+import { Web, type WebLink, type WebNode } from "@bisel/react";
 import { useMemo } from "react";
 
 import { usePassing } from "../cases.js";

@@ -1,4 +1,4 @@
-import { CoverFlow, Deck, Flip, Hand, Scene, SceneLayer } from "bisel";
+import { CoverFlow, Deck, Flip, Hand, Scene, SceneLayer } from "@bisel/react";
 import type { ReactNode } from "react";
 
 import { CardBack, CardFront, nameOf, pack } from "../cards.js";

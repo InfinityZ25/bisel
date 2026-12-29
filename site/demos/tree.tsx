@@ -1,4 +1,4 @@
-import { Tree, type TreeNode } from "bisel";
+import { Tree, type TreeNode } from "@bisel/react";
 
 const nodes: TreeNode[] = [
   {

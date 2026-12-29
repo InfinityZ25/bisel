@@ -1,4 +1,4 @@
-import { Tilt, TiltLayer, refuse, shine, sound, touch, type SoundName } from "bisel";
+import { Tilt, TiltLayer, refuse, shine, sound, touch, type SoundName } from "@bisel/react";
 import { useState, type CSSProperties } from "react";
 
 import { useConsole } from "./console.js";

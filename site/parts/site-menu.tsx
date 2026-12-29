@@ -3,7 +3,7 @@
  * the groups down one side and what's in one of them on the other. It opens
  * where you are, so what's near is one press away and everything else is two.
  */
-import { AppearanceToggle, Glide, IconButton, Modal, SearchInput, Swap, cn } from "bisel";
+import { AppearanceToggle, Glide, IconButton, Modal, SearchInput, Swap, cn } from "@bisel/react";
 import { AppWindow, BookOpen, LayoutGrid, Palette, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 

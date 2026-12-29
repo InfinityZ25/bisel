@@ -5,7 +5,7 @@
  * clock of it, and what the rest of the house can ask. It draws while something
  * moves, and then stops.
  */
-import { still } from "bisel";
+import { still } from "@bisel/react";
 
 import { createCarrier } from "./carry.js";
 import { filmOf, type FilmId } from "./films.js";

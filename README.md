@@ -23,21 +23,21 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 ## Install
 
 ```sh
-npm install bisel
+npm install @bisel/react
 ```
 
 It needs React 19, and brings nothing with it but itself. With Tailwind CSS 4, add this to your stylesheet:
 
 ```css
 @import "tailwindcss";
-@import "bisel/tailwind.css";
+@import "@bisel/react/tailwind.css";
 ```
 
 Without Tailwind, import the compiled styles where your app starts:
 
 ```tsx
-import "bisel/styles.css";
-import { Button, Toaster, toast } from "bisel";
+import "@bisel/react/styles.css";
+import { Button, Toaster, toast } from "@bisel/react";
 
 export default function App() {
   return (
@@ -56,8 +56,8 @@ In Next.js, begin that file with `"use client"`, since the button has a handler.
 The instruments, docks and light of the loud side, and the big charts, have their own styles, so nobody pays for what they don't use:
 
 ```css
-@import "bisel/loud.css"; /* or only a part of it, like bisel/loud/dock.css */
-@import "bisel/charts.css";
+@import "@bisel/react/loud.css"; /* or only a part of it, like @bisel/react/loud/dock.css */
+@import "@bisel/react/charts.css";
 ```
 
 Each page says which it needs, and in development the console does too.
@@ -68,22 +68,22 @@ It's drawn for Geist and doesn't bring it. For the look of the pictures, `npm in
 
 ## Not only React
 
-The components are React. What makes them look the way they do isn't. `bisel/styles.css` gives any page the colours, corners, sizes and times as variables, such as `var(--bisel-accent)`. With Tailwind, `raised`, `field-control`, `lifted` and `well` dress any element, whatever draws it.
+The components are React. What makes them look the way they do isn't. `@bisel/react/styles.css` gives any page the colours, corners, sizes and times as variables, such as `var(--bisel-accent)`. With Tailwind, `raised`, `field-control`, `lifted` and `well` dress any element, whatever draws it.
 
 ## With an agent
 
 ```sh
-mkdir -p .claude/skills && cp -R node_modules/bisel/dist/skill .claude/skills/bisel
+mkdir -p .claude/skills && cp -R node_modules/@bisel/react/dist/skill .claude/skills/bisel
 ```
 
-The package brings its documentation as Markdown, for the version you have: `node_modules/bisel/AGENTS.md` says where to start. On the site every page has one too, with `.md` at the end, and a button that copies a prompt with its code in it. [llms.txt](https://component.jcedeno.us/llms.txt) is the map, and [With your agent](https://component.jcedeno.us/docs/agents/) has the rest, with prompts that make whole pages.
+The package brings its documentation as Markdown, for the version you have: `node_modules/@bisel/react/AGENTS.md` says where to start. On the site every page has one too, with `.md` at the end, and a button that copies a prompt with its code in it. [llms.txt](https://component.jcedeno.us/llms.txt) is the map, and [With your agent](https://component.jcedeno.us/docs/agents/) has the rest, with prompts that make whole pages.
 
 ## The loud side
 
 The web is flat, and it doesn't have to be. All of this is optional, off until you ask, and made to be used where it means something.
 
 ```tsx
-import { burst, glowScreen, shakeScreen, sound } from "bisel";
+import { burst, glowScreen, shakeScreen, sound } from "@bisel/react";
 
 function sold(gavel: HTMLElement) {
   sound("thud");
@@ -136,7 +136,7 @@ A trading chart with indicators you can write yourself and drawings that stay, a
 [Make one on the site](https://component.jcedeno.us/themes/): drag the main colour, choose which rule of the wheel gives the other two, shuffle with what you like locked. Then take its code or its CSS.
 
 ```tsx
-import { themeStyle } from "bisel";
+import { themeStyle } from "@bisel/react";
 
 <html style={themeStyle("46Z0T-0H259-51T2X")}>
 ```

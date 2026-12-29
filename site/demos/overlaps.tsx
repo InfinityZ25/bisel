@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Distribution, Overlaps, useCrossfilter } from "bisel";
+import { Card, ChartHeader, Distribution, Overlaps, useCrossfilter } from "@bisel/react";
 
 import { ALARMS, alarms, CROPS, gardens } from "./data/plots.js";
 

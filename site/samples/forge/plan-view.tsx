@@ -1,5 +1,5 @@
 /* Four weeks, written from what the last ones said. What's coming can be moved. What it has changed, it says why. */
-import { Badge, Button, Reveal, addDays, cn, still, toast } from "bisel";
+import { Badge, Button, Reveal, addDays, cn, still, toast } from "@bisel/react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, TrendingDown, TrendingUp } from "lucide-react";
 import { useRef, useState } from "react";
 

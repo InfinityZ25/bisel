@@ -1,5 +1,5 @@
 /* What's written on the glass over the road: where to turn, how fast it may be, how far it goes. Few things, and each in the same corner for ever. */
-import { Button, cn, Ticker } from "bisel";
+import { Button, cn, Ticker } from "@bisel/react";
 import { MoveUpLeft, MoveUpRight } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 

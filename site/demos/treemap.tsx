@@ -1,4 +1,4 @@
-import { Card, ChartHeader, formatBytes, Slider, Treemap } from "bisel";
+import { Card, ChartHeader, formatBytes, Slider, Treemap } from "@bisel/react";
 import { useState } from "react";
 
 import { disk } from "./data/disk.js";

@@ -1,4 +1,4 @@
-import { Button, Ticker, WheelPicker, WheelPickerGroup } from "bisel";
+import { Button, Ticker, WheelPicker, WheelPickerGroup } from "@bisel/react";
 import { useState } from "react";
 
 const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));

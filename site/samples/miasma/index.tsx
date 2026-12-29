@@ -1,5 +1,5 @@
 /* Miasma: a town with a festival, two illnesses and one order to sign. Eight charts of the same 2,000 people, and each filters all the others. */
-import { BiselProvider, useSettings } from "bisel";
+import { BiselProvider, useSettings } from "@bisel/react";
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 
 import "../../.bisel/charts.css";

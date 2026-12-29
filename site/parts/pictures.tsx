@@ -6,7 +6,7 @@
  */
 import { useId, type ComponentProps, type ReactNode } from "react";
 
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 export type PictureProps = Omit<ComponentProps<"svg">, "children" | "viewBox">;
 

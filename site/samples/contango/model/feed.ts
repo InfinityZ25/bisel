@@ -1,4 +1,4 @@
-import { bars as barsOf, type Bar, type Bars } from "bisel";
+import { bars as barsOf, type Bar, type Bars } from "@bisel/react";
 
 import { beforeOf, CLOSE, DAYS, rows, type Rows } from "./before.js";
 import { midnightOf, momentOf, OPENS, SECONDS } from "./day.js";

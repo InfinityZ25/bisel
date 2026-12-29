@@ -1,4 +1,4 @@
-import { Button, Field, Slider, getFeel, jolt, refuse, shake, shakeScreen, sound, thump, touch } from "bisel";
+import { Button, Field, Slider, getFeel, jolt, refuse, shake, shakeScreen, sound, thump, touch } from "@bisel/react";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { Stand, short } from "./said.js";

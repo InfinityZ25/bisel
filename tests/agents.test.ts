@@ -76,7 +76,7 @@ describe("what's written for agents", () => {
     const from = [...[...kept].map(([id, text]) => [`prompt ${id}`, id === "theme" ? themed : text]), ...[...site].filter(([file]) => /^(components|docs)\/.*\.md$/.test(file))];
     for (const [where, text] of from) {
       let count = 0;
-      for (const [, code] of text.matchAll(/```tsx\n(.*?)```/gs)) if (/^import .* from "bisel"/m.test(code)) pasted.set(resolve(root, `site/pasted/${where.replace(/\W+/g, "-")}-${(count += 1)}.tsx`), code);
+      for (const [, code] of text.matchAll(/```tsx\n(.*?)```/gs)) if (/^import .* from "@bisel\/react"/m.test(code)) pasted.set(resolve(root, `site/pasted/${where.replace(/\W+/g, "-")}-${(count += 1)}.tsx`), code);
     }
     expect(pasted.size).toBeGreaterThan(700);
     for (const [where, code] of pasted) expect(code.match(/from "\..*"/)?.[0], `${where} brings something of the site's`).toBeUndefined();
@@ -131,7 +131,7 @@ describe("what's written for agents", () => {
     expect(tokens(packageAgents())).toBeLessThan(2000);
     expect(sizes[sizes.length >> 1][1]).toBeLessThan(2000);
     // The longest is a trading terminal, with all that can be drawn on one.
-    expect(sizes.filter(([, size]) => size > 9300)).toEqual([]);
+    expect(sizes.filter(([, size]) => size > 9350)).toEqual([]);
     const lengths = [...kept].map(([id, text]) => [id, tokens(text)] as const).sort((a, b) => a[1] - b[1]);
     expect(lengths[lengths.length >> 1][1]).toBeLessThan(900);
     // The longest is six charts that filter each other, with their questions.
@@ -149,7 +149,7 @@ describe("what's written for agents", () => {
     }
     const loud = new Set([...kept].filter(([, text]) => /or what’s here has no styles/.test(text)).map(([id]) => id));
     for (const id of ["dock", "gauge", "time-chart", "sankey", "effects/settings", "make/louder"]) expect(loud.has(id), id).toBe(true);
-    for (const [id, text] of kept) if (/^import .*\btoast\b.* from "bisel"/m.test(text)) expect(text, id).toContain("<Toaster />");
+    for (const [id, text] of kept) if (/^import .*\btoast\b.* from "@bisel\/react"/m.test(text)) expect(text, id).toContain("<Toaster />");
   });
 
   it("has a prompt for every place that offers one", () => {
@@ -173,7 +173,7 @@ describe("what's written for agents", () => {
     expect(packageAgents().startsWith(mark)).toBe(true);
     const said = new Map([["README.md", readme], ...site, ...[...packed].map(([file, text]) => [`dist/${file}`, text] as const)]);
     for (const [file, text] of said) expect(/releases\/download|allow-remote/.test(text), file).toBe(false);
-    for (const file of ["README.md", "llms.txt", "docs/start.md", "prompts/start.md", "prompts/button.md", "skill/SKILL.md", "dist/docs/guides/start.md"]) expect(said.get(file), file).toMatch(/npm install bisel\b(?!@|-)/);
+    for (const file of ["README.md", "llms.txt", "docs/start.md", "prompts/start.md", "prompts/button.md", "skill/SKILL.md", "dist/docs/guides/start.md"]) expect(said.get(file), file).toMatch(/npm install @bisel\/react\b(?!@|-)/);
   });
 });
 

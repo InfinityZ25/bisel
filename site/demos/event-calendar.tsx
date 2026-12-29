@@ -1,4 +1,4 @@
-import { Button, EventCalendar, Person, toast, type CalendarEvent } from "bisel";
+import { Button, EventCalendar, Person, toast, type CalendarEvent } from "@bisel/react";
 
 const events: CalendarEvent[] = [
   { id: "1", date: "2027-02-03", title: "Timber arrives", tone: "accent", detail: "Eight in the morning, by the side door" },

@@ -1,4 +1,4 @@
-import type { AtlasArea, AtlasPoint } from "bisel";
+import type { AtlasArea, AtlasPoint } from "@bisel/react";
 
 /** An invented island: each parish by its corners, x, y, x, y, and those that touch share theirs. */
 const all: [name: string, people: number, outline: number[]][] = [

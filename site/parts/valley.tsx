@@ -1,4 +1,4 @@
-import { TiltLayer } from "bisel";
+import { TiltLayer } from "@bisel/react";
 
 /** Seven sheets of paper cut by hand, one behind the other. Each goes on past the frame, for when it slides. */
 const sheets: [depth: number, color: string, d: string][] = [

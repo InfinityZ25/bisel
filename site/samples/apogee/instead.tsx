@@ -1,4 +1,4 @@
-import { ConfirmDialog } from "bisel";
+import { ConfirmDialog } from "@bisel/react";
 
 import { clock } from "./clock.js";
 import { inTheAir, type Day } from "./day.js";

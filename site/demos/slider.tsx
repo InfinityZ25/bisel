@@ -1,4 +1,4 @@
-import { Button, Fader, RangeSlider, Slider, Ticker } from "bisel";
+import { Button, Fader, RangeSlider, Slider, Ticker } from "@bisel/react";
 import { useState } from "react";
 
 /** Press anywhere on the track and the thumb comes to your finger. Drag past an end and it gives a little. Changed by something else, like these buttons, it glides. */

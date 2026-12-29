@@ -1,5 +1,5 @@
 /* An absentee bid: the most you'd give, on paper, under wax. The auctioneer bids for you, and never more than he has to. */
-import { Dialog, HoldButton, NumberStepper, land, sound } from "bisel";
+import { Dialog, HoldButton, NumberStepper, land, sound } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { chairOf, coming, promiseOf, type House } from "./house.js";

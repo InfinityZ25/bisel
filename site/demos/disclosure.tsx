@@ -1,4 +1,4 @@
-import { Accordion, Disclosure } from "bisel";
+import { Accordion, Disclosure } from "@bisel/react";
 
 /** More, for those who want it. It's the browser's own details, so it works before the script does, and find-in-page opens it. */
 export function Single() {

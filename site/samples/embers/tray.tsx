@@ -1,5 +1,5 @@
 /* Your side of the table: what's left of the coal, the piles, the warmth, what goes on burning, and the end of the turn. */
-import { Button, Meter, PlayedCard, Popover } from "bisel";
+import { Button, Meter, PlayedCard, Popover } from "@bisel/react";
 import { useEffect, useRef, useState, type Ref } from "react";
 
 import { openBook } from "./book-state.js";

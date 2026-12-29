@@ -1,5 +1,5 @@
 /* What moves over the map: clouds, rain, wind and the lines of the same pressure. Two canvases, and one loop that rests when the map's out of sight. */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import { ceil, exp, hypot, max, min, ramp } from "../model/maths.js";
 import { lowsAt } from "../model/systems.js";

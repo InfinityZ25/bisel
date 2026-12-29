@@ -1,5 +1,5 @@
 /* Volta: a car. On a wide screen you're in it, on a phone it's in your pocket, and it's the same one. */
-import { BiselProvider, useSettings } from "bisel";
+import { BiselProvider, useSettings } from "@bisel/react";
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { SampleFrame } from "../../parts/sample.js";

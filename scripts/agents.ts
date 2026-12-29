@@ -33,7 +33,7 @@ export const version: string = JSON.parse(read("package.json")).version;
 export const repository = "https://github.com/InfinityZ25/bisel";
 export { origin };
 /** Where the pages are once it's installed. */
-export const local = "node_modules/bisel/dist/docs";
+export const local = "node_modules/@bisel/react/dist/docs";
 const install = read("site/snippets/install.sh").trim();
 
 /** Near enough to say how long something is: a token is between three and four characters of this kind of text. */
@@ -79,13 +79,13 @@ export function sheetsFor(names: Iterable<string>, kind: "families" | "parts" = 
   }
   return [...new Set([...names].flatMap((name) => sheets![kind].get(name) ?? []))].sort();
 }
-const inTailwind = (families: string[]) => families.map((family) => `@import "bisel/${family}.css";`).join(" ");
+const inTailwind = (families: string[]) => families.map((family) => `@import "@bisel/react/${family}.css";`).join(" ");
 /** For an app that wants one thing of a family: the file it's in, alone. */
 const inParts = (names: Iterable<string>) => {
   const small = sheetsFor(names, "parts").filter((sheet) => sheet.includes("/"));
-  return small.length ? ` That has all of the loud side. For this alone, ${small.map((sheet) => `\`bisel/${sheet}.css\``).join(" and ")} instead.` : "";
+  return small.length ? ` That has all of the loud side. For this alone, ${small.map((sheet) => `\`@bisel/react/${sheet}.css\``).join(" and ")} instead.` : "";
 };
-const inScript = (families: string[]) => families.map((family) => `import "bisel/${family}.css";`).join(" ");
+const inScript = (families: string[]) => families.map((family) => `import "@bisel/react/${family}.css";`).join(" ");
 
 // The smallest use of everything
 
@@ -185,7 +185,7 @@ export function componentPage(entry: Entry, where: Where): Page {
     `> ${entry.about}`,
     note?.use,
     others.length > 0 && `Something else is better:\n\n${listed(others)}`,
-    fence(`import { ${[...drawnOf(entry), ...calls].join(", ")} } from "bisel";`, "tsx"),
+    fence(`import { ${[...drawnOf(entry), ...calls].join(", ")} } from "@bisel/react";`, "tsx"),
     sheetsFor(entry.exports).length > 0 && `Its styles aren’t in the main stylesheet. Once for the whole app, after it: \`${inTailwind(sheetsFor(entry.exports))}\`, or without Tailwind \`${inScript(sheetsFor(entry.exports))}\`.${inParts(entry.exports)}`,
     smallest && `## The least that works\n\n${fence(standing(smallest), "tsx")}`,
     note && `## Easy to get wrong\n\n${listed(note.mistakes)}`,
@@ -232,7 +232,7 @@ export function guidePage(guide: { path: string; name: string }, where: Where): 
     const [, ...rest] = read("STYLE.md").split("\n");
     return page("The Bisel style", "What every component follows, and what a page made of them should.", rest.join("\n").trim());
   }
-  if (guide.path === "/docs/functions") return page("Functions", "Everything there is to import that isn’t a component: `import { themeStyle } from \"bisel\"`.", callsOf(functions.map(({ id }) => id)));
+  if (guide.path === "/docs/functions") return page("Functions", "Everything there is to import that isn’t a component: `import { themeStyle } from \"@bisel/react\"`.", callsOf(functions.map(({ id }) => id)));
   if (guide.path === "/docs/names") return page("Names", "What other libraries call things, and what they are here.", namesText(link));
   if (guide.path === "/docs/agents") return page("With your agent", "How to tell a coding agent about Bisel, once, so that it gets it right.", agentsText());
   const prose = readProse(resolve(root, `site/pages/${guide.path.split("/").pop()}.tsx`));
@@ -302,7 +302,7 @@ ${map(link)}
 // Prompts
 
 const always = "It type-checks, the console is quiet, and it holds at 390 pixels wide, in light and dark, and from the keyboard.";
-const have = `Use Bisel, the React component library, imported from "bisel". If the project doesn’t have it yet: \`${install}\`. Then, with Tailwind CSS 4, \`@import "bisel/tailwind.css";\` after \`@import "tailwindcss";\`. Without Tailwind, \`import "bisel/styles.css";\`, and write the layout (\`flex\`, \`gap-4\`) in CSS of your own: those classes are Tailwind’s.`;
+const have = `Use Bisel, the React component library, imported from "@bisel/react". If the project doesn’t have it yet: \`${install}\`. Then, with Tailwind CSS 4, \`@import "@bisel/react/tailwind.css";\` after \`@import "tailwindcss";\`. Without Tailwind, \`import "@bisel/react/styles.css";\`, and write the layout (\`flex\`, \`gap-4\`) in CSS of your own: those classes are Tailwind’s.`;
 /** The same, with what's used here needs beside it and wouldn't say if it weren't there. */
 const haveFor = (names: Iterable<string>, code = "") => {
   const used = [...names];
@@ -314,7 +314,7 @@ const haveFor = (names: Iterable<string>, code = "") => {
     code.includes('from "lucide-react"') && "The icons are from `lucide-react`; any others will do.",
   ].filter(Boolean).join(" ");
 };
-const importsOf = (code = "") => code.match(/import \{ ([^}]*) \} from "bisel"/)?.[1].split(", ") ?? [];
+const importsOf = (code = "") => code.match(/import \{ ([^}]*) \} from "@bisel\/react"/)?.[1].split(", ") ?? [];
 const byHand = "Colours, sizes and corners written by hand. Use the tokens: `bg-surface`, `text-ink`, `text-ink-2`, `border-line`, `text-title`, `rounded-card` (without Tailwind `var(--bisel-surface)` and so on). No hex and no `dark:`.";
 
 /** What goes in a prompt, in the order an expert would say it. */
@@ -430,7 +430,7 @@ export function madeOf(slug: string): string[] {
   for (const name of readdirSync(folder, { recursive: true }) as string[]) {
     if (!/\.tsx?$/.test(name)) continue;
     for (const statement of parse(resolve(folder, name)).statements)
-      if (ts.isImportDeclaration(statement) && (statement.moduleSpecifier as ts.StringLiteral).text === "bisel" && statement.importClause?.namedBindings && ts.isNamedImports(statement.importClause.namedBindings))
+      if (ts.isImportDeclaration(statement) && (statement.moduleSpecifier as ts.StringLiteral).text === "@bisel/react" && statement.importClause?.namedBindings && ts.isNamedImports(statement.importClause.namedBindings))
         for (const each of statement.importClause.namedBindings.elements) if (!each.isTypeOnly && !statement.importClause.isTypeOnly) found.add((each.propertyName ?? each.name).text);
   }
   return [...found].sort();
@@ -439,26 +439,26 @@ export function madeOf(slug: string): string[] {
 /** The charts with a stylesheet of their own, by name. */
 const big = () => entries.filter(({ exports }) => sheetsFor(exports).includes("charts")).map(({ exports }) => `\`${exports[0]}\``).join(", ");
 
-export const setupPrompt = () => `Set Bisel up in this project. It’s a React component library, imported from "bisel": tactile controls on the browser’s own dialogs and popovers, light and dark. Do all of it, then tell me what you changed.
+export const setupPrompt = () => `Set Bisel up in this project. It’s a React component library, imported from "@bisel/react": tactile controls on the browser’s own dialogs and popovers, light and dark. Do all of it, then tell me what you changed.
 
 1. Look first: which framework it is, whether React is 19 (it has to be), whether there’s Tailwind CSS 4, and which package manager. If the project is new and has no styles yet, add Tailwind CSS 4 first: Bisel’s examples lay things out with it. Tailwind 3 stops at Bisel’s styles, so if that’s what there is, ask me before you go on.
 2. Install it.
 
 ${fence(install, "sh")}
 
-   In Next.js that builds with webpack, as 15 does by itself, also put \`experimental: { optimizePackageImports: ["bisel"] }\` in next.config, or a page brings all of the library for one import. In Astro, \`client:load\` and the like go on components of the project’s own, never on one of Bisel’s, for the same reason.
+   In Next.js that builds with webpack, as 15 does by itself, also put \`experimental: { optimizePackageImports: ["@bisel/react"] }\` in next.config, or a page brings all of the library for one import. In Astro, \`client:load\` and the like go on components of the project’s own, never on one of Bisel’s, for the same reason.
 
 3. Add the styles, once. With Tailwind CSS 4, in the main stylesheet:
 
 ${fence(read("site/snippets/tailwind.css.txt"), "css")}
 
-   Without it, where the app starts, and nothing else: \`import "bisel/styles.css";\`
+   Without it, where the app starts, and nothing else: \`import "@bisel/react/styles.css";\`
 
-   What most apps use none of is in two more, for either. Add one when something needs it: \`bisel/loud.css\` for docks, instruments, light and depth, and \`bisel/charts.css\` for the big charts (${big()}). The page of a component says so, and the console does if it’s missing. An app with one thing from the loud side can have its file alone, such as \`bisel/loud/dock.css\`.
+   What most apps use none of is in two more, for either. Add one when something needs it: \`@bisel/react/loud.css\` for docks, instruments, light and depth, and \`@bisel/react/charts.css\` for the big charts (${big()}). The page of a component says so, and the console does if it’s missing. An app with one thing from the loud side can have its file alone, such as \`@bisel/react/loud/dock.css\`.
 4. Give the page its ground: \`min-h-dvh bg-canvas text-body text-ink\` on \`<body>\`, or without Tailwind \`background: var(--bisel-canvas); color: var(--bisel-ink); font-family: var(--bisel-font)\`. Styles of the project’s own in no layer win over Bisel’s, so take out what fights with it: from a new Next.js project all of app/globals.css but the imports, from a new Vite one src/index.css and src/App.css.
 5. Put one \`<Toaster />\` near the root. If there’s a router, wrap the app so that links use it: \`<BiselProvider link={Link}>\`. With \`locale="es"\` everything it says is in Spanish.
 6. It’s drawn for Geist and doesn’t bring it: \`npm install @fontsource-variable/geist\` and import it once, or set \`--bisel-font\` to the font there is.
-7. In light and dark it follows the system. If people should be able to choose, put an \`<AppearanceToggle />\` where it’s seen, and \`appearanceScript\`, from "bisel", in a script in the head. In Vite a plugin of your own does that, in vite.config.ts: \`{ name: "appearance", transformIndexHtml: () => [{ tag: "script", children: appearanceScript, injectTo: "head" }] }\`.
+7. In light and dark it follows the system. If people should be able to choose, put an \`<AppearanceToggle />\` where it’s seen, and \`appearanceScript\`, from "@bisel/react", in a script in the head. In Vite a plugin of your own does that, in vite.config.ts: \`{ name: "appearance", transformIndexHtml: () => [{ tag: "script", children: appearanceScript, injectTo: "head" }] }\`.
 8. So that it’s used well from now on, add this to AGENTS.md, or to CLAUDE.md if that’s what there is:
 
 ${fence(block(), "md")}
@@ -475,7 +475,7 @@ What there is to use, by what you want to do: ${local}/index.md, or ${origin}/ll
 /** For AGENTS.md or CLAUDE.md. Read in every session, so it's as short as it can be and still stop the usual mistakes. */
 export const block = () => `## Interface
 
-Made with Bisel: \`import { Button, Dialog } from "bisel"\`. Use what it has before writing something of your own.
+Made with Bisel: \`import { Button, Dialog } from "@bisel/react"\`. Use what it has before writing something of your own.
 
 - What there is, by what you want to do: \`${local}/index.md\`
 - Before using a component, read its page: \`${local}/components/<name>.md\`. A part is on the page of the whole it belongs to, and the first file says which.
@@ -495,7 +495,7 @@ ${fence("{{css}}", "css")}
 
    Or, where React draws \`<html>\` (Next.js, Remix):
 
-${fence(`import { themeStyle } from "bisel";
+${fence(`import { themeStyle } from "@bisel/react";
 
 <html lang="en" style={themeStyle("{{code}}")}>…</html>`, "tsx")}
 
@@ -527,13 +527,13 @@ function agentsText(): string {
 
 // The skill, and rules for editors
 
-export const skillCommand = "mkdir -p .claude/skills && cp -R node_modules/bisel/dist/skill .claude/skills/bisel";
+export const skillCommand = "mkdir -p .claude/skills && cp -R node_modules/@bisel/react/dist/skill .claude/skills/bisel";
 const skillFiles = () => ({ "SKILL.md": skill(), "names.md": namesFile(), "review.md": `${checkPrompt()}\n` });
 export const skillDownload = `curl -fsSL --create-dirs -o ".claude/skills/bisel/#1" "${origin}/skill/{SKILL.md,names.md,review.md}"`;
 const namesFile = () => `# What other libraries call things\n\n${names.map(({ group, names }) => `## ${group}\n\n${listed(names.map(({ theirs, ours, how }) => `${theirs}: ${[ours.map((name) => `\`${name}\``).join(", "), how].filter(Boolean).join(". ")}`))}`).join("\n\n")}\n`;
 const skill = () => `---
 name: bisel
-description: Build and change React interfaces with the Bisel component library (imported from "bisel"). Use it when a project depends on bisel, when asked for a page, a form, a table, a dialog, a theme or an effect in one, or when moving to Bisel from another library.
+description: Build and change React interfaces with the Bisel component library (imported from "@bisel/react"). Use it when a project depends on it, when asked for a page, a form, a table, a dialog, a theme or an effect in one, or when moving to Bisel from another library.
 ---
 
 # Building with Bisel
@@ -628,7 +628,7 @@ export function prompts(): Map<string, string> {
 export function data() {
   const list = readExports();
   return {
-    name: "bisel",
+    name: "@bisel/react",
     version,
     install,
     docs: origin,
@@ -638,7 +638,7 @@ export function data() {
       group,
       page: `${origin}/components/${entry.slug}.md`,
       about: api.description || entry.about,
-      ...(sheetsFor([api.name]).length && { styles: sheetsFor([api.name]).map((family) => `bisel/${family}.css`) }),
+      ...(sheetsFor([api.name]).length && { styles: sheetsFor([api.name]).map((family) => `@bisel/react/${family}.css`) }),
       ...(entry.exports[0] === api.name && notes[entry.slug] && { use: notes[entry.slug].use }),
       example: readExamples().get(api.name)?.code,
       props: api.props.map(({ name, type, optional, initial, description }) => ({ name, type, ...(!optional && { needed: true }), ...(initial && { default: initial }), ...(description && { about: description }) })),
@@ -697,7 +697,7 @@ export const beside = (entry: Entry) => {
     know: note?.know ?? [],
     calls: callsFor(calledOf(entry)),
     access: note?.access ?? null,
-    sheets: sheetsFor(entry.exports).map((family) => `import "bisel/${family}.css";`),
+    sheets: sheetsFor(entry.exports).map((family) => `import "@bisel/react/${family}.css";`),
   };
 };
 
@@ -739,7 +739,7 @@ export const packageAgents = () => `${mark}
 
 # Building with Bisel
 
-React components with a machined edge, version ${version}. Everything is imported from \`"bisel"\`.
+React components with a machined edge, version ${version}. Everything is imported from \`"@bisel/react"\`.
 
 - **[dist/docs/index.md](dist/docs/index.md)**: what there is, by what you want to do. Start here.
 - **dist/docs/components/\\<name\\>.md**: a page for each, with the least that works, examples, every prop and what gets done wrong. Read it before you use one.

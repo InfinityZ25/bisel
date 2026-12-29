@@ -1,4 +1,4 @@
-import { Badge, Button, ButtonLink, Card, EmptyState, Facts, IconButton, Slider, cn } from "bisel";
+import { Badge, Button, ButtonLink, Card, EmptyState, Facts, IconButton, Slider, cn } from "@bisel/react";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 

@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 /** The railway's name, with its mark: the sun half-way across the line. */
 export function Wordmark({ small }: { small?: boolean }) {

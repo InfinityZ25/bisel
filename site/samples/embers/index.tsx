@@ -1,5 +1,5 @@
 /* Embers: nine nights, one coal, and the cards to keep it lit. */
-import { ConfirmDialog, Soundscape } from "bisel";
+import { ConfirmDialog, Soundscape } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { SampleFrame } from "../../parts/sample.js";

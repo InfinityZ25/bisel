@@ -1,4 +1,4 @@
-import { Card, DateRangeInput, Field, Form, RangeCalendar, SubmitButton, toast, type DateRange, type DateRangePreset } from "bisel";
+import { Card, DateRangeInput, Field, Form, RangeCalendar, SubmitButton, toast, type DateRange, type DateRangePreset } from "@bisel/react";
 import { useState } from "react";
 
 const presets: DateRangePreset[] = [

@@ -5,7 +5,7 @@
  * drawing under it. How far each lamp reaches, round corners and through
  * doors, is worked out once.
  */
-import { createSpring, type LiveSpring } from "bisel";
+import { createSpring, type LiveSpring } from "@bisel/react";
 
 import { HEIGHT, WIDTH, ends, inward, lamps, openings, rooms, windows, type LampId, type Rect, type RoomId } from "./flat.js";
 import { between, lampColour, rgb, skyAt, type Sky } from "./sky.js";

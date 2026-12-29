@@ -1,5 +1,5 @@
 /* The morning after: what it cost, what they thought of you, and where you'll sit next time. */
-import { Button, ButtonLink, EmptyState, Meter, Ticker, land, prefersReducedMotion, sound } from "bisel";
+import { Button, ButtonLink, EmptyState, Meter, Ticker, land, prefersReducedMotion, sound } from "@bisel/react";
 import { ReceiptText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

@@ -1,4 +1,4 @@
-import { Breadcrumbs, Dock, DockTile, Island, IslandActivity, Rail, SidebarLink, Skeleton, TabBar, Tabs, cn } from "bisel";
+import { Breadcrumbs, Dock, DockTile, Island, IslandActivity, Rail, SidebarLink, Skeleton, TabBar, Tabs, cn } from "@bisel/react";
 import { AudioLines, CalendarDays, Camera, FileText, Hammer, Home, Hourglass, Map, Music, Palette, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 

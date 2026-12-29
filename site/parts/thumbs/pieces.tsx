@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import type { ReactNode } from "react";
 
 export const none = () => {};

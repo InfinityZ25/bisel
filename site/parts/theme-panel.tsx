@@ -1,4 +1,4 @@
-import { Button, Field, Segmented, Slider, TextLink, defaultTheme, randomTheme } from "bisel";
+import { Button, Field, Segmented, Slider, TextLink, defaultTheme, randomTheme } from "@bisel/react";
 import { Shuffle } from "lucide-react";
 
 import { changeTheme, useTheme } from "../theme.js";

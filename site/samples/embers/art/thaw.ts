@@ -3,7 +3,7 @@
  * it both ways, and then it comes over everything at once, once. Lost, and there's
  * the moon. Either way it stands still after that, and costs nothing.
  */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import { inksOf } from "./inks.js";
 import { frontAt, layValley, printMorning, printNight, type Laid } from "./valley.js";

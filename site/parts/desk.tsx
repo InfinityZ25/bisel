@@ -1,4 +1,4 @@
-import { Button, CopyButton, Field, Lit, LitGroup, Segmented, Slider, Surface, Tilt, TiltLayer, carryLamp, cn, createSpring, moveLamp, underLamp, type SurfaceProps } from "bisel";
+import { Button, CopyButton, Field, Lit, LitGroup, Segmented, Slider, Surface, Tilt, TiltLayer, carryLamp, cn, createSpring, moveLamp, underLamp, type SurfaceProps } from "@bisel/react";
 import { Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 

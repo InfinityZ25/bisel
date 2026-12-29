@@ -1,4 +1,4 @@
-import { TabBar, type Place } from "bisel";
+import { TabBar, type Place } from "@bisel/react";
 import { CalendarDays, Camera, Home, Map, MessageCircle, Plus, Search, Settings2, Star, Trees, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 

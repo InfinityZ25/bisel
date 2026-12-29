@@ -1,4 +1,4 @@
-import { Treemap, cn, type TreemapItem } from "bisel";
+import { Treemap, cn, type TreemapItem } from "@bisel/react";
 import { useMemo } from "react";
 
 import { useSeen } from "./beat.js";

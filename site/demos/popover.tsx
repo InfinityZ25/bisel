@@ -1,4 +1,4 @@
-import { Button, Field, Popover, Select, Swap, Switch } from "bisel";
+import { Button, Field, Popover, Select, Swap, Switch } from "@bisel/react";
 import { Check, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 

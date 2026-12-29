@@ -1,4 +1,4 @@
-import { Backdrop, aurora, water, type Stir } from "bisel";
+import { Backdrop, aurora, water, type Stir } from "@bisel/react";
 import { useEffect, useRef, type ComponentRef } from "react";
 
 import { loudnessOf, sky } from "../loudness.js";

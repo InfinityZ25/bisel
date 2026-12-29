@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, IconButton, Level, ToggleButton, Well, everyFrame, type LevelHandle } from "bisel";
+import { Button, Card, EmptyState, IconButton, Level, ToggleButton, Well, everyFrame, type LevelHandle } from "@bisel/react";
 import { Ear, LogOut, Mic, MicOff, UserPlus, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

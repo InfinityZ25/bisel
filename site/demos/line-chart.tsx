@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Delta, LineChart, Segmented, Ticker } from "bisel";
+import { Card, ChartHeader, Delta, LineChart, Segmented, Ticker } from "@bisel/react";
 import { useState } from "react";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });

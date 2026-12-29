@@ -15,7 +15,7 @@ export async function open({ dist = "dist", port = 4179, named = false, card = f
     root,
     logLevel: "error",
     plugins: [react()],
-    resolve: { alias: { bisel: resolve(from, "index.js"), "#styles": resolve(from, "styles.css"), "#loud": sheet("loud"), "#charts": sheet("charts") }, dedupe: ["react", "react-dom"] },
+    resolve: { alias: { "@bisel/react": resolve(from, "index.js"), "#styles": resolve(from, "styles.css"), "#loud": sheet("loud"), "#charts": sheet("charts") }, dedupe: ["react", "react-dom"] },
     build: { outDir: resolve(root, `../node_modules/.bench-${port}`), emptyOutDir: true, target: "chrome125", minify: !named },
   };
   await build(config);

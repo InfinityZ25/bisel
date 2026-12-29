@@ -1,4 +1,4 @@
-import { cn, underLamp } from "bisel";
+import { cn, underLamp } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 /** A steel head: bright where it faces the light, dark on the other side. Its shadow is a gradient and not a blur: there are three hundred of them. */

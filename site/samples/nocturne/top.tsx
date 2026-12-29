@@ -1,4 +1,4 @@
-import { Avatar, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, SoundToggle, cn } from "bisel";
+import { Avatar, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, SoundToggle, cn } from "@bisel/react";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 

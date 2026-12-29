@@ -1,4 +1,4 @@
-import { CommandPalette } from "bisel";
+import { CommandPalette } from "@bisel/react";
 
 import { url, useGo } from "../router.js";
 import { everything } from "./everything.js";

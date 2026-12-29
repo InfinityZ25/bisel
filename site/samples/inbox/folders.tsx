@@ -1,4 +1,4 @@
-import { Avatar, Glide, Kbd, Swap, Ticker, cn } from "bisel";
+import { Avatar, Glide, Kbd, Swap, Ticker, cn } from "@bisel/react";
 import { Archive, CircleDashed, Clock, Inbox, Keyboard, PenLine, Search } from "lucide-react";
 import type { ReactNode } from "react";
 

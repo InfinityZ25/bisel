@@ -1,4 +1,4 @@
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 import { useMemo } from "react";
 
 import { bestHours, errands, type Stretch } from "../model/ahead.js";

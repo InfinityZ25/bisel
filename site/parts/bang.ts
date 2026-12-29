@@ -1,5 +1,5 @@
 /* What a press on the front page sets off. None of it is heard or seen until the dial is turned, so it only comes then. */
-import { burst, getFeel, glowScreen, ripple, setFeel, shakeScreen, shine, sound, thump, touch } from "bisel";
+import { burst, getFeel, glowScreen, ripple, setFeel, shakeScreen, shine, sound, thump, touch } from "@bisel/react";
 
 import { sky } from "../loudness.js";
 

@@ -1,5 +1,5 @@
 /* The train from above, on the same ground as the map: mountains over it, sea under it. Drag it along, and give everyone a seat. */
-import { Button, cn, createSpring, holdCursor, initials, type LiveSpring, project, rubberband, Segmented, still, Swap, velocityTracker } from "bisel";
+import { Button, cn, createSpring, holdCursor, initials, type LiveSpring, project, rubberband, Segmented, still, Swap, velocityTracker } from "@bisel/react";
 import { Bike, Coffee, MountainSnow, MoveLeft, MoveRight, User, VolumeX, Waves } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 

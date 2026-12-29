@@ -1,5 +1,5 @@
 /* Beside the bar on a desk: the whole page, how this lift has gone, and what to remember about it. A phone never asks for it. */
-import { LineChart, Textarea } from "bisel";
+import { LineChart, Textarea } from "@bisel/react";
 import { useMemo } from "react";
 
 import type { State } from "./act.js";

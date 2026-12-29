@@ -1,5 +1,5 @@
 /* The catalogue: a spread for every lot, and at the back where everything went. */
-import { Button, IconButton, Reveal, cn, sound, toast } from "bisel";
+import { Button, IconButton, Reveal, cn, sound, toast } from "@bisel/react";
 import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 

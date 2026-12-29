@@ -1,4 +1,4 @@
-import { holdCursor, IconButton, sound, Ticker } from "bisel";
+import { holdCursor, IconButton, sound, Ticker } from "@bisel/react";
 import { X } from "lucide-react";
 import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 

@@ -1,4 +1,4 @@
-import { Badge, Button, Card, EmptyState, IconButton, Pagination, Table, type TableColumn, type Tone } from "bisel";
+import { Badge, Button, Card, EmptyState, IconButton, Pagination, Table, type TableColumn, type Tone } from "@bisel/react";
 import { Hammer, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 

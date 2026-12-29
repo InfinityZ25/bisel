@@ -1,4 +1,4 @@
-import { CoverFlow } from "bisel";
+import { CoverFlow } from "@bisel/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { filmOf, films, type FilmId } from "./films.js";

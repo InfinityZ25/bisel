@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Flame, type FlameCall } from "bisel";
+import { Card, ChartHeader, Flame, type FlameCall } from "@bisel/react";
 
 import { opening } from "./data/profile.js";
 

@@ -1,4 +1,4 @@
-import { Button, Field, Glide, IconButton, Input, Rearrange, Reveal, cn } from "bisel";
+import { Button, Field, Glide, IconButton, Input, Rearrange, Reveal, cn } from "@bisel/react";
 import { Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

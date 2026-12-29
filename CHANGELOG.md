@@ -1,26 +1,26 @@
 # Changes
 
-What's different in each version. Every package made here shares one number. Before 0.9.0 there was only `bisel`, and it wasn't on npm.
+What's different in each version. Every package made here shares one number. Before 0.9.0 there was only one, called `bisel`, and it wasn't on npm.
 
 ## 0.9.0 (2026-12-29)
 
-Bisel is on npm.
+Bisel is on npm, as `@bisel/react`.
 
 ```sh
-npm install bisel
+npm install @bisel/react
 ```
 
 ### Fixed
 
 - **A control with an `id` of its own**, inside a `Field`, had lost its label: a screen reader said nothing, and pressing the label did nothing.
 - **Light on a dark system.** New projects from Vite and Next.js say what `color-scheme` the page has, and that won over `AppearanceToggle`. What people choose wins now.
-- **`import "bisel/styles.css"`** was an error in TypeScript 6 and later, and so were the other stylesheets.
+- **Importing `styles.css`** was an error in TypeScript 6 and later, and so were the other stylesheets.
 - **`buttonClass`** stopped the build when a server component in Next.js called it.
-- With Tailwind, buttons lost their corners and their padding if `bisel/tailwind.css` came before `tailwindcss`. The order doesn't matter now.
+- With Tailwind, buttons lost their corners and their padding if `@bisel/react/tailwind.css` came before `tailwindcss`. The order doesn't matter now.
 
 ### When you upgrade
 
-- **If you had it from GitHub**, say the version: `npm install bisel@latest`. Without `@latest`, npm keeps the address you have. Then the line `allow-remote=root` can go from `.npmrc`, unless something else needs it.
+- **If you had it from GitHub, its name is another now.** Run `npm uninstall bisel` and `npm install @bisel/react`, and write `@bisel/react` where you import from `bisel`, in stylesheets too. The line `allow-remote=root` can go from `.npmrc`, unless something else needs it.
 - It asks for React 19, and no longer for 19 or anything after it. The next one is added when it has been tried.
 
 ### On the site

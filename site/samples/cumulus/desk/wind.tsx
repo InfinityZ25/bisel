@@ -1,4 +1,4 @@
-import { Ticker } from "bisel";
+import { Ticker } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { sin } from "../model/maths.js";

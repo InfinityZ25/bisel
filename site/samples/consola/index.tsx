@@ -1,4 +1,4 @@
-import { Soundscape, onSize, setFeel, sound, swallowClick, type BackdropHandle } from "bisel";
+import { Soundscape, onSize, setFeel, sound, swallowClick, type BackdropHandle } from "@bisel/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { keyName, usePads } from "../../parts/pad/pad.js";

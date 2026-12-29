@@ -1,4 +1,4 @@
-import { Ticker } from "bisel";
+import { Ticker } from "@bisel/react";
 import { useMemo } from "react";
 
 import { AHEAD } from "../model/ahead.js";

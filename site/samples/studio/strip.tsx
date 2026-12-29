@@ -1,4 +1,4 @@
-import { Button, Dial, IconButton, Kbd, NumberStepper, Popover, Segmented, Swap, Ticker, cn } from "bisel";
+import { Button, Dial, IconButton, Kbd, NumberStepper, Popover, Segmented, Swap, Ticker, cn } from "@bisel/react";
 import { Eraser, Keyboard, Play, Square, Undo2 } from "lucide-react";
 import { useSyncExternalStore, type Dispatch } from "react";
 

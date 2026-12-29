@@ -1,5 +1,5 @@
 /* Paying: where, when, and a last look, one after another in the same place. */
-import { AutoSize, Button, DateInput, EmptyState, Facts, Field, FieldRow, Form, FormActions, formatDate, type FormErrors, Input, RadioGroup, Steps, still, SubmitButton, Swap } from "bisel";
+import { AutoSize, Button, DateInput, EmptyState, Facts, Field, FieldRow, Form, FormActions, formatDate, type FormErrors, Input, RadioGroup, Steps, still, SubmitButton, Swap } from "@bisel/react";
 import { ArrowLeft, ShoppingBasket, Store, Truck } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 

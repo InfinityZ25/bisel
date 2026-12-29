@@ -1,5 +1,5 @@
 /* What can be earned here, and what can be bought with it. */
-import type { SoundKit } from "bisel";
+import type { SoundKit } from "@bisel/react";
 
 export type RoomId = "none" | "silk" | "field" | "paper" | "topo" | "water" | "stars" | "rain" | "aurora" | "ember" | "city";
 export type ShellId = "plain" | "steel" | "brass" | "smoke";

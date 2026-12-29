@@ -3,7 +3,7 @@
  * nobody's: it goes where the card was put, burns from its tail as it flies, and
  * is gone in the moment it does what it does, so that nothing lies over that.
  */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 export type Spot = { x: number; y: number };
 /** Milliseconds it burns for, on its way. */

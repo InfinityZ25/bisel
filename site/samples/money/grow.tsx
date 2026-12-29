@@ -1,4 +1,4 @@
-import { createSpring, type LiveSpring, prefersReducedMotion, still } from "bisel";
+import { createSpring, type LiveSpring, prefersReducedMotion, still } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 

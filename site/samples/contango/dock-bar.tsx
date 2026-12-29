@@ -1,4 +1,4 @@
-import { Glide, IconButton, Menu, MenuItem, MenuSeparator, Submenu, cn, everyFrame, sound, toast } from "bisel";
+import { Glide, IconButton, Menu, MenuItem, MenuSeparator, Submenu, cn, everyFrame, sound, toast } from "@bisel/react";
 import { ChevronDown, ChevronUp, MoreHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 

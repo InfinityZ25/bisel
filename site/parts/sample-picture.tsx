@@ -1,4 +1,4 @@
-import { cn, themeStyle } from "bisel";
+import { cn, themeStyle } from "@bisel/react";
 
 import type { CSSProperties } from "react";
 

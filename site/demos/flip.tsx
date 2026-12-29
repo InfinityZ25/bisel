@@ -1,4 +1,4 @@
-import { Button, Flip, cn } from "bisel";
+import { Button, Flip, cn } from "@bisel/react";
 import { useState } from "react";
 
 import { CardBack, CardFront, pack } from "../parts/cards.js";

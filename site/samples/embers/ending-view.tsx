@@ -1,5 +1,5 @@
 /* The end of a winter: the thaw, or a cold dish in the snow. */
-import { Button, CopyButton, Ticker, burst, sound, touch } from "bisel";
+import { Button, CopyButton, Ticker, burst, sound, touch } from "@bisel/react";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

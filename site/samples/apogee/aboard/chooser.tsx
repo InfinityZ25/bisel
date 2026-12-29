@@ -1,4 +1,4 @@
-import { cn, onSize } from "bisel";
+import { cn, onSize } from "@bisel/react";
 import { Backpack, Bot, Check, ChevronsUp, Footprints, Heart, Lock, Magnet, Swords } from "lucide-react";
 import { useEffect, useRef } from "react";
 

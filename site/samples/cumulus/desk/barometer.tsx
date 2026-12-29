@@ -1,4 +1,4 @@
-import { sound, Ticker, touch } from "bisel";
+import { sound, Ticker, touch } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { between, dice } from "../model/maths.js";

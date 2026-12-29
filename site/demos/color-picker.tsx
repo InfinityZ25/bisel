@@ -1,4 +1,4 @@
-import { Button, ColorPicker, ColorSwatches, Popover } from "bisel";
+import { Button, ColorPicker, ColorSwatches, Popover } from "@bisel/react";
 import { useState } from "react";
 
 /** The square holds every colour of a hue once, with no muddy corner. Type hex, oklch or rgb in the field. */

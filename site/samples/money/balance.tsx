@@ -1,4 +1,4 @@
-import { Carousel, LineChart, Segmented, Ticker } from "bisel";
+import { Carousel, LineChart, Segmented, Ticker } from "@bisel/react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { accounts, balanceOf, balancesOn, daysOf, periods, type AccountId, type Payment, type Period } from "./data.js";

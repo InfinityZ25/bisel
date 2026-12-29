@@ -1,4 +1,4 @@
-import { RadioGroup } from "bisel";
+import { RadioGroup } from "@bisel/react";
 import { Hand, Truck, Warehouse } from "lucide-react";
 
 /** One of a few, all in view. */

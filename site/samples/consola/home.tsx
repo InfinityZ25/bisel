@@ -1,4 +1,4 @@
-import { createSpring, followPress, jolt, moveLamp, shakeScreen, shine, sound, thump, touch, useRelease, type LiveSpring } from "bisel";
+import { createSpring, followPress, jolt, moveLamp, shakeScreen, shine, sound, thump, touch, useRelease, type LiveSpring } from "@bisel/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 

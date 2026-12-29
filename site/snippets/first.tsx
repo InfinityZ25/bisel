@@ -1,4 +1,4 @@
-import { Button, Toaster, toast } from "bisel";
+import { Button, Toaster, toast } from "@bisel/react";
 
 export default function App() {
   return (

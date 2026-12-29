@@ -4,7 +4,7 @@
  * by hand, with the mode leaning on it. All of it is laid over what the sample
  * wears anyway, so in the visitor's own theme it's their theme that drives.
  */
-import { keyboardInitiated, prefersReducedMotion, sound, type Theme } from "bisel";
+import { keyboardInitiated, prefersReducedMotion, sound, type Theme } from "@bisel/react";
 import { flushSync } from "react-dom";
 
 import { wear } from "../../theme.js";

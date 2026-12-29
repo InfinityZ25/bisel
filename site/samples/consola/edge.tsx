@@ -1,4 +1,4 @@
-import { followPress, useRelease } from "bisel";
+import { followPress, useRelease } from "@bisel/react";
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import type { Game } from "./games.js";

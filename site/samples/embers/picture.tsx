@@ -1,5 +1,5 @@
 /* A print, hung in the page: cut once for its size, and again when the page changes its clothes. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { getInks, onInks } from "./art/inks.js";

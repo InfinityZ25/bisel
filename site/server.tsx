@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 
-import { appearanceScript } from "bisel";
+import { appearanceScript } from "@bisel/react";
 
 import { abouts } from "./abouts.js";
 import { App } from "./app.js";

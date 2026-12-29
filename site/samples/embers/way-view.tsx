@@ -1,5 +1,5 @@
 /* The way: nine nights, and from where you are, one to three ways to go. */
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 import { useEffect } from "react";
 
 import { nightOf, type Run } from "./rules/run.js";

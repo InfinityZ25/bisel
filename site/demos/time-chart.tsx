@@ -1,4 +1,4 @@
-import { Button, Card, ChartHeader, Combobox, Segmented, TimeChart, columns, useChartLink } from "bisel";
+import { Button, Card, ChartHeader, Combobox, Segmented, TimeChart, columns, useChartLink } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { KILN, kiln } from "./data/kiln.js";

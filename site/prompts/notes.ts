@@ -656,7 +656,7 @@ export const notes: Record<string, Note> = {
     use: "A hero, a now-playing screen, a sign-in. One to a page.",
     instead: [["Scene", "you have pictures of your own to put at different depths"], ["Surface", "it’s only a part of the page"]],
     access: "It’s hidden from screen readers, and holds still for whoever asked for less movement.",
-    mistakes: ["`kind=\"aurora\"`. It’s imported: `import { Backdrop, aurora } from \"bisel\"`, then `kind={aurora}`.", "Words over its brightest part. Say where they are with `quiet`.", "Empty, in a box that isn’t `relative isolate`: it fills the wrong thing."],
+    mistakes: ["`kind=\"aurora\"`. It’s imported: `import { Backdrop, aurora } from \"@bisel/react\"`, then `kind={aurora}`.", "Words over its brightest part. Say where they are with `quiet`.", "Empty, in a box that isn’t `relative isolate`: it fills the wrong thing."],
     know: ["In two columns, `quiet` is the side the words are on. Where it’s taller than wide, `start` is the top and `end` the bottom."],
     props: ["kind", "quiet", "strength", "calm", "tones", "page"],
   },

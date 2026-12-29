@@ -1,5 +1,5 @@
 /* The key that turns the sound on. It has all of the feel settings behind it, which nobody needs for the first look at a road, so it comes a moment later and its place is kept. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { Suspense, lazy } from "react";
 
 const Key = lazy(() => import("../../../src/components/sound-toggle.js").then(({ SoundToggle }) => ({ default: SoundToggle })));

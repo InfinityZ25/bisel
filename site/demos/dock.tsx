@@ -1,4 +1,4 @@
-import { Dock, DockTile, type DockItem } from "bisel";
+import { Dock, DockTile, type DockItem } from "@bisel/react";
 import { Camera, CloudSun, Compass, Folder, Images, Lightbulb, Mail, MapPinned, MessageCircle, Mic, Music, NotebookPen, Palette, Scissors, Settings2, Sprout, SquareTerminal, Telescope, Trash2, Wallet } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 

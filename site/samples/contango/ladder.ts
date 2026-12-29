@@ -1,4 +1,4 @@
-import { formatCompact } from "bisel";
+import { formatCompact } from "@bisel/react";
 
 import { bead, dashes, hairline, widthOf, words } from "./canvas.js";
 import type { Book } from "./book.js";

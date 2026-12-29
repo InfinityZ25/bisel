@@ -1,4 +1,4 @@
-import { EmptyState, cn } from "bisel";
+import { EmptyState, cn } from "@bisel/react";
 import { Coins, FileText, Newspaper } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

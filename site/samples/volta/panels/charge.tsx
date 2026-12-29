@@ -1,5 +1,5 @@
 /* On the cable. The glass beside this one is doing the talking; here's what it comes to, and the way out. */
-import { Button, Slider, Ticker, sound } from "bisel";
+import { Button, Slider, Ticker, sound } from "@bisel/react";
 import { PlugZap } from "lucide-react";
 
 import { setCar, useCar } from "../garage.js";

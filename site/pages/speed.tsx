@@ -1,4 +1,4 @@
-import { Facts, Meter } from "bisel";
+import { Facts, Meter } from "@bisel/react";
 
 import { CodeCard } from "../parts/code.js";
 import { Plate, Section, Title } from "../parts/prose.js";

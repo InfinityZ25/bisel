@@ -1,4 +1,4 @@
-import { Segmented, Slider, Surface, type SurfaceProps } from "bisel";
+import { Segmented, Slider, Surface, type SurfaceProps } from "@bisel/react";
 import { useState } from "react";
 
 import { ShelvesPicture } from "../parts/pictures.js";

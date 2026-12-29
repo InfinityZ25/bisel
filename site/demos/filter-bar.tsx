@@ -1,4 +1,4 @@
-import { FilterBar, FilterSelect, SearchInput, Ticker, ToggleButton } from "bisel";
+import { FilterBar, FilterSelect, SearchInput, Ticker, ToggleButton } from "@bisel/react";
 import { Clock, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 

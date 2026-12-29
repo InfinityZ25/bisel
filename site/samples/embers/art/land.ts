@@ -3,7 +3,7 @@
  * tracks between one place and the next. The only light on it is the coal, so
  * what can be seen of what's to come depends on how it burns.
  */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import { flame, limb, oval, type Point } from "./cut.js";
 import { cutLine, engrave, litBy, uneven, type Engraving, type Line, type Shape } from "./engrave.js";

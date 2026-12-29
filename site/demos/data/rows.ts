@@ -1,4 +1,4 @@
-import { columns } from "bisel";
+import { columns } from "@bisel/react";
 
 import { bell, once, seeded } from "./random.js";
 

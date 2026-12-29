@@ -1,4 +1,4 @@
-import { Kbd, cn } from "bisel";
+import { Kbd, cn } from "@bisel/react";
 import { Search } from "lucide-react";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 

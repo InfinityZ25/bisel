@@ -1,5 +1,5 @@
 /* The car as it stands. Walk round it, press what you want open, and lock it when you've done. */
-import { Button, ToggleButton } from "bisel";
+import { Button, ToggleButton } from "@bisel/react";
 import { Lightbulb, LightbulbOff, Lock, LockOpen } from "lucide-react";
 
 import { BodyView } from "../body.js";

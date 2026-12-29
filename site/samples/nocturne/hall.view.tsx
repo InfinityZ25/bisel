@@ -1,4 +1,4 @@
-import { onSize } from "bisel";
+import { onSize } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { drawPool, drawWall, hallOf } from "./hall.js";

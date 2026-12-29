@@ -1,4 +1,4 @@
-import { EmptyState, TimeChart } from "bisel";
+import { EmptyState, TimeChart } from "@bisel/react";
 import { TrendingUp } from "lucide-react";
 import { useMemo, useRef, type ReactNode } from "react";
 

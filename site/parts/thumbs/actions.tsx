@@ -1,4 +1,4 @@
-import { Button, HoldButton, PowerButton, Toolbar } from "bisel";
+import { Button, HoldButton, PowerButton, Toolbar } from "@bisel/react";
 import { Bold, Copy, FileText, Hammer, Italic, Pencil, Search, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 

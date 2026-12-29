@@ -1,4 +1,4 @@
-import { Button, celebrate, cn, onSize, Segmented, sound, touch } from "bisel";
+import { Button, celebrate, cn, onSize, Segmented, sound, touch } from "@bisel/react";
 import { ListMusic, Pause, Play as Go, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 

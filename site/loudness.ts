@@ -1,5 +1,5 @@
 /* The dial on the front page: from how Bisel comes, 0, to everything it can do, 11. */
-import { defaultTheme, type Stir, type Theme } from "bisel";
+import { defaultTheme, type Stir, type Theme } from "@bisel/react";
 
 type Step = { /** What joins in. */ name: string; says: string; look?: Partial<Theme> };
 
