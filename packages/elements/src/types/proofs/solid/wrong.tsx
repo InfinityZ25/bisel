@@ -1,4 +1,4 @@
-import "bisel-elements/solid";
+import "@bisel/elements/solid";
 
 export const wrong = [
   <bisel-button variant="loud" />, // wrong: there's no such look

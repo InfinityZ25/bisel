@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
-import { Text, type TextSize } from "bisel-native";
-import { CalendarDays, Check, CircleAlert, Search, Star } from "bisel-native/icons";
+import { Text, type TextSize } from "@bisel/native";
+import { CalendarDays, Check, CircleAlert, Search, Star } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

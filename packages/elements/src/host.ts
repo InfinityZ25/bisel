@@ -4,7 +4,7 @@
  * the component puts {children}. What a component takes comes from its types:
  * nothing here knows one component from another.
  */
-import { controlIn } from "bisel/lib/floating.js";
+import { controlIn } from "@bisel/react/lib/floating.js";
 import { h, type ComponentChildren, type ComponentType } from "preact";
 
 import { native, read, SAID_ONCE, STAYS, TAKEN } from "./attributes.js";

@@ -2,7 +2,7 @@ import { screen, userEvent } from "@testing-library/react-native";
 import { createRef, useState, type ComponentRef } from "react";
 import type { View } from "react-native";
 
-import { Checkbox, Field } from "bisel-native";
+import { Checkbox, Field } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { PowerButton, Swap, Text } from "bisel-native";
-import { Sun } from "bisel-native/icons";
+import { PowerButton, Swap, Text } from "@bisel/native";
+import { Sun } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

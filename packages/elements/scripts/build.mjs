@@ -107,7 +107,7 @@ async function build() {
   await several.write({ dir: `${root}/dist`, format: "esm", entryFileNames: "[name].js", chunkFileNames: "chunks/[name].js", codeSplitting: chunks, comments: { jsdoc: false } });
   writeFileSync(`${root}/dist/index.js`, pages.index.replace(/entry:(.+?)"/g, './$1.js"') + "\n");
   const one = await rolldown({ ...options(pages), input: "entry:bisel-elements" });
-  await one.write({ file: `${root}/dist/bisel-elements.js`, format: "esm", minify: true, codeSplitting: false, postBanner: `/*! bisel-elements ${version}, MIT. With Preact in it, MIT. See THIRD-PARTY.md */` });
+  await one.write({ file: `${root}/dist/bisel-elements.js`, format: "esm", minify: true, codeSplitting: false, postBanner: `/*! @bisel/elements ${version}, MIT. With Preact in it, MIT. See THIRD-PARTY.md */` });
   writeFileSync(`${root}/dist/THIRD-PARTY.md`, thirdParty());
   buildStyles();
   // The two that others look after: what a server draws with, and what editors and compilers are told.

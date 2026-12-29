@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Avatar, Badge, Button, NumberStepper, Row, RowGroup, Select, Text } from "bisel-native";
-import { icon, Lock, Sun } from "bisel-native/icons";
+import { Avatar, Badge, Button, NumberStepper, Row, RowGroup, Select, Text } from "@bisel/native";
+import { icon, Lock, Sun } from "@bisel/native/icons";
 
 import { useBoth } from "../parts";
 

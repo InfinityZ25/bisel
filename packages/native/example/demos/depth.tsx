@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
-import { Button, Card, Text, useTheme, Well } from "bisel-native";
+import { Button, Card, Text, useTheme, Well } from "@bisel/native";
 
 import { useBoth } from "../parts";
 

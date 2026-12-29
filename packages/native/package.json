@@ -1,5 +1,5 @@
 {
-  "name": "bisel-native",
+  "name": "@bisel/native",
   "version": "0.1.0",
   "description": "React Native components with a machined edge: Bisel's look and feel on iOS, Android and the web.",
   "license": "MIT",

@@ -49,8 +49,8 @@ export async function bundle(page) {
 }
 async function weightOf(name) {
   if (/\.(?:css|js)$/.test(name)) return weigh(readFileSync(`${root}/dist/${name}`));
-  if (name.startsWith("{")) return weigh(await bundle(`export ${name} from "bisel-elements/functions.js";`));
-  return weigh(await bundle(name.split(" ").map((each) => `import "bisel-elements/${each}.js";`).join("\n")));
+  if (name.startsWith("{")) return weigh(await bundle(`export ${name} from "@bisel/elements/functions.js";`));
+  return weigh(await bundle(name.split(" ").map((each) => `import "@bisel/elements/${each}.js";`).join("\n")));
 }
 
 if (process.argv[1] === import.meta.filename) {

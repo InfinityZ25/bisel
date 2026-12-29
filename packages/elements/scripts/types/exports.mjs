@@ -19,7 +19,7 @@ export const exports = {
   "./svelte": { types: "./dist/types/svelte.d.ts", default: "./dist/svelte.js" },
 };
 
-/** Editors find these by themselves. VS Code has to be told, in the settings of whoever uses them: `"html.customData": ["./node_modules/bisel-elements/dist/html-data.json"]`. */
+/** Editors find these by themselves. VS Code has to be told, in the settings of whoever uses them: `"html.customData": ["./node_modules/@bisel/elements/dist/html-data.json"]`. */
 export const fields = { customElements: "./dist/custom-elements.json", "web-types": "./dist/web-types.json" };
 
 /**

@@ -43,13 +43,13 @@ function lay() {
   const at = `${work}/bisel-elements`;
   rmSync(at, { recursive: true, force: true });
   mkdirSync(at, { recursive: true });
-  const itself = existsSync(`${here}/package.json`) ? JSON.parse(readFileSync(`${here}/package.json`, "utf8")) : { name: "bisel-elements", type: "module" };
+  const itself = existsSync(`${here}/package.json`) ? JSON.parse(readFileSync(`${here}/package.json`, "utf8")) : { name: "@bisel/elements", type: "module" };
   const missing = Object.keys(asked).filter((name) => JSON.stringify(itself.exports?.[name]) !== JSON.stringify(asked[name]));
   for (const [name, value] of Object.entries(fields)) if (itself[name] !== value) missing.push(name);
   for (const name in peers) if (!itself.peerDependencies?.[name] || !itself.peerDependenciesMeta?.[name]?.optional) missing.push(`${name}, as a peer that may be missing`);
   for (const name in makes) if (!itself.devDependencies?.[name]) missing.push(`${name}, to build with`);
   if (missing.length) console.log(`package.json doesn't have yet what's in scripts/types/exports.mjs: ${missing.join("; ")}`);
-  writeFileSync(`${at}/package.json`, JSON.stringify({ name: "bisel-elements", version: itself.version ?? "0.0.0", type: "module", exports: { ...itself.exports, ...asked } }, null, 2));
+  writeFileSync(`${at}/package.json`, JSON.stringify({ name: "@bisel/elements", version: itself.version ?? "0.0.0", type: "module", exports: { ...itself.exports, ...asked } }, null, 2));
   symlinkSync(process.env.DIST ? resolve(process.env.DIST) : `${here}/dist`, `${at}/dist`);
   return at;
 }
@@ -67,8 +67,9 @@ function prove(name, itself) {
     if (status) throw new Error(`Couldn't install what checks ${name}:\n${stderr}`);
     writeFileSync(`${at}/package.json`, wanted);
   }
-  rmSync(`${at}/node_modules/bisel-elements`, { recursive: true, force: true });
-  symlinkSync(itself, `${at}/node_modules/bisel-elements`);
+  rmSync(`${at}/node_modules/@bisel/elements`, { recursive: true, force: true });
+  mkdirSync(`${at}/node_modules/@bisel`, { recursive: true });
+  symlinkSync(itself, `${at}/node_modules/@bisel/elements`);
   rmSync(`${at}/src`, { recursive: true, force: true });
   cpSync(from, `${at}/src`, { recursive: true });
   for (const config of ["svelte.config.js"]) if (existsSync(`${at}/src/${config}`)) renameSync(`${at}/src/${config}`, `${at}/${config}`);

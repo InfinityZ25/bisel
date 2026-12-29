@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, EmptyState, SearchInput, Text } from "bisel-native";
-import { CalendarDays, Search } from "bisel-native/icons";
+import { Button, Card, EmptyState, SearchInput, Text } from "@bisel/native";
+import { CalendarDays, Search } from "@bisel/native/icons";
 
 import { useBoth } from "../parts";
 

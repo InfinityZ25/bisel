@@ -1,8 +1,8 @@
 import { screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
-import { Badge, BiselProvider, Count, initials, makeTheme, Stage, Tag, tagColorFor, type Tone } from "bisel-native";
-import { Check } from "bisel-native/icons";
+import { Badge, BiselProvider, Count, initials, makeTheme, Stage, Tag, tagColorFor, type Tone } from "@bisel/native";
+import { Check } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

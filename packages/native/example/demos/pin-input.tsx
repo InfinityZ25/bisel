@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Field, PinInput } from "bisel-native";
+import { Button, Field, PinInput } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

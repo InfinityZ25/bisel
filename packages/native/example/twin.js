@@ -1,12 +1,12 @@
 /*
  * The web's own components in the native ones' place. With BISEL_TWIN set, Metro
- * gives the demos this when they ask for bisel-native, so the same demo, word
+ * gives the demos this when they ask for @bisel/native, so the same demo, word
  * for word and as wide, can be drawn by both and laid side by side:
  * `npm run shoot -- button --twin`. Whatever the web calls the same is taken from
  * there. What it hasn't got, or what's only for a layout, stays native.
  */
-import * as native from "bisel-native-itself";
-import * as web from "bisel";
+import * as native from "@bisel/native-itself";
+import * as web from "@bisel/react";
 import { StyleSheet } from "react-native";
 
 /** For words, for laying out, or not the same thing in spite of its name. */

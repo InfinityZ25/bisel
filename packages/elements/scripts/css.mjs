@@ -104,7 +104,7 @@ export function buildStyles() {
  * For apps that already use Tailwind CSS 4:
  *
  *   @import "tailwindcss";
- *   @import "bisel-elements/tailwind.css";
+ *   @import "@bisel/elements/tailwind.css";
  */
 @layer theme, base, components, utilities;
 @import "./tailwind/tokens.css";

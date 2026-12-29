@@ -6,8 +6,8 @@
  */
 import { screen } from "@testing-library/react-native";
 
-import { IconButton, Stage, Switch } from "bisel-native";
-import { X } from "bisel-native/icons";
+import { IconButton, Stage, Switch } from "@bisel/native";
+import { X } from "@bisel/native/icons";
 
 import { draw } from "./setup/screen";
 

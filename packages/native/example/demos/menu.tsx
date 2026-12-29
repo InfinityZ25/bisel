@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Badge, Card, ConfirmDialog, ContextMenu, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Row, RowGroup, Submenu, Text, type Tone } from "bisel-native";
-import { Copy, Eye, icon, MoreHorizontal, Pencil, Pin, Star, Trash2 } from "bisel-native/icons";
+import { Badge, Card, ConfirmDialog, ContextMenu, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Row, RowGroup, Submenu, Text, type Tone } from "@bisel/native";
+import { Copy, Eye, icon, MoreHorizontal, Pencil, Pin, Star, Trash2 } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

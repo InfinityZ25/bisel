@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { Button, Dial, Field, type DialProps } from "bisel-native";
+import { Button, Dial, Field, type DialProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

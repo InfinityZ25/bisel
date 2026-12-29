@@ -1,4 +1,4 @@
-import "bisel-elements/react";
+import "@bisel/elements/react";
 
 export const wrong = [
   <bisel-button variant="loud" />, // wrong: there's no such look

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Delta, Meter, Notice, Row, RowGroup, Stat, StatGrid, Text } from "bisel-native";
+import { Button, Delta, Meter, Notice, Row, RowGroup, Stat, StatGrid, Text } from "@bisel/native";
 
 import { useBoth } from "../parts";
 

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, userEvent } from "@testing-library/react-native
 import { createRef, useImperativeHandle, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 
-import { Checkbox, FieldRow, Form, FormField, FormSection, Input, PinInput, RadioGroup, SubmitButton, Switch, Textarea, useField, type FormHandle, type FormProps } from "bisel-native";
+import { Checkbox, FieldRow, Form, FormField, FormSection, Input, PinInput, RadioGroup, SubmitButton, Switch, Textarea, useField, type FormHandle, type FormProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

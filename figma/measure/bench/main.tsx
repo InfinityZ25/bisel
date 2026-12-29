@@ -1,7 +1,7 @@
 /* One thing from Bisel, alone on the page's colour. What it is comes with the address: ?of=button/Variants&locale=es&disabled=1 */
 import "virtual:measure-styles";
 
-import * as Bisel from "bisel";
+import * as Bisel from "@bisel/react";
 import { isValidElement, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { subjects } from "virtual:measure-subjects";

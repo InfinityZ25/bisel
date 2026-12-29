@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
-import { Button, Field, PinInput, type PinInputProps } from "bisel-native";
+import { Button, Field, PinInput, type PinInputProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

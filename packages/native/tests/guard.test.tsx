@@ -2,7 +2,7 @@ import { act, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { GuardedSwitch, type GuardedSwitchProps } from "bisel-native";
+import { GuardedSwitch, type GuardedSwitchProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

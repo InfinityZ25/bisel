@@ -1,7 +1,7 @@
 import { fireEvent, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 
-import { Field, Row, Select, type SelectOption } from "bisel-native";
+import { Field, Row, Select, type SelectOption } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

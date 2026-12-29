@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * npx bisel-elements draw dist
+ * npx @bisel/elements draw dist
  *
  * For a site that's a folder of pages, whatever made it. Every .html in it is
  * drawn where it is. Drawn again it stays as it was.
@@ -8,10 +8,10 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { draw } from "bisel-elements/server";
+import { draw } from "@bisel/elements/server";
 
-const HELP = `bisel-elements draw <folder or file>…   Draws the elements in every .html, where it is.
-bisel-elements draw -                   Reads a page, and writes it drawn.
+const HELP = `npx @bisel/elements draw <folder or file>…   Draws the elements in every .html, where it is.
+npx @bisel/elements draw -                   Reads a page, and writes it drawn.
   --check                               Writes nothing, and fails if there's anything to draw.`;
 
 const pagesIn = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path, { recursive: true }).map(String).filter((name) => /\.html?$/i.test(name) && !/(?:^|[\\/])node_modules[\\/]/.test(name)).map((name) => join(path, name)) : [path]);

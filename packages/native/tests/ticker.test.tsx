@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
-import { BiselProvider, Ticker } from "bisel-native";
+import { BiselProvider, Ticker } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

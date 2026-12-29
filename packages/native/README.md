@@ -1,4 +1,4 @@
-# bisel-native
+# @bisel/native
 
 [Bisel](https://component.jcedeno.us/) for React Native: components with a machined edge, for iOS, Android and the web. What you can press has a small cut that catches the light, and nothing else does.
 
@@ -9,7 +9,7 @@ It's new, and it has been tried in a browser and in tests. **Nobody has held it 
 ## Install
 
 ```sh
-npx expo install bisel-native react-native-reanimated react-native-worklets react-native-gesture-handler react-native-svg react-native-safe-area-context
+npx expo install @bisel/native react-native-reanimated react-native-worklets react-native-gesture-handler react-native-svg react-native-safe-area-context
 ```
 
 It needs React Native 0.88 or later, which is Expo 58. An Android draws the light inside of an edge from version 10; before that there's a plain line.
@@ -17,7 +17,7 @@ It needs React Native 0.88 or later, which is Expo 58. An Android draws the ligh
 ## Use
 
 ```tsx
-import { BiselProvider, Button } from "bisel-native";
+import { BiselProvider, Button } from "@bisel/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -48,7 +48,7 @@ export default function App() {
 
 - **Letters.** Bisel is drawn in Geist, but a library can't load letters for you. Load them with `expo-font` and hand them over: `fonts={{ regular: { fontFamily: "Geist_400Regular" }, medium: …, semibold: …, bold: … }}`, each a family of its own.
 - **Haptics.** `haptics` is any function that takes a name: `tick`, `tap`, `press`, `thud`, `good`, `bad` or `warn`. For `expo-haptics` it's thirty lines, in [example/haptics.ts](example/haptics.ts), to copy. Call `touch("good")` yourself from any handler.
-- **Icons** are in `bisel-native/icons`, and `icon` takes those, `lucide-react-native`'s or one of yours.
+- **Icons** are in `@bisel/native/icons`, and `icon` takes those, `lucide-react-native`'s or one of yours.
 - **Your own components.** `makeStyles(({ colors, edges, radius }) => ({ … }))` gives a hook whose styles are made once for a theme. `edges.card`, `edges.raised` and the rest are styles to lay on a view, `Press` is what everything that's pressed is made of, and `springTo` sends a shared value somewhere on a spring that keeps its speed.
 - **An island** is a provider inside of another, with a `scheme` or a `look` of its own. It keeps the rest.
 - **What opens over a sheet goes inside of it.** An iPhone shows one modal over another only then.

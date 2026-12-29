@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 
-import { detent, project, Reveal, rubberband, snap, springTo, Ticker, undetent, unrubberband } from "bisel-native";
+import { detent, project, Reveal, rubberband, snap, springTo, Ticker, undetent, unrubberband } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

@@ -16,7 +16,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "types": ["jest", "react-native"],
-    "paths": { "bisel-native": ["./src/index.ts"], "bisel-native/icons": ["./src/icons/index.ts"] }
+    "paths": { "@bisel/native": ["./src/index.ts"], "@bisel/native/icons": ["./src/icons/index.ts"] }
   },
   "include": ["src", "tests"]
 }

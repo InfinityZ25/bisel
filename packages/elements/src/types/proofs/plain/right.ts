@@ -1,4 +1,4 @@
-import { type BiselTableElement, type DateRange, type TableColumn } from "bisel-elements";
+import { type BiselTableElement, type DateRange, type TableColumn } from "@bisel/elements";
 
 type Quote = { id: string; client: string; total: number };
 const quotes: Quote[] = [{ id: "q-12", client: "Alder and Sons", total: 1240 }];
@@ -48,7 +48,7 @@ document.body.append(...any);
 function this_is<Kind>(..._: Kind[]) {}
 this_is(heading);
 
-import { accentFromHex, bars, setAppearance, themeStyle, toast, underLamp } from "bisel-elements/functions.js";
+import { accentFromHex, bars, setAppearance, themeStyle, toast, underLamp } from "@bisel/elements/functions.js";
 
 const id: number = toast.good("Sent", { action: { label: "Undo", onSelect: () => toast.dismiss(id) } });
 toast(document.createElement("b"));

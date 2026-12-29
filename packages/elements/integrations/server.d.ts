@@ -1,5 +1,5 @@
 /*
- * bisel-elements/server: a page's HTML with every element in it drawn, so
+ * @bisel/elements/server: a page's HTML with every element in it drawn, so
  * nothing on it moves when the script arrives, and it's all there without one.
  * It needs no document, so it runs in Node and at the edge alike.
  */

@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "paths": { "bisel": ["../../src/index.ts"] } },
+  "compilerOptions": { "paths": { "@bisel/react": ["../../src/index.ts"] } },
   "include": ["."],
   "exclude": []
 }

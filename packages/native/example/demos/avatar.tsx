@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Avatar, AvatarGroup, Button, Person, Text } from "bisel-native";
+import { Avatar, AvatarGroup, Button, Person, Text } from "@bisel/native";
 
 import idris from "../assets/crew-idris.png";
 import maren from "../assets/crew-maren.png";

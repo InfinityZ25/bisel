@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Text } from "react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { BiselProvider, Button, ConfirmDialog, Dialog, Portal, Sheet, type SheetProps } from "bisel-native";
+import { BiselProvider, Button, ConfirmDialog, Dialog, Portal, Sheet, type SheetProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

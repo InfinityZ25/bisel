@@ -109,7 +109,7 @@ export const Divided = createContext(false);
 type Pressed = Omit<PressProps, "children" | "style" | "tint" | "hover" | "sinks" | "wide" | "ringInside" | "aria-checked">;
 
 export type RowProps = Pressed & {
-  /** Before the words: one of bisel-native/icons, of lucide-react-native, or one of yours. */
+  /** Before the words: one of @bisel/native/icons, of lucide-react-native, or one of yours. */
   icon?: IconType;
   /** Before the words in place of an icon: a face, a picture, a mark of your own. */
   leading?: ReactNode;

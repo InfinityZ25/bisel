@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Field, Row, RowGroup, Sheet, Text, Ticker, WheelPicker, WheelPickerGroup } from "bisel-native";
+import { Button, Field, Row, RowGroup, Sheet, Text, Ticker, WheelPicker, WheelPickerGroup } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

@@ -22,7 +22,7 @@ let warned = false;
  */
 function taken(tag: string) {
   if (!customElements.get(tag)) return false;
-  if (!warned) console.warn(`Bisel: <${tag}> is defined already, so this page has bisel-elements twice, or another package's. The first one stays.`);
+  if (!warned) console.warn(`Bisel: <${tag}> is defined already, so this page has @bisel/elements twice, or another package's. The first one stays.`);
   warned = true;
   return true;
 }

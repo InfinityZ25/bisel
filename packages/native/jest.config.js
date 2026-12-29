@@ -12,8 +12,8 @@ module.exports = {
   // An unpacked package and an exported app hold copies of these files.
   modulePathIgnorePatterns: ["<rootDir>/dist/", "<rootDir>/example/dist/", "<rootDir>/.packed/"],
   moduleNameMapper: {
-    "^bisel-native$": "<rootDir>/src/index.ts",
-    "^bisel-native/icons$": "<rootDir>/src/icons/index.ts",
+    "^@bisel/native$": "<rootDir>/src/index.ts",
+    "^@bisel/native/icons$": "<rootDir>/src/icons/index.ts",
     "/installUIRuntimeBindings$": "<rootDir>/tests/setup/gestures.js",
   },
 };

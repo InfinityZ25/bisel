@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { Card, Checkbox, FieldRow, Form, FormField, FormSection, Input, NumberStepper, RadioGroup, Select, SubmitButton, Switch, Text, Textarea } from "bisel-native";
+import { Card, Checkbox, FieldRow, Form, FormField, FormSection, Input, NumberStepper, RadioGroup, Select, SubmitButton, Switch, Text, Textarea } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

@@ -1,5 +1,5 @@
 /*
- * bisel-elements/vite: brings the elements that a site has in it, and no
+ * @bisel/elements/vite: brings the elements that a site has in it, and no
  * others, and before the framework takes the page over. A framework finds its
  * children in an element that's there already, and not in one that comes
  * afterwards. What it needs is one import, "virtual:bisel-elements", and in
@@ -57,7 +57,7 @@ export default function bisel({ elements }: Options = {}): Plugin {
     name: "bisel-elements",
     enforce: "pre",
     // Taken apart and put together again it would be on the page twice.
-    config: () => ({ optimizeDeps: { exclude: ["bisel-elements"] }, ssr: { noExternal: ["bisel-elements"] } }),
+    config: () => ({ optimizeDeps: { exclude: ["@bisel/elements"] }, ssr: { noExternal: ["@bisel/elements"] } }),
     configResolved(config) {
       root = config.root;
       svelte = config.plugins.some(({ name }) => name.startsWith("vite-plugin-svelte"));
@@ -66,7 +66,7 @@ export default function bisel({ elements }: Options = {}): Plugin {
     load(id) {
       if (id !== `\0${ID}`) return undefined;
       if (!elements) for (const file of filesIn(root)) for (const name of namedIn(readFileSync(file, "utf8"), all)) used.add(name);
-      const lines = [...used].sort().map((name) => `import "bisel-elements/${name}.js";`);
+      const lines = [...used].sort().map((name) => `import "@bisel/elements/${name}.js";`);
       // Svelte has to be told where an element's children are before it asks for the first time.
       if (svelte) lines.unshift(`import ${JSON.stringify(fileURLToPath(new URL("svelte-children.js", import.meta.url)))};`);
       return lines.join("\n");

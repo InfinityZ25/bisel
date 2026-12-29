@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Avatar, Button, Card, Placeholder, Progress, Skeleton, Spinner, Text, useTheme } from "bisel-native";
+import { Avatar, Button, Card, Placeholder, Progress, Skeleton, Spinner, Text, useTheme } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

@@ -228,7 +228,7 @@ Raw values, then what they're for, then components only where one needs its own.
 - **Names use slashes**, which become folders: `ink/2`, `surface/card`.
 - **Scopes on every one**, never "all". Fills get `FRAME_FILL` and `SHAPE_FILL`, inks `TEXT_FILL`, outlines `STROKE_COLOR`, shadows `EFFECT_COLOR`, corners `CORNER_RADIUS`, spacing `GAP`, heights `WIDTH_HEIGHT`. Raw values get none at all, and then no picker shows them.
 - **Hidden from the library**: the name of `_Palette` starts with an underscore, which hides all of it. In code it's `hiddenFromPublishing`, and both the variable and its collection have to allow it for it to show.
-- **What it's called in code**, for all three: `var(--bisel-ink-2)` for `WEB`, with the `var()` round it or Dev Mode shows a bare colour. A name in camel case for `ANDROID` and `iOS`, and those are the ones `bisel-native` uses.
+- **What it's called in code**, for all three: `var(--bisel-ink-2)` for `WEB`, with the `var()` round it or Dev Mode shows a bare colour. A name in camel case for `ANDROID` and `iOS`, and those are the ones `@bisel/native` uses.
 - **Colours are written as sRGB.** Paints can also carry the OKLCH they came from, as `sourceColor`, since October. Whether variables keep it wasn't checked.
 - **A colour at some strength** is its own variable: a plain colour and an opacity in per cent. Don't fade the paint instead: that's lost when the mode changes.
 

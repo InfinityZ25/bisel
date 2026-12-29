@@ -70,7 +70,7 @@ export const bisel = [BiselPart, ${elements.map(short).join(", ")}] as const;`;
   return {
     "base.ts": swap(read("base.ts"), "/* made by scripts/types.mjs */ []", JSON.stringify(native)),
     "forms.ts": [['/* checked */ ""', tags((each) => each.value === "checked")], ['/* typed */ ""', tags((each) => each.value === "value")], ['/* valued */ ""', tags(valued)], ["/* words */ false", `${JSON.stringify(inWords)}.includes(this.element.localName)`]].reduce((text, [from, to]) => swap(text, from, to), read("forms.ts")),
-    "index.ts": `import { Directive, type OutputRef } from "@angular/core";\n${bring(body, names, "bisel-elements")}import { BiselDirective } from "./base.js";\n\n${body}\n`,
+    "index.ts": `import { Directive, type OutputRef } from "@angular/core";\n${bring(body, names, "@bisel/elements")}import { BiselDirective } from "./base.js";\n\n${body}\n`,
   };
 }
 

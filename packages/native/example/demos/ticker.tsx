@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Segmented, Slider, Text, Ticker, useLocale } from "bisel-native";
-import { Minus, Plus } from "bisel-native/icons";
+import { Button, Segmented, Slider, Text, Ticker, useLocale } from "@bisel/native";
+import { Minus, Plus } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

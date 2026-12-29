@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, userEvent } from "@testing-library/react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { Field, NumberStepper } from "bisel-native";
+import { Field, NumberStepper } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

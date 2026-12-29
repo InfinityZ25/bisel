@@ -1,6 +1,6 @@
 import { fireEvent, screen, userEvent } from "@testing-library/react-native";
 
-import { Avatar, AvatarGroup, BiselProvider, Person } from "bisel-native";
+import { Avatar, AvatarGroup, BiselProvider, Person } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

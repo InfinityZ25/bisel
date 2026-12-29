@@ -63,7 +63,7 @@ export type BadgeProps = Omit<ViewProps, "children"> & {
   dot?: boolean;
   /** "sm" is for a row that's already busy. */
   size?: "sm" | "md";
-  /** Before the words: one of bisel-native/icons, or one of yours. */
+  /** Before the words: one of @bisel/native/icons, or one of yours. */
   icon?: IconType;
   children?: ReactNode;
 };

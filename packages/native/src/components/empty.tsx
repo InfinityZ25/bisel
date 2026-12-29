@@ -11,7 +11,7 @@ import { makeStyles } from "../theme/styles";
 import { Text } from "./text";
 
 export type EmptyStateProps = Omit<ViewProps, "children"> & {
-  /** What will be here, or what was looked for: one of bisel-native/icons, or one of yours. */
+  /** What will be here, or what was looked for: one of @bisel/native/icons, or one of yours. */
   icon?: IconType;
   /** What isn't here, in a few words. */
   title: ReactNode;

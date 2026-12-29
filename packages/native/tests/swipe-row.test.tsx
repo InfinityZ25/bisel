@@ -2,8 +2,8 @@ import { act, fireEvent, screen, userEvent } from "@testing-library/react-native
 import { Profiler, useState } from "react";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { SwipeRow, Text, type SwipeRowProps } from "bisel-native";
-import { Pin, Trash2 } from "bisel-native/icons";
+import { SwipeRow, Text, type SwipeRowProps } from "@bisel/native";
+import { Pin, Trash2 } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

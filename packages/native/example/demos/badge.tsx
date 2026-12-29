@@ -2,8 +2,8 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 
-import { Badge, Button, Card, Count, Stage, Tag, Text, tagColors, useStill, type Tone } from "bisel-native";
-import { Check, Star } from "bisel-native/icons";
+import { Badge, Button, Card, Count, Stage, Tag, Text, tagColors, useStill, type Tone } from "@bisel/native";
+import { Check, Star } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

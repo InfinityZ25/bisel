@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Dial, Field, IconButton, Text, Ticker } from "bisel-native";
-import { Minus, Plus } from "bisel-native/icons";
+import { Button, Dial, Field, IconButton, Text, Ticker } from "@bisel/native";
+import { Minus, Plus } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

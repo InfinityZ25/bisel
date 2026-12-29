@@ -34,7 +34,7 @@ export function written(jsx: string, work: string): string {
   const isOurs = (name: string) => new RegExp(`\\b${name}\\b`).test(ours) || new RegExp(`export (?:function|const) ${name}\\b`).test(components);
   const names = [...new Set([...jsx.matchAll(/<([A-Z]\w*)/g)].map(([, name]) => name))];
   const [bisel, lucide] = [names.filter(isOurs), names.filter((name) => !isOurs(name))];
-  const text = `${bisel.length ? `import { ${bisel.join(", ")} } from "bisel";\n` : ""}${lucide.length ? `import { ${lucide.join(", ")} } from "lucide-react";\n` : ""}\nexport default function Asked() {\n  return <>${jsx}</>;\n}\n`;
+  const text = `${bisel.length ? `import { ${bisel.join(", ")} } from "@bisel/react";\n` : ""}${lucide.length ? `import { ${lucide.join(", ")} } from "lucide-react";\n` : ""}\nexport default function Asked() {\n  return <>${jsx}</>;\n}\n`;
   const folder = join(work, "written");
   mkdirSync(folder, { recursive: true });
   const file = join(folder, `jsx-${createHash("sha1").update(text).digest("hex").slice(0, 8)}.tsx`);

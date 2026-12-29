@@ -1,7 +1,7 @@
 /*
- * bisel-elements/nuxt, in nuxt.config.ts:
+ * @bisel/elements/nuxt, in nuxt.config.ts:
  *
- *     export default defineNuxtConfig({ modules: ["bisel-elements/nuxt"] });
+ *     export default defineNuxtConfig({ modules: ["@bisel/elements/nuxt"] });
  *
  * Nitro draws every page it sends or writes, and the elements are there before
  * Vue takes the page over.
@@ -26,8 +26,8 @@ export type ModuleOptions = Options & {
 
 export default function nuxt(inline: ModuleOptions, { options, hook }: Nuxt) {
   const { styles = ["styles"], ...rest } = { ...options.bisel, ...inline };
-  options.css.unshift(...styles.map((name) => `bisel-elements/${name}.css`));
-  options.build.transpile.push("bisel-elements");
+  options.css.unshift(...styles.map((name) => `@bisel/elements/${name}.css`));
+  options.build.transpile.push("@bisel/elements");
   options.plugins.unshift({ src: here("nuxt-client.js"), mode: "client" });
   const { compilerOptions = {} } = options.vue;
   const { isCustomElement } = compilerOptions;
@@ -39,5 +39,5 @@ export default function nuxt(inline: ModuleOptions, { options, hook }: Nuxt) {
   hook("nitro:config", (config) => void (config.plugins ??= []).push(here("nuxt-server.js")));
   hook("vite:extendConfig", (config) => void (config.plugins ??= []).push(bisel(rest)));
 }
-nuxt.meta = { name: "bisel-elements", configKey: "bisel" };
+nuxt.meta = { name: "@bisel/elements", configKey: "bisel" };
 nuxt.getMeta = () => nuxt.meta;

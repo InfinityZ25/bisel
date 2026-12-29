@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button, ConfirmDialog, Dialog, Field, Input } from "bisel-native";
+import { Button, ConfirmDialog, Dialog, Field, Input } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

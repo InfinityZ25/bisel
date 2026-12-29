@@ -1,8 +1,8 @@
 import { screen, userEvent } from "@testing-library/react-native";
 import { View } from "react-native";
 
-import { Button, IconButton, makeTheme, ToggleButton } from "bisel-native";
-import { Plus } from "bisel-native/icons";
+import { Button, IconButton, makeTheme, ToggleButton } from "@bisel/native";
+import { Plus } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

@@ -6,7 +6,7 @@ const { existsSync, readdirSync, readFileSync } = jest.requireActual<{ existsSyn
 const { dirname, join } = jest.requireActual<{ dirname: (path: string) => string; join: (...parts: string[]) => string }>("node:path");
 
 const library = join(dirname(expect.getState().testPath ?? "/"), "..");
-const source = [join(library, "src"), join(library, "node_modules/bisel-native/src")].find(existsSync)!;
+const source = [join(library, "src"), join(library, "node_modules/@bisel/native/src")].find(existsSync)!;
 const read = (folder: string) => readdirSync(folder).filter((file) => /\.tsx?$/.test(file)).map((file) => [file, readFileSync(join(folder, file), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")] as const);
 const components = read(join(source, "components"));
 const all = [...components, ...read(join(source, "lib"))];

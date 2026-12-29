@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 
-import { Button, IconButton, ToggleButton } from "bisel-native";
-import { CalendarDays, Check, Pin, Plus, Search, Star, Trash2 } from "bisel-native/icons";
+import { Button, IconButton, ToggleButton } from "@bisel/native";
+import { CalendarDays, Check, Pin, Plus, Search, Star, Trash2 } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

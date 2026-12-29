@@ -76,7 +76,7 @@ export type ButtonProps = Shared & {
   /** One primary per view: the thing most people came to do. */
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Before the words: one of bisel-native/icons, of lucide-react-native, or one of yours. */
+  /** Before the words: one of @bisel/native/icons, of lucide-react-native, or one of yours. */
   icon?: IconType;
   /** Turns a spinner in the icon's place and ignores presses while the work runs. */
   loading?: boolean;

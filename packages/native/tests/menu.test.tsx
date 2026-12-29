@@ -2,8 +2,8 @@ import { act, fireEvent, screen, userEvent } from "@testing-library/react-native
 import { useState } from "react";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { ContextMenu, IconButton, Menu, MenuItem, MenuSeparator, Row, Submenu, type BiselProviderProps } from "bisel-native";
-import { MoreHorizontal } from "bisel-native/icons";
+import { ContextMenu, IconButton, Menu, MenuItem, MenuSeparator, Row, Submenu, type BiselProviderProps } from "@bisel/native";
+import { MoreHorizontal } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 
-import { announce, BiselProvider, Button, makeStyles, makeTheme, SearchInput, Text, touch, usePrefers, useStill, useTheme } from "bisel-native";
+import { announce, BiselProvider, Button, makeStyles, makeTheme, SearchInput, Text, touch, usePrefers, useStill, useTheme } from "@bisel/native";
 
 import { fromLibrary } from "./setup/root";
 import { draw } from "./setup/screen";

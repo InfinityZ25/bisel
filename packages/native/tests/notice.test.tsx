@@ -1,8 +1,8 @@
 import { screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 
-import { Button, EmptyState, Notice, Text } from "bisel-native";
-import { Search } from "bisel-native/icons";
+import { Button, EmptyState, Notice, Text } from "@bisel/native";
+import { Search } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

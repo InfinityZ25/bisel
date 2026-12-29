@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 
-import { control, makeTheme, oklchToHex, seeThrough, text, type Look, type Scheme } from "bisel-native";
+import { control, makeTheme, oklchToHex, seeThrough, text, type Look, type Scheme } from "@bisel/native";
 
 import { fromLibrary } from "./setup/root";
 

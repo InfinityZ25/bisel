@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, ConfirmDialog, Field, Input, Press, Sheet, Switch, Text, useTheme } from "bisel-native";
-import { Check } from "bisel-native/icons";
+import { Button, ConfirmDialog, Field, Input, Press, Sheet, Switch, Text, useTheme } from "@bisel/native";
+import { Check } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

@@ -8,7 +8,7 @@
 > 4. Compare three and six shadow layers for `raised`; ship the fewest that still read as Bisel's edge. An Android emulator is being installed at `~/Android/Sdk` (AVD `bisel`); when `~/Android/Sdk/READY` exists, use it.
 > 5. Expo stays out of the package: haptics, blur and fonts are handed in through `BiselProvider`. The example shows how.
 
-Written on 29 December 2026, for whoever builds `bisel-native`. It says what React Native can draw and feel, what that costs, and what each entry of the catalogue becomes under a thumb.
+Written on 29 December 2026, for whoever builds `@bisel/native`. It says what React Native can draw and feel, what that costs, and what each entry of the catalogue becomes under a thumb.
 
 **How far to trust it.** Three kinds of claim are in here:
 

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
-import { BiselProvider, Button, Card, Input, makeStyles, Slider, Switch, Text, type Look, type Scheme } from "bisel-native";
+import { BiselProvider, Button, Card, Input, makeStyles, Slider, Switch, Text, type Look, type Scheme } from "@bisel/native";
 
 import { useBoth } from "../parts";
 

@@ -1,7 +1,7 @@
 import { AndroidHaptics, impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType, performAndroidHapticsAsync, selectionAsync } from "expo-haptics";
 import { Platform } from "react-native";
 
-import type { Haptics, TouchName } from "bisel-native";
+import type { Haptics, TouchName } from "@bisel/native";
 
 /*
  * On an Android these are the system's own, tuned by whoever made the phone. The

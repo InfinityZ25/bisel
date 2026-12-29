@@ -1,15 +1,15 @@
 /*
- * bisel-elements/sveltekit, in src/hooks.server.js:
+ * @bisel/elements/sveltekit, in src/hooks.server.js:
  *
- *     export { handle } from "bisel-elements/sveltekit";
+ *     export { handle } from "@bisel/elements/sveltekit";
  *
  * and in vite.config.js, so that the page has its elements before Svelte takes
  * it over:
  *
- *     import bisel from "bisel-elements/vite";
+ *     import bisel from "@bisel/elements/vite";
  *     export default defineConfig({ plugins: [sveltekit(), bisel()] });
  */
-import { draw } from "bisel-elements/server";
+import { draw } from "@bisel/elements/server";
 
 type Piece = { html: string; done: boolean };
 type Resolve<Event> = (event: Event, options?: { transformPageChunk?: (piece: Piece) => string }) => Response | Promise<Response>;

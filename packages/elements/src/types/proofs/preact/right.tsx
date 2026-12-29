@@ -1,6 +1,6 @@
 import { createRef } from "preact";
-import type { BiselDialogElement, TableColumn } from "bisel-elements";
-import "bisel-elements/preact";
+import type { BiselDialogElement, TableColumn } from "@bisel/elements";
+import "@bisel/elements/preact";
 
 type Quote = { id: string; client: string };
 const columns: TableColumn<Quote>[] = [{ id: "client", header: "Client" }];

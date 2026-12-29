@@ -1,4 +1,4 @@
-import { draw } from "bisel-elements/server";
+import { draw } from "@bisel/elements/server";
 
 type Answer = { body?: unknown; headers?: Record<string, unknown> };
 type Nitro = { hooks: { hook(name: "render:response", does: (answer: Answer) => void): void } };

@@ -1,5 +1,5 @@
 /* toast(), for a page: what it says may be an element of the page's, and it's shown by a <bisel-toaster>. */
-import { toast as say } from "bisel/components/toast.js";
+import { toast as say } from "@bisel/react/components/toast.js";
 
 import { inBrowser } from "./browser.js";
 import { drawable } from "./drawable.js";

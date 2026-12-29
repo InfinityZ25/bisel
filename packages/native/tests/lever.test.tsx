@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { Lever, type LeverProps } from "bisel-native";
+import { Lever, type LeverProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

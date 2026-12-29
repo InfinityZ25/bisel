@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { Field, Slider } from "bisel-native";
+import { Field, Slider } from "@bisel/native";
 
 import { draw, pass, styleOf } from "./setup/screen";
 

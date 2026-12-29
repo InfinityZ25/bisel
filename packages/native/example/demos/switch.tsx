@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Card, Switch, Text } from "bisel-native";
+import { Card, Switch, Text } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { Button, Field, Segmented, Text } from "bisel-native";
-import { CalendarDays, Menu, Monitor, Moon, Sun } from "bisel-native/icons";
+import { Button, Field, Segmented, Text } from "@bisel/native";
+import { CalendarDays, Menu, Monitor, Moon, Sun } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

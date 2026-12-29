@@ -2,7 +2,7 @@ import { act, fireEvent, screen, userEvent } from "@testing-library/react-native
 import { useState } from "react";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { Field, Segmented, type SegmentedProps } from "bisel-native";
+import { Field, Segmented, type SegmentedProps } from "@bisel/native";
 
 import { draw, pass, styleOf } from "./setup/screen";
 

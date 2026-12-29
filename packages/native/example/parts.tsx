@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { Card, Text, useLocale } from "bisel-native";
+import { Card, Text, useLocale } from "@bisel/native";
 
 /** A demo says everything in both languages, so that it can be looked at in the longer one: `const t = useBoth(); t("Save it", "Guardarlo")`. */
 export function useBoth() {

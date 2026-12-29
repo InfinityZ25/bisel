@@ -2,8 +2,8 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 
-import { Avatar, Button, Card, icon, Row, RowGroup, SwipeRow, Text, useTheme } from "bisel-native";
-import { Pin, Trash2 } from "bisel-native/icons";
+import { Avatar, Button, Card, icon, Row, RowGroup, SwipeRow, Text, useTheme } from "@bisel/native";
+import { Pin, Trash2 } from "@bisel/native/icons";
 
 import { useBoth } from "../parts";
 

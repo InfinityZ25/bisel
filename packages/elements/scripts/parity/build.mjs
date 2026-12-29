@@ -22,7 +22,7 @@ const demos = readdirSync(`${repository}/site/demos`).filter((file) => file.ends
 const page = `import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Soundscape, Toaster } from "bisel";
+import { Soundscape, Toaster } from "@bisel/react";
 ${demos.map((file, index) => `import * as demo${index} from "${repository}/site/demos/${file}";`).join("\n")}
 const all = { ${demos.map((file, index) => `"${file.slice(0, -4)}": demo${index}`).join(", ")} };
 const examples = (slug) => Object.keys(all[slug]).filter((name) => /^[A-Z]/.test(name) && typeof all[slug][name] === "function");
@@ -46,7 +46,7 @@ if (slug) {
 }`;
 
 /**
- * What the examples find when they ask for "bisel": its components as elements.
+ * What the examples find when they ask for "@bisel/react": its components as elements.
  * What isn't a component comes from what the elements use themselves, and hooks
  * from a copy that runs on the page's own React.
  */
@@ -71,8 +71,8 @@ const reacts = (virtual, elements) => ({
     if (id.startsWith("entry:")) return { id, moduleSideEffects: true };
     if (id.startsWith("copy:")) return `${COPY}${bisel}/${id.slice(5)}`;
     if (from.startsWith(COPY) && id.startsWith(".")) return `${COPY}${resolve(dirname(from.slice(COPY.length)), id)}`;
-    if (id === "bisel") return elements ? "entry:bisel" : `${bisel}/index.js`;
-    if (id.startsWith("bisel/")) return `${bisel}/${id.slice(6)}`;
+    if (id === "@bisel/react") return elements ? "entry:bisel" : `${bisel}/index.js`;
+    if (id.startsWith("@bisel/react/")) return `${bisel}/${id.slice("@bisel/react/".length)}`;
     if (/^react(?:-dom)?(?:\/|$)/.test(id)) return elements && (from.startsWith("entry:elements/") || from.startsWith(`${bisel}/`) || from.startsWith(`${root}/src/`)) ? alias[id] : theirs.resolve(id);
     if (id === "lucide-react") return `${repository}/node_modules/lucide-react/dist/esm/lucide-react.mjs`;
     return null;

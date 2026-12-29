@@ -2,8 +2,8 @@ import { act, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { PowerButton } from "bisel-native";
-import { Sun } from "bisel-native/icons";
+import { PowerButton } from "@bisel/native";
+import { Sun } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

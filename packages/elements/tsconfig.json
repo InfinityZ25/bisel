@@ -15,7 +15,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "paths": { "bisel/*": ["../../dist/*"] }
+    "paths": { "@bisel/react/*": ["../../dist/*"] }
   },
   "include": ["src", "tests", "*.config.ts"],
   "exclude": ["src/types/proofs", "tests/dist"]

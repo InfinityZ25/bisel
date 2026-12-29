@@ -337,7 +337,7 @@ export function ContextMenu({ label, menu, children, testID, style }: ContextMen
 type Words = string | number | readonly (string | number)[];
 
 export type MenuItemProps = {
-  /** One of bisel-native/icons, of lucide-react-native, or one of yours. */
+  /** One of @bisel/native/icons, of lucide-react-native, or one of yours. */
   icon?: IconType;
   /** In place of an icon: a face, a dot of a colour. */
   leading?: ReactNode;

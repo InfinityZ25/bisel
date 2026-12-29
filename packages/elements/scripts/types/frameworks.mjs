@@ -39,7 +39,7 @@ const solidNative = (name, itself) => `JSX.${/^(Details|Dialog)$/.test(name) ? `
  */
 const FRAMEWORKS = {
   react: {
-    about: "React 19: `import \"bisel-elements/react\"` once, anywhere. An app that's all React has `bisel` itself.",
+    about: "React 19: `import \"@bisel/elements/react\"` once, anywhere. An app that's all React has `@bisel/react` itself.",
     head: imports("react", [...NAMES, "ClassAttributes", "ReactNode"]),
     native: (name, itself) => `${name}HTMLAttributes<${itself}> & ClassAttributes<${itself}> & { class?: string | undefined; children?: ReactNode }`,
     event: (type) => `on${type}`, listener: jsxListener,
@@ -49,7 +49,7 @@ const FRAMEWORKS = {
     into: ["react", "namespace JSX", "IntrinsicElements"],
   },
   preact: {
-    about: "Preact, from 10.29: `import \"bisel-elements/preact\"` once, anywhere.",
+    about: "Preact, from 10.29: `import \"@bisel/elements/preact\"` once, anywhere.",
     head: imports("preact", [...NAMES, "ClassAttributes", "ComponentChildren"]),
     native: (name, itself) => `${name}HTMLAttributes<${itself}> & ClassAttributes<${itself}> & { children?: ComponentChildren }`,
     event: (type) => `on${type}`, listener: jsxListener,
@@ -57,7 +57,7 @@ const FRAMEWORKS = {
     into: ["preact", "namespace JSX", "IntrinsicElements"],
   },
   solid: {
-    about: "Solid 2: `import \"bisel-elements/solid\"` once, anywhere. It writes attributes, so what isn't a word, a figure or a yes is a property: `prop:rows={rows()}`. A name of several words is spelled as in HTML, `max-height`, or it would be lost. What happens has a capital: `onChecked-change`.",
+    about: "Solid 2: `import \"@bisel/elements/solid\"` once, anywhere. It writes attributes, so what isn't a word, a figure or a yes is a property: `prop:rows={rows()}`. A name of several words is spelled as in HTML, `max-height`, or it would be lost. What happens has a capital: `onChecked-change`.",
     head: imports("@solidjs/web", ["JSX"]),
     native: solidNative, html: true, attributes: "words",
     event: (type) => `on${type[0].toUpperCase()}${type.slice(1)}`, listener: jsxListener,
@@ -65,7 +65,7 @@ const FRAMEWORKS = {
     into: ["@solidjs/web", "namespace JSX", "IntrinsicElements"],
   },
   "solid-1": {
-    about: "Solid 1: `import \"bisel-elements/solid-1\"` once, anywhere. A name of several words is spelled as in HTML, `max-height`, or it would be lost where it's a plain word. What happens is `on:checked-change`, or `onChecked-change`, which goes for Solid 2 as well.",
+    about: "Solid 1: `import \"@bisel/elements/solid-1\"` once, anywhere. A name of several words is spelled as in HTML, `max-height`, or it would be lost where it's a plain word. What happens is `on:checked-change`, or `onChecked-change`, which goes for Solid 2 as well.",
     head: imports("solid-js", ["JSX"]),
     native: solidNative, html: true, attributes: "all",
     event: (type) => [`on:${type}`, `on${type[0].toUpperCase()}${type.slice(1)}`], listener: jsxListener,
@@ -73,7 +73,7 @@ const FRAMEWORKS = {
     into: ["solid-js", "namespace JSX", "IntrinsicElements"],
   },
   svelte: {
-    about: "Svelte 5: `import \"bisel-elements/svelte\"` once, in src/app.d.ts for one. There's no `bind:` for an element that isn't the browser's own, so what goes both ways is said in two: `checked={on} onchecked-change={(event) => (on = event.detail)}`.",
+    about: "Svelte 5: `import \"@bisel/elements/svelte\"` once, in src/app.d.ts for one. There's no `bind:` for an element that isn't the browser's own, so what goes both ways is said in two: `checked={on} onchecked-change={(event) => (on = event.detail)}`.",
     head: imports("svelte/elements", ["DOMAttributes", ...kinds.map((each) => `HTML${each}Attributes`)]),
     native: (name, itself) => (name ? `Omit<HTML${name}Attributes, keyof DOMAttributes<any>> & DOMAttributes<${itself}>` : `HTMLAttributes<${itself}>`),
     html: true, both: true,
@@ -87,7 +87,7 @@ const FRAMEWORKS = {
 export declare function warningFilter(warning: { code: string; message: string }): boolean;`,
   },
   astro: {
-    about: "Astro: `import \"bisel-elements/astro\"` once, in src/env.d.ts for one. What's written in a page of Astro's is HTML and nothing more, so names are HTML's, `max-height`, a list is JSON, and what happens is for a script to hear.",
+    about: "Astro: `import \"@bisel/elements/astro\"` once, in src/env.d.ts for one. What's written in a page of Astro's is HTML and nothing more, so names are HTML's, `max-height`, a list is JSON, and what happens is for a script to hear.",
     head: "",
     native: (name) => `astroHTML.JSX.${name}HTMLAttributes`,
     html: true, attributes: "markup",
@@ -96,7 +96,7 @@ export declare function warningFilter(warning: { code: string; message: string }
     into: ["", "namespace astroHTML.JSX", "DefinedIntrinsicElements"],
   },
   vue: {
-    about: "Vue 3.5: `import \"bisel-elements/vue\"` once brings the types, and `bisel` from it goes in the settings of the compiler.",
+    about: "Vue 3.5: `import \"@bisel/elements/vue\"` once brings the types, and `bisel` from it goes in the settings of the compiler.",
     head: imports("vue", [...NAMES, "EmitFn", "ReservedProps"]),
     native: (name) => `${name}HTMLAttributes`,
     html: true, vue: true,

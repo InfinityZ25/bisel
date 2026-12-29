@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 
-import { BiselProvider, makeTheme, Placeholder, Progress, Skeleton, Spinner, type ProgressProps } from "bisel-native";
+import { BiselProvider, makeTheme, Placeholder, Progress, Skeleton, Spinner, type ProgressProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 import { layOut } from "./setup/lay";

@@ -1,5 +1,5 @@
-import { RadioGroup } from "bisel-native";
-import { Moon, Star, Sun } from "bisel-native/icons";
+import { RadioGroup } from "@bisel/native";
+import { Moon, Star, Sun } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

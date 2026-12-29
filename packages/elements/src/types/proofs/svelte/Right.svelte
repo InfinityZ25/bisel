@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { BiselDialogElement, TableColumn } from "bisel-elements";
+  import type { BiselDialogElement, TableColumn } from "@bisel/elements";
 
   type Quote = { id: string; client: string };
   let { quotes }: { quotes: Quote[] } = $props();

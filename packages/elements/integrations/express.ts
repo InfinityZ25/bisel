@@ -1,5 +1,5 @@
 /*
- * bisel-elements/express: for Express, and for anything else that answers with
+ * @bisel/elements/express: for Express, and for anything else that answers with
  * Node's own http.
  *
  *     app.use(bisel());
@@ -9,7 +9,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { drawing, type DrawOptions } from "bisel-elements/server";
+import { drawing, type DrawOptions } from "@bisel/elements/server";
 
 type Encoding = BufferEncoding | undefined;
 type Chunk = string | Uint8Array | null | undefined;

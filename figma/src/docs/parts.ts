@@ -97,7 +97,7 @@ const fact = component({
 const code = component({
   name: ".Code",
   says: "How it's said in code, for one of the three.",
-  properties: { Where: words("React", "Which of them"), Package: words("bisel", "The package it's in"), Code: words("<Button variant=\"primary\">Send quote</Button>", "The code") },
+  properties: { Where: words("React", "Which of them"), Package: words("@bisel/react", "The package it's in"), Code: words("<Button variant=\"primary\">Send quote</Button>", "The code") },
   draw: (_, p) =>
     row(
       { w: 912, gap: 24, pad: [16, 20], align: "start", fill: "surface", stroke: "line", radius: "card" },

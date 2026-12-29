@@ -1,10 +1,10 @@
 /*
- * bisel-elements/eleventy, in eleventy.config.js:
+ * @bisel/elements/eleventy, in eleventy.config.js:
  *
- *     import bisel from "bisel-elements/eleventy";
+ *     import bisel from "@bisel/elements/eleventy";
  *     export default (config) => { config.addPlugin(bisel); };
  */
-import { draw } from "bisel-elements/server";
+import { draw } from "@bisel/elements/server";
 
 type This = { page?: { outputPath?: string | false } };
 type Config = { addTransform(name: string, does: (this: This, content: string) => string): void };

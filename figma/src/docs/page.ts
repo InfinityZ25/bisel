@@ -190,7 +190,7 @@ export function pageFor({ components, docs }: Family, entry: CatalogEntry): Box 
       ),
     ),
     part("For everyone", "What it says to whoever can't see it, and does for whoever can't hold a mouse.", column({ name: "Points", w: "fill", gap: 12 }, ...docs.access.map((words, i) => use(".Point", { Mark: "Plain", Words: words }, { name: `Point ${i + 1}`, w: "fill" })))),
-    part("In code", "The same thing under the same name, wherever it's built.", column({ name: "Code", w: "fill", gap: 12 }, ...([["React", "bisel", docs.code.react], ["Any framework", "bisel-elements", docs.code.element], ["React Native", "bisel-native", docs.code.native]] as const).map(([Where, Package, Code]) => use(".Code", { Where, Package, Code }, { name: Where, w: "fill" })))),
+    part("In code", "The same thing under the same name, wherever it's built.", column({ name: "Code", w: "fill", gap: 12 }, ...([["React", "@bisel/react", docs.code.react], ["Any framework", "@bisel/elements", docs.code.element], ["React Native", "@bisel/native", docs.code.native]] as const).map(([Where, Package, Code]) => use(".Code", { Where, Package, Code }, { name: Where, w: "fill" })))),
   );
 }
 

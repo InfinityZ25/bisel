@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import type { TableColumn } from "bisel-elements";
-import "bisel-elements/vue";
+import type { TableColumn } from "@bisel/elements";
+import "@bisel/elements/vue";
 
 type Quote = { id: string; client: string };
 defineProps<{ quotes: Quote[] }>();

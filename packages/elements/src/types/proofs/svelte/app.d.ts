@@ -1,1 +1,1 @@
-import "bisel-elements/svelte";
+import "@bisel/elements/svelte";

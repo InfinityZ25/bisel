@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, HoldButton, Reveal, Text } from "bisel-native";
-import { Lock, Sparkles, Trash2, Upload } from "bisel-native/icons";
+import { Button, HoldButton, Reveal, Text } from "@bisel/native";
+import { Lock, Sparkles, Trash2, Upload } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

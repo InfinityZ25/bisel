@@ -7,8 +7,8 @@ import { StatusBar, StyleSheet, useColorScheme, View, type ViewProps } from "rea
 import { GestureHandlerRootView, ScrollView } from "react-native-gesture-handler";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BiselProvider, Button, Card, IconButton, makeStyles, Press, Text, useForward, useTheme } from "bisel-native";
-import { ChevronLeft, ChevronRight, Moon, Sun } from "bisel-native/icons";
+import { BiselProvider, Button, Card, IconButton, makeStyles, Press, Text, useForward, useTheme } from "@bisel/native";
+import { ChevronLeft, ChevronRight, Moon, Sun } from "@bisel/native/icons";
 
 import { useAddress, type Address } from "./address";
 import { Bench } from "./bench";

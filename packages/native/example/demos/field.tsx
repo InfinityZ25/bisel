@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { Button, Field, Input, SearchInput, Textarea } from "bisel-native";
-import { CalendarDays } from "bisel-native/icons";
+import { Button, Field, Input, SearchInput, Textarea } from "@bisel/native";
+import { CalendarDays } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen, userEvent } from "@testing-library/react-native";
 
-import { Field, RadioGroup, type RadioGroupProps } from "bisel-native";
+import { Field, RadioGroup, type RadioGroupProps } from "@bisel/native";
 
 import { draw, pass } from "./setup/screen";
 

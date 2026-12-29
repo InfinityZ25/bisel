@@ -78,7 +78,7 @@ export function webTypes(elements, version) {
   const boolean = (kind) => kind === "boolean";
   return {
     $schema: "https://raw.githubusercontent.com/JetBrains/web-types/master/schema/web-types.json",
-    name: "bisel-elements", version, "description-markup": "markdown", "js-types-syntax": "typescript",
+    name: "@bisel/elements", version, "description-markup": "markdown", "js-types-syntax": "typescript",
     contributions: {
       html: {
         elements: [

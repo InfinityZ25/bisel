@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import "bisel-elements/vue";
+import "@bisel/elements/vue";
 
 const name = ref("Alder");
 </script>

@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import type { BiselDialogElement, TableColumn } from "bisel-elements";
-import "bisel-elements/solid-1";
+import type { BiselDialogElement, TableColumn } from "@bisel/elements";
+import "@bisel/elements/solid-1";
 
 type Quote = { id: string; client: string };
 const columns: TableColumn<Quote>[] = [{ id: "client", header: "Client" }];

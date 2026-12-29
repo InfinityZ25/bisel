@@ -1,8 +1,8 @@
 import { Component, signal } from "@angular/core";
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from "@angular/forms";
-import type { TableColumn } from "bisel-elements";
-import { bisel, BiselSwitch } from "bisel-elements/angular";
-import { biselForms } from "bisel-elements/angular/forms";
+import type { TableColumn } from "@bisel/elements";
+import { bisel, BiselSwitch } from "@bisel/elements/angular";
+import { biselForms } from "@bisel/elements/angular/forms";
 
 type Quote = { id: string; client: string };
 

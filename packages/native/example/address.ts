@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BackHandler, Linking, Platform } from "react-native";
 
-import type { Direction, Scheme } from "bisel-native";
+import type { Direction, Scheme } from "@bisel/native";
 
 /** Where the gallery is, and how someone would have their phone: `?demo=button&scheme=dark&locale=es&dir=rtl&text=2&still&detail=few`. What isn't said is as the phone is. */
 export type Address = { demo?: string; scheme?: Scheme; locale?: string; dir?: Direction; text?: number; still?: boolean; detail?: "full" | "few" };

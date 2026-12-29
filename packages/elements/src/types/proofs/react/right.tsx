@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import type { BiselDialogElement, TableColumn } from "bisel-elements";
-import "bisel-elements/react";
+import type { BiselDialogElement, TableColumn } from "@bisel/elements";
+import "@bisel/elements/react";
 
 type Quote = { id: string; client: string };
 const columns: TableColumn<Quote>[] = [{ id: "client", header: "Client" }];

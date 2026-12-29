@@ -1,4 +1,4 @@
-# Adding a component to bisel-native
+# Adding a component to @bisel/native
 
 [AGENTS.md](../../AGENTS.md) and [STYLE.md](../../STYLE.md) are the law here as well: what things look like, how they move and how words are written. This says how it's done on a phone. [docs/decisions.md](docs/decisions.md) is what has been settled, and [docs/research.md](docs/research.md) says what each entry of the catalogue becomes under a thumb, and what a phone can and can't draw.
 

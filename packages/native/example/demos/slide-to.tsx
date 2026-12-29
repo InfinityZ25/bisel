@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { icon, SlideTo, Text } from "bisel-native";
-import { LockOpen, Moon } from "bisel-native/icons";
+import { icon, SlideTo, Text } from "@bisel/native";
+import { LockOpen, Moon } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

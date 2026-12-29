@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
-import { AvatarGroup, Badge, Button, Card, Count, Facts, IconButton, Person, Stage, Tag, Text, useTheme, Well } from "bisel-native";
-import { MoreHorizontal } from "bisel-native/icons";
+import { AvatarGroup, Badge, Button, Card, Count, Facts, IconButton, Person, Stage, Tag, Text, useTheme, Well } from "@bisel/native";
+import { MoreHorizontal } from "@bisel/native/icons";
 
 import { useBoth } from "../parts";
 

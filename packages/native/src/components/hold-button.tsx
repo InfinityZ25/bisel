@@ -30,7 +30,7 @@ export type HoldButtonProps = Omit<PressProps, "children" | "style" | "tint" | "
   /** What holding it does: something to be proud of, or something that can't be undone. */
   tone?: "primary" | "danger";
   size?: ButtonSize;
-  /** Before the words: one of bisel-native/icons, of lucide-react-native, or one of yours. */
+  /** Before the words: one of @bisel/native/icons, of lucide-react-native, or one of yours. */
   icon?: IconType;
   /** How long it has to be held, in milliseconds. */
   duration?: number;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { GuardedSwitch, Text, Ticker } from "bisel-native";
+import { GuardedSwitch, Text, Ticker } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

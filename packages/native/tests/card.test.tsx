@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { StyleSheet, View } from "react-native";
 
-import { Badge, Button, Card, Facts, Text, Well } from "bisel-native";
+import { Badge, Button, Card, Facts, Text, Well } from "@bisel/native";
 
 import { draw } from "./setup/screen";
 

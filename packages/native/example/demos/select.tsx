@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { Avatar, Field, Row, RowGroup, Select, type SelectOption } from "bisel-native";
-import { icon, Moon, Sun } from "bisel-native/icons";
+import { Avatar, Field, Row, RowGroup, Select, type SelectOption } from "@bisel/native";
+import { icon, Moon, Sun } from "@bisel/native/icons";
 
 import { Example, useBoth } from "../parts";
 

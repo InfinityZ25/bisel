@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { BiselProvider, type BiselProviderProps } from "bisel-native";
+import { BiselProvider, type BiselProviderProps } from "@bisel/native";
 
 /** Draws something as an app would: gestures have a root, and it's all inside of a provider. The letters are as large as they come, where React Native's own tests have them at twice that. */
 export const draw = (element: ReactElement, look: Omit<BiselProviderProps, "children"> = {}) =>

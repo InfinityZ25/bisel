@@ -1,5 +1,5 @@
 import { Component, signal } from "@angular/core";
-import { bisel } from "bisel-elements/angular";
+import { bisel } from "@bisel/elements/angular";
 
 type Quote = { id: string; client: string };
 

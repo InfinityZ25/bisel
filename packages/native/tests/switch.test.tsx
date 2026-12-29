@@ -1,7 +1,7 @@
 import { act, screen, userEvent } from "@testing-library/react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { Switch } from "bisel-native";
+import { Switch } from "@bisel/native";
 
 import { draw, pass, styleOf } from "./setup/screen";
 

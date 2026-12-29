@@ -1,5 +1,5 @@
 {
-  "name": "bisel-elements",
+  "name": "@bisel/elements",
   "version": "0.10.0",
   "description": "Bisel as custom elements: tactile components with a machined edge for Vue, Svelte, Angular, Solid, Astro, server-rendered sites and plain HTML. No dependencies.",
   "license": "MIT",

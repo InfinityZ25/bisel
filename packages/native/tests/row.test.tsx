@@ -1,8 +1,8 @@
 import { act, screen, userEvent, within } from "@testing-library/react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
-import { IconButton, Row, RowGroup } from "bisel-native";
-import { Pencil } from "bisel-native/icons";
+import { IconButton, Row, RowGroup } from "@bisel/native";
+import { Pencil } from "@bisel/native/icons";
 
 import { draw, pass } from "./setup/screen";
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Field, makeStyles, NumberStepper, Text } from "bisel-native";
+import { Field, makeStyles, NumberStepper, Text } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

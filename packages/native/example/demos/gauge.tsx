@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useFrameCallback, useSharedValue } from "react-native-reanimated";
 
-import { Button, Gauge, Slider, Text, touch } from "bisel-native";
+import { Button, Gauge, Slider, Text, touch } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

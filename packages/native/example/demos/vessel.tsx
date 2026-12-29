@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Segmented, Slider, Text, Ticker, Vessel, type VesselHandle } from "bisel-native";
+import { Button, Segmented, Slider, Text, Ticker, Vessel, type VesselHandle } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 

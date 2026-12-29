@@ -1,4 +1,4 @@
-import "bisel-elements/preact";
+import "@bisel/elements/preact";
 
 export const wrong = [
   <bisel-button variant="loud" />, // wrong: there's no such look

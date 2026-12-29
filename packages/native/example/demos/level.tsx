@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { makeMutable, useFrameCallback } from "react-native-reanimated";
 
-import { Button, Level, Slider, Text } from "bisel-native";
+import { Button, Level, Slider, Text } from "@bisel/native";
 
 import { Example, useBoth } from "../parts";
 
