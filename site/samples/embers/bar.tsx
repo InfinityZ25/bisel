@@ -1,5 +1,5 @@
 /* Along the top: which night it is, what's in the pockets, and what can be taken back. */
-import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, Popover, SoundToggle } from "bisel";
+import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, Popover, SoundToggle } from "@bisel/react";
 import { BookOpen, DoorOpen, Ellipsis, Keyboard, Layers, Map as MapIcon, Settings2, Undo2, Users } from "lucide-react";
 
 import { openBook } from "./book-state.js";

@@ -1,4 +1,4 @@
-import { Button, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Segmented, SoundToggle, cn, toast } from "bisel";
+import { Button, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, Segmented, SoundToggle, cn, toast } from "@bisel/react";
 import { ChevronDown, Keyboard, LayoutGrid, Pencil, Plus, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { Suspense, lazy, useState } from "react";
 

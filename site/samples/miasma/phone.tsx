@@ -1,5 +1,5 @@
 /* In a hand: the question on top, one thing under it, and the order a thumb away. */
-import { TabBar, type Place } from "bisel";
+import { TabBar, type Place } from "@bisel/react";
 import { FileSignature, MapPinned, SearchCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 

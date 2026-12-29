@@ -1,4 +1,4 @@
-import { Contents, cn } from "bisel";
+import { Contents, cn } from "@bisel/react";
 
 const parts = [
   { id: "timber", label: "Choosing the timber", level: 1, lines: 3 },

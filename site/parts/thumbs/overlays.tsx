@@ -1,4 +1,4 @@
-import { Button, Input, Progress, Skeleton } from "bisel";
+import { Button, Input, Progress, Skeleton } from "@bisel/react";
 import { Archive, ChevronLeft, ChevronRight, Copy, Timer, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { Delta, Stat, StatGrid } from "bisel";
+import { Delta, Stat, StatGrid } from "@bisel/react";
 
 export function Figures() {
   return (

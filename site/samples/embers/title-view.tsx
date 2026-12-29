@@ -1,5 +1,5 @@
 /* The door: where a winter begins, or where somebody comes back to one. */
-import { Button, Field, IconButton, Input, Popover, Segmented, SoundToggle } from "bisel";
+import { Button, Field, IconButton, Input, Popover, Segmented, SoundToggle } from "@bisel/react";
 import { BookOpen, Dices, Settings2, Users } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 

@@ -5,7 +5,7 @@
  * shimmer at the ends. Held, it opens into every colour there is, and the one
  * it's let go on is the car's.
  */
-import { cn, prefersReducedMotion, sound } from "bisel";
+import { cn, prefersReducedMotion, sound } from "@bisel/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { getCar, onCar } from "./garage.js";

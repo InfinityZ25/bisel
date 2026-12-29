@@ -1,4 +1,4 @@
-import { Avatar, Button, FloatingBar, HoldButton, IconButton, Slider, Ticker, WheelPicker, WheelPickerGroup, cn, toast } from "bisel";
+import { Avatar, Button, FloatingBar, HoldButton, IconButton, Slider, Ticker, WheelPicker, WheelPickerGroup, cn, toast } from "@bisel/react";
 import { BellRing, DoorOpen, Music2, Pause, PhoneOff, Play, Plus, SkipForward, Square, Timer, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 

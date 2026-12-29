@@ -1,5 +1,5 @@
 /* Everything there has been: a year to put a finger on, four lines to follow, and what still stands. */
-import { Button, EmptyState, LineChart, Panel, Segmented, addDays, cn, type DateString } from "bisel";
+import { Button, EmptyState, LineChart, Panel, Segmented, addDays, cn, type DateString } from "@bisel/react";
 import { Flame, NotebookPen } from "lucide-react";
 import { useMemo, useState } from "react";
 

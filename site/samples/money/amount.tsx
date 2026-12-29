@@ -1,4 +1,4 @@
-import { cn, createSpring, type LiveSpring, still, useComings } from "bisel";
+import { cn, createSpring, type LiveSpring, still, useComings } from "@bisel/react";
 import { Delete } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 

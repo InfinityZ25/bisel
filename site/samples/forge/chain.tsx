@@ -1,5 +1,5 @@
 /* A streak that forgives, forged: a link for every week that was kept, and one of another make where a spare one was spent. */
-import { cn, type DateString } from "bisel";
+import { cn, type DateString } from "@bisel/react";
 import { useMemo } from "react";
 
 import { chainOf, KEEPS } from "./body.js";

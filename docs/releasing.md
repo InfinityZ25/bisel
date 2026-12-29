@@ -2,7 +2,7 @@
 
 A tag makes it. Push one like `v0.10.0`, and `.github/workflows/release.yml` checks everything, packs every package here, puts them on npm and attaches the same files to a release on GitHub. Nobody types `npm publish`, and there's no token to keep: npm knows that workflow and takes packages from nowhere else.
 
-The packages are `bisel`, at the root, and whatever is in `packages/` and isn't `"private": true`. They go out together with one number.
+The packages are `@bisel/react`, at the root, and whatever is in `packages/` and isn't `"private": true`. They go out together with one number. npm turned down just `bisel`, so they share the name of an organisation there, and only its members can add to it.
 
 ## Each time
 
@@ -23,11 +23,11 @@ The packages are `bisel`, at the root, and whatever is in `packages/` and isn't 
    git push origin v0.10.0
    ```
 
-It takes about twenty minutes, nearly all of it the browser tests. Then npm looks each package over before anyone can install it: five minutes as a rule, sometimes fifteen or more. `npm view bisel dist-tags` says when it's there.
+It takes about twenty minutes, nearly all of it the browser tests. Then npm looks each package over before anyone can install it: five minutes as a rule, sometimes fifteen or more. `npm view @bisel/react dist-tags` says when it's there.
 
 ## A beta
 
-A number with a hyphen, like `0.10.0-beta.1`, goes out as `next`, and only whoever asks for `bisel@next` gets it. It can share the part of the changelog of the version it leads to. Afterwards `next` stays where it is until it's moved: `npm dist-tag add bisel@0.10.0 next`.
+A number with a hyphen, like `0.10.0-beta.1`, goes out as `next`, and only whoever asks for `@bisel/react@next` gets it. It can share the part of the changelog of the version it leads to. Afterwards `next` stays where it is until it's moved: `npm dist-tag add @bisel/react@0.10.0 next`.
 
 ## When it fails
 
@@ -36,7 +36,7 @@ A version can't be put on npm twice, even if it's taken away again.
 - **Before anything was published**: mend it, move nothing. If it only stumbled, press "Re-run failed jobs". If the code has to change, commit that, and raise the number.
 - **Half-way, with some of the packages out**: press "Re-run failed jobs". It publishes the very files it had packed, leaves alone what npm has already, and goes on from there.
 - **It says npm has another package with that number**: the contents changed and the number didn't. Raise the number, for all of them.
-- **A broken version is out**: publish a mended one with the next number, and tell whoever has the other: `npm deprecate bisel@0.10.0 "Use 0.10.1: …"`.
+- **A broken version is out**: publish a mended one with the next number, and tell whoever has the other: `npm deprecate @bisel/react@0.10.0 "Use 0.10.1: …"`.
 
 Never move a tag that has been pushed.
 
@@ -61,11 +61,11 @@ npm only trusts a workflow with a package that exists, so its name has to be the
 
    It asks you to sign in, sends npm an empty placeholder for each new name, waits until npm has looked it over, and has npm trust `release.yml`. Your browser opens to approve it, perhaps once for each package. If it stops, run it again.
 3. The rehearsal once more. It should have no warnings now.
-4. The tag, **within two days**. A trust nobody has used by then runs out. If it does, `npm trust list bisel` gives its number, `npm trust revoke bisel --id …` takes it away, and `start` makes another.
+4. The tag, **within two days**. A trust nobody has used by then runs out. If it does, `npm trust list @bisel/react` gives its number, `npm trust revoke @bisel/react --id …` takes it away, and `start` makes another.
 
 On npmjs.com a `0.0.0-placeholder` stays behind under Staged Packages. Leave it there. Rejecting it can take the whole package with it, and approving it publishes nothing anyone wants.
 
 Two things are worth doing once the first version is out:
 
 - **Only main and version tags may publish.** On GitHub, under Settings, Environments, `npm`, allow the branch `main` and the tags `v*`, and nothing else. As it is, any branch could, with a workflow of its own.
-- **No tokens.** `npm access set mfa=publish bisel`, and the same for the others. Nothing here uses one, so nothing should be able to.
+- **No tokens.** `npm access set mfa=publish @bisel/react`, and the same for the others. Nothing here uses one, so nothing should be able to.

@@ -1,4 +1,4 @@
-import { GuardedSwitch } from "bisel";
+import { GuardedSwitch } from "@bisel/react";
 
 import type { Day } from "./day.js";
 import { clack, creak } from "./effects.js";

@@ -4,7 +4,7 @@
  * that were missed, a fortnight away, a cold, a shoulder that had to be left
  * alone, and strength that comes slowly and goes quickly.
  */
-import { addDays, type DateString } from "bisel";
+import { addDays, type DateString } from "@bisel/react";
 
 import { liftOf, type LiftId } from "./lifts.js";
 import { days, makePlan, waves } from "./plan.js";

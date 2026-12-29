@@ -1,4 +1,4 @@
-import { Button, FeelSettings, Field, Panel, Segmented, Switch, toast } from "bisel";
+import { Button, FeelSettings, Field, Panel, Segmented, Switch, toast } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 import { change, useHouse } from "./house.js";

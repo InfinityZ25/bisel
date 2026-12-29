@@ -1,5 +1,5 @@
 /* What a seat looks out on. The sea is one way and the mountains the other, and changing sides turns the head. */
-import { createSpring, type LiveSpring, still } from "bisel";
+import { createSpring, type LiveSpring, still } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 

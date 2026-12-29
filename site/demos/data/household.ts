@@ -1,4 +1,4 @@
-import type { FlowLink, FlowNode } from "bisel";
+import type { FlowLink, FlowNode } from "@bisel/react";
 
 /** What a household of four took in and spent in two years, in euros: this year’s, and the year’s before. */
 const figures: [from: string, to: string, now: number, then: number][] = [

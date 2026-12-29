@@ -1,5 +1,5 @@
 /* The blow. Everything on the page is standing on the same table, so everything hops, and what's nearest hops first. */
-import { feelOf, jolt, prefersReducedMotion, shakeScreen, sound, touch } from "bisel";
+import { feelOf, jolt, prefersReducedMotion, shakeScreen, sound, touch } from "@bisel/react";
 
 import type { Edge, createDust } from "./dust.js";
 

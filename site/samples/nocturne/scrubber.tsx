@@ -1,4 +1,4 @@
-import { followPress, sound, touch, useRelease } from "bisel";
+import { followPress, sound, touch, useRelease } from "@bisel/react";
 import { useEffect, useRef, type PointerEvent } from "react";
 
 import { useProjector, useTick } from "./booth.js";

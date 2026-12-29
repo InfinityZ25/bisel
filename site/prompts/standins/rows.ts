@@ -1,4 +1,4 @@
-import { columns } from "bisel";
+import { columns } from "@bisel/react";
 
 const HOUR = 3_600_000;
 export const APIARIES = ["Orchard", "Heath", "Lime avenue"];

@@ -1,5 +1,5 @@
 /* What the ring opens. All of it comes up from the bottom of a phone, and goes back when it's thrown. */
-import { Button, Checkbox, Dialog, FeelSettings, Input, Kbd, NumberStepper, Panel, PanelSection, Reveal, Segmented, Switch, Textarea, toast } from "bisel";
+import { Button, Checkbox, Dialog, FeelSettings, Input, Kbd, NumberStepper, Panel, PanelSection, Reveal, Segmented, Switch, Textarea, toast } from "@bisel/react";
 import { Flag, Play, RotateCcw } from "lucide-react";
 import { useState } from "react";
 

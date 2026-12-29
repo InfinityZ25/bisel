@@ -1,5 +1,5 @@
 /* What was worked, and how much of it is still in there. It cools by the day, and tomorrow can be looked at already. */
-import { Slider, addDays, cn } from "bisel";
+import { Slider, addDays, cn } from "@bisel/react";
 import { useMemo, useState } from "react";
 
 import type { State } from "./act.js";

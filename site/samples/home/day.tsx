@@ -1,4 +1,4 @@
-import { cn, createSpring, holdCursor, prefersReducedMotion, project, rubberband, velocityTracker } from "bisel";
+import { cn, createSpring, holdCursor, prefersReducedMotion, project, rubberband, velocityTracker } from "@bisel/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 import type { Light } from "./light.js";

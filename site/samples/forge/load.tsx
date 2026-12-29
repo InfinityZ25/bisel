@@ -1,5 +1,5 @@
 /* Four weeks of one lift: what's asked for, and over it what was done, as hot as it was hard. A point is a day, and pressing it opens that day below. */
-import { Segmented } from "bisel";
+import { Segmented } from "@bisel/react";
 import { useState, type CSSProperties } from "react";
 
 import { heatColor } from "./fire.js";

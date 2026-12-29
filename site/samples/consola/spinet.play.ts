@@ -3,7 +3,7 @@
  * turn it is. It draws while something moves, and is asleep the rest of the
  * time, however long somebody looks for a key.
  */
-import { getFeel } from "bisel";
+import { getFeel } from "@bisel/react";
 
 import { makeBand, type Band } from "./band.js";
 import { makeClock } from "./clock.js";

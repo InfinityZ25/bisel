@@ -4,7 +4,7 @@
  * and that's the page's own focus, so it's read out and it's pressed as any
  * other hand would.
  */
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 import { rumble, startPads, type PadButton, type PadMore } from "../../parts/pad/pad.js";

@@ -1,4 +1,4 @@
-import { Rearrange } from "bisel";
+import { Rearrange } from "@bisel/react";
 
 import { clock, filmOf, type FilmId } from "./films.js";
 import { resumeAt, type Profile } from "./model.js";

@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Heatmap } from "bisel";
+import { Card, ChartHeader, Heatmap } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 import { comers, crossings, DAY, electricity, hours, meadows, posts, ROAD, road, YEAR } from "./data/matrices.js";

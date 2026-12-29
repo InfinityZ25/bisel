@@ -1,4 +1,4 @@
-import { Backdrop, Button, Card, HoldButton, IconButton, aurora, collect, rain, sound, stars, topo, water, type BackdropKind } from "bisel";
+import { Backdrop, Button, Card, HoldButton, IconButton, aurora, collect, rain, sound, stars, topo, water, type BackdropKind } from "@bisel/react";
 import { Check, Eye, EyeOff, Play } from "lucide-react";
 import { useEffect, useRef } from "react";
 

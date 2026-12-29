@@ -1,4 +1,4 @@
-import { Badge, Button, Input, Tag, cn, tagColors } from "bisel";
+import { Badge, Button, Input, Tag, cn, tagColors } from "@bisel/react";
 import { Check, Hammer, Search } from "lucide-react";
 import type { ReactNode } from "react";
 

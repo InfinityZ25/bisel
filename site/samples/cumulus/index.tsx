@@ -1,4 +1,4 @@
-import { Button, cn, TabBar } from "bisel";
+import { Button, cn, TabBar } from "@bisel/react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { SampleFrame } from "../../parts/sample.js";

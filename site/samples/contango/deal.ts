@@ -1,4 +1,4 @@
-import { sound, toast, touch } from "bisel";
+import { sound, toast, touch } from "@bisel/react";
 
 import { useSeen } from "./beat.js";
 import { reveal } from "./dock-bar.js";

@@ -1,4 +1,4 @@
-import { FeelSettings, Slider, canTouch, useFeel } from "bisel";
+import { FeelSettings, Slider, canTouch, useFeel } from "@bisel/react";
 import { Gamepad } from "lucide-react";
 
 import { rumble, usePads } from "../../parts/pad/pad.js";

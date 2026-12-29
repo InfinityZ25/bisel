@@ -1,4 +1,4 @@
-import { Button, cn, CopyButton, createSpring, holdCursor, type LiveSpring, prefersReducedMotion, project, Slider, still, Swap, Ticker, velocityTracker } from "bisel";
+import { Button, cn, CopyButton, createSpring, holdCursor, type LiveSpring, prefersReducedMotion, project, Slider, still, Swap, Ticker, velocityTracker } from "@bisel/react";
 import { RotateCcw, Snowflake } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 

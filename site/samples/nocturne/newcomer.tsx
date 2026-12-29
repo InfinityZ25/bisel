@@ -1,4 +1,4 @@
-import { Button, Dialog, Field, Input, sound } from "bisel";
+import { Button, Dialog, Field, Input, sound } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 import { change } from "./house.js";

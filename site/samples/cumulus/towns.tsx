@@ -1,4 +1,4 @@
-import { cn, Ticker } from "bisel";
+import { cn, Ticker } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { towns, type Town } from "./model/island.js";

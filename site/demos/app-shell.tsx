@@ -1,4 +1,4 @@
-import { AppShell, Avatar, Facts, MobileNav, Sidebar, SidebarGroup, SidebarLink, TopBar } from "bisel";
+import { AppShell, Avatar, Facts, MobileNav, Sidebar, SidebarGroup, SidebarLink, TopBar } from "@bisel/react";
 import { CalendarDays, FileText, Hammer, LayoutDashboard, Settings2, Users } from "lucide-react";
 import { useState } from "react";
 

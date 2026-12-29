@@ -1,5 +1,5 @@
 /* A creature at the edge of the light: the place it stands, and the plate over its head that says how it is and what it's about to do. */
-import { HandTarget, Meter, Popover, cn } from "bisel";
+import { HandTarget, Meter, Popover, cn } from "@bisel/react";
 import type { CSSProperties, Ref } from "react";
 
 import { beastOf, type BeastName } from "./art/beasts.js";

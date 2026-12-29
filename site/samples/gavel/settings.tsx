@@ -1,5 +1,5 @@
 /* How he goes about it, and how much of it is heard and felt. */
-import { FeelSettings, Segmented } from "bisel";
+import { FeelSettings, Segmented } from "@bisel/react";
 
 import { change } from "./keep.js";
 import type { Pace } from "./sale.js";

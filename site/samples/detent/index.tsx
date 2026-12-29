@@ -1,5 +1,5 @@
 /* Detent: three machines on a bench, to be taken hold of. What you see is worked out from how each one works, and nothing is played back. */
-import { IconButton, Segmented, SoundToggle, prefersReducedMotion } from "bisel";
+import { IconButton, Segmented, SoundToggle, prefersReducedMotion } from "@bisel/react";
 import { ArrowDownToDot, RotateCcw, RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 

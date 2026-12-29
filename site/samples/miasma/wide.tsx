@@ -1,5 +1,5 @@
 /* At a desk: the question over everything, then the town and what's asked about it side by side, and under each what came of it. */
-import { Card } from "bisel";
+import { Card } from "@bisel/react";
 
 import { Clues } from "./clues/index.js";
 import { Question } from "./lead.js";

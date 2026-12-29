@@ -1,5 +1,5 @@
 /* What's done to the car from a pocket besides opening it: warming it, finding it, filling it. */
-import { Button, Dial, Slider, Ticker, Vessel, sound } from "bisel";
+import { Button, Dial, Slider, Ticker, Vessel, sound } from "@bisel/react";
 import { Megaphone, Plug, Power, SunMedium } from "lucide-react";
 import { useEffect, useState } from "react";
 

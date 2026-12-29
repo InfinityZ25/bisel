@@ -1,4 +1,4 @@
-import { Button, NavBar, NavMenuLink, Segmented, type NavBarProps, type NavMenuItem } from "bisel";
+import { Button, NavBar, NavMenuLink, Segmented, type NavBarProps, type NavMenuItem } from "@bisel/react";
 import { Armchair, BookOpen, DoorOpen, Leaf, Table2, TreePine } from "lucide-react";
 import { useState } from "react";
 

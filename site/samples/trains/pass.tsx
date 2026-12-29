@@ -1,5 +1,5 @@
 /* A boarding pass: it comes out of a slot, turns over under a finger, and its stub tears off along the holes. */
-import { cn, createSpring, formatDate, holdCursor, type LiveSpring, project, still, useSettings, velocityTracker } from "bisel";
+import { cn, createSpring, formatDate, holdCursor, type LiveSpring, project, still, useSettings, velocityTracker } from "@bisel/react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from "react";
 
 import { chance, clock, lasts, seatOf, seated, span, town, type Ticket } from "./data.js";

@@ -1,4 +1,4 @@
-import { Checkbox, ColorSwatches, Combobox, DateInput, DateRangeInput, Dial, FileList, FileRow, FilterSelect, Input, NumberStepper, PinInput, RadioGroup, Rating, Segmented, Select, Slider, Switch, TagPicker, ToggleButton, WheelPicker, WheelPickerGroup } from "bisel";
+import { Checkbox, ColorSwatches, Combobox, DateInput, DateRangeInput, Dial, FileList, FileRow, FilterSelect, Input, NumberStepper, PinInput, RadioGroup, Rating, Segmented, Select, Slider, Switch, TagPicker, ToggleButton, WheelPicker, WheelPickerGroup } from "@bisel/react";
 import type { ReactNode } from "react";
 
 import { Row, none } from "./pieces.js";

@@ -1,5 +1,5 @@
 /* The rows of the list, as things on the screen. */
-import { springEasing } from "bisel";
+import { springEasing } from "@bisel/react";
 
 import { still } from "./hand.js";
 

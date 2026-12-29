@@ -1,4 +1,4 @@
-import { Slider, Toolbar, toast, type ToolbarItem } from "bisel";
+import { Slider, Toolbar, toast, type ToolbarItem } from "@bisel/react";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Hand, Italic, Link, List, ListOrdered, MousePointer2, Pencil, Redo2, Square, Underline, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { useState } from "react";
 

@@ -1,4 +1,4 @@
-import { ActionBar, Avatar, Button, Checkbox, ContextMenu, Glide, IconButton, Menu, MenuItem, MenuSeparator, Popover, Rearrange, SearchInput, Submenu, Swap, SwipeRow, Tag, Ticker, cn } from "bisel";
+import { ActionBar, Avatar, Button, Checkbox, ContextMenu, Glide, IconButton, Menu, MenuItem, MenuSeparator, Popover, Rearrange, SearchInput, Submenu, Swap, SwipeRow, Tag, Ticker, cn } from "@bisel/react";
 import { Archive, CheckCheck, ChevronLeft, Clock, Inbox, Mail, MailOpen, Tags, UserRound } from "lucide-react";
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 

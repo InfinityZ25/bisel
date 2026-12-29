@@ -1,5 +1,5 @@
 /* Where you stop: the shelf by the door, what's left after a fight, a fire, a trader, and what's lying in the snow. */
-import { Button, burst, cn, refuse, sound } from "bisel";
+import { Button, burst, cn, refuse, sound } from "@bisel/react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import type { SceneName } from "./art/scenes.js";

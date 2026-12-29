@@ -1,4 +1,4 @@
-import type { PriceLine, PriceMark } from "bisel";
+import type { PriceLine, PriceMark } from "@bisel/react";
 
 import { gainOf, outcomeOf, positionOf, sayCount, sayGain, sayShare, type Account, type Draft } from "./model/account.js";
 import { midnightOf, momentOf } from "./model/day.js";

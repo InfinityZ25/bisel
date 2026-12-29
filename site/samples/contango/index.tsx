@@ -1,5 +1,5 @@
 /* Contango: a trading desk, for paper money. The market in it trades by itself, and nobody can lose a penny. */
-import { BiselProvider, useSettings } from "bisel";
+import { BiselProvider, useSettings } from "@bisel/react";
 import { Suspense, lazy, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 // The charts come a moment later, and their colours with them. The lists and the ladder are drawn in the same ones, and are there first.

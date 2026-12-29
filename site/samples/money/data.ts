@@ -2,7 +2,7 @@
  * One list of payments. Every balance, total, pot and bar on the page is added
  * up from it, in cents, so they always agree.
  */
-import { addDays, splitISO, weekday, type DateString } from "bisel";
+import { addDays, splitISO, weekday, type DateString } from "@bisel/react";
 
 export const TODAY: DateString = "2027-02-18";
 export const YOU = "Ines Falk";

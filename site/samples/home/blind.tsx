@@ -1,4 +1,4 @@
-import { cn, holdCursor, prefersReducedMotion, project, rubberband, Ticker, velocityTracker } from "bisel";
+import { cn, holdCursor, prefersReducedMotion, project, rubberband, Ticker, velocityTracker } from "@bisel/react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 import type { RoomId } from "./flat.js";

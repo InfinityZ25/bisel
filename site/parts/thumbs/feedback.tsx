@@ -1,4 +1,4 @@
-import { Combo, EmptyState, FeelSettings, LitText, Notice, Progress, Skeleton, Spinner, Vessel } from "bisel";
+import { Combo, EmptyState, FeelSettings, LitText, Notice, Progress, Skeleton, Spinner, Vessel } from "@bisel/react";
 import { Hammer } from "lucide-react";
 import type { ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import type { WebLink, WebNode } from "bisel";
+import type { WebLink, WebNode } from "@bisel/react";
 
 import { once, seeded } from "./random.js";
 

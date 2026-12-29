@@ -1,4 +1,4 @@
-import { Button, EmptyState, Rearrange, SearchInput, Select, ToggleButton } from "bisel";
+import { Button, EmptyState, Rearrange, SearchInput, Select, ToggleButton } from "@bisel/react";
 import { SearchX } from "lucide-react";
 import { useDeferredValue, useId } from "react";
 

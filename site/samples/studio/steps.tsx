@@ -1,4 +1,4 @@
-import { Glide, ToggleButton, cn } from "bisel";
+import { Glide, ToggleButton, cn } from "@bisel/react";
 import { memo, useEffect, useRef, useState, type CSSProperties, type Dispatch, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 
 import { PAINTED, STEPS, tracks, type Channel, type Pattern, type Step } from "./data.js";

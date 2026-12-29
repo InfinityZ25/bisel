@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Card, EmptyState, IconButton, LineChart, Stat, StatGrid } from "bisel";
+import { Button, ButtonLink, Card, EmptyState, IconButton, LineChart, Stat, StatGrid } from "@bisel/react";
 import { ArrowLeft, Check, RotateCcw, Send, Warehouse } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

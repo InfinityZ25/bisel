@@ -3,7 +3,7 @@
  * takes. It draws while there's something to see move, and nothing in it waits
  * for a picture to know what time it is.
  */
-import { getFeel } from "bisel";
+import { getFeel } from "@bisel/react";
 
 import { makeBand, type Band } from "./band.js";
 import { makeClock } from "./clock.js";

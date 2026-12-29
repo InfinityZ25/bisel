@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Checkbox, IconButton, LineChart, SearchInput, Segmented, Slider, Switch, cn } from "bisel";
+import { Badge, Button, Card, Checkbox, IconButton, LineChart, SearchInput, Segmented, Slider, Switch, cn } from "@bisel/react";
 import { LocateFixed, Waves } from "lucide-react";
 import { useState } from "react";
 

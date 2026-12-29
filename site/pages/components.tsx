@@ -1,4 +1,4 @@
-import { fold, SearchInput } from "bisel";
+import { fold, SearchInput } from "@bisel/react";
 import { useState } from "react";
 
 import { catalog } from "../catalog.js";

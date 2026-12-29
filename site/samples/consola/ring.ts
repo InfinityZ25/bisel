@@ -3,7 +3,7 @@
  * that going from a small key to a large cartridge moves and stretches them and
  * lays nothing out again. It's over dialogs too, and it carries the lamp along.
  */
-import { createPose, everyFrame, layAbove, moveLamp } from "bisel";
+import { createPose, everyFrame, layAbove, moveLamp } from "@bisel/react";
 
 import type { Box, Way } from "../../parts/pad/way.js";
 

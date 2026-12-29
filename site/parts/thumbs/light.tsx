@@ -1,4 +1,4 @@
-import { Backdrop, Lit, Surface, Tilt, silk } from "bisel";
+import { Backdrop, Lit, Surface, Tilt, silk } from "@bisel/react";
 import type { ReactNode } from "react";
 
 import { lampFoil, windowFoil } from "../foils.js";

@@ -1,5 +1,5 @@
 /* Every place there is to eat and drink: how many go there, and how many of them fell ill. */
-import { Button, Scatter } from "bisel";
+import { Button, Scatter } from "@bisel/react";
 import { useMemo } from "react";
 
 import { count, usePassing } from "../cases.js";

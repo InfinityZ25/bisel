@@ -2,7 +2,7 @@
  * A book, open. A leaf is turned by its edge, by hand, and falls over by itself
  * once it's past the top. In a narrow window it's a pad: one page at a time.
  */
-import { createSpring, project, sound, still, velocityTracker, type LiveSpring } from "bisel";
+import { createSpring, project, sound, still, velocityTracker, type LiveSpring } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export type Side = "plate" | "text" | "whole";

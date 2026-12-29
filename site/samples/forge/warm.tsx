@@ -3,7 +3,7 @@
  * of what's pressed, the page. Each is drawn once as it looks by that light, and
  * then only seen more or less of. For the whole minute nothing has to run.
  */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import type { Fire } from "./act.js";

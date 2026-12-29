@@ -1,4 +1,4 @@
-import { Contents, TextLink } from "bisel";
+import { Contents, TextLink } from "@bisel/react";
 import parts from "virtual:functions";
 
 import { Calls } from "../parts/call.js";

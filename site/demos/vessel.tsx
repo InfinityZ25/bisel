@@ -1,4 +1,4 @@
-import { Button, Segmented, Slider, Ticker, Vessel } from "bisel";
+import { Button, Segmented, Slider, Ticker, Vessel } from "@bisel/react";
 import { Droplets, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 

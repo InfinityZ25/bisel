@@ -1,4 +1,4 @@
-import { cn, onSize } from "bisel";
+import { cn, onSize } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import type { FilmId } from "./films.js";

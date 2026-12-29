@@ -1,5 +1,5 @@
 /* Everything that can be done to a conversation. Keys, buttons, menus, swipes and drops all end up here. */
-import { toast } from "bisel";
+import { toast } from "@bisel/react";
 import type { Dispatch } from "react";
 
 import { ME, type Item, type Thread } from "./data.js";

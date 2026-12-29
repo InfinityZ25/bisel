@@ -50,13 +50,13 @@ const weigh = (code) => gzipSync(code, { level: 9 }).length / 1000;
 /** What's left of Bisel when a page only wants one thing from it. */
 async function weightOf(name) {
   if (name.endsWith(".css")) return weigh(readFileSync(`dist/${name}`));
-  const page = name === "*" ? 'export * from "bisel";' : `export { ${name} } from "bisel";`;
+  const page = name === "*" ? 'export * from "@bisel/react";' : `export { ${name} } from "@bisel/react";`;
   const bundle = await rolldown({
     input: "page",
     external: /^react(-dom)?(\/|$)/,
     platform: "browser",
     logLevel: "silent",
-    plugins: [{ name: "page", resolveId: (id) => (id === "page" ? id : id === "bisel" ? resolve("dist/index.js") : null), load: (id) => (id === "page" ? page : null) }],
+    plugins: [{ name: "page", resolveId: (id) => (id === "page" ? id : id === "@bisel/react" ? resolve("dist/index.js") : null), load: (id) => (id === "page" ? page : null) }],
   });
   const { output } = await bundle.generate({ format: "esm", minify: true });
   return weigh(output[0].code);

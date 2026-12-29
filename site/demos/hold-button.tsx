@@ -1,4 +1,4 @@
-import { Button, HoldButton, Notice, Reveal } from "bisel";
+import { Button, HoldButton, Notice, Reveal } from "@bisel/react";
 import { Flame, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 

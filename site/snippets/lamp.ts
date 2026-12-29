@@ -1,4 +1,4 @@
-import { underLamp } from "bisel";
+import { underLamp } from "@bisel/react";
 
 /** Turns a needle to the light. */
 export const follow = (needle: HTMLElement) =>

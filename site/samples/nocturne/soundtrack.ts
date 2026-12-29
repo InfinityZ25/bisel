@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from "react";
 
-import { audio, getFeel, useFeel } from "bisel";
+import { audio, getFeel, useFeel } from "@bisel/react";
 import { useProjector, useShowing, useTick } from "./booth.js";
 import type { FilmId } from "./films.js";
 import { getHouse, useHouse } from "./house.js";

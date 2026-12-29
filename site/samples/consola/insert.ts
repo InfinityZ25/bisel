@@ -1,5 +1,5 @@
 /* From the moment somebody says "play" until it's played: into the slot, a breath, and it opens. All the way there it can be called off. */
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { find, prepare, url, useGo } from "../../router.js";

@@ -1,5 +1,5 @@
 /* What time it is, what time it will be, and whether it's dark. */
-import { useAppearance } from "bisel";
+import { useAppearance } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 import { useReadings } from "./world.js";

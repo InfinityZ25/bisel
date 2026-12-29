@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, IconButton, Meter, SortableList, Ticker, Well, sound } from "bisel";
+import { Button, Card, EmptyState, IconButton, Meter, SortableList, Ticker, Well, sound } from "@bisel/react";
 import { ArrowDownToLine, AudioLines, Box, Cpu, Pause, Play, Wallpaper, X } from "lucide-react";
 
 import { Picture, inkOf } from "./cart.js";

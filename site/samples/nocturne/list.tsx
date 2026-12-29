@@ -1,4 +1,4 @@
-import { Button, EmptyState, IconButton, Menu, MenuItem, SortableList, Ticker, sound, toast } from "bisel";
+import { Button, EmptyState, IconButton, Menu, MenuItem, SortableList, Ticker, sound, toast } from "@bisel/react";
 import { Clapperboard, Ellipsis, ListVideo, Play, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 

@@ -65,7 +65,7 @@ What’s on it, from the top:
 4. The records: a \`FilterBar\` with a \`SearchInput\` (\`className="w-full sm:w-64"\`, or it takes the row) and two \`FilterSelect\`s, and right under it a \`Table\`.
 
 How the table works:
-- What’s typed and what’s chosen narrow it together. Compare with \`fold()\` from "bisel", so “jose” finds José. Keep the filters in state and work out the rows while drawing, not in an effect.
+- What’s typed and what’s chosen narrow it together. Compare with \`fold()\` from "@bisel/react", so “jose” finds José. Keep the filters in state and work out the rows while drawing, not in an effect.
 - \`FilterBar\` gets \`active\` when anything narrows it, and \`onClear\` that brings all of it back. How many are left goes in \`aside\`.
 - A column sorts when it has \`sortBy\`. Figures have \`numeric\`. A state is a \`Badge\` or a \`Stage\`, with a \`tone\` only when it means something.
 - \`columns\` are outside the component, or in \`useMemo\` when their buttons need its state. Made on every draw, they draw every row again.
@@ -92,7 +92,7 @@ It’s done when:
 {{have}}
 
 The page:
-- It fills the window (\`min-h-dvh\`) with a \`Backdrop\` behind it: \`import { Backdrop, topo } from "bisel"\`, then \`<Backdrop kind={topo} quiet="middle">\` inside a \`relative isolate\` element, or round the content. One backdrop, and nothing else that moves.
+- It fills the window (\`min-h-dvh\`) with a \`Backdrop\` behind it: \`import { Backdrop, topo } from "@bisel/react"\`, then \`<Backdrop kind={topo} quiet="middle">\` inside a \`relative isolate\` element, or round the content. One backdrop, and nothing else that moves.
 - In the middle one \`Card\`, at most 24rem wide, with the product’s name over it. It fits on a phone lying down, so it scrolls instead of being cut.
 
 The first step is a \`Form\`:
@@ -129,7 +129,7 @@ It’s done when:
 2. Say it as a theme. Start from the main colour, and add only what differs from the original:
 
 \`\`\`ts
-import { accentFromHex, themeCode, themeCss, highlightClash, type Theme } from "bisel";
+import { accentFromHex, themeCode, themeCss, highlightClash, type Theme } from "@bisel/react";
 
 const look: Partial<Theme> = {
   ...accentFromHex("#0f766e"), // its hue and its strength. How light it is, Bisel decides, so words stay readable.
@@ -155,7 +155,7 @@ Easy to get wrong:
 
 It’s done when someone who knows the app can’t say which buttons are new, and you’ve told me the code, what you changed from the original and why.
 
-How themes work: node_modules/bisel/dist/docs/guides/theming.md, or ${home}/docs/theming.md`,
+How themes work: node_modules/@bisel/react/dist/docs/guides/theming.md, or ${home}/docs/theming.md`,
   },
   {
     id: "move",
@@ -176,7 +176,7 @@ What becomes what:
 - A dialog’s parts become props, and its trigger becomes a button with state:
 
 \`\`\`tsx
-import { Button, Dialog } from "bisel";
+import { Button, Dialog } from "@bisel/react";
 import { useState } from "react";
 
 export function Rename() {
@@ -204,7 +204,7 @@ It’s done when:
 - Nothing imports the old library for these, and what’s left of it is on a list for me.
 - ${done}
 
-Every other name: node_modules/bisel/dist/docs/guides/names.md, or ${home}/docs/names.md`,
+Every other name: node_modules/@bisel/react/dist/docs/guides/names.md, or ${home}/docs/names.md`,
   },
   {
     id: "louder",
@@ -246,7 +246,7 @@ It’s done when:
 - Scrolling and typing are as quick as before, on a phone too.
 - ${done}
 
-What there is: node_modules/bisel/dist/docs/index.md, or ${home}/llms.txt`,
+What there is: node_modules/@bisel/react/dist/docs/index.md, or ${home}/llms.txt`,
   },
   {
     id: "check",
@@ -255,7 +255,7 @@ What there is: node_modules/bisel/dist/docs/index.md, or ${home}/llms.txt`,
     prompt: `Check this page against Bisel’s rules, and fix what breaks them. Go through the list in order. For each thing you find say where it is, what’s wrong and what you did. If something is right, don’t mention it.
 
 What can be found by reading:
-1. Something written by hand that Bisel has: a modal, a menu, a tooltip, a spinner, tabs, a toast. Look in node_modules/bisel/dist/docs/index.md.
+1. Something written by hand that Bisel has: a modal, a menu, a tooltip, a spinner, tabs, a toast. Look in node_modules/@bisel/react/dist/docs/index.md.
 2. Colours that aren’t tokens: hex, rgb, \`gray-500\`, \`dark:\`, \`bg-white\`, \`text-black\`. Use \`bg-canvas\`, \`bg-surface\`, \`text-ink\`, \`text-ink-2\`, \`text-ink-3\`, \`border-line\`, \`bg-accent text-on-accent\`, \`bg-accent-soft text-accent-ink\`, and \`good\`, \`warn\`, \`bad\` for states.
 3. More than one primary button in view. Keep the one most people came for.
 4. Borders, shadows or \`ring-…\` on a \`Button\`, \`Card\`, \`Table\`, \`Well\` or anything else that has an edge. A card inside a card.
@@ -275,6 +275,6 @@ What can only be found by looking, at 390 and 1280 pixels, in light and in dark:
 
 At the end, give me the one change that would improve it most that isn’t on this list.
 
-The rules in full: node_modules/bisel/STYLE.md, or ${home}/docs/style.md`,
+The rules in full: node_modules/@bisel/react/STYLE.md, or ${home}/docs/style.md`,
   },
 ];

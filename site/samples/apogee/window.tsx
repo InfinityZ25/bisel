@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { Suspense, lazy, memo, useEffect, useRef, useState, type RefObject } from "react";
 
 import { look, written, type Light } from "./camera.js";

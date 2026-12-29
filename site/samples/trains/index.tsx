@@ -1,5 +1,5 @@
 /* Meridian, a railway along a coast that isn't on any map. One page: search, train, seat, names. The tickets are the same page, with a clock where the search was. */
-import { Avatar, Button, cn, FloatingBar, formatDate, morph, Reveal, still, Swap, TabLinks, Ticker, toast, useSettings } from "bisel";
+import { Avatar, Button, cn, FloatingBar, formatDate, morph, Reveal, still, Swap, TabLinks, Ticker, toast, useSettings } from "@bisel/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import { SampleFrame } from "../../parts/sample.js";

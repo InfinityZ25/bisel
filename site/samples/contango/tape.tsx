@@ -1,4 +1,4 @@
-import { Popover, cn } from "bisel";
+import { Popover, cn } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { hairline, words } from "./canvas.js";

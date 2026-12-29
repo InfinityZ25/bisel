@@ -1,4 +1,4 @@
-import { Button, EmptyState, HoldButton, Segmented, cn } from "bisel";
+import { Button, EmptyState, HoldButton, Segmented, cn } from "@bisel/react";
 import { memo } from "react";
 
 import type { Day, Entry } from "./day.js";

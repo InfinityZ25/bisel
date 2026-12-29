@@ -1,4 +1,4 @@
-import { AppearancePicker, AppearanceToggle, BackLink, Badge, Breadcrumbs, Button, PageHeader } from "bisel";
+import { AppearancePicker, AppearanceToggle, BackLink, Badge, Breadcrumbs, Button, PageHeader } from "@bisel/react";
 
 /** What this page is, and what can be done from it. */
 export function Header() {

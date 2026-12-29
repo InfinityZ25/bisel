@@ -1,4 +1,4 @@
-import type { CrossFilter } from "bisel";
+import type { CrossFilter } from "@bisel/react";
 
 import { bell, seeded } from "./random.js";
 

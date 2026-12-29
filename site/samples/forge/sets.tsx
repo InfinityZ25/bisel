@@ -1,5 +1,5 @@
 /* Today's page: every lift, what's asked for and what was done. What was written down wrong is put right here. */
-import { IconButton, NumberStepper, Reveal, SwipeRow, cn } from "bisel";
+import { IconButton, NumberStepper, Reveal, SwipeRow, cn } from "@bisel/react";
 import { Flame, Trash2 } from "lucide-react";
 import { useState } from "react";
 

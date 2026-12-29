@@ -1,4 +1,4 @@
-import { Button, Card, Field, Input, Switch, accentFromHex, Badge, CopyButton, Slider } from "bisel";
+import { Button, Card, Field, Input, Switch, accentFromHex, Badge, CopyButton, Slider } from "@bisel/react";
 import { useState } from "react";
 
 import { ThemePanel } from "../parts/theme-panel.js";

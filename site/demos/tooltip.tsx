@@ -1,4 +1,4 @@
-import { Button, HoverCard, IconButton, InfoTip, Tooltip } from "bisel";
+import { Button, HoverCard, IconButton, InfoTip, Tooltip } from "@bisel/react";
 import { Archive, Copy, Printer, Send, Undo2 } from "lucide-react";
 
 /** A few words about a control. The first waits half a second. After that it's one bubble, which goes along the row with the pointer and takes the size of what it says. */

@@ -1,4 +1,4 @@
-import { Button, FeelSettings, IconButton, Popover, Segmented, SoundToggle, Ticker, toast } from "bisel";
+import { Button, FeelSettings, IconButton, Popover, Segmented, SoundToggle, Ticker, toast } from "@bisel/react";
 import { AppWindow, ChevronDown, Columns2, Grid2x2, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { useState, type ReactNode } from "react";
 

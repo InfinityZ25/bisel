@@ -1,4 +1,4 @@
-import { Avatar, Button, cn, createSpring, Dialog, holdCursor, type LiveSpring, rubberband, still, Ticker } from "bisel";
+import { Avatar, Button, cn, createSpring, Dialog, holdCursor, type LiveSpring, rubberband, still, Ticker } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { YOU, people, type Payment } from "./data.js";

@@ -1,4 +1,4 @@
-import { cn, Ticker } from "bisel";
+import { cn, Ticker } from "@bisel/react";
 import { Shirt } from "lucide-react";
 import { useEffect, useMemo, useRef, useSyncExternalStore, type PointerEvent, type ReactNode, type RefObject } from "react";
 

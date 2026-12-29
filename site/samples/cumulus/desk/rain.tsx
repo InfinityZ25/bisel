@@ -1,4 +1,4 @@
-import { Button, sound, Ticker, toast, touch } from "bisel";
+import { Button, sound, Ticker, toast, touch } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { DAY, midnight } from "../model/heavens.js";

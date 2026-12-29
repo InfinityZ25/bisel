@@ -1,4 +1,4 @@
-import { cn, still } from "bisel";
+import { cn, still } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { useProjector, useTick } from "./booth.js";

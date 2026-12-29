@@ -3,7 +3,7 @@
  * says where the coal stands in it, and the room is lit from there, as strongly
  * as the coal burns.
  */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { makeStage, type Stage } from "./art/stage.js";

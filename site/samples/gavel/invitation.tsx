@@ -1,5 +1,5 @@
 /* The card that asks you to come. The better they know you, the better the paper. */
-import { Tilt } from "bisel";
+import { Tilt } from "@bisel/react";
 
 import { chairOf, tierOf, type Coming, type House } from "./house.js";
 

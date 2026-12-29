@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Horizon, Segmented, TimeChart, useChartLink } from "bisel";
+import { Card, ChartHeader, Horizon, Segmented, TimeChart, useChartLink } from "@bisel/react";
 import { useState } from "react";
 
 import { APIARIES, GAUGES, hives, river } from "./data/rows.js";

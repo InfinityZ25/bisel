@@ -1,4 +1,4 @@
-import { Button, Card, Distribution, Heatmap, Horizon, IconButton, Scatter, Segmented, Tag, useCrossfilter, useNarrowed, useStandouts, type Crossfilter } from "bisel";
+import { Button, Card, Distribution, Heatmap, Horizon, IconButton, Scatter, Segmented, Tag, useCrossfilter, useNarrowed, useStandouts, type Crossfilter } from "@bisel/react";
 import { Maximize, Minimize, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 

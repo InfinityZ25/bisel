@@ -1,4 +1,4 @@
-import { ButtonLink } from "bisel";
+import { ButtonLink } from "@bisel/react";
 import type { ReactNode } from "react";
 import { places } from "virtual:docs-index";
 

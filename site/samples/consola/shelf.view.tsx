@@ -1,4 +1,4 @@
-import { createSpring, followPress, holdCursor, prefersReducedMotion, rubberband, swallowClick, useRelease, velocityTracker, type LiveSpring } from "bisel";
+import { createSpring, followPress, holdCursor, prefersReducedMotion, rubberband, swallowClick, useRelease, velocityTracker, type LiveSpring } from "@bisel/react";
 import { useEffect, useImperativeHandle, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type Ref } from "react";
 
 import { Cart, inkOf } from "./cart.js";

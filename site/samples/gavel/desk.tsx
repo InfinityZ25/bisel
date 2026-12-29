@@ -1,5 +1,5 @@
 /* Before a sale: what's coming, what you'll spend, where you'll sit, and a card that asks you to come. */
-import { Button, ButtonLink, Card, Meter, Popover, Slider, Ticker, cn, sound } from "bisel";
+import { Button, ButtonLink, Card, Meter, Popover, Slider, Ticker, cn, sound } from "@bisel/react";
 import { BookOpen, Check, Mail } from "lucide-react";
 import { useEffect, useRef } from "react";
 

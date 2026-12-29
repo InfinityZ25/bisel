@@ -1,5 +1,5 @@
 /* Five ways to look at the same people, one at a time. */
-import { Segmented, cn } from "bisel";
+import { Segmented, cn } from "@bisel/react";
 import { Suspense, lazy } from "react";
 
 import { set, useStore, type Tab } from "../store.js";

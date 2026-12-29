@@ -1,4 +1,4 @@
-import type { WebLink, WebNode } from "bisel";
+import type { WebLink, WebNode } from "@bisel/react";
 
 export const PARTS = ["Orders", "Stock", "Accounts"];
 const nodes: WebNode[] = PARTS.flatMap((part, kind) => Array.from({ length: 40 }, (_, at) => ({ id: at === 1 ? `${part.toLowerCase()}/audit` : `${part.toLowerCase()}/${at}`, kind })));

@@ -1,5 +1,5 @@
 /* What's kept between two visits, read back with one eyebrow up: another version may have written it, or nobody. */
-import type { DateString } from "bisel";
+import type { DateString } from "@bisel/react";
 
 import { opening, type Fire, type State, type Step } from "./act.js";
 import type { Interval, Rest, Rounds } from "./clock.js";

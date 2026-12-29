@@ -1,4 +1,4 @@
-import { Carousel, Lightbox, LightboxPicture } from "bisel";
+import { Carousel, Lightbox, LightboxPicture } from "@bisel/react";
 
 import { pictures } from "../parts/pictures.js";
 

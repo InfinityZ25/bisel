@@ -3,7 +3,7 @@
  * arrows or with a finger: it says what it is, and the snow shows the way there
  * and where that would lead.
  */
-import { cn, sound } from "bisel";
+import { cn, sound } from "@bisel/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import type { Point } from "./art/cut.js";

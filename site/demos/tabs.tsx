@@ -1,4 +1,4 @@
-import { Facts, TabLinks, Tabs } from "bisel";
+import { Facts, TabLinks, Tabs } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 /** Parts of one thing, in the same place. A panel comes in from the side its tab is on, and the page makes room for its height. Arrows move between them. */

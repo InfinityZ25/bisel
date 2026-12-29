@@ -1,4 +1,4 @@
-import { Button, IconButton, SoundToggle, TabBar, cn, type Place as Tab } from "bisel";
+import { Button, IconButton, SoundToggle, TabBar, cn, type Place as Tab } from "@bisel/react";
 import { BriefcaseBusiness, CandlestickChart, Layers, List, Newspaper, Search, Settings2 } from "lucide-react";
 import { Suspense, lazy, useSyncExternalStore } from "react";
 

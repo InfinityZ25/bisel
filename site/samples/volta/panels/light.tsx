@@ -1,5 +1,5 @@
 /* The light in here, and what the glass may do to you: noise, a shudder, a glow. */
-import { Button, Disclosure, FeelSettings, Slider, Switch } from "bisel";
+import { Button, Disclosure, FeelSettings, Slider, Switch } from "@bisel/react";
 import { RotateCcw } from "lucide-react";
 
 import { getCar, setCar, useCar } from "../garage.js";

@@ -1,5 +1,5 @@
 /* What's in the post on Tuesday 2 February 2027 at 10:24. Everyone and everything in it is made up. */
-import type { TagColor } from "bisel";
+import type { TagColor } from "@bisel/react";
 
 export type Picture = { id: string; name: string };
 export type Attached = { name: string; size: number };

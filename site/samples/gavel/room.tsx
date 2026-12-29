@@ -1,5 +1,5 @@
 /* The room, while it's happening. What matters is large, what's next is under your thumb, and the hammer comes for all of it. */
-import { Button, IconButton, Meter, SoundToggle, prefersReducedMotion, sound } from "bisel";
+import { Button, IconButton, Meter, SoundToggle, prefersReducedMotion, sound } from "@bisel/react";
 import { ArrowLeft, ChevronsRight } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 

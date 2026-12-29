@@ -1,4 +1,4 @@
-import { Ticker } from "bisel";
+import { Ticker } from "@bisel/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { tideAt, turnsOfTide } from "../model/heavens.js";

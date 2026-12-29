@@ -1,4 +1,4 @@
-import { AvatarGroup, IconButton, Kbd, Menu, MenuItem, MenuLabel, MenuSeparator, Popover, Slider, sound, touch, useFeel, type MenuProps } from "bisel";
+import { AvatarGroup, IconButton, Kbd, Menu, MenuItem, MenuLabel, MenuSeparator, Popover, Slider, sound, touch, useFeel, type MenuProps } from "@bisel/react";
 import { Captions, CaptionsOff, Gauge, Keyboard, Lightbulb, LightbulbOff, Maximize, Minimize, Moon, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Volume, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useRef } from "react";
 

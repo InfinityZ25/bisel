@@ -1,4 +1,4 @@
-import { Badge, Board, BoardCard, Button, ConfirmDialog, MenuItem, Ticker, toast, type BoardColumn, type BoardMove } from "bisel";
+import { Badge, Board, BoardCard, Button, ConfirmDialog, MenuItem, Ticker, toast, type BoardColumn, type BoardMove } from "@bisel/react";
 import { CalendarClock, Check, Pencil } from "lucide-react";
 import { useState } from "react";
 

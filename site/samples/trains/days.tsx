@@ -1,5 +1,5 @@
 /* The days around the chosen one, with the lowest fare of each. The chosen day stays in the middle and the days slide under it. */
-import { cn, createSpring, formatDate, holdCursor, IconButton, type LiveSpring, project, rubberband, still, useSettings, velocityTracker } from "bisel";
+import { cn, createSpring, formatDate, holdCursor, IconButton, type LiveSpring, project, rubberband, still, useSettings, velocityTracker } from "@bisel/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 

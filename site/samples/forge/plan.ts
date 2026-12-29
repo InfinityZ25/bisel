@@ -3,7 +3,7 @@
  * next is worked out from what was done, so putting a set right puts the plan
  * right too.
  */
-import { addDays, type DateString } from "bisel";
+import { addDays, type DateString } from "@bisel/react";
 
 import { liftOf, type LiftId } from "./lifts.js";
 import { estimate, weightFor, type Session, type SetDone } from "./strength.js";

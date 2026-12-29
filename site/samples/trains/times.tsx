@@ -1,5 +1,5 @@
 /* The trains of a day as lines of time: they all share one axis, so a longer line is a longer journey and a gap is a change. */
-import { Badge, cn, EmptyState, glideMoved, Rearrange, Reveal, Segmented, Ticker } from "bisel";
+import { Badge, cn, EmptyState, glideMoved, Rearrange, Reveal, Segmented, Ticker } from "@bisel/react";
 import { Bike, ChevronDown, Coffee, Accessibility, Plug, Sailboat, Snowflake, TrainFront, VolumeX, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 

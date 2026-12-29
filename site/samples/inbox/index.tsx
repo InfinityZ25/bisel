@@ -1,4 +1,4 @@
-import { Avatar, CommandPalette, Dialog, Splitter, SplitterPane, toast, type Command } from "bisel";
+import { Avatar, CommandPalette, Dialog, Splitter, SplitterPane, toast, type Command } from "@bisel/react";
 import { Archive, AtSign, CheckCheck, CircleDashed, Clock, Folder as FolderIcon, Keyboard, Mail, Reply, StickyNote, Tags, Undo2, UserRound } from "lucide-react";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 

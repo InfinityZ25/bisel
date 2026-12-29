@@ -1,4 +1,4 @@
-import { Button, ToggleButton } from "bisel";
+import { Button, ToggleButton } from "@bisel/react";
 import { useState, type CSSProperties } from "react";
 
 const layers = [

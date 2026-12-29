@@ -1,4 +1,4 @@
-import { Badge, Button, Card, DateInput, Dialog, EmptyState, Field, Form, FormActions, IconButton, Input, Menu, MenuItem, PageHeader, SubmitButton, Table, toast, type TableColumn } from "bisel";
+import { Badge, Button, Card, DateInput, Dialog, EmptyState, Field, Form, FormActions, IconButton, Input, Menu, MenuItem, PageHeader, SubmitButton, Table, toast, type TableColumn } from "@bisel/react";
 import { MoreHorizontal, Plus, Wrench } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 

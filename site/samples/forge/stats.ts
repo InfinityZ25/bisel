@@ -1,5 +1,5 @@
 /* What a year says once it's put in rows. */
-import type { DateString } from "bisel";
+import type { DateString } from "@bisel/react";
 
 import type { LiftId } from "./lifts.js";
 import { days, waves } from "./plan.js";

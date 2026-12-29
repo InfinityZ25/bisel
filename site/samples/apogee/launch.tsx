@@ -1,4 +1,4 @@
-import { PowerButton, cn } from "bisel";
+import { PowerButton, cn } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import type { Day } from "./day.js";

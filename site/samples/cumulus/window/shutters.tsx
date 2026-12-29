@@ -1,4 +1,4 @@
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { sin } from "../model/maths.js";

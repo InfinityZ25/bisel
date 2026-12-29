@@ -1,5 +1,5 @@
 /* How hard it was: a slider, and a face that has been there. */
-import { Slider, cn } from "bisel";
+import { Slider, cn } from "@bisel/react";
 import { useId } from "react";
 
 import { heatColor } from "./fire.js";

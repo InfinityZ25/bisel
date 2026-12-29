@@ -1,4 +1,4 @@
-import { EmptyState, IconButton, PriceChart, Textarea, cn, type PriceLine } from "bisel";
+import { EmptyState, IconButton, PriceChart, Textarea, cn, type PriceLine } from "@bisel/react";
 import { ChevronLeft, NotebookPen } from "lucide-react";
 import { useMemo, useState } from "react";
 

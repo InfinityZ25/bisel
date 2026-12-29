@@ -1,4 +1,4 @@
-import { Backdrop, Badge, Button, Delta, Lit, LitGroup, Meter, Readout, SoundToggle, celebrate, themeStyle, toast, water } from "bisel";
+import { Backdrop, Badge, Button, Delta, Lit, LitGroup, Meter, Readout, SoundToggle, celebrate, themeStyle, toast, water } from "@bisel/react";
 import { Waves } from "lucide-react";
 import { useRef, useState } from "react";
 

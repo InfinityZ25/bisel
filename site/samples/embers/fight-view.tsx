@@ -1,5 +1,5 @@
 /* A fight on the table: what's there, the coal between you and it, and your hand. */
-import { Hand, HandTarget, refuse, sound } from "bisel";
+import { Hand, HandTarget, refuse, sound } from "@bisel/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 import { CardBack, CardFace, CardWords, sayCard } from "./card.js";

@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 /** The post is done: the pigeonholes are empty, the lamp is on and the tea is hot. */
 export function AllDone({ className, children }: { className?: string; children?: React.ReactNode }) {

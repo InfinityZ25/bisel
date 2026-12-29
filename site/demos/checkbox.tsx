@@ -1,4 +1,4 @@
-import { Checkbox } from "bisel";
+import { Checkbox } from "@bisel/react";
 import { useState } from "react";
 
 /** Yes or no, applied with the rest of the form. The words are part of the target. */

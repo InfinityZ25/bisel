@@ -1,4 +1,4 @@
-import { beneath, Count, createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "bisel";
+import { beneath, Count, createSpring, prefersReducedMotion, velocityTracker, type LiveSpring } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import type { Thread } from "./data.js";

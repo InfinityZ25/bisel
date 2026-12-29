@@ -1,5 +1,5 @@
 /* A card, face up: its price and its suit, its picture, its name, and what it does with the figures it has right now. */
-import { Tilt, cn } from "bisel";
+import { Tilt, cn } from "@bisel/react";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 import { Sign, type SignName } from "./glyphs.js";

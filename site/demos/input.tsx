@@ -1,4 +1,4 @@
-import { AmountInput, Field, Input, PasswordInput, SearchInput, Textarea } from "bisel";
+import { AmountInput, Field, Input, PasswordInput, SearchInput, Textarea } from "@bisel/react";
 import { Mail } from "lucide-react";
 import { useState } from "react";
 

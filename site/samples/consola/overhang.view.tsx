@@ -1,4 +1,4 @@
-import { Button, burst, celebrate, createSpring, onSize, shakeScreen, sound, touch } from "bisel";
+import { Button, burst, celebrate, createSpring, onSize, shakeScreen, sound, touch } from "@bisel/react";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 

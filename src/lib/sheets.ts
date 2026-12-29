@@ -14,7 +14,7 @@ export function wantSheet(...sheets: string[]) {
       const [family] = sheet.split("/");
       const has = getComputedStyle(document.documentElement);
       if (has.getPropertyValue(`--bisel-has-${family}`) || has.getPropertyValue(`--bisel-has-${sheet.replace("/", "-")}`)) return;
-      console.warn(`Bisel: something on this page is drawn with "bisel/${family}.css"${family === sheet ? "" : `, or its part "bisel/${sheet}.css"`}, and it isn't loaded. Import it beside "bisel/styles.css", or after "bisel/tailwind.css".`);
+      console.warn(`Bisel: something on this page is drawn with "@bisel/react/${family}.css"${family === sheet ? "" : `, or its part "@bisel/react/${sheet}.css"`}, and it isn't loaded. Import it beside "@bisel/react/styles.css", or after "@bisel/react/tailwind.css".`);
     }, 1500);
   }
 }

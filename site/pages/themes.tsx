@@ -1,4 +1,4 @@
-import { Button, Card, CopyButton, Disclosure, Field, IconButton, Input, Notice, Popover, Segmented, Slider, Switch, Tabs, accentFromHex, cn, defaultTheme, edgeOf, edges, harmonies, highlightClash, oklchToHex, randomTheme, readThemeCode, themeCode, themeCss, themeStyle, toast, type EdgeName, type Harmony, type Theme } from "bisel";
+import { Button, Card, CopyButton, Disclosure, Field, IconButton, Input, Notice, Popover, Segmented, Slider, Switch, Tabs, accentFromHex, cn, defaultTheme, edgeOf, edges, harmonies, highlightClash, oklchToHex, randomTheme, readThemeCode, themeCode, themeCss, themeStyle, toast, type EdgeName, type Harmony, type Theme } from "@bisel/react";
 import { ArrowUpRight, FlipHorizontal2, Link2, Lock, LockOpen, Redo2, Share2, Shuffle, Undo2 } from "lucide-react";
 import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -512,7 +512,7 @@ const Rule = memo(function Rule({ theme }: { theme: Theme }) {
 const Use = memo(function Use({ theme }: { theme: Theme }) {
   const code = themeCode(theme);
   const css = themeCss(theme);
-  const react = `import { themeStyle } from "bisel";\n\n<html style={themeStyle("${code}")}>`;
+  const react = `import { themeStyle } from "@bisel/react";\n\n<html style={themeStyle("${code}")}>`;
   const [way, setWay] = useState<"css" | "react">("css");
   const block = (text: string) => <div className="flex items-start rounded-card lifted"><pre tabIndex={0} className="focus-ring-inset min-w-0 flex-1 overflow-x-auto rounded-card px-5 py-4 font-mono text-small text-ink-2">{text.trimEnd()}</pre><CopyButton value={text} label="Copy it" size="sm" className="m-2" /></div>;
   return (

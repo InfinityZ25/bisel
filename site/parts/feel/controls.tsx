@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Field, Input, Menu, MenuItem, MenuSeparator, Slider, Soundscape, Switch, Tabs, toast } from "bisel";
+import { Button, Checkbox, Dialog, Field, Input, Menu, MenuItem, MenuSeparator, Slider, Soundscape, Switch, Tabs, toast } from "@bisel/react";
 import { useState } from "react";
 
 import { Stand, useKit } from "./said.js";

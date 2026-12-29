@@ -1,4 +1,4 @@
-import { Accordion, Activity, Atlas, Avatar, AvatarGroup, Badge, BarChart, Board, BoardCard, Button, Card, Carousel, ChartHeader, CommentBox, Compare, Count, Delta, Disclosure, Distribution, EventCalendar, Facts, Flame, Heatmap, Horizon, Kbd, LineChart, LitText, Meter, Overlaps, Pagination, Person, PriceChart, RelativeTime, Sankey, Scatter, SortableList, Spans, Sparkline, Stage, Stat, StatGrid, Steps, SwipeRow, Table, Tag, TimeChart, Tree, Treemap, Web, Well, columns, useCrossfilter, useNarrowed, type Crossfilter } from "bisel";
+import { Accordion, Activity, Atlas, Avatar, AvatarGroup, Badge, BarChart, Board, BoardCard, Button, Card, Carousel, ChartHeader, CommentBox, Compare, Count, Delta, Disclosure, Distribution, EventCalendar, Facts, Flame, Heatmap, Horizon, Kbd, LineChart, LitText, Meter, Overlaps, Pagination, Person, PriceChart, RelativeTime, Sankey, Scatter, SortableList, Spans, Sparkline, Stage, Stat, StatGrid, Steps, SwipeRow, Table, Tag, TimeChart, Tree, Treemap, Web, Well, columns, useCrossfilter, useNarrowed, type Crossfilter } from "@bisel/react";
 import { Archive } from "lucide-react";
 import { useState } from "react";
 

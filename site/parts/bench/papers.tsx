@@ -1,4 +1,4 @@
-import { AvatarGroup, Badge, Checkbox, IconButton, Menu, MenuItem, MenuSeparator, Progress, Segmented, Switch, toast } from "bisel";
+import { AvatarGroup, Badge, Checkbox, IconButton, Menu, MenuItem, MenuSeparator, Progress, Segmented, Switch, toast } from "@bisel/react";
 import { Copy, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 

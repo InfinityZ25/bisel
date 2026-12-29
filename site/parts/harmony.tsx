@@ -1,4 +1,4 @@
-import { Glide, cn, harmonies, harmonyOf, type Harmony, type Theme } from "bisel";
+import { Glide, cn, harmonies, harmonyOf, type Harmony, type Theme } from "@bisel/react";
 import { useId, type ReactNode } from "react";
 
 import { changeTheme } from "../theme.js";

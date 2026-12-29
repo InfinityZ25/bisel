@@ -1,4 +1,4 @@
-import { audio, feelOf } from "bisel";
+import { audio, feelOf } from "@bisel/react";
 
 import type { Arm } from "./arms.js";
 

@@ -1,4 +1,4 @@
-import { Card, CopyButton, Facts, Switch, Veil } from "bisel";
+import { Card, CopyButton, Facts, Switch, Veil } from "@bisel/react";
 import { useState } from "react";
 
 /** Press it and it comes clear. Press it again and it goes back. What’s behind the blur only has the same shape: the value isn’t in the page until it’s shown, so nobody finds it, copies it or makes it out in a picture of the screen. */

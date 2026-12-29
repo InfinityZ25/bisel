@@ -3,7 +3,7 @@
  * reads the screen aloud goes along with it. Arrow keys and a pad say a way, and
  * what's there is worked out from where things are.
  */
-import { sound, touch } from "bisel";
+import { sound, touch } from "@bisel/react";
 
 import { startPads, type PadButton, type PadMore, type Pads } from "../../parts/pad/pad.js";
 import { pace, towards, type Way } from "../../parts/pad/way.js";

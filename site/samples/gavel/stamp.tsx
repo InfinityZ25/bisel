@@ -1,5 +1,5 @@
 /* What a sale leaves behind on paper: a stamp that landed crooked, and wax with a thumb in it. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useId } from "react";
 
 import { chance, numberOf } from "./chance.js";

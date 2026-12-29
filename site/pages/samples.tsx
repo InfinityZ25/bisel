@@ -1,4 +1,4 @@
-import { Segmented, TextLink } from "bisel";
+import { Segmented, TextLink } from "@bisel/react";
 
 import { SampleCard } from "../parts/sample-card.js";
 import { applications, small } from "../samples.js";

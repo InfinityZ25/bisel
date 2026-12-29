@@ -1,5 +1,5 @@
 /* A real gamepad, through the browser's own door. Nothing is asked of it until there is one. What's printed on it is in here too: whoever listens to one has to name its keys. */
-import { getFeel } from "bisel";
+import { getFeel } from "@bisel/react";
 import { Circle, Square, Triangle, X, type LucideIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 

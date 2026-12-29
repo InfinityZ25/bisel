@@ -1,5 +1,5 @@
 /* The visitor's own theme, kept between pages and visits. */
-import { defaultTheme, keyboardInitiated, readThemeCode, themeCode, themeStyle, type Theme } from "bisel";
+import { defaultTheme, keyboardInitiated, readThemeCode, themeCode, themeStyle, type Theme } from "@bisel/react";
 import { useMemo, useSyncExternalStore } from "react";
 
 import { pictured } from "../src/lib/passing.js";

@@ -1,4 +1,4 @@
-import { AvatarGroup, BarChart, Button, ChartHeader, cn, IconButton, Panel, still, Swap, Ticker, toast, useAppearance } from "bisel";
+import { AvatarGroup, BarChart, Button, ChartHeader, cn, IconButton, Panel, still, Swap, Ticker, toast, useAppearance } from "@bisel/react";
 import { ArrowLeft, DoorClosed, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 

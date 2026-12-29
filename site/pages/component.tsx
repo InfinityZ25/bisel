@@ -1,4 +1,4 @@
-import { Contents, Disclosure, Kbd, TextLink } from "bisel";
+import { Contents, Disclosure, Kbd, TextLink } from "@bisel/react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { ComponentType } from "react";
 import { places } from "virtual:docs-index";
@@ -26,7 +26,7 @@ export function componentPage(demos: Record<string, ComponentType>, info: PageIn
             <CopyPrompt id={entry.slug} about={entry.name} />
           </div>
           <p className="mt-1.5 max-w-xl text-title text-ink-2">{entry.about}</p>
-          <p className="mt-3 font-mono text-small text-ink-3 wrap-anywhere">{`import { ${[...new Set([...entry.exports, ...info.calls.map(({ name }) => name)])].join(", ")} } from "bisel";`}{info.sheets.map((line) => <span key={line} className="block">{line}</span>)}</p>
+          <p className="mt-3 font-mono text-small text-ink-3 wrap-anywhere">{`import { ${[...new Set([...entry.exports, ...info.calls.map(({ name }) => name)])].join(", ")} } from "@bisel/react";`}{info.sheets.map((line) => <span key={line} className="block">{line}</span>)}</p>
           {info.demos.map((demo) => {
             const Demo = demos[demo.name];
             return (

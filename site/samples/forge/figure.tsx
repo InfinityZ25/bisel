@@ -3,7 +3,7 @@
  * statue.ts; over it lies the same thing in outlines, for a finger to press and
  * for wherever nothing can be drawn. There it stays, cast in flat colours.
  */
-import { cn, still, useAppearance } from "bisel";
+import { cn, still, useAppearance } from "@bisel/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { heatColor } from "./fire.js";

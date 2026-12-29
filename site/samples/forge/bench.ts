@@ -3,7 +3,7 @@
  * draws while something moves, a few times a second while something cools, and
  * otherwise not at all.
  */
-import { holdCursor, still, swallowClick, velocityTracker } from "bisel";
+import { holdCursor, still, swallowClick, velocityTracker } from "@bisel/react";
 
 import { COOLING, heatAt } from "./fire.js";
 import { SLEEVE, plateOf } from "./iron.js";

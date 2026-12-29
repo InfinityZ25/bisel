@@ -1,4 +1,4 @@
-import type { Drawing, Indicator, PriceLook, PriceScale } from "bisel";
+import type { Drawing, Indicator, PriceLook, PriceScale } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 import { opened, readAccount, type Account, type Draft } from "./model/account.js";

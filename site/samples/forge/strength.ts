@@ -1,5 +1,5 @@
 /* What a set says about how strong someone is, and when it's a record. */
-import type { DateString } from "bisel";
+import type { DateString } from "@bisel/react";
 
 import { big, type LiftId } from "./lifts.js";
 

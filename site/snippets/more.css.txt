@@ -1,2 +1,2 @@
-@import "bisel/loud.css"; /* docks, instruments, light and depth */
-@import "bisel/charts.css"; /* the big charts */
+@import "@bisel/react/loud.css"; /* docks, instruments, light and depth */
+@import "@bisel/react/charts.css"; /* the big charts */

@@ -1,5 +1,5 @@
 /* The sample sites: small finished things made only of Bisel, each with its own accent, shape and data. */
-import type { Theme } from "bisel";
+import type { Theme } from "@bisel/react";
 
 export type Sample = {
   slug: string;

@@ -1,5 +1,5 @@
 /* The records. Six of them, and none ever made. */
-import { CoverFlow, IconButton, Slider, useFeel } from "bisel";
+import { CoverFlow, IconButton, Slider, useFeel } from "@bisel/react";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useMemo } from "react";
 

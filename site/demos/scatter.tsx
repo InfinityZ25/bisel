@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Scatter } from "bisel";
+import { Card, ChartHeader, Scatter } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 import { address, apples, ENERGY, homes, stars, STARS, starName, USES } from "./data/clouds.js";

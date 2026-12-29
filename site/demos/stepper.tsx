@@ -1,4 +1,4 @@
-import { Field, NumberStepper } from "bisel";
+import { Field, NumberStepper } from "@bisel/react";
 import { useState } from "react";
 
 /** Press, or hold and it runs. At its limit the figure strains a little and comes back. Drag the figure sideways to go further, or press it and type. */

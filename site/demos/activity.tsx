@@ -1,4 +1,4 @@
-import { Activity, CommentBox, RelativeTime, type ActivityItem } from "bisel";
+import { Activity, CommentBox, RelativeTime, type ActivityItem } from "@bisel/react";
 import { FileCheck } from "lucide-react";
 import { useState } from "react";
 

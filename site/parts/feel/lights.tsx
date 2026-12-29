@@ -1,4 +1,4 @@
-import { Button, Field, Slider, getFeel, glowScreen, lampColor, shine, sound, useFeel, type LightTone, type ScreenGlowOptions } from "bisel";
+import { Button, Field, Slider, getFeel, glowScreen, lampColor, shine, sound, useFeel, type LightTone, type ScreenGlowOptions } from "@bisel/react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 
 import { Stand, short } from "./said.js";

@@ -1,5 +1,5 @@
 /* What's shared by the playground at /docs/feel: a plate with something to try on it, and the line of code that did it. */
-import { Button, CopyButton, cn, getFeel, getSoundKit, setFeel, setSoundKit, sound, useFeel, type SoundKit } from "bisel";
+import { Button, CopyButton, cn, getFeel, getSoundKit, setFeel, setSoundKit, sound, useFeel, type SoundKit } from "@bisel/react";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 const kinds: [RegExp, string][] = [

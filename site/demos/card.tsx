@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Facts, IconButton, Well } from "bisel";
+import { Badge, Button, Card, Facts, IconButton, Well } from "@bisel/react";
 import { MoreHorizontal } from "lucide-react";
 
 /** One subject on its own surface. */

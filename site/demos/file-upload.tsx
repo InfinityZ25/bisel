@@ -1,4 +1,4 @@
-import { CopyButton, FileList, FileRow, FileUpload } from "bisel";
+import { CopyButton, FileList, FileRow, FileUpload } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 /** Dropped, pasted or chosen. What can't be taken says why, by name. */

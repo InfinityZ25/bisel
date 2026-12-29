@@ -1,4 +1,4 @@
-import { CopyButton, cn } from "bisel";
+import { CopyButton, cn } from "@bisel/react";
 import type { ReactNode } from "react";
 
 /** Highlighted at build time. The button has its own column, so it never covers the code. */

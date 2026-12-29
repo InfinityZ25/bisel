@@ -1,4 +1,4 @@
-import { cn, toast } from "bisel";
+import { cn, toast } from "@bisel/react";
 import { BellRing, CandlestickChart, FastForward, History, LayoutGrid, MessageCircleQuestion, PanelTop, Pause, Play, Receipt, Settings2, X } from "lucide-react";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref } from "react";
 

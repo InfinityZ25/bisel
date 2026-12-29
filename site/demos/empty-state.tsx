@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "bisel";
+import { Button, EmptyState } from "@bisel/react";
 import { Hammer, SearchX } from "lucide-react";
 
 /** The first time: what will be here, and how to get it. */

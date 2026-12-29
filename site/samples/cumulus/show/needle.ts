@@ -1,5 +1,5 @@
 /* Something with a little weight that turns to where it should be: a hand of a barometer, a vane, a boat on the tide. */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import { abs, around } from "../model/maths.js";
 import { run, type Mover } from "./loop.js";

@@ -1,4 +1,4 @@
-import { Button, ButtonLink, ConfirmDialog, Dialog, Field, Form, IconButton, Input, Menu, MenuItem, MenuSeparator, Panel, PanelSection, Facts, SubmitButton, toast } from "bisel";
+import { Button, ButtonLink, ConfirmDialog, Dialog, Field, Form, IconButton, Input, Menu, MenuItem, MenuSeparator, Panel, PanelSection, Facts, SubmitButton, toast } from "@bisel/react";
 import { Download, MapPin, MoreHorizontal, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 

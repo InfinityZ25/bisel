@@ -1,4 +1,4 @@
-import { Avatar, AvatarGroup, Button, Dialog, EmptyState, Field, FilterBar, FilterSelect, Input, Reveal, SearchInput, SwipeRow, Ticker, cn, type SwipeAction } from "bisel";
+import { Avatar, AvatarGroup, Button, Dialog, EmptyState, Field, FilterBar, FilterSelect, Input, Reveal, SearchInput, SwipeRow, Ticker, cn, type SwipeAction } from "@bisel/react";
 import { FolderInput, PenLine, SearchX, Split as SplitIcon, X } from "lucide-react";
 import { memo, useMemo, useRef, useState } from "react";
 

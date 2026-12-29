@@ -1,4 +1,4 @@
-import { cn, themeCode } from "bisel";
+import { cn, themeCode } from "@bisel/react";
 import { Suspense, lazy, memo, type CSSProperties, type ReactNode } from "react";
 
 import { numberOf, type Game } from "./games.js";

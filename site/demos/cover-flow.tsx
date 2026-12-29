@@ -1,4 +1,4 @@
-import { CoverFlow, toast } from "bisel";
+import { CoverFlow, toast } from "@bisel/react";
 
 import { records } from "../parts/covers.js";
 import { pictures } from "../parts/pictures.js";

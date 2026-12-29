@@ -1,4 +1,4 @@
-import { cn, createPose, followPress, keyboardInitiated, type Pose, sound, swallowClick, touch, useRelease } from "bisel";
+import { cn, createPose, followPress, keyboardInitiated, type Pose, sound, swallowClick, touch, useRelease } from "@bisel/react";
 import { useEffect, useRef, type PointerEvent } from "react";
 
 

@@ -1,4 +1,4 @@
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { inkOf } from "./cart.js";

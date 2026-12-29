@@ -1,4 +1,4 @@
-import { BiselProvider, Button, MobileNav, TabLinks, cn, toast, useSettings } from "bisel";
+import { BiselProvider, Button, MobileNav, TabLinks, cn, toast, useSettings } from "@bisel/react";
 import { ArrowUpRight, ChartNoAxesColumn, CreditCard, Landmark, PiggyBank } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 

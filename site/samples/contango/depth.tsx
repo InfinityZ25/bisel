@@ -1,4 +1,4 @@
-import { Button, NumberStepper, cn, formatCompact, sound } from "bisel";
+import { Button, NumberStepper, cn, formatCompact, sound } from "@bisel/react";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

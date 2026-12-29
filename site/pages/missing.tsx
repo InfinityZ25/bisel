@@ -1,4 +1,4 @@
-import { ButtonLink, EmptyState } from "bisel";
+import { ButtonLink, EmptyState } from "@bisel/react";
 import { Compass } from "lucide-react";
 
 export function Missing() {

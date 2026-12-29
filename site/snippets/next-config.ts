@@ -1,3 +1,3 @@
 export default {
-  experimental: { optimizePackageImports: ["bisel"] },
+  experimental: { optimizePackageImports: ["@bisel/react"] },
 };

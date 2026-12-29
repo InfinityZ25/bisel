@@ -1,4 +1,4 @@
-import { Calendar } from "bisel";
+import { Calendar } from "@bisel/react";
 import { useState } from "react";
 
 import { Records } from "../../demos/table.js";

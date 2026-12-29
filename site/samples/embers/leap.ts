@@ -1,5 +1,5 @@
 /* Figures that jump off whatever was hit. */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import type { Spot } from "./throw.js";
 
