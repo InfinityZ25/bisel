@@ -1,4 +1,4 @@
-import { appearanceScript } from "bisel";
+import { appearanceScript } from "@bisel/react";
 import type { ReactNode } from "react";
 
 export default function Layout({ children }: { children: ReactNode }) {

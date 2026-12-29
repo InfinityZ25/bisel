@@ -1,4 +1,4 @@
-import { getFeel, glowScreen, hum, jolt, sound, touch, type Hum } from "bisel";
+import { getFeel, glowScreen, hum, jolt, sound, touch, type Hum } from "@bisel/react";
 
 import { shiver } from "../pads.js";
 import { createRumble, type Rumble } from "../rumble.js";

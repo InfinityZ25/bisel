@@ -1,5 +1,5 @@
 /* The question that's being asked, and the next one. */
-import { Button, IconButton, Swap } from "bisel";
+import { Button, IconButton, Swap } from "@bisel/react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { useCases } from "./cases.js";

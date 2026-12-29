@@ -1,4 +1,4 @@
-import { Button, Dialog } from "bisel";
+import { Button, Dialog } from "@bisel/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { bead, hairline } from "./canvas.js";

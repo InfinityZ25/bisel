@@ -1,5 +1,5 @@
 /* The island at the top of the glass: the time while nothing's going on, and whatever is while it is. What the car has to say comes out of it as well, and is read out. */
-import { Avatar, Button, IconButton, Island, IslandActivity, IslandPiece, Ticker } from "bisel";
+import { Avatar, Button, IconButton, Island, IslandActivity, IslandPiece, Ticker } from "@bisel/react";
 import { MessageSquare, Moon, Pause, Phone, PhoneOff, Play, SkipForward, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

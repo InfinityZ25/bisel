@@ -3,7 +3,7 @@
  * and gets up when the table is struck: a line of it from under each thing, as
  * the blow gets there, and off with the draught, away from the window.
  */
-import { everyFrame } from "bisel";
+import { everyFrame } from "@bisel/react";
 
 /** The lower edge of something that jumped: where it is, how long after the blow, and how hard. What hangs lets it fall. */
 export type Edge = { x: number; y: number; wide: number; after: number; much: number; hangs?: boolean };

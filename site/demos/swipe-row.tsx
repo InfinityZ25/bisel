@@ -1,4 +1,4 @@
-import { Avatar, Button, Rearrange, SwipeRow, toast } from "bisel";
+import { Avatar, Button, Rearrange, SwipeRow, toast } from "@bisel/react";
 import { Archive, Clock, MailOpen, Trash2 } from "lucide-react";
 import { useState } from "react";
 

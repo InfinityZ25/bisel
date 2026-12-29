@@ -3,7 +3,7 @@
  * what it says and where else it can go. The text isn't on the page: it's asked
  * for when a hand is on its way, and kept.
  */
-import { Button, ButtonGroup, GroupButton, IconButton, Popover, cn } from "bisel";
+import { Button, ButtonGroup, GroupButton, IconButton, Popover, cn } from "@bisel/react";
 import { Check, ChevronDown, Sparkle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

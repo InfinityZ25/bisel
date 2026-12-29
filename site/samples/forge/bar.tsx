@@ -1,5 +1,5 @@
 /* The bar, the rack under it, and the hand between them. What moves is drawn by bench.ts; here is what it's told, and what can be pressed. */
-import { IconButton, still, useAppearance } from "bisel";
+import { IconButton, still, useAppearance } from "@bisel/react";
 import { Minus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 

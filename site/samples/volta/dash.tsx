@@ -1,5 +1,5 @@
 /* The car from the inside: one sheet of glass with the road in it, a light along its foot, and under that a shelf with everything a hand goes to without looking. */
-import { Button, IconButton, Segmented, Swap, TabBar, cn, sound, type Place } from "bisel";
+import { Button, IconButton, Segmented, Swap, TabBar, cn, sound, type Place } from "@bisel/react";
 import { CarFront, DoorOpen, LayoutGrid, Lightbulb, Map as MapIcon, Music2, Phone, Plug, PlugZap, Wind } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 

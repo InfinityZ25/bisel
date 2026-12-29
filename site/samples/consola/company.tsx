@@ -1,4 +1,4 @@
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 import { UserPlus } from "lucide-react";
 
 import { Face } from "./face.js";

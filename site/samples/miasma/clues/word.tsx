@@ -1,5 +1,5 @@
 /* Ward by day. Where nothing is dark at the end of a row, nobody may have been asked yet. */
-import { Heatmap, Segmented } from "bisel";
+import { Heatmap, Segmented } from "@bisel/react";
 
 import { useCases } from "../cases.js";
 import { set, useStore } from "../store.js";

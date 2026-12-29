@@ -1,7 +1,7 @@
 /* Just enough of a router: real links, a page loaded before it's shown, and the scroll where it should be. */
 import { createContext, startTransition, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 
-import { morph } from "bisel";
+import { morph } from "@bisel/react";
 import { loadInfo, places } from "virtual:docs-index";
 
 import { dressRest } from "./dress.js";

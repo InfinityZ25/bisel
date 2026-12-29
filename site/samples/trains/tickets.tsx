@@ -1,5 +1,5 @@
 /* The tickets somebody has: the pass, the clock that moves its train along the map, and the trips that are over. */
-import { Badge, Button, EmptyState, IconButton, Rearrange, Slider, Swap, Tabs, Ticker, cn, formatDate, useSettings } from "bisel";
+import { Badge, Button, EmptyState, IconButton, Rearrange, Slider, Swap, Tabs, Ticker, cn, formatDate, useSettings } from "@bisel/react";
 import { ArrowLeftRight, Pause, Play, RotateCcw, Scissors, Ticket as TicketIcon, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

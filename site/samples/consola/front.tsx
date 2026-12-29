@@ -1,4 +1,4 @@
-import { Button, IconButton, PowerButton, cn, type ButtonProps } from "bisel";
+import { Button, IconButton, PowerButton, cn, type ButtonProps } from "@bisel/react";
 import { ArrowDownToLine, CircleArrowOutUpRight, Gamepad2, Images, LibraryBig, Play, Power, ShoppingBag, Trophy, Undo2, Users, type LucideIcon, type LucideProps } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 

@@ -3,7 +3,7 @@
  * do, and turns to show the part of itself you're talking about; what a thumb
  * needs is under it. Get in, and it's the road.
  */
-import { Button, IconButton, SlideTo, Swap, TabBar, Ticker, ToggleButton, sound, type Place } from "bisel";
+import { Button, IconButton, SlideTo, Swap, TabBar, Ticker, ToggleButton, sound, type Place } from "@bisel/react";
 import { BatteryCharging, CarFront, Lightbulb, LightbulbOff, Lock, MapPin, SlidersHorizontal, Thermometer } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 

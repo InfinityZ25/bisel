@@ -1,5 +1,5 @@
 /* Small signs, cut like everything else: what a card does, what a creature is about to do, and what there is on the way. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 import { flame, flat, limb, oval } from "./art/cut.js";
 import type { Move } from "./rules/creatures.js";

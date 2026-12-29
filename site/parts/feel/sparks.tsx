@@ -1,4 +1,4 @@
-import { Segmented, burst, prefersReducedMotion, ripple, sound, touch, type BurstKind } from "bisel";
+import { Segmented, burst, prefersReducedMotion, ripple, sound, touch, type BurstKind } from "@bisel/react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { Stand } from "./said.js";

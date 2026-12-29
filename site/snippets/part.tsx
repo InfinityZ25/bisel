@@ -1,4 +1,4 @@
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 
 /* bisel-theme makes the colours follow the knobs set here. */
 export function Harvest() {

@@ -1,4 +1,4 @@
-import { Backdrop, Button, Card, Field, Form, Input, PasswordInput, PinInput, SubmitButton, Swap, TextLink, topo } from "bisel";
+import { Backdrop, Button, Card, Field, Form, Input, PasswordInput, PinInput, SubmitButton, Swap, TextLink, topo } from "@bisel/react";
 import { useState } from "react";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

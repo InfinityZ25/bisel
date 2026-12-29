@@ -1,5 +1,5 @@
 /* What's being lifted now. All of it is for a thumb: what's looked at is above, and what's pressed is below. */
-import { Button, IconButton, NumberStepper, Ticker, WheelPicker, shine } from "bisel";
+import { Button, IconButton, NumberStepper, Ticker, WheelPicker, shine } from "@bisel/react";
 import { ChevronDown, Undo2 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 

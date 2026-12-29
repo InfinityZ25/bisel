@@ -1,7 +1,7 @@
 /* What is measured while something is being done to it, by moves.mjs. Sizes are in style: the stylesheet only has the classes the components use. */
 import {
   Accordion, AppShell, Atlas, AutoSize, Badge, BarChart, Board, BoardCard, Button, Calendar, Carousel, Checkbox, ColorPicker, Combobox, CommandPalette, CoverFlow, DateInput, Deck, Dial, Dialog, Dock, DockTile, Flip, FloatingBar, Gauge, HoldButton, Island, IslandActivity, Level, Lever, Lightbox, LightboxPicture, LineChart, Lit, LitGroup, Menu, MenuItem, Meter, MobileNav, NavBar, NumberStepper, Overlaps, PinInput, Popover, PriceChart, Progress, RadialMenu, RadioGroup, Rail, Rating, Readout, Rearrange, Reveal, Sankey, Scene, SceneLayer, Segmented, Sidebar, SidebarGroup, SidebarLink, SlideTo, Slider, SortableList, Spans, Splitter, SplitterPane, Stat, SwipeRow, Swap, Switch, TabBar, Table, Tabs, Tilt, TiltLayer, TimeChart, Tooltip, TopBar, Tree, Treemap, Vessel, Web, WheelPicker, burst, setAppearance, shakeScreen, toast,
-} from "bisel";
+} from "@bisel/react";
 import { useState, type ReactNode } from "react";
 
 import { areas, cards, columns, commands, courses, few, files, flows, items, lanes, members, nodes, open, options, points, prices, readings, rows, series, shares, times, web, wood, type Case } from "./cases.js";

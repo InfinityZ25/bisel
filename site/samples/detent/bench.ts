@@ -1,5 +1,5 @@
 /* The three machines and the stand they're shown on. It comes after the page, which can be read without it. */
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 
 import { makeBall, type BallKnobs, type Path } from "./ball/machine.js";
 import { makeGear, type GearKnobs } from "./gear/machine.js";

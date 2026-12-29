@@ -1,4 +1,4 @@
-import { Button, Card, Checkbox, FeelSettings, Menu, MenuItem, Segmented, Slider, SoundToggle, Soundscape, Switch, toast } from "bisel";
+import { Button, Card, Checkbox, FeelSettings, Menu, MenuItem, Segmented, Slider, SoundToggle, Soundscape, Switch, toast } from "@bisel/react";
 import { useState } from "react";
 
 /** The panel. Turn one and it answers with what it would do. Press its picture and it does it once more. Whatever someone chooses is kept in their browser, and with it at zero nothing in the app makes that noise, moves or lights up. */

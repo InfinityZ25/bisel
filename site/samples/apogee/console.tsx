@@ -1,4 +1,4 @@
-import { IconButton, Island, IslandActivity, Popover, Segmented, SoundToggle, Soundscape, Surface, cn } from "bisel";
+import { IconButton, Island, IslandActivity, Popover, Segmented, SoundToggle, Soundscape, Surface, cn } from "@bisel/react";
 import { Settings2, Warehouse } from "lucide-react";
 import { Suspense, lazy, memo, useEffect, useRef, useState } from "react";
 

@@ -1,4 +1,4 @@
-import { Button, Card, ChartHeader, PriceChart, Segmented, bars, type Bars, type Indicator, type PriceChartHandle, type PriceLine, type PriceLook, type PriceMark } from "bisel";
+import { Button, Card, ChartHeader, PriceChart, Segmented, bars, type Bars, type Indicator, type PriceChartHandle, type PriceLine, type PriceLook, type PriceMark } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { daily, hourly, minutes, morning, others, part, tape, weekly } from "./data/market.js";

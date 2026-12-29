@@ -1,5 +1,5 @@
 /* A plate in the catalogue, and a loupe to go over it. Held still over the right place, it finds something. */
-import { createSpring, sound, touch } from "bisel";
+import { createSpring, sound, touch } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import type { Thing } from "./light.js";

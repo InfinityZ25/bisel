@@ -1,4 +1,4 @@
-import { Button, Field, PinInput } from "bisel";
+import { Button, Field, PinInput } from "@bisel/react";
 import { useState } from "react";
 
 /** One field under six boxes, so a phone offers the code it was sent and pasting fills them all. Try 246 810. Any other code is refused. */

@@ -1,4 +1,4 @@
-import { Button, Input, cn } from "bisel";
+import { Button, Input, cn } from "@bisel/react";
 import { useState } from "react";
 
 /** The five depths, side by side, each on the real utility. */

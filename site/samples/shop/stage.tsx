@@ -1,5 +1,5 @@
 /* The lamp you build: everything about it moves from what it was to what it is, and its cord is there to be pulled. */
-import { cn, createSpring, holdCursor, keyboardInitiated, type LiveSpring, prefersReducedMotion, rubberband, still, Ticker, velocityTracker } from "bisel";
+import { cn, createSpring, holdCursor, keyboardInitiated, type LiveSpring, prefersReducedMotion, rubberband, still, Ticker, velocityTracker } from "@bisel/react";
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { colourOf, type Lamp } from "./data.js";

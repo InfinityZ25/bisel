@@ -1,4 +1,4 @@
-import { Gauge, GuardedSwitch, Level, Lever, Readout, SlideTo } from "bisel";
+import { Gauge, GuardedSwitch, Level, Lever, Readout, SlideTo } from "@bisel/react";
 import type { ReactNode } from "react";
 
 const zones = [{ from: 0, tone: "good" }, { from: 65, tone: "warn" }, { from: 85, tone: "bad" }] as const;

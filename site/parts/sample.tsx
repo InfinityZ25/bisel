@@ -1,4 +1,4 @@
-import { AppearanceToggle, Button, CopyButton, Glide, IconButton, Menu, MenuItem, MenuLabel, Popover, Segmented, cn, themeCode, themeStyle, type Theme } from "bisel";
+import { AppearanceToggle, Button, CopyButton, Glide, IconButton, Menu, MenuItem, MenuLabel, Popover, Segmented, cn, themeCode, themeStyle, type Theme } from "@bisel/react";
 import { ChevronDown, Code2, Maximize, Minimize, Palette } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 

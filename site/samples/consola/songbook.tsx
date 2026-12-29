@@ -1,5 +1,5 @@
 /* What the games you choose a page of have in common: the list you choose it from, the question about the sound, and how everybody did. */
-import { Button, cn, setFeel, sound, useFeel } from "bisel";
+import { Button, cn, setFeel, sound, useFeel } from "@bisel/react";
 import { Volume2, VolumeX } from "lucide-react";
 import type { ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { Button, SoundToggle, cn, getFeel, jolt, land, prefersReducedMotion, sound, touch, useFeel, type SoundKit } from "bisel";
+import { Button, SoundToggle, cn, getFeel, jolt, land, prefersReducedMotion, sound, touch, useFeel, type SoundKit } from "@bisel/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Said, chooseKit, kits, short, turnSoundOn, useKit } from "./said.js";

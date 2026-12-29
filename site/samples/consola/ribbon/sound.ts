@@ -4,7 +4,7 @@
  * It's all worked out here, once, on the page's own sound card, and as loud as
  * whoever plays has the rest.
  */
-import { audio, getFeel } from "bisel";
+import { audio, getFeel } from "@bisel/react";
 
 const { PI, exp, random, sin, min, max, abs } = Math;
 const heardAs = (share: number) => 0.8 * min(1, max(0, share)) ** 1.7;

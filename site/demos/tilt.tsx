@@ -1,4 +1,4 @@
-import { Tilt, TiltLayer } from "bisel";
+import { Tilt, TiltLayer } from "@bisel/react";
 import type { ReactNode } from "react";
 
 import { inlayFoil, lampFoil, tideFoil, windowFoil } from "../parts/foils.js";

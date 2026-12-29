@@ -4,7 +4,7 @@
  * it's in sight, and only when something's different for whoever asked for less
  * motion, or where the browser can't keep up.
  */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import { between, exp, max, min, ramp } from "../model/maths.js";
 import { moving, onShow, show, type Place } from "../show/clock.js";

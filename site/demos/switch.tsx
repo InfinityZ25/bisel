@@ -1,4 +1,4 @@
-import { Switch } from "bisel";
+import { Switch } from "@bisel/react";
 
 /** On or off, at once. There is no Save to press after it. Press it, or take the thumb across: let go on the way and it goes on to the side it was heading for. */
 export function Basic() {

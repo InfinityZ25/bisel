@@ -1,4 +1,4 @@
-import { randomTheme, readThemeCode, themeCode, themeStyle, type Theme } from "bisel";
+import { randomTheme, readThemeCode, themeCode, themeStyle, type Theme } from "@bisel/react";
 
 /* A code is all you have to keep. This one dresses the whole app. */
 export function Page({ code, children }: { code: string; children: React.ReactNode }) {

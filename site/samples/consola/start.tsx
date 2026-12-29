@@ -1,4 +1,4 @@
-import { hum, prefersReducedMotion, shakeScreen, sound, thump, type Hum } from "bisel";
+import { hum, prefersReducedMotion, shakeScreen, sound, thump, type Hum } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import css from "./evening.css?inline";

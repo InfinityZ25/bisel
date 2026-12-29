@@ -1,4 +1,4 @@
-import { Carousel } from "bisel";
+import { Carousel } from "@bisel/react";
 
 import { applications, small } from "../samples.js";
 import { SampleCard } from "./sample-card.js";

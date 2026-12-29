@@ -14,7 +14,7 @@ export default defineConfig(({ isPreview, isSsrBuild }) => ({
   appType: isPreview ? "mpa" : "spa",
   base: process.env.BISEL_BASE ?? "/bisel/",
   plugins: [bisel(), code(), docs(catalog), agents(), react(), tailwindcss()],
-  resolve: { alias: { bisel: resolve(root, "../src/index.ts") } },
+  resolve: { alias: { "@bisel/react": resolve(root, "../src/index.ts") } },
   build: {
     outDir: "dist",
     emptyOutDir: true,

@@ -151,7 +151,7 @@ export function code(): Plugin {
   };
 }
 
-/** A name from "bisel" or from Lucide, asked for from the very file it's in. */
+/** A name from "@bisel/react" or from Lucide, asked for from the very file it's in. */
 function byFile() {
   const src = resolve(root, "src");
   const found = new Map<string, string>();
@@ -171,10 +171,10 @@ function byFile() {
   for (const [, names, file] of readFileSync(resolve(icons, "lucide-react.mjs"), "utf8").matchAll(/^export \{([^}]*)\} from '(\.\/icons\/[^']+)';$/gm))
     for (const [, name] of names.matchAll(/default as (\w+)/g)) icon.set(name, resolve(icons, file));
   return (text: string) =>
-    text.replace(/^(import|export) \{([^}]*)\} from "(bisel|lucide-react)";/gm, (_, verb: string, names: string, from: string) =>
+    text.replace(/^(import|export) \{([^}]*)\} from "(@bisel\/react|lucide-react)";/gm, (_, verb: string, names: string, from: string) =>
       names.split(",").map((name) => name.trim()).filter((name) => name && !name.startsWith("type ")).map((name) => {
         const [first] = name.split(" ");
-        return from === "bisel" ? `${verb} { ${name} } from ${JSON.stringify(found.get(first))};` : `${verb} { default as ${name.includes(" as ") ? name.split(" as ")[1] : name} } from ${JSON.stringify(icon.get(first))};`;
+        return from === "@bisel/react" ? `${verb} { ${name} } from ${JSON.stringify(found.get(first))};` : `${verb} { default as ${name.includes(" as ") ? name.split(" as ")[1] : name} } from ${JSON.stringify(icon.get(first))};`;
       }).join(" "));
 }
 

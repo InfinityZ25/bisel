@@ -1,4 +1,4 @@
-import { Avatar, Badge, Button, Card, Checkbox, Meter, Progress, Switch, Ticker, themeStyle } from "bisel";
+import { Avatar, Badge, Button, Card, Checkbox, Meter, Progress, Switch, Ticker, themeStyle } from "@bisel/react";
 import { Moon, Sun } from "lucide-react";
 import { useState, type ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { Button, Dialog } from "bisel";
+import { Button, Dialog } from "@bisel/react";
 
 import { set } from "./store.js";
 

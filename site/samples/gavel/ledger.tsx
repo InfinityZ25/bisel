@@ -1,5 +1,5 @@
 /* The books. Everything that came in and went out, and what they make of it. */
-import { Button, ButtonLink, EmptyState, Sparkline, Stat, StatGrid, Table, toast, type TableColumn } from "bisel";
+import { Button, ButtonLink, EmptyState, Sparkline, Stat, StatGrid, Table, toast, type TableColumn } from "@bisel/react";
 import { ReceiptText } from "lucide-react";
 
 import css from "./after.css?inline";

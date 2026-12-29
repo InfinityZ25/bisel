@@ -3,7 +3,7 @@
  * one element, moved from slot to slot: it starts where the last one was, or
  * looks exactly like the poster it's coming out of, and settles from there.
  */
-import { createPose, still } from "bisel";
+import { createPose, still } from "@bisel/react";
 
 import { boxOf, WHOLE, type Box, type Seat } from "./seat.js";
 

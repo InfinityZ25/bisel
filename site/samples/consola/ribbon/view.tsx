@@ -1,4 +1,4 @@
-import { Button, burst, celebrate, refuse, sound, touch } from "bisel";
+import { Button, burst, celebrate, refuse, sound, touch } from "@bisel/react";
 import { Mail, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 

@@ -1,4 +1,4 @@
-import { Button, Facts, Gauge, IconButton, Island, IslandActivity, PowerButton, SoundToggle, Surface, cn, type GaugeHandle } from "bisel";
+import { Button, Facts, Gauge, IconButton, Island, IslandActivity, PowerButton, SoundToggle, Surface, cn, type GaugeHandle } from "@bisel/react";
 import { ArrowLeft, FastForward, Hand, Navigation, Pause, X } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 

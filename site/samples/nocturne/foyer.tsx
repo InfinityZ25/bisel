@@ -1,4 +1,4 @@
-import { Aura, Button, IconButton, Rating, SoundToggle, ToggleButton, burst, cn, shine, sound, toast, touch } from "bisel";
+import { Aura, Button, IconButton, Rating, SoundToggle, ToggleButton, burst, cn, shine, sound, toast, touch } from "@bisel/react";
 import { ArrowLeft, Bell, BellRing, Bookmark, BookmarkCheck, Clapperboard, Play, RotateCcw, Square } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 

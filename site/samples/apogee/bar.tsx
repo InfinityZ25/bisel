@@ -1,4 +1,4 @@
-import { Button, HoldButton, Readout, Segmented, cn } from "bisel";
+import { Button, HoldButton, Readout, Segmented, cn } from "@bisel/react";
 import { CirclePause, CirclePlay } from "lucide-react";
 import { useEffect, useRef } from "react";
 

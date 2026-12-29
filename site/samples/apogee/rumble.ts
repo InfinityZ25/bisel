@@ -1,4 +1,4 @@
-import { audio, feelOf } from "bisel";
+import { audio, feelOf } from "@bisel/react";
 
 
 /* The engines, as they sound from where you stand: a roar with a crackle on top, that goes with the air. In nothing there's only what comes through the metal. */

@@ -1,4 +1,4 @@
-import { Avatar, AvatarGroup, Button, Person } from "bisel";
+import { Avatar, AvatarGroup, Button, Person } from "@bisel/react";
 import { useState } from "react";
 
 /** Initials when there's no picture, or when it fails to load. Everyone gets the same tint: a colour each would mean something it doesn't. */

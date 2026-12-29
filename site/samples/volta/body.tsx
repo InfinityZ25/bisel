@@ -3,7 +3,7 @@
  * it is; for the keyboard and for screen readers each part is a button too, in
  * the same place.
  */
-import { cn, prefersReducedMotion, sound, touch, velocityTracker } from "bisel";
+import { cn, prefersReducedMotion, sound, touch, velocityTracker } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { makeBody, type Body, type Paints } from "./body/view.js";

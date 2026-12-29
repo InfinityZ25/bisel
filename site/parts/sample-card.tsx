@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 import { Link } from "../router.js";
 import type { Sample } from "../samples.js";

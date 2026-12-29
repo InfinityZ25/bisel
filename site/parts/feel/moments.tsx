@@ -1,4 +1,4 @@
-import { Button, Field, Segmented, Select, Slider, Ticker, arm, celebrate, cn, collect, deny, launch, moment, prefersReducedMotion, sound, type Armed, type BurstKind, type LightTone, type MomentOptions, type SoundName, type TouchName } from "bisel";
+import { Button, Field, Segmented, Select, Slider, Ticker, arm, celebrate, cn, collect, deny, launch, moment, prefersReducedMotion, sound, type Armed, type BurstKind, type LightTone, type MomentOptions, type SoundName, type TouchName } from "@bisel/react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Said, Stand, short } from "./said.js";

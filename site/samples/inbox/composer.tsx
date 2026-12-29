@@ -1,4 +1,4 @@
-import { Button, FileUpload, FloatingBar, IconButton, Kbd, Menu, MenuItem, Reveal, Segmented, cn } from "bisel";
+import { Button, FileUpload, FloatingBar, IconButton, Kbd, Menu, MenuItem, Reveal, Segmented, cn } from "@bisel/react";
 import { ChevronDown, Lock, MessageSquareText, Paperclip, PenLine, Reply, Send, StickyNote, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 

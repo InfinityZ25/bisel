@@ -1,4 +1,4 @@
-import { Button, Countdown } from "bisel";
+import { Button, Countdown } from "@bisel/react";
 import { useState } from "react";
 
 /** Each figure lands on its second. It falls, and drives the one before into the page. It’s as large as the place you give it. */

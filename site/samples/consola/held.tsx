@@ -1,4 +1,4 @@
-import { createPose, followPress, prefersReducedMotion, project, useRelease, velocityTracker, type Pose } from "bisel";
+import { createPose, followPress, prefersReducedMotion, project, useRelease, velocityTracker, type Pose } from "@bisel/react";
 import { Suspense, lazy, useEffect, useImperativeHandle, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type Ref } from "react";
 
 import { Cart, inkOf } from "./cart.js";

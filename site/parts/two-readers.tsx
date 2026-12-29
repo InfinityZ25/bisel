@@ -1,4 +1,4 @@
-import { Card, Compare, Switch } from "bisel";
+import { Card, Compare, Switch } from "@bisel/react";
 import type { ReactNode } from "react";
 
 const code = `<Switch

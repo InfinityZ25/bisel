@@ -1,4 +1,4 @@
-import { BiselProvider, type LinkComponent } from "bisel";
+import { BiselProvider, type LinkComponent } from "@bisel/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 

@@ -1,4 +1,4 @@
-import { Button, cn, createSpring, Field, holdCursor, type LiveSpring, Meter, project, Reveal, Select, Slider, swallowClick, Ticker, velocityTracker } from "bisel";
+import { Button, cn, createSpring, Field, holdCursor, type LiveSpring, Meter, project, Reveal, Select, Slider, swallowClick, Ticker, velocityTracker } from "@bisel/react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { inPot, pots, type Payment, type PotId } from "./data.js";

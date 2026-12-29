@@ -1,4 +1,4 @@
-import { Button, IconButton, Popover, sound, toast } from "bisel";
+import { Button, IconButton, Popover, sound, toast } from "@bisel/react";
 import { CloudFog, CloudLightning, CloudRainWind, Flame, Snowflake, ThermometerSnowflake, Wind, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 

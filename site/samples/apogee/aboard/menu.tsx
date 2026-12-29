@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog, Dialog, IconButton, Segmented, cn } from "bisel";
+import { Button, ConfirmDialog, Dialog, IconButton, Segmented, cn } from "@bisel/react";
 import { Gem, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 

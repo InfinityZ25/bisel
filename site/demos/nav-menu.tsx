@@ -1,4 +1,4 @@
-import { NavMenu, NavMenuLink, type NavMenuItem } from "bisel";
+import { NavMenu, NavMenuLink, type NavMenuItem } from "@bisel/react";
 import { Armchair, BookOpen, Building2, DoorOpen, Hammer, Leaf, Ruler, Table2, TreePine, Wrench } from "lucide-react";
 
 const items: NavMenuItem[] = [

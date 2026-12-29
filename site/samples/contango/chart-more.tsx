@@ -1,4 +1,4 @@
-import { Button, Dialog, Segmented, Switch, type Bars, type Indicator, type PriceLook } from "bisel";
+import { Button, Dialog, Segmented, Switch, type Bars, type Indicator, type PriceLook } from "@bisel/react";
 import { ChevronLeft, Table2 } from "lucide-react";
 import { useState } from "react";
 

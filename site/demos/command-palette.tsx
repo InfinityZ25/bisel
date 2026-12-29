@@ -1,4 +1,4 @@
-import { Button, CommandPalette, Kbd, toast, type Command } from "bisel";
+import { Button, CommandPalette, Kbd, toast, type Command } from "@bisel/react";
 import { Calendar, FileText, Hammer, Plus, Search, Users } from "lucide-react";
 import { useState } from "react";
 

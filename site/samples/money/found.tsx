@@ -1,4 +1,4 @@
-import { fold } from "bisel";
+import { fold } from "@bisel/react";
 
 /** Whether every word typed is somewhere in the text, whatever its accents. */
 export const finds = (text: string, wanted: string) => {

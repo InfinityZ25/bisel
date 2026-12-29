@@ -1,4 +1,4 @@
-import { cn, onSize, sound, touch } from "bisel";
+import { cn, onSize, sound, touch } from "@bisel/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useConsole } from "./console.js";

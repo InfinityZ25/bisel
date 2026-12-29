@@ -1,4 +1,4 @@
-import { EmptyState, IconButton, Meter, Rearrange, Swap, Ticker, cn } from "bisel";
+import { EmptyState, IconButton, Meter, Rearrange, Swap, Ticker, cn } from "@bisel/react";
 import { ChevronLeft, ChevronRight, Leaf } from "lucide-react";
 import { useState } from "react";
 

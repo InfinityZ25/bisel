@@ -1,5 +1,5 @@
 /* The house's books, outside the page: read once, written down after every change, and taken back when you say so. */
-import { morph } from "bisel";
+import { morph } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 

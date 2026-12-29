@@ -1,4 +1,4 @@
-import { Beam, Button, Delta, Lit, LitGroup, Meter, Slider } from "bisel";
+import { Beam, Button, Delta, Lit, LitGroup, Meter, Slider } from "@bisel/react";
 import { useRef, useState } from "react";
 
 import { ChairPicture, LampPicture } from "../parts/pictures.js";

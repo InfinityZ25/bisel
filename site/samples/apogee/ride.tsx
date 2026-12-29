@@ -1,4 +1,4 @@
-import { Gauge, Lever, Vessel, sound, type GaugeHandle } from "bisel";
+import { Gauge, Lever, Vessel, sound, type GaugeHandle } from "@bisel/react";
 import { useEffect, useReducer, useRef } from "react";
 
 import { whole } from "./clock.js";

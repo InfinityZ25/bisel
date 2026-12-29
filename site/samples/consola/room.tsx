@@ -1,4 +1,4 @@
-import { Backdrop, aurora, field, paper, rain, silk, stars, topo, water, type BackdropHandle, type BackdropKind } from "bisel";
+import { Backdrop, aurora, field, paper, rain, silk, stars, topo, water, type BackdropHandle, type BackdropKind } from "@bisel/react";
 import { useEffect, useRef, useState, type Ref } from "react";
 
 import { useQuiet } from "./time.js";

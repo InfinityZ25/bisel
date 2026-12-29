@@ -1,4 +1,4 @@
-import type { FlowLink, FlowNode } from "bisel";
+import type { FlowLink, FlowNode } from "@bisel/react";
 
 /** Two hundred places in four layers, each with a few ways on. Yours are lists like these. */
 const row = (kind: string, count: number) => Array.from({ length: count }, (_, at) => `${kind} ${at + 1}`);

@@ -1,5 +1,5 @@
 /* Everybody who's known to be ill, as things that all the charts filter together. */
-import { useNarrowed, type Crossfilter, type CrossFilter } from "bisel";
+import { useNarrowed, type Crossfilter, type CrossFilter } from "@bisel/react";
 import { createContext, useContext, useMemo } from "react";
 
 import { illness, signature, SYMPTOMS, type Person } from "./model/illness.js";

@@ -1,4 +1,4 @@
-import { Aura, Button, IconButton, SoundToggle, cn, getFeel, keyboardInitiated, setFeel, sound, still } from "bisel";
+import { Aura, Button, IconButton, SoundToggle, cn, getFeel, keyboardInitiated, setFeel, sound, still } from "@bisel/react";
 import { ArrowLeft, Moon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 

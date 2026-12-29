@@ -1,5 +1,5 @@
 /* What can be done to the car from the glass and from a pocket alike, with what follows from it. */
-import { sound, touch } from "bisel";
+import { sound, touch } from "@bisel/react";
 
 import { getCar, setCar } from "./garage.js";
 import { openStill } from "./model/car.js";

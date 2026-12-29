@@ -1,4 +1,4 @@
-import { Segmented, toast } from "bisel";
+import { Segmented, toast } from "@bisel/react";
 import { LayoutGrid, SlidersVertical } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";

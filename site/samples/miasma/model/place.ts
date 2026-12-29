@@ -1,5 +1,5 @@
 /* Sallow Quay: a town on an island that isn't anywhere, in the fortnight of its lantern festival. Fourteen wards, 180 places to eat and drink, and who brings them what. */
-import type { AtlasArea } from "bisel";
+import type { AtlasArea } from "@bisel/react";
 
 import { parishes } from "../../../demos/data/land.js";
 import { seeded } from "../../../demos/data/random.js";

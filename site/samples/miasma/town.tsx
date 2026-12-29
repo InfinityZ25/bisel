@@ -1,5 +1,5 @@
 /* The town, and the fortnight: how many are ill in each ward, and how many fell ill each day. */
-import { Atlas, Segmented, TimeChart, type AtlasPoint } from "bisel";
+import { Atlas, Segmented, TimeChart, type AtlasPoint } from "@bisel/react";
 import { useMemo } from "react";
 
 import { count, useCases, usePassing } from "./cases.js";

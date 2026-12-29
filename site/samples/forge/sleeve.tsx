@@ -1,5 +1,5 @@
 /* One end of the bar with what's on it: small on a page of the plan, large where plates are counted out. Cast like the bar itself, and in lines where there's nothing to cast it with. */
-import { cn, useAppearance } from "bisel";
+import { cn, useAppearance } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import { heatColor } from "./fire.js";

@@ -1,4 +1,4 @@
-import { Combobox, Field, Select, type ComboboxOption } from "bisel";
+import { Combobox, Field, Select, type ComboboxOption } from "@bisel/react";
 
 const clients: ComboboxOption[] = [
   { value: "1", label: "Pilar Soto", detail: "Harbour Street 12" },

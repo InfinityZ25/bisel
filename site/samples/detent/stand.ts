@@ -2,7 +2,7 @@
  * The bench a machine stands on: the picture, the camera and whoever has a hand
  * on either. It draws while something moves and otherwise not at all.
  */
-import { createSpring, holdCursor, prefersReducedMotion, still, underLamp, velocityTracker, type LiveSpring } from "bisel";
+import { createSpring, holdCursor, prefersReducedMotion, still, underLamp, velocityTracker, type LiveSpring } from "@bisel/react";
 
 import { since } from "../../../src/lib/clock.js";
 import { onTheme } from "../../../src/lib/plot/ink.js";

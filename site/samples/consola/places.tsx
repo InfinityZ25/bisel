@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { useConsole, type Place } from "./console.js";

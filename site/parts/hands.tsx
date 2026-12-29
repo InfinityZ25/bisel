@@ -1,4 +1,4 @@
-import { Compare, Dial, Fader, Ticker, WheelPicker, WheelPickerGroup, cn } from "bisel";
+import { Compare, Dial, Fader, Ticker, WheelPicker, WheelPickerGroup, cn } from "@bisel/react";
 import { useState, type ReactNode } from "react";
 
 import { Pictures } from "../demos/carousel.js";

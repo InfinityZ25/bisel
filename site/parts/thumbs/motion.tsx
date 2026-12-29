@@ -1,4 +1,4 @@
-import { Switch, Ticker, Veil } from "bisel";
+import { Switch, Ticker, Veil } from "@bisel/react";
 import type { ReactNode } from "react";
 
 export const thumbs: Record<string, ReactNode> = {

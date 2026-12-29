@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import type { ReactNode } from "react";
 
 /** The top of a guide. `prompt` is what an agent is given to do what it says. */

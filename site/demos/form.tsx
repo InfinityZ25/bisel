@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { AmountInput, AutoSize, Button, Checkbox, ColorPicker, Combobox, DateInput, DateRangeInput, Dial, Field, FieldRow, FileUpload, Form, FormActions, FormSection, Input, NumberStepper, PinInput, RadioGroup, RangeSlider, Rating, Segmented, Select, Slider, SubmitButton, Switch, TagPicker, Textarea, toast, WheelPicker } from "bisel";
+import { AmountInput, AutoSize, Button, Checkbox, ColorPicker, Combobox, DateInput, DateRangeInput, Dial, Field, FieldRow, FileUpload, Form, FormActions, FormSection, Input, NumberStepper, PinInput, RadioGroup, RangeSlider, Rating, Segmented, Select, Slider, SubmitButton, Switch, TagPicker, Textarea, toast, WheelPicker } from "@bisel/react";
 
 /** Checked where it's typed. The rules are the ones the fields already carry; send it empty and each says what it needs, in place. The first takes the focus. */
 export function Checked() {

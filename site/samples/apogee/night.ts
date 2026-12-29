@@ -1,6 +1,6 @@
 /* By day the room gets dark as it climbs out of the air, as it would. It's lent, not chosen: nothing is remembered, and it's given back when it's over. */
 
-import { getAppearance, lendAppearance } from "bisel";
+import { getAppearance, lendAppearance } from "@bisel/react";
 
 let lent = false;
 let giveBack: (() => void) | null = null;

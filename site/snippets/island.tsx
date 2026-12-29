@@ -1,4 +1,4 @@
-import { Card } from "bisel";
+import { Card } from "@bisel/react";
 
 export function Night() {
   return (

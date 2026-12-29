@@ -1,5 +1,5 @@
 /* Everything that isn't the next set: in a ring round the thumb on a phone, behind the anvil, and in a row where there's room for one. */
-import { IconButton, RadialMenu, cn, sound, touch, type RadialMenuItem } from "bisel";
+import { IconButton, RadialMenu, cn, sound, touch, type RadialMenuItem } from "@bisel/react";
 import { Calculator, Flag, NotebookPen, Repeat, Settings2, Timer } from "lucide-react";
 import type { ReactElement } from "react";
 

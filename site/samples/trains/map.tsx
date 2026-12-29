@@ -1,5 +1,5 @@
 /* The map: the country, its lines, and the journey drawn along them. Press a town to go there, or draw the trip from one town to another. */
-import { cn, createSpring, holdCursor, type LiveSpring, still, Swap, Ticker } from "bisel";
+import { cn, createSpring, holdCursor, type LiveSpring, still, Swap, Ticker } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { heading, town, towns, type Journey, type LineId, type TownId } from "./data.js";

@@ -1,4 +1,4 @@
-import { AppearanceToggle, Avatar, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, Form, FormActions, IconButton, Input, Menu, MenuItem, MenuSeparator, PageHeader, RadioGroup, RelativeTime, Select, SubmitButton, Switch, Table, toast, type TableColumn } from "bisel";
+import { AppearanceToggle, Avatar, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, Form, FormActions, IconButton, Input, Menu, MenuItem, MenuSeparator, PageHeader, RadioGroup, RelativeTime, Select, SubmitButton, Switch, Table, toast, type TableColumn } from "@bisel/react";
 import { MoreHorizontal, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 

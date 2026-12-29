@@ -1,4 +1,4 @@
-import { getFeel, glowScreen, jolt, refuse, shakeScreen, shine, sound, touch } from "bisel";
+import { getFeel, glowScreen, jolt, refuse, shakeScreen, shine, sound, touch } from "@bisel/react";
 
 import { pressureAt } from "./flight.js";
 import { stations } from "./stations.js";

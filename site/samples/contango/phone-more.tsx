@@ -1,4 +1,4 @@
-import { Modal, Segmented, SoundToggle, cn } from "bisel";
+import { Modal, Segmented, SoundToggle, cn } from "@bisel/react";
 import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Depth } from "./depth.js";

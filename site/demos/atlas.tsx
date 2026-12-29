@@ -1,4 +1,4 @@
-import { Atlas, Button, Card, ChartHeader, Distribution, Slider, useCrossfilter } from "bisel";
+import { Atlas, Button, Card, ChartHeader, Distribution, Slider, useCrossfilter } from "@bisel/react";
 import { useState } from "react";
 
 import { bridge, dark, FALLEN, foxes, HOURS, isle, people, stations } from "./data/isle.js";

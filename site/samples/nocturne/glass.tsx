@@ -1,4 +1,4 @@
-import { followPress, swallowClick, touch, useRelease } from "bisel";
+import { followPress, swallowClick, touch, useRelease } from "@bisel/react";
 import { useRef, type PointerEvent, type ReactNode } from "react";
 
 import { handOn } from "./hand.js";

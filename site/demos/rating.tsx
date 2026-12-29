@@ -1,4 +1,4 @@
-import { Rating, Swap } from "bisel";
+import { Rating, Swap } from "@bisel/react";
 import { Hammer } from "lucide-react";
 import { useState } from "react";
 

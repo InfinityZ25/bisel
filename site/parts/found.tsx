@@ -1,4 +1,4 @@
-import { fold } from "bisel";
+import { fold } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { finder } from "../../src/lib/names.js";

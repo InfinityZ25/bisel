@@ -1,4 +1,4 @@
-import { IconButton } from "bisel";
+import { IconButton } from "@bisel/react";
 import { Play } from "lucide-react";
 import { useId } from "react";
 

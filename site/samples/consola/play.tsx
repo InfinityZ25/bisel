@@ -1,4 +1,4 @@
-import { IconButton } from "bisel";
+import { IconButton } from "@bisel/react";
 import { X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 

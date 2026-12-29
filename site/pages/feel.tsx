@@ -1,4 +1,4 @@
-import { Card, FeelSettings, arm, burst, celebrate, collect, deny, drawSound, getFeel, glowScreen, hum, jolt, land, launch, moment, refuse, ripple, setFeel, setSoundKit, shake, shakeScreen, shine, sound, thump, touch } from "bisel";
+import { Card, FeelSettings, arm, burst, celebrate, collect, deny, drawSound, getFeel, glowScreen, hum, jolt, land, launch, moment, refuse, ripple, setFeel, setSoundKit, shake, shakeScreen, shine, sound, thump, touch } from "@bisel/react";
 import { useEffect } from "react";
 
 import { CodeCard } from "../parts/code.js";

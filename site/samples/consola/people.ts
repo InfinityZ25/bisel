@@ -1,5 +1,5 @@
 /* Who sits down at it, who's at the other end, and what they say to each other. All of them invented; some have been seen in the samples next door. */
-import type { SoundKit, Theme } from "bisel";
+import type { SoundKit, Theme } from "@bisel/react";
 
 import type { RoomId } from "./things.js";
 

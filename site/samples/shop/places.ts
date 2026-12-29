@@ -1,5 +1,5 @@
 /* Where you are in the shop, as the address says it: #basket, #pay, #order, #marea, #questions. */
-import { morph } from "bisel";
+import { morph } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 const heard = new Set<() => void>();

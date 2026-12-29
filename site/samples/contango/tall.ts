@@ -1,4 +1,4 @@
-import { onSize } from "bisel";
+import { onSize } from "@bisel/react";
 import { useEffect, useState, type RefObject } from "react";
 
 /** How high something is, or how wide, for a chart that has to be told. */

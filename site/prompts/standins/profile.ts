@@ -1,4 +1,4 @@
-import type { FlameCall } from "bisel";
+import type { FlameCall } from "@bisel/react";
 
 /** One call with those it made in it, as long as they are and a little of its own, in milliseconds. */
 const call = (name: string, kind: string, own: number, children: FlameCall[] = []): FlameCall => ({ name, kind, length: own + children.reduce((sum, { length }) => sum + length, 0), children });

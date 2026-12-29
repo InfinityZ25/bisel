@@ -1,4 +1,4 @@
-import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "bisel";
+import { createSpring, project, rubberband, velocityTracker, type LiveSpring } from "@bisel/react";
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { still, swallowClick } from "./hand.js";

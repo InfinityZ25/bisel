@@ -1,4 +1,4 @@
-import { Atlas, BarChart, Distribution, Flame, Heatmap, Horizon, LineChart, Overlaps, PriceChart, Sankey, Scatter, Spans, TimeChart, Treemap, Web, bars, useCrossfilter } from "bisel";
+import { Atlas, BarChart, Distribution, Flame, Heatmap, Horizon, LineChart, Overlaps, PriceChart, Sankey, Scatter, Spans, TimeChart, Treemap, Web, bars, useCrossfilter } from "@bisel/react";
 import { useEffect, type ReactNode } from "react";
 
 import { bell, seeded } from "../../demos/data/random.js";

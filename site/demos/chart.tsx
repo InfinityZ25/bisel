@@ -1,4 +1,4 @@
-import { BarChart, Card, ChartHeader, Delta, Segmented, Sparkline, Ticker, ToggleButton } from "bisel";
+import { BarChart, Card, ChartHeader, Delta, Segmented, Sparkline, Ticker, ToggleButton } from "@bisel/react";
 import { useState } from "react";
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

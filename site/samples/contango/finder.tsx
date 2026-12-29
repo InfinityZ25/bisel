@@ -1,4 +1,4 @@
-import { Button, Menu, MenuItem, Scatter } from "bisel";
+import { Button, Menu, MenuItem, Scatter } from "@bisel/react";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 

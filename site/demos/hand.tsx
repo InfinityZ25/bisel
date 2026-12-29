@@ -1,4 +1,4 @@
-import { Button, Hand, HandTarget, NumberStepper, PlayedCard } from "bisel";
+import { Button, Hand, HandTarget, NumberStepper, PlayedCard } from "@bisel/react";
 import { ArrowDownWideNarrow, Shuffle } from "lucide-react";
 import { useRef, useState } from "react";
 

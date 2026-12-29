@@ -1,4 +1,4 @@
-import { feelOf } from "bisel";
+import { feelOf } from "@bisel/react";
 
 import { chipsOf, choose, shut, type Chip, type Choice } from "./choose.js";
 import { ARM, isArmed, isOn, swap } from "./fight.js";

@@ -1,4 +1,4 @@
-import { Backdrop, Button, Compare, Segmented, Slider, Swap, aurora, city, ember, field, paper, prefersReducedMotion, rain, silk, sound, stars, topo, touch, water, type BackdropHandle, type BackdropProps } from "bisel";
+import { Backdrop, Button, Compare, Segmented, Slider, Swap, aurora, city, ember, field, paper, prefersReducedMotion, rain, silk, sound, stars, topo, touch, water, type BackdropHandle, type BackdropProps } from "@bisel/react";
 import { PanelBottom, PanelLeft, PanelRight, PanelTop, Square } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";

@@ -1,4 +1,4 @@
-import { ActionBar, Button, Card, Table, toast, type TableColumn } from "bisel";
+import { ActionBar, Button, Card, Table, toast, type TableColumn } from "@bisel/react";
 import { Archive, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
 

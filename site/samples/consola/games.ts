@@ -1,5 +1,5 @@
 /* What stands on the shelf: every sample there is, whoever adds it, and six of the machine's own. */
-import type { Theme } from "bisel";
+import type { Theme } from "@bisel/react";
 
 import { samples } from "../../samples.js";
 

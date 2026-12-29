@@ -2,7 +2,7 @@
  * For apps that already use Tailwind CSS 4:
  *
  *   @import "tailwindcss";
- *   @import "bisel/tailwind.css";
+ *   @import "@bisel/react/tailwind.css";
  */
 /* Said here too, so that it comes to the same if something puts the second line first. */
 @layer theme, base, components, utilities;

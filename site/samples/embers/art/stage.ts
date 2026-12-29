@@ -4,7 +4,7 @@
  * keeps one loop going for as long as there's something to see. In between it's
  * a print that hangs there and costs nothing.
  */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 
 import { SHEET, drawBeast, engravingOf, shadowOf } from "./beast-print.js";
 import { beastOf, type Beast, type BeastName } from "./beasts.js";

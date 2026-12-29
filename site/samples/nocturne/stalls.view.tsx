@@ -1,4 +1,4 @@
-import { onSize, prefersReducedMotion, still } from "bisel";
+import { onSize, prefersReducedMotion, still } from "@bisel/react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import { useProjector, useShowing, useTick } from "./booth.js";

@@ -5,7 +5,7 @@
  * said. And only what was meant for it counts: not the second half of a double
  * press, not a finger on its way home from the bottom edge.
  */
-import { Kbd, Ticker, cn, createSpring, deny, sound, touch, velocityTracker } from "bisel";
+import { Kbd, Ticker, cn, createSpring, deny, sound, touch, velocityTracker } from "@bisel/react";
 import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from "react";
 
 import type { Engine, Room } from "./engine.js";

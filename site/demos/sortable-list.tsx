@@ -1,4 +1,4 @@
-import { Badge, SortableList, Ticker } from "bisel";
+import { Badge, SortableList, Ticker } from "@bisel/react";
 import { useState } from "react";
 
 type Job = { id: string; piece: string; client: string; hours: number; late?: boolean; note?: string };

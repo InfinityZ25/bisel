@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { appearanceScript } from "bisel";
+import { appearanceScript } from "@bisel/react";
 import { defineConfig, type Plugin } from "vite";
 
 const appearance: Plugin = {

@@ -1,4 +1,4 @@
-import { audio, feelOf } from "bisel";
+import { audio, feelOf } from "@bisel/react";
 
 /* What you hear out there: yourself. In, and out, and nothing else. */
 

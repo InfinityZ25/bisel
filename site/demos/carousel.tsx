@@ -1,4 +1,4 @@
-import { Avatar, Carousel } from "bisel";
+import { Avatar, Carousel } from "@bisel/react";
 
 import { pictures } from "../parts/pictures.js";
 

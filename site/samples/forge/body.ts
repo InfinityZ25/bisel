@@ -1,5 +1,5 @@
 /* What's still in the legs from Monday. */
-import { addDays, type DateString } from "bisel";
+import { addDays, type DateString } from "@bisel/react";
 
 import { allMuscles, liftOf, muscles, type Muscle } from "./lifts.js";
 import type { Session, SetDone } from "./strength.js";

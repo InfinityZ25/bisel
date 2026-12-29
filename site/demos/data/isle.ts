@@ -1,4 +1,4 @@
-import type { AtlasArea, AtlasPoint } from "bisel";
+import type { AtlasArea, AtlasPoint } from "@bisel/react";
 
 import { parishes } from "./land.js";
 import { bell, once, seeded } from "./random.js";

@@ -1,4 +1,4 @@
-import { Field, TagPicker, type TagOption } from "bisel";
+import { Field, TagPicker, type TagOption } from "@bisel/react";
 import { useState } from "react";
 
 /** Several words, kept in the field. Type one that isn't there to create it. A word always gets the same colour, unless you choose one. */

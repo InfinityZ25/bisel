@@ -1,5 +1,5 @@
 /* How a lamp is made: the drawing she works from, and the hours it takes. Both are of the lamp you're building. */
-import { Compare, Swap, Ticker } from "bisel";
+import { Compare, Swap, Ticker } from "@bisel/react";
 import { useMemo } from "react";
 
 import { nameOf, steps, woodOf, type Lamp } from "./data.js";

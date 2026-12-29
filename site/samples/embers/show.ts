@@ -2,7 +2,7 @@
  * What happens, as it's seen, heard and felt. Each thing is told once, at its
  * moment. All of it is on top: what it came to is written on the table anyway.
  */
-import { burst, getFeel, glowScreen, jolt, shakeScreen, shine, sound, touch } from "bisel";
+import { burst, getFeel, glowScreen, jolt, shakeScreen, shine, sound, touch } from "@bisel/react";
 
 import { beastOf } from "./art/beasts.js";
 import type { Stage } from "./art/stage.js";

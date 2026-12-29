@@ -1,4 +1,4 @@
-import { Button, Gauge, Slider, type GaugeHandle } from "bisel";
+import { Button, Gauge, Slider, type GaugeHandle } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 /** The needle has mass. It swings past, comes back, and runs against a pin when there's more than the scale can show. */

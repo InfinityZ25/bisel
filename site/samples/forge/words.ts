@@ -1,5 +1,5 @@
 /* Said in more than one place. */
-import { formatDate, type DateString } from "bisel";
+import { formatDate, type DateString } from "@bisel/react";
 
 import { kilos, listed, totalOf } from "./iron.js";
 

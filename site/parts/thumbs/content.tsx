@@ -1,4 +1,4 @@
-import { Activity, Avatar, AvatarGroup, Badge, BoardCard, Card, Carousel, Compare, Count, Delta, Facts, Kbd, LitText, Meter, Stat, Steps, Tag, Tree, cn } from "bisel";
+import { Activity, Avatar, AvatarGroup, Badge, BoardCard, Card, Carousel, Compare, Count, Delta, Facts, Kbd, LitText, Meter, Stat, Steps, Tag, Tree, cn } from "@bisel/react";
 import { Archive, FileText, GripVertical, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 

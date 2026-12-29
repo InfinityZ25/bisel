@@ -1,4 +1,4 @@
-import { sound } from "bisel";
+import { sound } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { abs, between, sin } from "../model/maths.js";

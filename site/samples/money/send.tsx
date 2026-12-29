@@ -1,4 +1,4 @@
-import { AutoSize, Avatar, Button, cn, createSpring, DateInput, type DateString, EmptyState, Field, HoldButton, IconButton, Input, PinInput, prefersReducedMotion, Reveal, SearchInput, Segmented, springEasing, still, Swap, Ticker } from "bisel";
+import { AutoSize, Avatar, Button, cn, createSpring, DateInput, type DateString, EmptyState, Field, HoldButton, IconButton, Input, PinInput, prefersReducedMotion, Reveal, SearchInput, Segmented, springEasing, still, Swap, Ticker } from "@bisel/react";
 import { ArrowLeft, ArrowRight, Check, SearchX, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 

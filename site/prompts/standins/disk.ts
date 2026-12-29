@@ -1,4 +1,4 @@
-import type { TreemapItem } from "bisel";
+import type { TreemapItem } from "@bisel/react";
 
 const MB = 1e6;
 /** Invented files. `value` is how many bytes one is, and `shade` how many days ago somebody opened it. */

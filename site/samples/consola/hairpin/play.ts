@@ -3,7 +3,7 @@
  * comes off a car that nobody has to steer, like smoke and light. It draws while
  * something moves, and stands still when nothing does.
  */
-import { feelOf, getFeel } from "bisel";
+import { feelOf, getFeel } from "@bisel/react";
 
 import { through } from "../../volta/body/matrix.js";
 import { flying, focalOf, overlook, type Eye } from "./eye.js";

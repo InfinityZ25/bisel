@@ -1,4 +1,4 @@
-import { Button, Skeleton } from "bisel";
+import { Button, Skeleton } from "@bisel/react";
 import { ArrowUpRight, Check, Copy, FileText } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 

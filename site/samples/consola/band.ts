@@ -4,7 +4,7 @@
  * round and loses a little each time. It's on the page's own sound card, and as
  * loud as whoever plays has the rest.
  */
-import { audio, getFeel } from "bisel";
+import { audio, getFeel } from "@bisel/react";
 
 import type { Heard } from "./music.js";
 

@@ -6,7 +6,7 @@
  * What's drawn reads `show` when it's told to. What's written uses useShown,
  * and is written again only when the words are different.
  */
-import { prefersReducedMotion } from "bisel";
+import { prefersReducedMotion } from "@bisel/react";
 import { useState, useSyncExternalStore } from "react";
 
 import { DAY, hoursOf, midnight, readTime } from "../model/heavens.js";

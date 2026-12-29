@@ -1,4 +1,4 @@
-import { Avatar, AvatarGroup, Button, FileIcon, FileName, HoverCard, IconButton, Lightbox, LightboxPicture, Menu, Popover, Rearrange, Reveal, Swap, Tag, formatBytes, springEasing, cn } from "bisel";
+import { Avatar, AvatarGroup, Button, FileIcon, FileName, HoverCard, IconButton, Lightbox, LightboxPicture, Menu, Popover, Rearrange, Reveal, Swap, Tag, formatBytes, springEasing, cn } from "@bisel/react";
 import { Archive, ChevronDown, ChevronLeft, ChevronUp, Clock, Inbox, Lock, Mail, MailOpen, Tags, UserRound } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 

@@ -1,5 +1,5 @@
 /* The smallest use of each thing that works. They're read, not run: the pages for agents, the types' own examples and the prompts take them from here. */
-import { Button, ButtonGroup, ButtonLink, CommandPalette, ContextMenu, CopyButton, GroupButton, HoldButton, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, PowerButton, RadialMenu, Submenu, TextLink, ToggleButton, Toolbar } from "bisel";
+import { Button, ButtonGroup, ButtonLink, CommandPalette, ContextMenu, CopyButton, GroupButton, HoldButton, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator, PowerButton, RadialMenu, Submenu, TextLink, ToggleButton, Toolbar } from "@bisel/react";
 import { Archive, Bell, Bold, Italic, MoreHorizontal, Pencil, Search, Send, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 

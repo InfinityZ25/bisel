@@ -1,4 +1,4 @@
-import { AppearanceToggle, BiselProvider, Glide, IconButton, Kbd, Popover, cn } from "bisel";
+import { AppearanceToggle, BiselProvider, Glide, IconButton, Kbd, Popover, cn } from "@bisel/react";
 import { Code2, Menu as MenuIcon, Palette, Search } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type CSSProperties } from "react";
 

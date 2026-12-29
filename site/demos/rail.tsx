@@ -1,4 +1,4 @@
-import { Avatar, BiselProvider, Places, Rail, type Place } from "bisel";
+import { Avatar, BiselProvider, Places, Rail, type Place } from "@bisel/react";
 import { Archive, BellRing, CalendarDays, Camera, Compass, Footprints, Map, MessageCircle, Mountain, Settings2, Tent, TreePine } from "lucide-react";
 import { useState, type ReactNode } from "react";
 

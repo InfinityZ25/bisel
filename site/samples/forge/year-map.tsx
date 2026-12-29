@@ -1,5 +1,5 @@
 /* A year of days, each as hot as it was hard. A finger goes over it and reads. */
-import { touch, type DateString } from "bisel";
+import { touch, type DateString } from "@bisel/react";
 import { memo, useMemo, useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
 
 import { calendar } from "./body.js";

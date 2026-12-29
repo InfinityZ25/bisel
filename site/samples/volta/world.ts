@@ -4,7 +4,7 @@
  * has somewhere to go, and then there's no loop at all. What people read is
  * published apart from that, rounded, and only when it changes.
  */
-import { hum, sound, type Hum } from "bisel";
+import { hum, sound, type Hum } from "@bisel/react";
 import { useSyncExternalStore } from "react";
 
 import { getCar, onCar, setCar } from "./garage.js";

@@ -1,4 +1,4 @@
-import { Button, IconButton, Segmented, celebrate, onSize, touch } from "bisel";
+import { Button, IconButton, Segmented, celebrate, onSize, touch } from "@bisel/react";
 import { ChevronsLeft, ChevronsRight, LibraryBig, Rewind, RotateCcw } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 

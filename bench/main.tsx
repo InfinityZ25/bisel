@@ -3,7 +3,7 @@ import "#styles";
 import "#loud";
 import "#charts";
 
-import { BiselProvider, Toaster } from "bisel";
+import { BiselProvider, Toaster } from "@bisel/react";
 import { useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

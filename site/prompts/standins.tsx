@@ -4,7 +4,7 @@
  * imports from the site's own files. A file of figures with a lot in it has its
  * own of the same name in standins/. What isn't in either is brought along whole.
  */
-import { cn, columns } from "bisel";
+import { cn, columns } from "@bisel/react";
 import type { ComponentProps } from "react";
 
 /** Your own pictures go here. */

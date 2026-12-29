@@ -1,4 +1,4 @@
-import { Button, toast } from "bisel";
+import { Button, toast } from "@bisel/react";
 
 /** Says that something happened. Call it from anywhere; one Toaster in the page shows it. Send one away with a flick, sideways or down. */
 export function Tones() {

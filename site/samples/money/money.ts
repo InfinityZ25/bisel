@@ -1,4 +1,4 @@
-import { addDays, type DateString, formatAmount, formatDate, useSettings } from "bisel";
+import { addDays, type DateString, formatAmount, formatDate, useSettings } from "@bisel/react";
 import { useMemo } from "react";
 
 import { TODAY } from "./data.js";

@@ -6,7 +6,7 @@
 export type Rule = { name: string; text: string };
 
 export const rules: Rule[] = [
-  { name: "One import, one stylesheet.", text: "Everything comes from `\"bisel\"`; there are no subpaths. With Tailwind CSS 4: `@import \"tailwindcss\"; @import \"bisel/tailwind.css\";`. Without it: `import \"bisel/styles.css\";`. Never both. After it, only for what’s in them: `bisel/loud.css` (docks, instruments, light, depth) and `bisel/charts.css` (the big charts). A part that looks unstyled is missing its stylesheet: its page and the console say which." },
+  { name: "One import, one stylesheet.", text: "Everything comes from `\"@bisel/react\"`; there are no subpaths. With Tailwind CSS 4: `@import \"tailwindcss\"; @import \"@bisel/react/tailwind.css\";`. Without it: `import \"@bisel/react/styles.css\";`. Never both. After it, only for what’s in them: `@bisel/react/loud.css` (docks, instruments, light, depth) and `@bisel/react/charts.css` (the big charts). A part that looks unstyled is missing its stylesheet: its page and the console say which." },
   { name: "Props, not parts.", text: "There’s no `Dialog.Root`, no `CardHeader` and no `asChild`. Titles, descriptions and buttons are props (`title`, `description`, `actions`), what opens a menu is its `trigger`, and lists are data (`items`, `options`, `columns` and `rows`)." },
   { name: "Values arrive as values.", text: "`onValueChange={(value) => …}`, and `onCheckedChange={(on) => …}` for on and off. Only `Input`, `Textarea`, `PasswordInput` and `Select` are native, with `onChange={(event) => …}`." },
   { name: "Dialogs are told, not mounted.", text: "`Dialog`, `ConfirmDialog` and `Panel` take `open` and `onClose`. Leave them in the page and change `open`. Menus, popovers and palettes have `onOpenChange`." },
@@ -24,7 +24,7 @@ export const facts: string[] = [
   "`toast.good(\"Saved\")` works from anywhere, as long as there’s one `<Toaster />` in the page.",
   "Dates are strings, `\"2027-02-19\"`, never `Date`.",
   "`BiselProvider` is optional: `link` is your router’s link, `locale` its words, dates and amounts (`en`, `es`).",
-  "It works with server rendering. In Next.js, files that use it with state or handlers start with `\"use client\"`, and if it builds with webpack, next.config has `experimental: { optimizePackageImports: [\"bisel\"] }`, or a page brings all of the library.",
+  "It works with server rendering. In Next.js, files that use it with state or handlers start with `\"use client\"`, and if it builds with webpack, next.config has `experimental: { optimizePackageImports: [\"@bisel/react\"] }`, or a page brings all of the library.",
   "In Astro, `client:load` and the like go on a component of your own, never on one of Bisel’s: that brings all of it too.",
   "It needs React 19, and Chrome or Edge 125, Safari 18, Firefox 129.",
 ];

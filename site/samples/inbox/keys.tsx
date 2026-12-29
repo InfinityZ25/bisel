@@ -1,4 +1,4 @@
-import { Dialog, Kbd } from "bisel";
+import { Dialog, Kbd } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { wantComposer } from "./composer.js";

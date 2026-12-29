@@ -1,5 +1,5 @@
 /* A chain: a link for every week that was kept, and hardly one where a spare week was spent. In lines, until it's been drawn in iron. */
-import { cn, useAppearance } from "bisel";
+import { cn, useAppearance } from "@bisel/react";
 import { useEffect, useRef, useState } from "react";
 
 import type { Week } from "./body.js";

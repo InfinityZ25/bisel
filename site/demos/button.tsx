@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, Ticker, ToggleButton } from "bisel";
+import { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, Ticker, ToggleButton } from "@bisel/react";
 import { Bell, Check, ChevronLeft, ChevronRight, Clock, Download, MoreHorizontal, Plus, Send, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 

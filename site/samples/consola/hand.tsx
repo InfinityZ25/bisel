@@ -1,4 +1,4 @@
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 import { FlipHorizontal2, Play, Undo2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 

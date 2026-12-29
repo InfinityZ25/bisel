@@ -1,4 +1,4 @@
-import { LitText, Segmented, Switch, type LitTextLook, type LightTone } from "bisel";
+import { LitText, Segmented, Switch, type LitTextLook, type LightTone } from "@bisel/react";
 import { useState } from "react";
 
 /** A glass tube with gas in it. It has a core, a halo, and it lights the wall it hangs on. Turned on, it takes a moment to catch. By day it’s coloured glass that stands off the wall. */

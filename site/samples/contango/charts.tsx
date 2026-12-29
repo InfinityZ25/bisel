@@ -1,4 +1,4 @@
-import { IconButton, Popover, Segmented, Switch, cn, type PriceChartHandle } from "bisel";
+import { IconButton, Popover, Segmented, Switch, cn, type PriceChartHandle } from "@bisel/react";
 import { Grid2x2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

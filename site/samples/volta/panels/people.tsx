@@ -1,5 +1,5 @@
 /* Who to ring. Four people, large enough to press on a bumpy road. */
-import { Avatar, IconButton } from "bisel";
+import { Avatar, IconButton } from "@bisel/react";
 import { Phone, PhoneOff } from "lucide-react";
 
 import { calls, excuse, people, someone, useCalls } from "../calls.js";

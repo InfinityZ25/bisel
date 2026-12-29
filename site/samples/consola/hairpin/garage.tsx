@@ -1,5 +1,5 @@
 /* What there is to drive, as small pictures of the real ones in the colour of whoever would. */
-import { Segmented } from "bisel";
+import { Segmented } from "@bisel/react";
 import { createContext, use, useEffect, useRef } from "react";
 
 import { rideOf, rides, type RideId } from "./rides.js";

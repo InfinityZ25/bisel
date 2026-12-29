@@ -1,5 +1,5 @@
 /* The example's data. Everyone and everything in it is made up. */
-import type { ActivityItem, CalendarEvent, TagColor, Tone } from "bisel";
+import type { ActivityItem, CalendarEvent, TagColor, Tone } from "@bisel/react";
 
 export type Stage = "enquiry" | "quoted" | "shop" | "delivered";
 export type Job = { id: string; stage: Stage; piece: string; client: string; timber: string; price: number; hours: number; due: string; owner: string; tags: string[]; late?: boolean; notes: ActivityItem[] };

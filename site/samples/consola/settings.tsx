@@ -1,4 +1,4 @@
-import { AppearancePicker, Button, ConfirmDialog, FeelSettings, Panel, PanelSection, sound, type SoundKit } from "bisel";
+import { AppearancePicker, Button, ConfirmDialog, FeelSettings, Panel, PanelSection, sound, type SoundKit } from "@bisel/react";
 import { Moon, RotateCcw, Trash2, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 

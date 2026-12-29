@@ -1,4 +1,4 @@
-import { Field, Segmented } from "bisel";
+import { Field, Segmented } from "@bisel/react";
 
 import { setLocale, useLocale } from "../locale.js";
 import { whole } from "./later.js";

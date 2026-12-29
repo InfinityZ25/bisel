@@ -1,4 +1,4 @@
-import { Segmented } from "bisel";
+import { Segmented } from "@bisel/react";
 import { CalendarDays, Columns3, List } from "lucide-react";
 
 /** One of a few, side by side. Press one, or take hold of the selection and slide it along. From the keyboard it's just there. */

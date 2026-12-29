@@ -1,4 +1,4 @@
-import { Card, Splitter, SplitterPane, cn } from "bisel";
+import { Card, Splitter, SplitterPane, cn } from "@bisel/react";
 import { useState } from "react";
 
 const jobs = [["Alder dining table", "Pilar Soto"], ["Oak bookcase", "Harbour School"], ["Window seat", "Tomás Vidal"], ["Walnut writing desk", "Ines Falk"], ["Ash bench", "Café Tramuntana"], ["Coat stand", "Olu Adeyemi"]];

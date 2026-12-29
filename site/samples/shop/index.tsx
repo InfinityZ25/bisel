@@ -1,4 +1,4 @@
-import { Accordion, Button, Carousel, cn, formatDate, NavMenu, NavMenuLink, Steps, still, TextLink } from "bisel";
+import { Accordion, Button, Carousel, cn, formatDate, NavMenu, NavMenuLink, Steps, still, TextLink } from "@bisel/react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 

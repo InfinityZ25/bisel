@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Sankey, Segmented, Slider } from "bisel";
+import { Card, ChartHeader, Sankey, Segmented, Slider } from "@bisel/react";
 import { useState } from "react";
 
 import { boards } from "./data/boards.js";

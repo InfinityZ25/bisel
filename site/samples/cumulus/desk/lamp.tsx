@@ -1,4 +1,4 @@
-import { PullCord, sound } from "bisel";
+import { PullCord, sound } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 import { onShow, useShown } from "../show/clock.js";

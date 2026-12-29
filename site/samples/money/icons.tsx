@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { ArrowDownLeft, ArrowLeftRight, HeartPulse, House, ShoppingBag, ShoppingBasket, Ticket, TrainFront, UserRound, UtensilsCrossed } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 
 import { clock, type FilmId } from "./films.js";
 import { chapterAt, reels, type ReelId } from "./reels.js";

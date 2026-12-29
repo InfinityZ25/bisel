@@ -1,4 +1,4 @@
-import { Card, ChartHeader, Spans } from "bisel";
+import { Card, ChartHeader, Spans } from "@bisel/react";
 import { useState } from "react";
 
 import { jobs, TRADES, VISIT, visits } from "./data/lanes.js";

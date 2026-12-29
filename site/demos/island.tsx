@@ -1,4 +1,4 @@
-import { Avatar, Button, IconButton, Island, IslandActivity, IslandPiece, Slider, Ticker, ToggleButton } from "bisel";
+import { Avatar, Button, IconButton, Island, IslandActivity, IslandPiece, Slider, Ticker, ToggleButton } from "@bisel/react";
 import { AudioLines, FastForward, Hourglass, Pause, Phone, PhoneOff, Play, Plus, Rewind, Square, Truck, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 

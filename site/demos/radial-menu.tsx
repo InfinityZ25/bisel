@@ -1,4 +1,4 @@
-import { Button, IconButton, RadialMenu, cn, type RadialMenuItem } from "bisel";
+import { Button, IconButton, RadialMenu, cn, type RadialMenuItem } from "@bisel/react";
 import { Archive, Camera, Copy, Hammer, Heart, Mic, PencilLine, Plus, Ruler, Send, Star, Trash2, Truck, Undo2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 

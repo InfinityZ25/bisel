@@ -1,4 +1,4 @@
-import { Calendar, DateInput, Field } from "bisel";
+import { Calendar, DateInput, Field } from "@bisel/react";
 import { useState } from "react";
 
 /** Typed or picked. The separators appear as you type, in the reader's own order: change the language in the corner and this field follows. The form always gets YYYY-MM-DD. */

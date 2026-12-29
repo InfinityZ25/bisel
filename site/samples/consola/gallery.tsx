@@ -1,4 +1,4 @@
-import { EmptyState, Lightbox, LightboxPicture, Segmented } from "bisel";
+import { EmptyState, Lightbox, LightboxPicture, Segmented } from "@bisel/react";
 import { Images } from "lucide-react";
 import { useState } from "react";
 

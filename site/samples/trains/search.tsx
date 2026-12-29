@@ -1,5 +1,5 @@
 /* Where, when and who: the bar over the lower edge of the map. */
-import { Button, cn, Combobox, createSpring, DateInput, Field, IconButton, type LiveSpring, NumberStepper, Popover, still, Ticker } from "bisel";
+import { Button, cn, Combobox, createSpring, DateInput, Field, IconButton, type LiveSpring, NumberStepper, Popover, still, Ticker } from "@bisel/react";
 import { ArrowRightLeft, ChevronDown, Users } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 

@@ -1,4 +1,4 @@
-import { useAppearance } from "bisel";
+import { useAppearance } from "@bisel/react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type WheelEvent } from "react";
 
 export const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;

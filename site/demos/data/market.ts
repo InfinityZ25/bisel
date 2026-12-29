@@ -1,4 +1,4 @@
-import { bars, type Bar, type Bars } from "bisel";
+import { bars, type Bar, type Bars } from "@bisel/react";
 
 import { bell, once, seeded } from "./random.js";
 

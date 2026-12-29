@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Scene, SceneLayer, still } from "bisel";
+import { Button, ButtonLink, Scene, SceneLayer, still } from "@bisel/react";
 import { Play } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 

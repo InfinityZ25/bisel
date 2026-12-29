@@ -8,7 +8,7 @@ export const effects: Effect[] = [
     id: "sound",
     page: "/docs/feel",
     goal: "Give what happens here a sound, for whoever turns the sound on.",
-    code: `import { Button, SoundToggle, sound } from "bisel";
+    code: `import { Button, SoundToggle, sound } from "@bisel/react";
 
 export function Send() {
   return (
@@ -28,7 +28,7 @@ export function Send() {
     id: "held",
     page: "/docs/feel",
     goal: "Give this a sound that lasts for as long as it’s held.",
-    code: `import { Button, hum, type Hum } from "bisel";
+    code: `import { Button, hum, type Hum } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 export function Pedal() {
@@ -49,7 +49,7 @@ export function Pedal() {
     id: "shake",
     page: "/docs/feel",
     goal: "Let this feel hit when something heavy happens to it.",
-    code: `import { Button, Card, shake } from "bisel";
+    code: `import { Button, Card, shake } from "@bisel/react";
 import { useRef } from "react";
 
 export function Hit() {
@@ -64,7 +64,7 @@ export function Hit() {
     id: "light",
     page: "/docs/feel",
     goal: "Let light come up round this when it’s saved, and at the edges of the screen when it matters more.",
-    code: `import { Button, Card, glowScreen, shine, toast } from "bisel";
+    code: `import { Button, Card, glowScreen, shine, toast } from "@bisel/react";
 import { useRef } from "react";
 
 export function Save({ onSave }: { onSave: () => Promise<boolean> }) {
@@ -84,7 +84,7 @@ export function Save({ onSave }: { onSave: () => Promise<boolean> }) {
     id: "sparks",
     page: "/docs/feel",
     goal: "Let something fly off this when it happens.",
-    code: `import { Button, burst } from "bisel";
+    code: `import { Button, burst } from "@bisel/react";
 
 export const Win = () => (
   <Button variant="primary" onClick={(event) => burst(event.currentTarget, { kind: "confetti", power: 0.7 })}>Finish</Button>
@@ -98,7 +98,7 @@ export const Win = () => (
     id: "touch",
     page: "/docs/feel",
     goal: "Let the hand feel this when it’s pressed, on a phone.",
-    code: `import { Button, touch } from "bisel";
+    code: `import { Button, touch } from "@bisel/react";
 
 export const Buy = ({ onBuy }: { onBuy: () => void }) => (
   <Button variant="primary" onClick={() => { touch("good"); onBuy(); }}>Buy it</Button>
@@ -112,7 +112,7 @@ export const Buy = ({ onBuy }: { onBuy: () => void }) => (
     id: "ripple",
     page: "/docs/feel",
     goal: "Let a ring run out from what was pressed, and light the edges it passes.",
-    code: `import { Button, ripple } from "bisel";
+    code: `import { Button, ripple } from "@bisel/react";
 
 const pads = ["Kick", "Snare", "Hat", "Clap"];
 
@@ -130,7 +130,7 @@ export const Pads = () => (
     id: "moments",
     page: "/docs/feel",
     goal: "Answer what happens here with sound, shake and light that belong together.",
-    code: `import { Button, Card, celebrate, deny, toast } from "bisel";
+    code: `import { Button, Card, celebrate, deny, toast } from "@bisel/react";
 import { useRef } from "react";
 
 export function Pay({ pay }: { pay: () => Promise<boolean> }) {
@@ -151,7 +151,7 @@ export function Pay({ pay }: { pay: () => Promise<boolean> }) {
     id: "own",
     page: "/docs/feel",
     goal: "Make an answer of this app’s own, and call it wherever that happens.",
-    code: `import { Button, moment } from "bisel";
+    code: `import { Button, moment } from "@bisel/react";
 
 /** Something was put on the shelf. */
 export const shelved = moment({ sound: ["drop", ["good", { delay: 90, pitch: 3 }]], shake: 0.25, glow: "accent" });
@@ -166,7 +166,7 @@ export const Shelve = () => <Button onClick={(event) => shelved(event.currentTar
     id: "soundscape",
     page: "/docs/feel",
     goal: "Give every control in this app its sound, without touching any of them.",
-    code: `import { SoundToggle, Soundscape } from "bisel";
+    code: `import { SoundToggle, Soundscape } from "@bisel/react";
 
 export function Sounds() {
   return (
@@ -185,7 +185,7 @@ export function Sounds() {
     id: "settings",
     page: "/docs/feel",
     goal: "Let people decide how much this app shakes, glows and sounds.",
-    code: `import { Button, FeelSettings, Popover, SoundToggle } from "bisel";
+    code: `import { Button, FeelSettings, Popover, SoundToggle } from "@bisel/react";
 
 export function Feel() {
   return (
@@ -203,7 +203,7 @@ export function Feel() {
     id: "lamp",
     page: "/docs/light",
     goal: "Let something of my own answer to where the light is, as the cards do.",
-    code: `import { underLamp } from "bisel";
+    code: `import { underLamp } from "@bisel/react";
 import { useEffect, useRef } from "react";
 
 export function Stud() {

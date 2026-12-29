@@ -1,4 +1,4 @@
-import { Button, Card, ChartHeader, Distribution } from "bisel";
+import { Button, Card, ChartHeader, Distribution } from "@bisel/react";
 import { useState } from "react";
 
 import { clock, counters, loaves, marathon } from "./data/spreads.js";

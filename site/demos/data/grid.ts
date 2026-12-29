@@ -1,4 +1,4 @@
-import type { FlowLink } from "bisel";
+import type { FlowLink } from "@bisel/react";
 
 import { once } from "./random.js";
 

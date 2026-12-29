@@ -1,4 +1,4 @@
-import { Lever, PullCord, Readout, sound, useAppearance } from "bisel";
+import { Lever, PullCord, Readout, sound, useAppearance } from "@bisel/react";
 import { useEffect, useState } from "react";
 
 const power = [{ value: 100, label: "Full" }, { value: 75, label: "Climb" }, { value: 40, label: "Cruise" }, { value: 0, label: "Idle" }, { value: -30, label: "Reverse" }];

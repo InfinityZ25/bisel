@@ -1,4 +1,4 @@
-import { Badge, BarChart, Button, Card, ChartHeader, Delta, Dialog, EmptyState, Field, FieldRow, FilterBar, FilterSelect, Form, FormActions, Input, PageHeader, Pagination, SearchInput, Select, Sparkline, Stat, StatGrid, SubmitButton, Table, Textarea, fold, formatDate, toast, type TableColumn, type Tone } from "bisel";
+import { Badge, BarChart, Button, Card, ChartHeader, Delta, Dialog, EmptyState, Field, FieldRow, FilterBar, FilterSelect, Form, FormActions, Input, PageHeader, Pagination, SearchInput, Select, Sparkline, Stat, StatGrid, SubmitButton, Table, Textarea, fold, formatDate, toast, type TableColumn, type Tone } from "@bisel/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 

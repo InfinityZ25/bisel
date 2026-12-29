@@ -1,4 +1,4 @@
-import { cn, createSpring, holdCursor, project, rubberband, themeStyle, velocityTracker, type LiveSpring, type Theme } from "bisel";
+import { cn, createSpring, holdCursor, project, rubberband, themeStyle, velocityTracker, type LiveSpring, type Theme } from "@bisel/react";
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { changeTheme, holdSun } from "../theme.js";

@@ -1,4 +1,4 @@
-import { Button, Decode, Segmented } from "bisel";
+import { Button, Decode, Segmented } from "@bisel/react";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 

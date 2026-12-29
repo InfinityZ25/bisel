@@ -1,4 +1,4 @@
-import { Kbd } from "bisel";
+import { Kbd } from "@bisel/react";
 
 /** The keys that do the same thing, beside the thing. */
 export function Keys() {

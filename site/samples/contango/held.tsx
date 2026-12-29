@@ -1,4 +1,4 @@
-import { Button, EmptyState, IconButton } from "bisel";
+import { Button, EmptyState, IconButton } from "@bisel/react";
 import { Layers, X } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 

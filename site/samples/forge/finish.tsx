@@ -1,5 +1,5 @@
 /* The end of a day: its lifts in a line each, and then the link it adds to the chain. */
-import { Button } from "bisel";
+import { Button } from "@bisel/react";
 import { Flame } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 

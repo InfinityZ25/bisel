@@ -1,4 +1,4 @@
-import { Activity, Badge, Button, Facts, Panel, PanelSection } from "bisel";
+import { Activity, Badge, Button, Facts, Panel, PanelSection } from "@bisel/react";
 import { Hammer, MapPin } from "lucide-react";
 import { useState } from "react";
 

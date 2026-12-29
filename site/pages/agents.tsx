@@ -1,4 +1,4 @@
-import { Facts, Tabs, TextLink, cn } from "bisel";
+import { Facts, Tabs, TextLink, cn } from "@bisel/react";
 import made from "virtual:agents";
 
 import { REPO } from "../app.js";
@@ -74,7 +74,7 @@ export function Agents() {
             { label: <File name="bisel.json" />, value: "Every component and prop as data, for tools" },
           ]} />
         }>
-          <p>All made from the source each time this site is built, so none of it can be behind. The same pages are in the package, in <code>node_modules/bisel/dist/docs</code>, and every type has an example in its comment.</p>
+          <p>All made from the source each time this site is built, so none of it can be behind. The same pages are in the package, in <code>node_modules/@bisel/react/dist/docs</code>, and every type has an example in its comment.</p>
         </Section>
         <Section id="everywhere" title="And on every page">
           <p><strong>Copy prompt</strong> beside a component, an example, a sample or an effect gives your agent that thing: the code to start from, the props that matter there, what goes wrong most, and how to tell it’s done. The arrow shows what it says first, and opens it in Claude or in ChatGPT, written in and not sent. On the <TextLink href="/themes">Themes page</TextLink> it has your theme in it.</p>

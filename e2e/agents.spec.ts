@@ -30,7 +30,7 @@ test("one press copies a prompt that stands by itself, and says so", async ({ pa
   // Nothing moves to say it.
   expect(await button.boundingBox()).toEqual(before);
   const [text] = await copies(page);
-  expect(text).toContain('from "bisel"');
+  expect(text).toContain('from "@bisel/react"');
   expect(text).toContain("```tsx");
   expect(text).toContain("onClose");
   expect(text).toContain("It’s done when:");
@@ -141,14 +141,14 @@ test("the gallery shows what came out of each", async ({ page }) => {
 
 test("what’s called and not drawn is on the page of what shows it", async ({ page }) => {
   await visit(page, "/components/toast/");
-  await expect(page.getByRole("main").getByText('import { Toaster, toast } from "bisel";')).toBeVisible();
+  await expect(page.getByRole("main").getByText('import { Toaster, toast } from "@bisel/react";')).toBeVisible();
   const calls = page.getByRole("region", { name: "Calls", exact: true });
   await expect(calls.getByRole("heading", { name: "toast", exact: true })).toBeVisible();
   await expect(calls.getByText("One thing to do about it, like undoing it.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Good to know" })).toBeVisible();
   // A page with nothing to draw has no props to list, and says each name once.
   await visit(page, "/components/crossfilter/");
-  await expect(page.getByRole("main").getByText('import { useCrossfilter, useNarrowed, useStandouts } from "bisel";')).toBeVisible();
+  await expect(page.getByRole("main").getByText('import { useCrossfilter, useNarrowed, useStandouts } from "@bisel/react";')).toBeVisible();
   await expect(calls.getByRole("heading", { name: "useNarrowed", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Props", exact: true })).toHaveCount(0);
 });

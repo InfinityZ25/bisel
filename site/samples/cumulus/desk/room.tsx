@@ -1,4 +1,4 @@
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { dice } from "../model/maths.js";

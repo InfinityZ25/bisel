@@ -1,4 +1,4 @@
-import { Notice, TextLink } from "bisel";
+import { Notice, TextLink } from "@bisel/react";
 
 import { CodeCard } from "../parts/code.js";
 import { CopyPrompt } from "../parts/prompt.js";
@@ -49,7 +49,7 @@ export function Start() {
         <p>Chrome and Edge 125, Safari 18 and Firefox 129, or later. Positioning is measured in JavaScript, so it doesn’t wait for CSS anchors.</p>
       </Section>
       <Section id="tests" title="In your tests" figure={<CodeCard title="setup.ts, for jsdom" snippet={testing} />}>
-        <p>jsdom isn’t a browser: it has no sizes, no popovers and nothing that moves, and half of the components stop when they ask it for one. Name this file in <code>setupFiles</code>, which both Vitest and Jest have, and they all mount. Jest also wants <code>{'transformIgnorePatterns: ["/node_modules/(?!bisel/)"]'}</code>, since the package is ES modules.</p>
+        <p>jsdom isn’t a browser: it has no sizes, no popovers and nothing that moves, and half of the components stop when they ask it for one. Name this file in <code>setupFiles</code>, which both Vitest and Jest have, and they all mount. Jest also wants <code>{'transformIgnorePatterns: ["/node_modules/(?!@bisel/)"]'}</code>, since the package is ES modules.</p>
         <p>Nothing really opens there, so ask for what’s in a menu with <code>{"{ hidden: true }"}</code>. Whatever is dragged, measured or opened is better tried in a real browser, with Playwright or Vitest’s browser mode.</p>
       </Section>
     </article>

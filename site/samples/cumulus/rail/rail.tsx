@@ -1,4 +1,4 @@
-import { cn, sound, touch } from "bisel";
+import { cn, sound, touch } from "@bisel/react";
 import { Undo2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 

@@ -1,5 +1,5 @@
 /* The pedals: aluminium with rubber across it. Held they go down, slid up under the finger they go down further, and light comes through from behind. */
-import { cn } from "bisel";
+import { cn } from "@bisel/react";
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 
 import { onFeet, press, type Foot } from "./feet.js";

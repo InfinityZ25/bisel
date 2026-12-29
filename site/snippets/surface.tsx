@@ -1,5 +1,5 @@
-import "bisel/loud.css";
-import { Beam, Lit, LitGroup, Surface } from "bisel";
+import "@bisel/react/loud.css";
+import { Beam, Lit, LitGroup, Surface } from "@bisel/react";
 
 export const Order = ({ sent }: { sent: boolean }) => (
   <LitGroup className="grid gap-4">

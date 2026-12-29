@@ -1,4 +1,4 @@
-import { Button, Notice } from "bisel";
+import { Button, Notice } from "@bisel/react";
 import { useState } from "react";
 
 /** Something to know before going on. What just happened is a toast. The highlight is for good news nobody has to act on. */

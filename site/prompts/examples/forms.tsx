@@ -1,4 +1,4 @@
-import { AmountInput, Calendar, Checkbox, ColorPicker, ColorSwatches, Combobox, DateInput, DateRangeInput, Dial, Fader, Field, FieldRow, FileIcon, FileList, FileName, FileRow, FileUpload, FilterBar, FilterSelect, Form, FormActions, FormSection, Input, NumberStepper, PasswordInput, PinInput, RadioGroup, RangeCalendar, RangeSlider, Rating, SearchInput, Segmented, Select, Slider, SubmitButton, Switch, TagPicker, Textarea, WheelPicker, WheelPickerGroup, toast, type DateRange, type TagOption } from "bisel";
+import { AmountInput, Calendar, Checkbox, ColorPicker, ColorSwatches, Combobox, DateInput, DateRangeInput, Dial, Fader, Field, FieldRow, FileIcon, FileList, FileName, FileRow, FileUpload, FilterBar, FilterSelect, Form, FormActions, FormSection, Input, NumberStepper, PasswordInput, PinInput, RadioGroup, RangeCalendar, RangeSlider, Rating, SearchInput, Segmented, Select, Slider, SubmitButton, Switch, TagPicker, Textarea, WheelPicker, WheelPickerGroup, toast, type DateRange, type TagOption } from "@bisel/react";
 import { useState } from "react";
 
 export const examples = {

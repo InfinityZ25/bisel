@@ -1,4 +1,4 @@
-import { IconButton, Menu, MenuItem, PriceChart, Segmented, cn, type PriceChartHandle, type PriceLine } from "bisel";
+import { IconButton, Menu, MenuItem, PriceChart, Segmented, cn, type PriceChartHandle, type PriceLine } from "@bisel/react";
 import { ChevronDown, MoreHorizontal } from "lucide-react";
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 

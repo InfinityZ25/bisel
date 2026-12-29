@@ -1,5 +1,5 @@
 /* What people have at once. */
-import { Overlaps } from "bisel";
+import { Overlaps } from "@bisel/react";
 
 import { useCases } from "../cases.js";
 import { SYMPTOMS } from "../model/illness.js";

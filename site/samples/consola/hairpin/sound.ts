@@ -3,7 +3,7 @@
  * the tyres when they let go, and whoever is close by. It's all made here, on the
  * page's own sound card, and as loud as whoever plays has the rest.
  */
-import { audio, getFeel } from "bisel";
+import { audio, getFeel } from "@bisel/react";
 
 const { min, max, random } = Math;
 const heardAs = (share: number) => 0.7 * min(1, max(0, share)) ** 1.7;

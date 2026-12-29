@@ -1,5 +1,5 @@
 /* The canvas the road is drawn on. It draws when the world has a frame for it, and at no other time. */
-import { prefersReducedMotion, useAppearance } from "bisel";
+import { prefersReducedMotion, useAppearance } from "@bisel/react";
 import { useEffect, useRef, type RefObject } from "react";
 
 import { getCar } from "./garage.js";

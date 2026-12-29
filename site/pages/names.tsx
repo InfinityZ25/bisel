@@ -1,4 +1,4 @@
-import { Button, EmptyState, SearchInput, TextLink, fold } from "bisel";
+import { Button, EmptyState, SearchInput, TextLink, fold } from "@bisel/react";
 import { useState } from "react";
 import parts from "virtual:names";
 

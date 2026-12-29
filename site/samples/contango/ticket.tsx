@@ -1,4 +1,4 @@
-import { Button, NumberStepper, Segmented, Switch, cn } from "bisel";
+import { Button, NumberStepper, Segmented, Switch, cn } from "@bisel/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { useSeen } from "./beat.js";

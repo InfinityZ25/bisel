@@ -1,4 +1,4 @@
-import type { FlowLink } from "bisel";
+import type { FlowLink } from "@bisel/react";
 
 /** What flows in each hour of a day, in megawatts. Yours are a list like this for each. */
 const day = Array.from({ length: 24 }, (_, hour): FlowLink[] => {
