@@ -9,7 +9,8 @@ export { Backdrop, type BackdropHandle, type BackdropProps } from "./components/
 export * from "./components/badge.js";
 export { Beam, type BeamProps } from "./components/beam.js";
 export * from "./components/board.js";
-export { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, ToggleButton, buttonClass, type ButtonGroupProps, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type CopyButtonProps, type GroupButtonProps, type IconButtonProps, type TextLinkProps, type ToggleButtonProps } from "./components/button.js";
+export { Button, ButtonGroup, ButtonLink, CopyButton, GroupButton, IconButton, TextLink, ToggleButton, type ButtonGroupProps, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type CopyButtonProps, type GroupButtonProps, type IconButtonProps, type TextLinkProps, type ToggleButtonProps } from "./components/button.js";
+export { buttonClass } from "./components/button-class.js";
 export * from "./components/calendar.js";
 export * from "./components/card.js";
 export { Carousel, type CarouselProps } from "./components/carousel.js";

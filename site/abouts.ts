@@ -5,7 +5,7 @@
  */
 export const abouts: Record<string, string> = {
   "/": "Tactile React components on the browser’s own dialogs and popovers. Light and dark, English and Spanish, MIT.",
-  "/docs/start": "Install Bisel with or without Tailwind CSS.",
+  "/docs/start": "Install Bisel with or without Tailwind CSS, in Next.js, Vite, Astro or React Router.",
   "/docs/agents": "Hand Bisel to a coding agent and have it right the first time: prompts to copy, a note for your project, and every page as Markdown.",
   "/docs/style": "Depth, corners, type, colour and motion: the rules every component follows.",
   "/docs/theming": "A theme from one colour, a brand colour, a share code, or a few CSS variables.",

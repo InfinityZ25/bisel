@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,7 @@ import { wants } from "../site/prompts/wants.js";
 import { samples } from "../site/samples.js";
 
 const root = resolve(import.meta.dirname, "..");
+const readme = readFileSync(resolve(root, "README.md"), "utf8");
 const entries = catalog.flatMap(({ entries }) => entries);
 const slugs = entries.map(({ slug }) => slug);
 const all = readExports();
@@ -89,8 +90,8 @@ describe("what's written for agents", () => {
       const file = program.getSourceFile(name)!;
       return [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)].map((each) => `${posix.basename(name)}:${each.start === undefined ? "" : file.getLineAndCharacterOfPosition(each.start).line + 1} ${ts.flattenDiagnosticMessageText(each.messageText, "\n").split("\n")[0]}`);
     });
-    // Next's own link, in the one example of it, isn't here.
-    expect(wrong.filter((each) => !/next\/link/.test(each))).toEqual([]);
+    // Next's own link isn't here, nor is React Router's: there's one example of each.
+    expect(wrong.filter((each) => !/'(next\/link|react-router)'/.test(each))).toEqual([]);
   }, 180_000);
 
   it("leads somewhere, on the site and once it's installed", () => {
@@ -120,7 +121,7 @@ describe("what's written for agents", () => {
     check(site, "site");
     check(packed, "package");
     expect(broken).toEqual([]);
-    for (const [, path] of packageAgents().matchAll(/\]\((?:dist\/)?([^)]+)\)/g)) expect(path === "STYLE.md" || packed.has(path), path).toBe(true);
+    for (const [, path] of packageAgents().matchAll(/\]\((?:dist\/)?([^)]+)\)/g)) expect(["STYLE.md", "CHANGELOG.md"].includes(path) || packed.has(path), path).toBe(true);
   });
 
   it("is as short as it can be read", () => {
@@ -135,7 +136,7 @@ describe("what's written for agents", () => {
     expect(lengths[lengths.length >> 1][1]).toBeLessThan(900);
     // The longest is six charts that filter each other, with their questions.
     expect(lengths.filter(([, size]) => size > 3800)).toEqual([]);
-    expect([...packed.values()].reduce((sum, text) => sum + text.length, 0)).toBeLessThan(1_000_000);
+    expect([...packed.values()].reduce((sum, text) => sum + text.length, 0)).toBeLessThan(1_010_000);
   });
 
   it("starts from what would be built, and says what it needs", () => {
@@ -166,10 +167,29 @@ describe("what's written for agents", () => {
     expect(words(fillTheme(kept.get("theme")!, { hue: 155, shape: "soft" }))).not.toMatch(/\{\{|undefined/);
   });
 
-  it("is of this version, everywhere it's said", () => {
-    for (const file of ["README.md", "site/snippets/install.sh"]) for (const [, said] of readFileSync(resolve(root, file), "utf8").matchAll(/bisel-(\d+\.\d+\.\d+)\.tgz/g)) expect(said, file).toBe(version);
-    expect(site.get("prompts/start.md")).toContain(`bisel-${version}.tgz`);
+  it("is of this version, and comes from npm, everywhere it's said", () => {
+    expect(JSON.parse(site.get("bisel.json")!).version).toBe(version);
+    expect(packageAgents()).toContain(`version ${version}`);
     expect(packageAgents().startsWith(mark)).toBe(true);
+    const said = new Map([["README.md", readme], ...site, ...[...packed].map(([file, text]) => [`dist/${file}`, text] as const)]);
+    for (const [file, text] of said) expect(/releases\/download|allow-remote/.test(text), file).toBe(false);
+    for (const file of ["README.md", "llms.txt", "docs/start.md", "prompts/start.md", "prompts/button.md", "skill/SKILL.md", "dist/docs/guides/start.md"]) expect(said.get(file), file).toMatch(/npm install bisel\b(?!@|-)/);
+  });
+});
+
+describe("the README", () => {
+  it("can be read on npm too, where nothing is beside it", () => {
+    const addresses = [...readme.matchAll(/\b(?:src|srcset|href)="([^"]*)"|\]\(([^)\s]*)\)/g)].map(([, one, other]) => one ?? other);
+    expect(addresses.length).toBeGreaterThan(40);
+    expect(addresses.filter((each) => !/^(https:\/\/|#)/.test(each))).toEqual([]);
+    // Those that lead back here lead to something.
+    for (const each of addresses) {
+      const here = each.match(/^https:\/\/(?:raw\.githubusercontent\.com\/InfinityZ25\/bisel|github\.com\/InfinityZ25\/bisel\/blob)\/HEAD\/(.*)$/)?.[1];
+      if (here) expect(existsSync(resolve(root, here)), each).toBe(true);
+    }
+  });
+  it("counts as many pages of components as there are", () => {
+    expect(readme).toContain(`**${entries.length} pages of components**`);
   });
 });
 

@@ -4,18 +4,18 @@ Tactile React components with a machined edge. **[See them all →](https://comp
 
 <a href="https://component.jcedeno.us/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/home-dark.png">
-    <img alt="The Bisel site: a title, two buttons and a few of the components" src="docs/home-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/docs/home-dark.png">
+    <img alt="The Bisel site: a title, two buttons and a few of the components" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/docs/home-light.png">
   </picture>
 </a>
 
 Bisel is Spanish for bevel, the small cut along an edge that catches the light. Every control here has one, so what can be pressed looks like it.
 
-- **102 pages of components**, from a button to a board you can drag cards across, a trading chart, a dock, a guarded switch, a colour picker and the frame of an app.
+- **107 pages of components**, from a button to a board you can drag cards across, a trading chart, a dock, a guarded switch, a colour picker and the frame of an app.
 - **Quiet until you ask.** Left alone it's calm enough for a form you fill in all day. Turn it up and there's glass, light that follows your hand, shadows that agree on where the sun is, sound, and a screen that shakes when it should. [The loud side →](#the-loud-side)
 - **Everything moves the way things do.** What you hold stays under your hand and keeps its speed when you let go. Selections slide, figures roll, lists close up, and any of it can be turned round half-way. From the keyboard, nothing makes you wait.
 - **The browser does the hard parts.** Dialogs are `<dialog>`, menus use the popover API, and colours use `light-dark()`. There are no dependencies besides React.
-- **Quick, and it stays that way.** A button is 2.6 kB with all it needs, half of what you can import is under 2, and a thousand buttons draw in 12 milliseconds on a laptop. Every change is stopped if a component starts to weigh more or draw more. [What things cost →](https://component.jcedeno.us/docs/speed/)
+- **Quick, and it stays that way.** A button is 2.6 kB with all it needs, half of the components are under 4, and a thousand buttons draw in 12 milliseconds on a laptop. Every change is stopped if a component starts to weigh more or draw more. [What things cost →](https://component.jcedeno.us/docs/speed/)
 - **Works from the keyboard and under a finger.** Every page of the site passes axe in light and dark, controls grow to 44 pixels on touch, and dialogs become sheets you can drag away.
 - **A theme is one colour and some angles.** Pick a colour and turn the wheel for the rest: change the colour and everything stays in proportion. Paper, edges, corners and letters have settings too, words stay readable whatever you choose, and the whole theme fits in a code of fifteen characters. [Make one →](https://component.jcedeno.us/themes/)
 - **English and Spanish**, with dates and amounts written and read as each reader expects.
@@ -23,13 +23,10 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 ## Install
 
 ```sh
-echo "allow-remote=root" >> .npmrc
-npm install https://github.com/InfinityZ25/bisel/releases/download/v0.8.0/bisel-0.8.0.tgz
+npm install bisel
 ```
 
-The package comes from the GitHub release, not the npm registry. npm 12 only installs from an address when the project allows it, which is what the first line does. pnpm doesn't need it.
-
-Bisel needs React 19. With Tailwind CSS 4, add this to your stylesheet:
+It needs React 19, and brings nothing with it but itself. With Tailwind CSS 4, add this to your stylesheet:
 
 ```css
 @import "tailwindcss";
@@ -42,7 +39,7 @@ Without Tailwind, import the compiled styles where your app starts:
 import "bisel/styles.css";
 import { Button, Toaster, toast } from "bisel";
 
-export function App() {
+export default function App() {
   return (
     <>
       <Button variant="primary" onClick={() => toast.good("It works")}>Press me</Button>
@@ -51,6 +48,10 @@ export function App() {
   );
 }
 ```
+
+In Next.js, begin that file with `"use client"`, since the button has a handler.
+
+**A new project comes with styles of its own**, in no layer, and they win over Bisel's. Take them out, or buttons lose their padding: in Next.js that's all of `app/globals.css` but the imports, in Vite `src/index.css` and `src/App.css`.
 
 The instruments, docks and light of the loud side, and the big charts, have their own styles, so nobody pays for what they don't use:
 
@@ -61,7 +62,13 @@ The instruments, docks and light of the loud side, and the big charts, have thei
 
 Each page says which it needs, and in development the console does too.
 
-[Getting started](https://component.jcedeno.us/docs/start/) covers your router, languages, and light and dark. It runs in Chrome and Edge 125, Safari 18 and Firefox 129, or later.
+It's drawn for Geist and doesn't bring it. For the look of the pictures, `npm install @fontsource-variable/geist` and import it once, or set `--bisel-font` to the font you have.
+
+[Getting started](https://component.jcedeno.us/docs/start/) covers what Next.js, Vite and Astro each want to be told, your router, languages, light and dark, and tests. It runs in Chrome and Edge 125, Safari 18 and Firefox 129, or later.
+
+## Not only React
+
+The components are React. What makes them look the way they do isn't. `bisel/styles.css` gives any page the colours, corners, sizes and times as variables, such as `var(--bisel-accent)`. With Tailwind, `raised`, `field-control`, `lifted` and `well` dress any element, whatever draws it.
 
 ## With an agent
 
@@ -97,7 +104,7 @@ function sold(gavel: HTMLElement) {
 
 It can't flash either, whatever an app asks for: the screen lights up once a second at most.
 
-[AGENTS.md](AGENTS.md) and [the guide](https://component.jcedeno.us/docs/feel/) say when to use which, and when not to.
+[AGENTS.md](https://github.com/InfinityZ25/bisel/blob/HEAD/AGENTS.md) and [the guide](https://component.jcedeno.us/docs/feel/) say when to use which, and when not to.
 
 ## Charts for a lot of data
 
@@ -108,21 +115,21 @@ A trading chart with indicators you can write yourself and drawings that stay, a
 [Eleven applications](https://component.jcedeno.us/samples/), whole and working, that live on the loud side: a car, a launch, an auction, a cinema, a card game, the weather, a gym, a trading desk, three machines that really work, an outbreak with one order to sign, and a console that plays them all. And seven small sites on the quiet one: a workshop, a drum machine, a lamp shop, a smart home, a bank, train tickets and a shared inbox. Same parts, another theme.
 
 <p>
-<a href="https://component.jcedeno.us/samples/volta/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/volta/picture-dark.webp"><img width="49%" alt="Volta, the dashboard of an electric car" src="site/samples/volta/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/forge/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/forge/picture-dark.webp"><img width="49%" alt="Forge, weight training with a bar you load by hand" src="site/samples/forge/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/cumulus/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/cumulus/picture-dark.webp"><img width="49%" alt="Cumulus, a weather window over a town" src="site/samples/cumulus/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/gavel/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/gavel/picture-dark.webp"><img width="49%" alt="Gavel, an auction with eight rivals" src="site/samples/gavel/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/nocturne/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/nocturne/picture-dark.webp"><img width="49%" alt="Nocturne, a cinema at home" src="site/samples/nocturne/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/apogee/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/apogee/picture-dark.webp"><img width="49%" alt="Apogee, launch control for small rockets" src="site/samples/apogee/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/embers/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/embers/picture-dark.webp"><img width="49%" alt="Embers, a card game round one coal" src="site/samples/embers/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/contango/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/contango/picture-dark.webp"><img width="49%" alt="Contango, a desk for trading what doesn't exist" src="site/samples/contango/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/studio/picture-dark.webp"><img width="49%" alt="Sixteen, a drum machine with sixteen steps and a mixing desk" src="site/samples/studio/picture-light.webp"></picture></a>
-<a href="https://component.jcedeno.us/samples/shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/samples/shop/picture-dark.webp"><img width="49%" alt="Candil, a shop where a lamp is built and lit by its cord" src="site/samples/shop/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/volta/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/volta/picture-dark.webp"><img width="49%" alt="Volta, the dashboard of an electric car" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/volta/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/forge/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/forge/picture-dark.webp"><img width="49%" alt="Forge, weight training with a bar you load by hand" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/forge/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/cumulus/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/cumulus/picture-dark.webp"><img width="49%" alt="Cumulus, a weather window over a town" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/cumulus/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/gavel/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/gavel/picture-dark.webp"><img width="49%" alt="Gavel, an auction with eight rivals" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/gavel/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/nocturne/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/nocturne/picture-dark.webp"><img width="49%" alt="Nocturne, a cinema at home" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/nocturne/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/apogee/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/apogee/picture-dark.webp"><img width="49%" alt="Apogee, launch control for small rockets" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/apogee/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/embers/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/embers/picture-dark.webp"><img width="49%" alt="Embers, a card game round one coal" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/embers/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/contango/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/contango/picture-dark.webp"><img width="49%" alt="Contango, a desk for trading what doesn't exist" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/contango/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/studio/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/studio/picture-dark.webp"><img width="49%" alt="Sixteen, a drum machine with sixteen steps and a mixing desk" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/studio/picture-light.webp"></picture></a>
+<a href="https://component.jcedeno.us/samples/shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/shop/picture-dark.webp"><img width="49%" alt="Candil, a shop where a lamp is built and lit by its cord" src="https://raw.githubusercontent.com/InfinityZ25/bisel/HEAD/site/samples/shop/picture-light.webp"></picture></a>
 </p>
 
 ## The style
 
-[STYLE.md](STYLE.md) is the rule book: five depths, one set of corners, seven sizes of type, and when something may move. `npm run check:style` fails when a component breaks a rule a script can see.
+[STYLE.md](https://github.com/InfinityZ25/bisel/blob/HEAD/STYLE.md) is the rule book: five depths, one set of corners, seven sizes of type, and when something may move. `npm run check:style` fails when a component breaks a rule a script can see.
 
 ## Themes
 
@@ -160,8 +167,8 @@ npm run bench:moves                 # and what each frame costs while it's used
 npm run bench:pages                 # the same for the built site's pages, in Safari's engine
 ```
 
-Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. To release, change the version in `package.json` and the install address here and in `site/snippets/install.sh`, then push a tag like `v0.8.0`.
+Components are in `src/components`, their examples in `site/demos`. The props tables on the site come from the types and their comments. [How a release is made](https://github.com/InfinityZ25/bisel/blob/HEAD/docs/releasing.md) is written down too.
 
 ## Licence
 
-[MIT](LICENSE). The icons are [Lucide](https://lucide.dev)'s: [THIRD-PARTY.md](THIRD-PARTY.md).
+[MIT](https://github.com/InfinityZ25/bisel/blob/HEAD/LICENSE). The icons are [Lucide](https://lucide.dev)'s, and what else comes from others is in [THIRD-PARTY.md](https://github.com/InfinityZ25/bisel/blob/HEAD/THIRD-PARTY.md).

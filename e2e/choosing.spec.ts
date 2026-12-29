@@ -186,6 +186,16 @@ const everything = async (page: Page) => {
   return { form, sent };
 };
 
+test("a field's label leads to what's in it, whether that has an id of its own or not", async ({ page }) => {
+  const { form } = await everything(page);
+  for (const [label, id] of [["Title", /^job-title$/], ["Price", /^_/]] as const) {
+    const field = form.getByRole("textbox", { name: label, exact: true });
+    await expect(field).toHaveAttribute("id", id);
+    await form.getByText(label, { exact: true }).click();
+    await expect(field).toBeFocused();
+  }
+});
+
 test("each choice sends one value under its field's name, and goes back when the form is reset", async ({ page }) => {
   const { form, sent } = await everything(page);
   const mine = (all: string[]) => all.filter((each) => /^(colour|kind|delivery|updates|assembly|_)/.test(each));

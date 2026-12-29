@@ -1,24 +1,70 @@
 name: Release
 
-# A tag like v0.2.0 makes a release with the package attached. The tag has to match package.json.
+# A tag like v0.9.0 puts every package here on npm, all with that version, and the same files in a release
+# on GitHub. One like v0.10.0-beta.1 goes under "next", and nobody gets it who doesn't ask.
+# Started by hand it's a rehearsal: everything but the publishing. It can be run again after it fails.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  pack:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # No cache: what's published is made from what the lockfile says, and nothing an earlier run left.
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, package-manager-cache: false }
+      - run: node scripts/release.mjs check
+      - run: npm ci
+      - run: for lock in packages/*/package-lock.json; do [ ! -f "$lock" ] || (cd "$(dirname "$lock")" && npm ci); done
+      - run: node scripts/release.mjs pack
+      - uses: actions/upload-artifact@v7
+        with: { name: packages, path: release, if-no-files-found: error, retention-days: 30 }
+
+  # npm takes these from this file and this environment only, and nothing is stored for it. Whatever runs here
+  # could publish, so nothing is installed.
+  publish:
+    needs: [ci, pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 24, cache: npm }
-      - run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-      - run: npm ci
-      - run: npm run check
-      - run: npm pack
-      - run: gh release create "$GITHUB_REF_NAME" bisel-*.tgz --generate-notes --verify-tag
+        with: { node-version: 24, package-manager-cache: false }
+      - uses: actions/download-artifact@v8
+        with: { name: packages, path: release }
+      - run: node scripts/release.mjs publish ${{ github.event_name != 'push' && '--dry-run' || '' }}
+
+  release:
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: packages, path: release }
+      - run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" release/*.tgz --title "$TAG" --notes-file release/notes.md --verify-tag ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
         env:
+          TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

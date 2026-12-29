@@ -481,12 +481,13 @@
       --bisel-night: 1;
     }
   }
+  /* Important, since what an app says in no layer would win: Vite's template has "color-scheme: light dark" on the page. */
   [data-appearance="light"] {
-    color-scheme: light;
+    color-scheme: light !important;
     --bisel-night: 0;
   }
   [data-appearance="dark"] {
-    color-scheme: dark;
+    color-scheme: dark !important;
     --bisel-night: 1;
   }
 

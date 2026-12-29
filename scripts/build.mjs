@@ -43,6 +43,8 @@ for (const [part, css] of Object.entries(parts)) {
 const compiler = await compile(readFileSync("src/styles/styles.css", "utf8"), { base: resolve("dist/styles"), polyfills: Polyfills.None, onDependency() {} });
 const css = small(compiler.build([]));
 writeFileSync("dist/styles.css", css);
+// TypeScript 6 asks what's in a stylesheet that's imported. Nothing: package.json gives this as the type of each.
+writeFileSync("dist/css.d.ts", "export {};\n");
 
 // Selectors a browser would have to try on every element of the page it's on. These few are meant to.
 const meant = [
@@ -70,4 +72,5 @@ for (const [name, text] of agents.packageFiles()) {
 for (const file of readdirSync("dist", { recursive: true })) if (file.endsWith(".d.ts")) writeFileSync(`dist/${file}`, agents.annotate(readFileSync(`dist/${file}`, "utf8")));
 
 const files = readdirSync("dist", { recursive: true }).filter((file) => statSync(`dist/${file}`).isFile());
-console.log(`dist: ${files.length} files, styles.css ${(css.length / 1000).toFixed(0)} kB`);
+// Not on standard output, which is npm's own when it packs with --json.
+console.error(`dist: ${files.length} files, styles.css ${(css.length / 1000).toFixed(0)} kB`);

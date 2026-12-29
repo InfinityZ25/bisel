@@ -34,7 +34,7 @@ export const repository = "https://github.com/InfinityZ25/bisel";
 export { origin };
 /** Where the pages are once it's installed. */
 export const local = "node_modules/bisel/dist/docs";
-const tarball = `${repository}/releases/download/v${version}/bisel-${version}.tgz`;
+const install = read("site/snippets/install.sh").trim();
 
 /** Near enough to say how long something is: a token is between three and four characters of this kind of text. */
 export const tokens = (text: string) => Math.ceil(text.length / 3.6);
@@ -249,9 +249,9 @@ const namesText = (link: Link) =>
 
 export const ruleList = () => rules.map(({ name, text }, at) => `${at + 1}. **${name}** ${text}`).join("\n");
 
-const setup = () => `${fence(read("site/snippets/install.sh"), "sh")}
+const setup = () => `${fence(install, "sh")}
 
-npm 12 needs the first line to install from an address. pnpm doesn’t: \`pnpm add ${tarball}\`. Then the styles, one or the other:
+Then the styles, one or the other:
 
 ${fence(read("site/snippets/tailwind.css.txt"), "css", "With Tailwind CSS 4, in the stylesheet")}
 
@@ -302,7 +302,7 @@ ${map(link)}
 // Prompts
 
 const always = "It type-checks, the console is quiet, and it holds at 390 pixels wide, in light and dark, and from the keyboard.";
-const have = `Use Bisel, the React component library, imported from "bisel". If the project doesn’t have it yet: \`npm install ${tarball}\` (npm 12 needs \`allow-remote=root\` in .npmrc). Then, with Tailwind CSS 4, \`@import "bisel/tailwind.css";\` after \`@import "tailwindcss";\`. Without Tailwind, \`import "bisel/styles.css";\`, and write the layout (\`flex\`, \`gap-4\`) in CSS of your own: those classes are Tailwind’s.`;
+const have = `Use Bisel, the React component library, imported from "bisel". If the project doesn’t have it yet: \`${install}\`. Then, with Tailwind CSS 4, \`@import "bisel/tailwind.css";\` after \`@import "tailwindcss";\`. Without Tailwind, \`import "bisel/styles.css";\`, and write the layout (\`flex\`, \`gap-4\`) in CSS of your own: those classes are Tailwind’s.`;
 /** The same, with what's used here needs beside it and wouldn't say if it weren't there. */
 const haveFor = (names: Iterable<string>, code = "") => {
   const used = [...names];
@@ -441,10 +441,12 @@ const big = () => entries.filter(({ exports }) => sheetsFor(exports).includes("c
 
 export const setupPrompt = () => `Set Bisel up in this project. It’s a React component library, imported from "bisel": tactile controls on the browser’s own dialogs and popovers, light and dark. Do all of it, then tell me what you changed.
 
-1. Look first: which framework it is, whether React is 19 (it has to be), whether there’s Tailwind CSS 4, and which package manager. If the project is new and has no styles yet, add Tailwind CSS 4 first: Bisel’s examples lay things out with it.
-2. Install it from its release. npm 12 needs the first line; pnpm and older ones don’t.
+1. Look first: which framework it is, whether React is 19 (it has to be), whether there’s Tailwind CSS 4, and which package manager. If the project is new and has no styles yet, add Tailwind CSS 4 first: Bisel’s examples lay things out with it. Tailwind 3 stops at Bisel’s styles, so if that’s what there is, ask me before you go on.
+2. Install it.
 
-${fence(read("site/snippets/install.sh"), "sh")}
+${fence(install, "sh")}
+
+   In Next.js that builds with webpack, as 15 does by itself, also put \`experimental: { optimizePackageImports: ["bisel"] }\` in next.config, or a page brings all of the library for one import. In Astro, \`client:load\` and the like go on components of the project’s own, never on one of Bisel’s, for the same reason.
 
 3. Add the styles, once. With Tailwind CSS 4, in the main stylesheet:
 
@@ -453,7 +455,7 @@ ${fence(read("site/snippets/tailwind.css.txt"), "css")}
    Without it, where the app starts, and nothing else: \`import "bisel/styles.css";\`
 
    What most apps use none of is in two more, for either. Add one when something needs it: \`bisel/loud.css\` for docks, instruments, light and depth, and \`bisel/charts.css\` for the big charts (${big()}). The page of a component says so, and the console does if it’s missing. An app with one thing from the loud side can have its file alone, such as \`bisel/loud/dock.css\`.
-4. Give the page its ground: \`min-h-dvh bg-canvas text-body text-ink\` on \`<body>\`, or without Tailwind \`background: var(--bisel-canvas); color: var(--bisel-ink); font-family: var(--bisel-font)\`. If the project’s own reset or colours fight with that, take them out.
+4. Give the page its ground: \`min-h-dvh bg-canvas text-body text-ink\` on \`<body>\`, or without Tailwind \`background: var(--bisel-canvas); color: var(--bisel-ink); font-family: var(--bisel-font)\`. Styles of the project’s own in no layer win over Bisel’s, so take out what fights with it: from a new Next.js project all of app/globals.css but the imports, from a new Vite one src/index.css and src/App.css.
 5. Put one \`<Toaster />\` near the root. If there’s a router, wrap the app so that links use it: \`<BiselProvider link={Link}>\`. With \`locale="es"\` everything it says is in Spanish.
 6. It’s drawn for Geist and doesn’t bring it: \`npm install @fontsource-variable/geist\` and import it once, or set \`--bisel-font\` to the font there is.
 7. In light and dark it follows the system. If people should be able to choose, put an \`<AppearanceToggle />\` where it’s seen, and \`appearanceScript\`, from "bisel", in a script in the head. In Vite a plugin of your own does that, in vite.config.ts: \`{ name: "appearance", transformIndexHtml: () => [{ tag: "script", children: appearanceScript, injectTo: "head" }] }\`.
@@ -541,7 +543,7 @@ description: Build and change React interfaces with the Bisel component library 
 3. Start from the example nearest to what’s wanted, and change its data and words.
 4. Look at it: at 390 and 1280 pixels, in light and in dark. Then go through [review.md](review.md).
 
-If those pages aren’t there, the package isn’t installed: \`npm install ${tarball}\`. The same pages are at ${origin}/llms.txt
+If those pages aren’t there, the package isn’t installed: \`${install}\`. The same pages are at ${origin}/llms.txt
 
 ## Ten rules
 
@@ -628,7 +630,7 @@ export function data() {
   return {
     name: "bisel",
     version,
-    install: `npm install ${tarball}`,
+    install,
     docs: origin,
     rules: rules.map(({ name, text }) => `${name} ${text}`),
     components: catalog.flatMap(({ group, entries }) => entries.flatMap((entry) => readApi(drawnOf(entry)).map((api) => ({
@@ -744,6 +746,7 @@ React components with a machined edge, version ${version}. Everything is importe
 - **[dist/docs/guides/names.md](dist/docs/guides/names.md)**: what other libraries call things. A Sheet is a Panel.
 - **[dist/docs/guides/functions.md](dist/docs/guides/functions.md)**: themes, sound, effects, springs, dates.
 - **[STYLE.md](STYLE.md)**: what a page made of it should follow.
+- **[CHANGELOG.md](CHANGELOG.md)**: what’s different in each version, and what to change when you upgrade.
 - **dist/skill**: a skill to copy into your project: \`${skillCommand}\`
 
 ## Ten rules

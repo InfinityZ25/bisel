@@ -19,7 +19,7 @@ const rules = [
 ];
 
 const breaks = [];
-const files = readdirSync(resolve(root, "src/components")).filter((name) => name.endsWith(".tsx"));
+const files = readdirSync(resolve(root, "src/components")).filter((name) => /\.tsx?$/.test(name));
 for (const name of files) {
   const path = `src/components/${name}`;
   const text = readFileSync(resolve(root, path), "utf8");

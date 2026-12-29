@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { classes } from "../scripts/classes.js";
 import { pure } from "../scripts/pure.js";
+import { readExports } from "../scripts/read.js";
 
 describe("class names", async () => {
   const { names, sheet, rename } = await classes();
@@ -34,5 +37,13 @@ describe("what's made as a file loads", () => {
   });
   it("leaves alone what only looks like it, and what's marked already", () => {
     for (const text of ["const f = () => make();", "listen(document);", "const a = /* @__PURE__ */ make();"]) expect(pure(text, "a.ts")).toBe(text);
+  });
+});
+
+describe("what only makes text or a style", () => {
+  it("can be called where a page is drawn on a server, so it isn't in a file for the browser", () => {
+    const files = new Map(readExports().map(({ name, file }) => [name, file]));
+    const called = ["buttonClass", "cn", "themeStyle", "themeCss", "formatAmount", "formatDate", "addDays", "contrast", "tagColorFor"];
+    expect(called.filter((name) => readFileSync(resolve(import.meta.dirname, "..", files.get(name)!), "utf8").startsWith('"use client"'))).toEqual([]);
   });
 });
