@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, use, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { CircleAlert } from "../icons";
 import { announce } from "../lib/announce";
+import { FieldContext, useField, type Goal } from "../lib/field";
 import * as say from "../lib/say";
 import { useTheme, useWords } from "../theme/provider";
 
@@ -12,26 +13,7 @@ import { Reveal } from "./room";
 import { Swap } from "./swap";
 import { Text } from "./text";
 
-type FieldState = { label: string; note?: string; invalid: boolean; disabled: boolean; control: RefObject<{ focus: () => void } | null> };
-/** @internal What opens a field of its own, a search in a sheet, puts null in it: that one isn't the Field's. */
-export const FieldContext = createContext<FieldState | null>(null);
-
-type Named = { "aria-label"?: string; accessibilityHint?: string; disabled?: boolean; invalid?: boolean };
-
-/**
- * What a control takes from the Field round it: its name, what's said about it
- * and whether it's wrong. Its own props win. For controls of your own too: give
- * `control` as a ref to what a press on the label should focus.
- */
-export function useField({ "aria-label": label, accessibilityHint, disabled, invalid }: Named) {
-  const field = use(FieldContext);
-  return {
-    named: { "aria-label": label ?? field?.label, accessibilityHint: accessibilityHint ?? field?.note },
-    disabled: disabled ?? field?.disabled ?? false,
-    invalid: invalid ?? field?.invalid ?? false,
-    control: field?.control,
-  };
-}
+export { FieldContext, useField };
 
 export type FieldProps = {
   label: string;
@@ -45,31 +27,47 @@ export type FieldProps = {
   aside?: ReactNode;
   /** The control inside is off. */
   disabled?: boolean;
+  /** @internal Off while a form says what's wrong for all of its fields. */
+  aloud?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
 const fieldWords = { optional: say.optional };
 
-/** A label, a control and what to know about it, tied together for the eye and for whoever can't see them. */
-export function Field({ label, hint, error, optional = false, aside, disabled = false, style, children }: FieldProps) {
-  const t = useWords(fieldWords);
+/** @internal What there is to know under a control: help, or in its place what's wrong. The rest of the page makes room for it, and one takes the other's place. */
+export function Note({ note, wrong, style }: { note?: string; wrong: boolean; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  const control = useRef<{ focus: () => void } | null>(null);
-  const note = error ?? hint;
   // What was said last stays while the space for it closes.
-  const last = useRef({ note, wrong: Boolean(error) });
-  if (note !== undefined) last.current = { note, wrong: Boolean(error) };
-  const shown = last.current;
+  const last = useRef({ note, wrong });
+  if (note !== undefined) last.current = { note, wrong };
+  const said = last.current;
+  return (
+    <Reveal open={note !== undefined} watch={said.note}>
+      <Swap id={said.wrong ? "error" : "hint"}>
+        <View style={[styles.note, style]}>
+          {said.wrong && <View style={styles.mark}><CircleAlert size={14} color={colors.bad} strokeWidth={1.75} /></View>}
+          <Text size="caption" tone={said.wrong ? "bad" : "ink3"} style={styles.said}>{said.note}</Text>
+        </View>
+      </Swap>
+    </Reveal>
+  );
+}
+
+/** A label, a control and what to know about it, tied together for the eye and for whoever can't see them. */
+export function Field({ label, hint, error, optional = false, aside, disabled = false, aloud = true, style, children }: FieldProps) {
+  const t = useWords(fieldWords);
+  const control = useRef<Goal | null>(null);
+  const note = error ?? hint;
 
   // Wrong from the start, it's there to be found. What's news is said.
   const before = useRef(error);
   useEffect(() => {
-    if (error && error !== before.current) announce(error);
+    if (error && aloud && error !== before.current) announce(error);
     before.current = error;
-  }, [error]);
+  }, [error, aloud]);
 
-  const state = useMemo(() => ({ label: optional ? `${label}, ${t.optional}` : label, note, invalid: Boolean(error), disabled, control }), [label, optional, t, note, error, disabled]);
+  const state = useMemo(() => ({ label, aside: optional ? t.optional : undefined, note, invalid: Boolean(error), disabled, control }), [label, optional, t, note, error, disabled]);
   return (
     <View style={style}>
       <View style={styles.above}>
@@ -80,14 +78,7 @@ export function Field({ label, hint, error, optional = false, aside, disabled = 
         {aside !== undefined && <View style={styles.aside}>{typeof aside === "string" ? <Text size="caption" tone="ink3" tabular>{aside}</Text> : aside}</View>}
       </View>
       <FieldContext value={state}>{children}</FieldContext>
-      <Reveal open={note !== undefined} watch={shown.note}>
-        <Swap id={shown.wrong ? "error" : "hint"}>
-          <View style={styles.note}>
-            {shown.wrong && <View style={styles.mark}><CircleAlert size={14} color={colors.bad} strokeWidth={1.75} /></View>}
-            <Text size="caption" tone={shown.wrong ? "bad" : "ink3"} style={styles.said}>{shown.note}</Text>
-          </View>
-        </Swap>
-      </Reveal>
+      <Note note={note} wrong={Boolean(error)} />
     </View>
   );
 }

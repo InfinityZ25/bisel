@@ -116,8 +116,7 @@ function Ground({ was, color, style }: { was: string; color: string; style: Styl
   const { motion } = useTheme();
   const shade = useSharedValue(was);
   useEffect(() => {
-    // Reanimated goes from one colour to another as it does from one number to another.
-    shade.value = easeTo(color as unknown as number, motion.base) as unknown as string;
+    shade.value = easeTo(color, motion.base);
   }, [color, motion, shade]);
   return <Animated.View style={[style, useAnimatedStyle(() => ({ backgroundColor: shade.value }), needs([shade]))]} />;
 }

@@ -86,7 +86,7 @@ export function buildAngular(sources, out) {
   mkdirSync(at, { recursive: true });
   for (const [file, text] of Object.entries(sources)) writeFileSync(`${at}/${file}`, text);
   writeFileSync(`${at}/tsconfig.json`, JSON.stringify({
-    compilerOptions: { target: "ES2022", module: "ES2022", moduleResolution: "bundler", lib: ["ES2023", "DOM", "DOM.Iterable"], strict: true, declaration: true, skipLibCheck: true, experimentalDecorators: true, importHelpers: false, removeComments: false, types: [], rootDir: ".", outDir: "../angular", typeRoots: [], paths: { "bisel-elements": ["../types/index.d.ts"], "*": [`${modules}/*`] } },
+    compilerOptions: { target: "ES2022", module: "ES2022", moduleResolution: "bundler", lib: ["ES2023", "DOM", "DOM.Iterable"], strict: true, declaration: true, skipLibCheck: true, experimentalDecorators: true, importHelpers: false, removeComments: false, types: [], rootDir: ".", outDir: "../angular", typeRoots: [], paths: { "@bisel/elements": ["../types/index.d.ts"], "*": [`${modules}/*`] } },
     angularCompilerOptions: { compilationMode: "partial", strictTemplates: true },
     files: Object.keys(sources),
   }, null, 2));

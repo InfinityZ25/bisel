@@ -8,9 +8,10 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import { seeThrough } from "../lib/color";
 import { outline, stops } from "../lib/glass";
-import { Follow, isShared, numberFormat, useInstrument, zoneAt, type Reading, type Zone } from "../lib/instruments";
+import { Follow, isShared, useInstrument, zoneAt, type Reading, type Zone } from "../lib/instruments";
 import { black, blend, cast, metalOf, sheet, soot, white, type LampTone } from "../lib/metal";
 import { needs } from "../lib/needs";
+import { numberFormat } from "../lib/numbers";
 import { between } from "../lib/physics";
 import { useForward, useLocale, useStill, useTheme } from "../theme/provider";
 import { makeStyles } from "../theme/styles";

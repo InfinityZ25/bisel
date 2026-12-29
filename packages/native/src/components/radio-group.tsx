@@ -9,11 +9,12 @@ import { touch } from "../lib/haptics";
 import { needs } from "../lib/needs";
 import { useOwn } from "../lib/own";
 import { Press } from "../lib/press";
+import { attend } from "../lib/reader";
 import { easeTo, springTo } from "../lib/spring";
 import { useStill, useTheme } from "../theme/provider";
 import { makeStyles } from "../theme/styles";
 
-import { attend, Choice, Mark, useAcross, useDown, Watched } from "./choice";
+import { Choice, Mark, useAcross, useDown, Watched } from "./choice";
 import { useField } from "./field";
 import { Glide, useGlide } from "./glide";
 import { Text } from "./text";

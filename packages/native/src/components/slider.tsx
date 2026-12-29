@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, StyleSheet, View, type AccessibilityActionEvent, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, type SharedValue } from "react-native-reanimated";
@@ -14,6 +14,7 @@ import { noOutline, useFocusRing } from "../lib/focus";
 import { needs } from "../lib/needs";
 import { useAnswer, useOwn, useSteady } from "../lib/own";
 import { between, detent, rubberband, snap, undetent, unrubberband } from "../lib/physics";
+import { attend } from "../lib/reader";
 import { easeTo, springTo } from "../lib/spring";
 import { useForward, useStill, useTheme } from "../theme/provider";
 import { makeStyles } from "../theme/styles";
@@ -227,7 +228,10 @@ export function Slider({ value, defaultValue, onValueChange, onValueCommit, min 
   const forward = useForward();
   const ring = useFocusRing();
   const large = Math.min(useTextScale(), 1.5);
-  const { named, disabled } = useField({ "aria-label": label, accessibilityHint, disabled: off });
+  const { named, disabled, control } = useField({ "aria-label": label, accessibilityHint, disabled: off });
+  const element = useRef<ComponentRef<typeof View>>(null);
+  // A press on the label of its Field comes here.
+  useImperativeHandle(control, () => ({ focus: () => attend(element.current) }), []);
   const span = max - min || 1;
   const share = (each: number) => (between(each, min, max) - min) / span;
   const target = share(now);
@@ -299,6 +303,7 @@ export function Slider({ value, defaultValue, onValueChange, onValueCommit, min 
       <View
         {...props}
         {...named}
+        ref={element}
         accessible
         // Not role="slider": on an iPhone that one can be found and not moved, up to React Native 0.88.
         accessibilityRole="adjustable"

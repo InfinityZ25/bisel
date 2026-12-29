@@ -149,7 +149,9 @@ function modelsOf(element) {
   if (!main && !Object.keys(models).length) return "";
   const given = value ? `${value === "checked" ? "boolean" : "string | number"} | null` : main && `${whole(props.find((each) => each.name === main).type)} | null`;
   const told = [...(main ? [["modelValue", models[main]]] : []), ...Object.entries(models)].map(([name, type]) => `"onUpdate:${name}"?: (value: ${type}) => void`);
-  return ` & { ${[...(main ? [`modelValue?: ${given} | undefined`] : []), ...told].map((each) => usual(element, each)).join("; ")} }`;
+  // Vue keeps what's typed itself, and has a few ways to.
+  const how = value === "value" ? ['modelModifiers?: { trim?: true; number?: true; lazy?: true }'] : [];
+  return ` & { ${[...(main ? [`modelValue?: ${given} | undefined`] : []), ...how, ...told].map((each) => usual(element, each)).join("; ")} }`;
 }
 
 function framework(name, how, elements, data) {

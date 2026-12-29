@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputP
 import { Search, X } from "../icons";
 import { useTextScale, type IconType } from "../icons/icon";
 import { noOutline } from "../lib/focus";
+import { useAutoFocus } from "../lib/layer";
 import { useOwn } from "../lib/own";
 import * as say from "../lib/say";
 import { useOwnTextScale, usePrefers, useTheme, useWords } from "../theme/provider";
@@ -54,13 +55,14 @@ export type InputProps = Omit<TextInputProps, "style" | "editable" | "multiline"
 type Box = InputProps & { lines?: number; most?: number };
 
 /** One line, or several: a frame, and the phone's own field inside of it. */
-function Box({ size = "md", prefix: Prefix, suffix, disabled: off, invalid: wrong, readOnly, style, inputStyle, lines, most, ref, onFocus, onBlur, "aria-label": label, accessibilityHint, ...props }: Box) {
+function Box({ size = "md", prefix: Prefix, suffix, disabled: off, invalid: wrong, readOnly, style, inputStyle, lines, most, ref, onFocus, onBlur, "aria-label": label, accessibilityHint, autoFocus, ...props }: Box) {
   const { colors, fonts, scheme } = useTheme();
   const { boldText } = usePrefers();
   const styles = useStyles();
   const own = useOwnTextScale();
   const scale = useTextScale();
   const letters = useRef<Letters>(null);
+  const arrives = useAutoFocus(letters, autoFocus);
   const [focused, setFocused] = useState(false);
   const { named, disabled, invalid, control: focusable } = useField({ "aria-label": label, accessibilityHint, disabled: off, invalid: wrong });
   useImperativeHandle(ref, () => letters.current!, []);
@@ -80,6 +82,7 @@ function Box({ size = "md", prefix: Prefix, suffix, disabled: off, invalid: wron
         underlineColorAndroid="transparent"
         {...(own !== undefined && { allowFontScaling: false })}
         {...props}
+        autoFocus={arrives}
         {...named}
         {...(invalid && ({ "aria-invalid": true } as object))}
         ref={letters}

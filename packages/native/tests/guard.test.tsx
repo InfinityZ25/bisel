@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
@@ -101,6 +101,17 @@ test("it's lifted by hand: far enough it goes up, not far enough it falls back, 
   expect(lift).toHaveBeenCalledTimes(2);
 });
 
+test("an open cover pulled all the way down by hand is shut, and in the way again", async () => {
+  const [change, shut] = [jest.fn(), jest.fn()];
+  await draw(<Fuel onCheckedChange={change} onShut={shut} />);
+  await hand().press(theSwitch());
+  await pass(600);
+  await pull("fuel-cover", 300);
+  expect(shut).toHaveBeenCalledTimes(1);
+  await hand().press(theSwitch());
+  expect(change).not.toHaveBeenCalled();
+});
+
 test("the open cover is shut by a press on it", async () => {
   const shut = jest.fn();
   await draw(<Fuel onShut={shut} />);
@@ -114,6 +125,19 @@ test("the open cover is shut by a press on it", async () => {
   });
   await pass(600);
   expect(shut).toHaveBeenCalledTimes(1);
+});
+
+test("a screen reader can shut it as well, and is only told so while it's up", async () => {
+  const [change, shut] = [jest.fn(), jest.fn()];
+  await draw(<Fuel onCheckedChange={change} onShut={shut} />, { locale: "es" });
+  expect(theSwitch().props.accessibilityActions).toEqual([]);
+  await hand().press(theSwitch());
+  await pass(600);
+  expect(theSwitch().props.accessibilityActions).toEqual([{ name: "close", label: "Cerrar" }]);
+  await fireEvent(theSwitch(), "accessibilityAction", { nativeEvent: { actionName: "close" } });
+  await pass(600);
+  expect(shut).toHaveBeenCalledTimes(1);
+  expect(change).not.toHaveBeenCalled();
 });
 
 test("the switch is thrown by hand: across, or flicked, and put back where it was it changes nothing", async () => {

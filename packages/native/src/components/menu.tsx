@@ -13,13 +13,13 @@ import { wordsOf } from "../lib/names";
 import { needs } from "../lib/needs";
 import { useOwn, useSteady } from "../lib/own";
 import { between, project, speedOf } from "../lib/physics";
+import { attend } from "../lib/reader";
 import * as say from "../lib/say";
 import { easeTo, springTo } from "../lib/spring";
 import { useForward, useStill, useTheme, useWords } from "../theme/provider";
 import { makeStyles } from "../theme/styles";
 
 import { Button } from "./button";
-import { attend } from "./choice";
 import { Divided, SheetRow } from "./row";
 import { Sheet } from "./sheet";
 import { Text } from "./text";
@@ -48,14 +48,6 @@ type Level = {
   show: (page: Page) => void;
 };
 const Level = createContext<Level>({ close: () => {}, sub: null, enter: () => {}, show: () => {} });
-
-/** Takes a screen reader along to where someone has just gone, or a keyboard. */
-function lead(to: Element | null) {
-  if (!to) return;
-  // It's still on its way in, and a browser would go and meet it.
-  if (web) (to as unknown as { focus: (how: { preventScroll: boolean }) => void }).focus({ preventScroll: true });
-  else attend(to);
-}
 
 /**
  * What a menu holds, and a second page of it for a submenu, which comes in from
@@ -95,8 +87,8 @@ function Pages({ label, close, testID, children }: { label: string; close: () =>
       if (there && !inside) scheduleOnRN(gone);
     };
     at.value = still ? easeTo(inside ? 1 : 0, motion.enter, "out", after) : springTo(inside ? 1 : 0, { ...motion.springs.glide, precision: 0.001, still }, after);
-    // A phone has to have drawn it first.
-    const timer = setTimeout(() => lead(inside ? back.current : entry.current), web ? 0 : 60);
+    // A phone has to have drawn it first, and a browser would go and meet what's still on its way in.
+    const timer = setTimeout(() => attend(inside ? back.current : entry.current, { quiet: true }), web ? 0 : 60);
     return () => clearTimeout(timer);
   }, [inside]);
 

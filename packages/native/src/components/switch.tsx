@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, type ComponentRef } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -13,6 +13,7 @@ import { needs } from "../lib/needs";
 import { useAnswer, useOwn, useSteady } from "../lib/own";
 import { between, project, rubberband, speedOf } from "../lib/physics";
 import { Press, reach, type PressProps } from "../lib/press";
+import { attend } from "../lib/reader";
 import { easeTo, springTo } from "../lib/spring";
 import { useForward, useStill, useTheme } from "../theme/provider";
 import { makeStyles } from "../theme/styles";
@@ -44,13 +45,17 @@ const useStyles = makeStyles(({ edges }) => ({
 }));
 
 /** On or off, at once: there's no Save to press after it. Press it anywhere, or take the thumb across. */
-export function Switch({ checked, defaultChecked = false, onCheckedChange, label, description, end = false, disabled: off, style, "aria-label": named, accessibilityHint, ...props }: SwitchProps) {
+export function Switch({ checked, defaultChecked = false, onCheckedChange, label, description, end = false, disabled: off, style, "aria-label": named, accessibilityHint, ref, ...props }: SwitchProps) {
   const [on, change] = useOwn(checked, defaultChecked, onCheckedChange);
   const { motion } = useTheme();
   const styles = useStyles();
   const still = useStill();
   const forward = useForward();
   const field = useField({ "aria-label": named ?? label, accessibilityHint: accessibilityHint ?? description, disabled: off });
+  const element = useRef<ComponentRef<typeof View>>(null);
+  useImperativeHandle(ref, () => element.current!, []);
+  // A press on the label of its Field comes here, and so does a form that finds it wrong.
+  useImperativeHandle(field.control, () => ({ focus: () => attend(element.current) }), []);
   const scale = Math.min(useTextScale(), 1.5);
   const [wide, tall, gap] = [WIDE * scale, TALL * scale, GAP * scale];
   const travel = wide - tall;
@@ -154,6 +159,7 @@ export function Switch({ checked, defaultChecked = false, onCheckedChange, label
       <Press
         {...props}
         {...field.named}
+        ref={element}
         role="switch"
         aria-checked={on}
         disabled={field.disabled}

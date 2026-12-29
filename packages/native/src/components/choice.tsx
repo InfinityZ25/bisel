@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 
@@ -21,14 +21,6 @@ const web = Platform.OS === "web";
 const ACROSS = 18;
 /** The size of the mark at the size someone has their letters. It stops at twice. */
 export const useAcross = () => ACROSS * Math.min(useTextScale(), 2);
-
-type Element = Parameters<typeof AccessibilityInfo.sendAccessibilityEvent>[0];
-/** Takes whoever listens to something that has nothing to type in: a screen reader goes there, and in a browser so does the keyboard. */
-export function attend(element: unknown) {
-  if (!element) return;
-  if (web) (element as { focus?: () => void }).focus?.();
-  else AccessibilityInfo.sendAccessibilityEvent(element as Element, "focus");
-}
 
 /**
  * Whether a finger is on it, from 0 to 1, told on the thread that draws. The

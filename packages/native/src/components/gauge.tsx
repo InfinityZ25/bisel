@@ -8,9 +8,10 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import { useTextScale } from "../icons/icon";
 import { along, outline, Shades, stops } from "../lib/glass";
-import { Follow, isShared, numberFormat, placesOf, pull, shareIn, useInstrument, widthOf, zoneAt, type Reading, type Zone } from "../lib/instruments";
+import { Follow, isShared, placesOf, pull, shareIn, useInstrument, widthOf, zoneAt, type Reading, type Zone } from "../lib/instruments";
 import { black, blend, layersOf, metalOf, sheet, soot, white, type LampTone } from "../lib/metal";
 import { needs } from "../lib/needs";
+import { numberFormat } from "../lib/numbers";
 import { useSteady } from "../lib/own";
 import { between } from "../lib/physics";
 import { easeTo } from "../lib/spring";
@@ -440,6 +441,18 @@ const shivers = (degrees: number): CSSAnimationKeyframes => Object.fromEntries([
 
 type Turning = Drawn & { turned: SharedValue<number>; high: SharedValue<number>; peak: boolean; /** How many degrees it shivers. */ shake: number; testID?: string };
 
+/** What a lathe leaves on the end of the hub: the light runs across it both ways. One wedge on another, so that no seam shows between two. */
+const Spun = memo(function Spun({ size }: { size: number }) {
+  const { day } = paintsOf(useTheme());
+  const half = size / 2;
+  const wedge = (at: number, wide: number) => `M0 0L${polar(half, at - wide).join(" ")}A${half} ${half} 0 0 1 ${polar(half, at + wide).join(" ")}Z`;
+  return (
+    <Svg width={size} height={size} viewBox={`${-half} ${-half} ${size} ${size}`} style={fixed.drawn}>
+      {[84, 72, 60, 48, 36, 24, 12].map((wide) => <Path key={wide} d={wedge(135, wide) + wedge(315, wide)} fill={day ? soot(0.014) : white(0.016)} />)}
+    </Svg>
+  );
+});
+
 /** The hands, each with its shadow on the face, and the hub they turn on. */
 const Hands = memo(function Hands({ place, drawing: { edge, long }, tone, turned, high, peak, shake, testID }: Turning) {
   const theme = useTheme();
@@ -507,6 +520,7 @@ const Hands = memo(function Hands({ place, drawing: { edge, long }, tone, turned
       <View style={[fixed.drawn, { width: size, height }]}>{arms}</View>
       <View style={[fixed.round, knob, { position: "absolute", left: x - hub / 2, top: y - hub / 2, width: hub, height: hub }]}>
         <View style={[fixed.round, face, { position: "absolute", inset: round(hub * 0.12) }]} />
+        <View style={{ position: "absolute", inset: round(hub * 0.12) }}><Spun size={round(hub * 0.76)} /></View>
       </View>
     </>
   );
@@ -545,7 +559,7 @@ const Light = memo(function Light({ thick, bands, reach }: { thick: number; band
   const blur = thick * 0.4;
   return (
     <Svg width={2 * reach} height={2 * reach} viewBox={`${-reach} ${-reach} ${2 * reach} ${2 * reach}`}>
-      {layersOf(0.3, 9).flatMap(({ out, alpha }) => (out > 0 ? bands.map(([each, d]) => <Path key={`${each}${out}`} d={d} fill={lamp(each)} fillOpacity={alpha} stroke={lamp(each)} strokeOpacity={alpha} strokeWidth={2 * out * blur} strokeLinejoin="round" />) : []))}
+      {layersOf(0.3, 22).flatMap(({ out, alpha }) => (out > 0 ? bands.map(([each, d]) => <Path key={`${each}${out}`} d={d} fill={lamp(each)} fillOpacity={alpha} stroke={lamp(each)} strokeOpacity={alpha} strokeWidth={2 * out * blur} strokeLinejoin="round" />) : []))}
       {bands.map(([each, d]) => <Path key={each} d={d} fill={lamp(each)} />)}
     </Svg>
   );
@@ -712,9 +726,17 @@ export function Gauge({ ref, label, value, min = 0, max = 100, look = "needle", 
   /** As large as the web's, for as long as the longest it can say has room between the lines. */
   const figures = round(Math.min(size * (lit ? 0.19 : half ? 0.095 : 0.105), ((lit ? 1.7 : 1.1) * edge) / Math.max(1, longest)));
   const unit = round(between(size * 0.052, 11, 16) * between(bigger, 1, 1.35));
-  /** Under the hub a name stands between the first number and the last. */
-  const beside = lit || window ? 1.75 * edge : 2 * Math.min(0.5 * size, ...drawing.numbers.filter((each) => each.y > size * 0.1).map((each) => Math.abs(each.x) - (widthOf(each.text) * geometry.text) / 2 - 4).filter((each) => each > 0));
   const words = window ? { top: height * 0.5 } : half ? (lit ? { top: size * 0.2, bottom: 0 } : { top: size * 0.578 }) : lit ? { top: 0, height: size } : { top: size * 0.64 };
+  /** A name stands under the hub, between the first number and the last. Below both, where it's too long for that, or where the figure has taken it there. */
+  const seat = (() => {
+    const low = lit || window ? [] : drawing.numbers.filter((each) => each.y > size * 0.1);
+    const beside = lit || window ? 1.75 * edge : 2 * Math.min(0.5 * size, ...low.map((each) => Math.abs(each.x) - (widthOf(each.text) * geometry.text) / 2 - 4).filter((each) => each > 0));
+    const from = size * 0.14 + (figure ? figures * 1.1 : 0);
+    const below = Math.max(from, ...low.map((each) => each.y + geometry.text * 0.6));
+    const longest = Math.max(...String(children).split(/\s+/).map(widthOf)) * unit;
+    if (!low.length || (longest <= beside && from < below - geometry.text * 0.4)) return { maxWidth: beside };
+    return { marginTop: below - from, maxWidth: 2 * Math.sqrt(Math.max(1, (size / 2 - geometry.rim - 4) ** 2 - (below + unit * 1.3) ** 2)) };
+  })();
   return (
     <View
       testID={testID}
@@ -738,7 +760,7 @@ export function Gauge({ ref, label, value, min = 0, max = 100, look = "needle", 
         {foot && (
           <View style={[fixed.words, words]}>
             {figure && <Figure ref={shown} first={given ?? first} size={figures} write={(each) => say(each, false)} />}
-            {typeof children === "string" || typeof children === "number" ? <Text tone="ink3" allowFontScaling={false} style={[fixed.unit, { maxWidth: beside, fontSize: unit, lineHeight: unit * 1.3 }]}>{children}</Text> : children}
+            {typeof children === "string" || typeof children === "number" ? <Text tone="ink3" allowFontScaling={false} style={[fixed.unit, seat, { fontSize: unit, lineHeight: unit * 1.3 }]}>{children}</Text> : children}
           </View>
         )}
         <Animated.View style={[fixed.drawn, { width: size, height }, fade]}>

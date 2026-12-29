@@ -103,12 +103,14 @@ test("Tabs: panels that are the page's own", async ({ page }) => {
 test("every element can be made, put on the page with nothing given, and taken off", async ({ page }) => {
   const meta = await page.evaluate(async () => (await fetch("/src/meta.json")).json());
   const broke = await page.evaluate(async (meta: Record<string, any>) => {
-    const out: string[] = [];
+    const out = new Set<string>();
+    const refs: Record<string, WeakRef<Element>> = ((window as any).refs = {});
     let now = "";
-    addEventListener("error", (event) => { event.preventDefault(); event.stopImmediatePropagation(); out.push(`${now}: ${event.message}`); }, true);
+    addEventListener("error", (event) => { event.preventDefault(); event.stopImmediatePropagation(); out.add(`${now}: ${event.message}`); }, true);
     for (const [name, { tag, required = [], props }] of Object.entries(meta)) {
       now = name;
       const it = document.createElement(tag) as any;
+      refs[tag] = new WeakRef(it);
       for (const prop of required) if (props[prop] === "string" || props[prop] === "node") it[prop] = "Word"; else if (props[prop] === "number") it[prop] = 1;
       it.textContent = "Words";
       document.querySelector("#app")!.append(it);
@@ -116,7 +118,11 @@ test("every element can be made, put on the page with nothing given, and taken o
       it.remove();
       await null;
     }
-    return out;
+    return [...out];
   }, meta);
-  console.log(broke);
+  expect(broke).toEqual(["IslandActivity: Uncaught Error: An IslandActivity goes inside an Island."]);
+  // And nothing goes on holding any of them.
+  await page.waitForTimeout(300);
+  await page.requestGC();
+  expect(await page.evaluate(() => Object.entries((window as any).refs as Record<string, WeakRef<Element>>).filter(([, ref]) => ref.deref()).map(([tag]) => tag))).toEqual([]);
 });

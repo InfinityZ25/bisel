@@ -345,6 +345,9 @@ export class N {
   /** The nodes shown for each source, kept so they stay the same ones. */
   shown = new Map<N, N>();
   shownAt = 0;
+  /** What it was found to be, for as long as nothing's written. */
+  looked = new Map<string, Kept>();
+  lookedAt = 0;
   /** A slot filled in an instance holds nodes of its own. */
   filled = false;
 
@@ -655,6 +658,17 @@ export function* everyNode(node: N): Generator<N> {
 export function kept(node: N, key: string): Kept {
   const own = node.own.get(key);
   if (own) return own;
+  if (!node.source && node.type !== "INSTANCE") return STARTS[node.type][key] ?? NOTHING;
+  // Through every instance on the way, and asked for again and again while something's laid out.
+  if (node.lookedAt !== clock) {
+    node.looked.clear();
+    node.lookedAt = clock;
+  }
+  let said = node.looked.get(key);
+  if (!said) node.looked.set(key, (said = lookedUp(node, key)));
+  return said;
+}
+function lookedUp(node: N, key: string): Kept {
   if (node.source) {
     const said = node.like && !OF_THE_PLACE.has(key) ? carried(node, key) : undefined;
     if (said) return said;
@@ -665,7 +679,7 @@ export function kept(node: N, key: string): Kept {
     }
     return kept(node.source, key);
   }
-  if (node.type === "INSTANCE" && !OF_THE_PLACE.has(key)) {
+  if (!OF_THE_PLACE.has(key)) {
     const main = mainOf(node);
     if (main) return kept(main, key);
   }

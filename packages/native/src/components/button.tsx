@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-import type { IconType } from "../icons/icon";
+import { useTextScale, type IconType } from "../icons/icon";
 import { seeThrough } from "../lib/color";
 import { Press, reach, type PressProps } from "../lib/press";
 import { useTheme } from "../theme/provider";
@@ -56,17 +56,17 @@ const sizes = StyleSheet.create({
 });
 
 type Shared = Omit<PressProps, "children" | "style" | "tint" | "hover" | "sinks"> & { style?: StyleProp<ViewStyle> };
-type Pressed = Shared & { dress: Dress; shape: StyleProp<ViewStyle>; loading?: boolean; children: (ink: string) => ReactNode };
+type Pressed = Shared & { dress: Dress; shape: StyleProp<ViewStyle>; /** Its corners, where they aren't what every button's are. */ corner?: ViewStyle; loading?: boolean; children: (ink: string) => ReactNode };
 
 /** What every button is: a face with an edge laid over it, and between the two the colour of the press. */
-function Pressed({ dress, shape, loading, disabled, style, children, ...props }: Pressed) {
+function Pressed({ dress, shape, corner, loading, disabled, style, children, ...props }: Pressed) {
   const theme = useTheme();
   const styles = useStyles();
   const [ink, down] = inks[dress](theme);
   const edge = edgeOf[dress];
   return (
-    <Press {...props} aria-busy={loading || undefined} disabled={disabled || loading} needsOffscreenAlphaCompositing={Boolean(disabled)} tint={down} style={[styles.face, shape, styles[edge], disabled && styles.off, style]}>
-      {edge !== "ghost" && <View style={styles[`${edge}Over`]} />}
+    <Press {...props} aria-busy={loading || undefined} disabled={disabled || loading} needsOffscreenAlphaCompositing={Boolean(disabled)} tint={down} style={[styles.face, corner, shape, styles[edge], disabled && styles.off, style]}>
+      {edge !== "ghost" && <View style={[styles[`${edge}Over`], corner]} />}
       {children(ink)}
     </Press>
   );
@@ -95,9 +95,12 @@ export function Button({ variant = "secondary", ...props }: ButtonProps) {
 
 /** @internal A button in a dress that isn't one of the variants. */
 export function DressedButton({ dress, size = "md", icon, loading = false, children, ...props }: Omit<ButtonProps, "variant"> & { dress: Dress }) {
-  const { text, icon: mark, gap } = control[size];
+  const { text, icon: mark, gap, height, padding } = control[size];
+  const { radius } = useTheme();
+  // Letters this large take several lines, and a pill four lines tall isn't a pill: its corners would cut the words.
+  const large = useTextScale() > 1.3;
   return (
-    <Pressed {...props} dress={dress} loading={loading} shape={sizes[size]}>
+    <Pressed {...props} dress={dress} loading={loading} shape={[sizes[size], large && { paddingHorizontal: Math.min(padding, 14) }]} corner={large ? { borderRadius: Math.min(radius.control, 0.75 * height) } : undefined}>
       {(ink) => (
         <Face icon={icon} loading={loading} size={text} mark={mark} gap={gap} color={ink}>
           {children}
@@ -119,16 +122,19 @@ export type IconButtonProps = Shared & {
   /** For one that turns something on or off: whether it's on. */
   pressed?: boolean;
   loading?: boolean;
+  /** Of the icon, on a ground that has a colour of its own. */
+  color?: string;
 };
 
 /** One icon and its name, which is read aloud. Ghost in rows and fields, secondary in headers. */
-export function IconButton({ label, icon: Icon, variant = "ghost", size = "md", pressed, loading = false, ...props }: IconButtonProps) {
+export function IconButton({ label, icon: Icon, variant = "ghost", size = "md", pressed, loading = false, color, ...props }: IconButtonProps) {
   const { colors } = useTheme();
   const { across, mark } = squares[size];
   const dress = pressed ? "on" : variant === "secondary" ? "quiet" : variant;
   return (
     <Pressed {...props} dress={dress} loading={loading} aria-label={label} {...(pressed !== undefined && { "aria-pressed": pressed, "aria-selected": pressed })} hitSlop={reach(across)} shape={{ width: across, height: across }}>
-      {(ink) => (loading ? <Spinner size={mark} color={ink} /> : <Icon size={mark} color={dress === "ghost" ? colors.ink3 : ink} strokeWidth={size === "xs" ? 2.25 : 1.75} />)}
+      {/* In a view of its own: a browser lays the colour of the press over whatever hasn't one. */}
+      {(ink) => <View>{loading ? <Spinner size={mark} color={color ?? ink} /> : <Icon size={mark} color={color ?? (dress === "ghost" ? colors.ink3 : ink)} strokeWidth={size === "xs" ? 2.25 : 1.75} />}</View>}
     </Pressed>
   );
 }

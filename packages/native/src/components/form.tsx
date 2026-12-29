@@ -3,23 +3,22 @@
 import { Children, cloneElement, createContext, isValidElement, use, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef, useState, type ComponentRef, type ElementType, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { Keyboard, Platform, StyleSheet, View, type TextInputProps, type ViewProps, type ViewStyle } from "react-native";
 
-import { CircleAlert } from "../icons";
 import { useTextScale } from "../icons/icon";
 import { announce } from "../lib/announce";
+import type { Goal } from "../lib/field";
 import { touch } from "../lib/haptics";
 import { useSteady } from "../lib/own";
+import { attend } from "../lib/reader";
 import * as say from "../lib/say";
 import { useStill, useTheme, useWords } from "../theme/provider";
 
 import { Button, type ButtonProps } from "./button";
 import { Checkbox } from "./checkbox";
-import { attend } from "./choice";
-import { Field, FieldContext, useField, type FieldProps } from "./field";
+import { Field, FieldContext, Note, useField, type FieldProps } from "./field";
 import { Input, SearchInput, Textarea } from "./input";
 import { Notice } from "./notice";
 import { PinInput } from "./pin-input";
 import { Reveal } from "./room";
-import { Swap } from "./swap";
 import { Switch } from "./switch";
 import { Text } from "./text";
 
@@ -47,7 +46,7 @@ type Entry = {
   value: () => unknown;
   /** What's wrong with it by its own rules, if anything is. */
   problem: () => string | undefined;
-  /** An error to show, or none. `ours` when it's one of its rules, and another field may put that right. */
+  /** An error to show, or none. `ours` when it's one of its rules, and another field may put that right. The form says it aloud. */
   show: (error: string | undefined, ours?: boolean) => void;
   /** Whether what was wrong still is, once another field has changed. */
   lookAgain: () => void;
@@ -146,7 +145,7 @@ export function Form<Values = FormValues>({ onSubmit, failure, scroller, style, 
     // Once what's wrong is there to be read, and in a browser once the press on the button has had the focus.
     timer.current = setTimeout(() => {
       go(first);
-      // Said last, after each field has had its say, or none of it would be heard.
+      // After the field has been read, or that would talk over it. What's wrong with it is said there.
       timer.current = setTimeout(() => announce(t.fieldErrors(Object.keys(found).length - strays.length)), 100);
     }, 0);
   };
@@ -308,7 +307,7 @@ export function FormField<Value = any>({ name, label, hint, optional, aside, dis
     keep(next);
     has[wire.says]?.(next, ...more);
   });
-  const [error, setError] = useState<{ words: string; ours: boolean } | null>(null);
+  const [error, setError] = useState<{ words: string; ours: boolean; /** Found by the form, which says so for all of them. */ told?: boolean } | null>(null);
   const [onwards, setOnwards] = useState<Onwards>();
   const [resets, setResets] = useState(0);
 
@@ -332,7 +331,7 @@ export function FormField<Value = any>({ name, label, hint, optional, aside, dis
     view: () => place.current,
     value: () => latest.current.value,
     problem: () => latest.current.problem(latest.current.value),
-    show: (words, ours = true) => setError(words ? { words, ours } : null),
+    show: (words, ours = true) => setError(words ? { words, ours, told: true } : null),
     lookAgain: () => {
       const { error: known, problem: find, value: now } = latest.current;
       if (known?.ours && !find(now)) setError(null);
@@ -404,7 +403,7 @@ export function FormField<Value = any>({ name, label, hint, optional, aside, dis
           <Reach to={reach}>{given()}</Reach>
         </Bare>
       ) : (
-        <Field label={label} hint={hint} error={words} optional={optional} aside={aside} disabled={disabled}>
+        <Field label={label} hint={hint} error={words} aloud={!error?.told} optional={optional} aside={aside} disabled={disabled}>
           <Reach to={reach}>{given()}</Reach>
         </Field>
       )}
@@ -414,24 +413,12 @@ export function FormField<Value = any>({ name, label, hint, optional, aside, dis
 
 /** What a Field is under its label, for a control that has words of its own. */
 function Bare({ note, wrong, disabled, children }: { note?: string; wrong: boolean; disabled: boolean; children: ReactNode }) {
-  const { colors } = useTheme();
-  const control = useRef<{ focus: () => void } | null>(null);
-  // What was said last stays while the space for it closes.
-  const last = useRef({ note, wrong });
-  if (note !== undefined) last.current = { note, wrong };
-  const said = last.current;
+  const control = useRef<Goal | null>(null);
   const state = useMemo(() => ({ label: "", note, invalid: wrong, disabled, control }), [note, wrong, disabled]);
   return (
     <>
       <FieldContext value={state}>{children}</FieldContext>
-      <Reveal open={note !== undefined} watch={said.note}>
-        <Swap id={said.wrong ? "error" : "hint"}>
-          <View style={fixed.note}>
-            {said.wrong && <View style={fixed.mark}><CircleAlert size={14} color={colors.bad} strokeWidth={1.75} /></View>}
-            <Text size="caption" tone={said.wrong ? "bad" : "ink3"} style={fixed.said}>{said.note}</Text>
-          </View>
-        </Swap>
-      </Reveal>
+      <Note note={note} wrong={wrong} style={fixed.note} />
     </>
   );
 }
@@ -502,9 +489,7 @@ export function FieldRow({ least = 176, style, children, ...props }: FieldRowPro
 const fixed = StyleSheet.create({
   form: { gap: 16 },
   // As far in as the words of the box or the ring it's under.
-  note: { flexDirection: "row", gap: 12, paddingStart: 2, paddingBottom: 4 },
-  mark: { paddingTop: 2 },
-  said: { flexShrink: 1 },
+  note: { gap: 12, paddingTop: 0, paddingStart: 2, paddingBottom: 4 },
   // Wide enough for both, the words are half as wide as the fields. Until then each has a line of its own.
   section: { flexDirection: "row", flexWrap: "wrap", columnGap: 32, rowGap: 16 },
   parted: { borderTopWidth: 1, paddingTop: 24 },

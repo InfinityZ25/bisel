@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector, useLongPressGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -15,6 +15,7 @@ import { wordsOf } from "../lib/names";
 import { needs, needsOnWeb } from "../lib/needs";
 import { useSteady } from "../lib/own";
 import { Press, type PressProps } from "../lib/press";
+import { useReader } from "../lib/reader";
 import * as say from "../lib/say";
 import { easeTo } from "../lib/spring";
 import { useForward, useStill, useTheme, useWords } from "../theme/provider";
@@ -62,19 +63,6 @@ const useStyles = makeStyles(({ halves }) => {
     dangerOver: { ...fill, ...halves.grave.over },
   };
 });
-
-/** Whether a screen reader is on, for something that's only asked when it's pressed. An iPhone presses for it as a finger would, so the press itself doesn't say. */
-function useReader() {
-  const on = useRef(false);
-  useEffect(() => {
-    // A browser can't tell, and says yes to everyone.
-    if (Platform.OS === "web") return;
-    AccessibilityInfo.isScreenReaderEnabled().then((is) => (on.current = is), () => {});
-    const heard = AccessibilityInfo.addEventListener("screenReaderChanged", (is) => (on.current = is));
-    return () => heard.remove();
-  }, []);
-  return on;
-}
 
 const holdButtonWords = { holdHow: say.holdHow, pressAgain: say.pressAgain, stepDone: say.stepDone };
 

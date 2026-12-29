@@ -27,8 +27,10 @@ function taken(tag: string) {
   return true;
 }
 
-export function define(Component: typeof Host.Component, spec: Spec, { adapt, methods, ...extra }: Override = {}) {
-  if (!inBrowser || taken(spec.tag)) return;
+/** Answers with the class, for whoever asks what something is an instance of, or makes one of its own out of it. On a server that's only a name. */
+export function define(Component: typeof Host.Component, spec: Spec, { adapt, methods, ...extra }: Override = {}): CustomElementConstructor {
+  if (!inBrowser) return Host;
+  if (taken(spec.tag)) return customElements.get(spec.tag)!;
   const meta = describe(spec, extra);
   class Element extends Host {
     static override meta = meta;
@@ -47,6 +49,7 @@ export function define(Component: typeof Host.Component, spec: Spec, { adapt, me
   lend(prototype, meta);
   Object.defineProperties(prototype, Object.getOwnPropertyDescriptors(methods ?? {}));
   customElements.define(spec.tag, Element);
+  return Element;
 }
 
 function propertyOf(name: string, meta: Meta): PropertyDescriptor & ThisType<Host> {

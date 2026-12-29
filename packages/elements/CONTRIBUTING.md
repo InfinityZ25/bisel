@@ -13,7 +13,7 @@ npm ci && npm run build         # in the root of the repository: this package re
 cd packages/elements
 npm ci
 npm run build                   # dist/
-npm run check                   # types and unit tests
+npm run check                   # types, whether meta.json is what Bisel's types say, and unit tests
 npm test                        # the browser tests, in Chromium
 ```
 

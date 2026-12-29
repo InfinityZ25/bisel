@@ -6,9 +6,10 @@ import type { StyleProp, View, ViewStyle } from "react-native";
 import { touch } from "../lib/haptics";
 import { useOwn } from "../lib/own";
 import { reach, type PressProps } from "../lib/press";
+import { attend } from "../lib/reader";
 import { useTheme } from "../theme/provider";
 
-import { attend, Choice, Mark, useAcross, useDown } from "./choice";
+import { Choice, Mark, useAcross, useDown } from "./choice";
 import { useField } from "./field";
 import { Tick } from "./tick";
 

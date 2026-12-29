@@ -73,7 +73,8 @@ function fall(speed: number | undefined, landed: () => void): number {
   return defineAnimation<Falling>(0 as unknown as Falling, () => {
     "worklet";
     return {
-      current: 0,
+      // Nowhere, for now: Reanimated doesn't start what's already where this says, and a cover pulled right down would never be told that it's shut.
+      current: Number.NaN,
       velocity: 0,
       last: 0,
       down: false,
@@ -129,7 +130,7 @@ export type GuardedSwitchProps = Omit<PressProps, "children" | "onPress" | "role
   style?: StyleProp<ViewStyle>;
 };
 
-const guardWords = { guardShut: say.guardShut, guardOpen: say.guardOpen, guardFell: say.guardFell };
+const guardWords = { close: say.close, guardShut: say.guardShut, guardOpen: say.guardOpen, guardFell: say.guardFell };
 
 /**
  * A switch under a cover, for what must never happen by accident. The first
@@ -277,10 +278,19 @@ export function GuardedSwitch({ label, checked, defaultChecked = false, onChecke
       }}
       needsOffscreenAlphaCompositing={disabled}
       // Up, it reaches over what's above it on the page.
+      {...(Platform.OS === "web" && {
+        onKeyDown: (event: { nativeEvent: { key: string }; preventDefault: () => void; stopPropagation: () => void }) => {
+          if (event.nativeEvent.key !== "Escape" || doing.current !== "open") return;
+          // What it's in stays open: Escape was for the cover.
+          event.preventDefault();
+          event.stopPropagation();
+          drop();
+        },
+      })}
       style={[fixed.box, { width: size * between(useTextScale(), 1, 1.5) }, open && fixed.above, room && { paddingTop: across * ROOM }, disabled && fixed.off, style]}
     >
       <View>
-        <Press {...props} testID={testID} {...named} accessibilityHint={[named.accessibilityHint, open ? t.guardOpen : t.guardShut].filter(Boolean).join(". ")} role="switch" aria-checked={on} disabled={disabled} sinks={false} onPress={press} onAccessibilityEscape={open ? () => drop() : undefined} style={styles.plate}>
+        <Press {...props} testID={testID} {...named} accessibilityHint={[named.accessibilityHint, open ? t.guardOpen : t.guardShut].filter(Boolean).join(". ")} role="switch" aria-checked={on} disabled={disabled} sinks={false} onPress={press} accessibilityActions={open ? [{ name: "close", label: t.close }] : []} onAccessibilityAction={({ nativeEvent }) => void (nativeEvent.actionName === "close" && drop())} onAccessibilityEscape={open ? () => drop() : undefined} style={styles.plate}>
           <View aria-hidden style={{ height: 9 * em }}>
             <Plate em={em} />
             <Bat em={em} thrown={thrown} />
@@ -703,7 +713,7 @@ const Cover = memo(function Cover({ em, cover, tone, lid, there }: Covering) {
                 <Side box={box} part="stripes" fill={oklchToHex(0.23, 0.005, 80)} />
                 <Side box={box} part="front" fill={url("l")} />
                 {glints}
-                <Side box={box} part="frames" index={1} stroke="#ffffff" strokeOpacity={0.14} strokeWidth={0.08} />
+                <Side box={box} part="frames" index={1} stroke="#ffffff" strokeOpacity={0.09} strokeWidth={0.08} />
                 <Side box={box} part="frames" stroke="#000000" strokeOpacity={0.35} strokeWidth={px} />
               </AnimatedGroup>
               <Side box={box} part="tab" fill={url("t")} stroke={black(0.25)} strokeWidth={px} />

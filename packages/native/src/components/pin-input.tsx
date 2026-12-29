@@ -6,6 +6,7 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay,
 
 import { useTextScale } from "../icons/icon";
 import { noOutline } from "../lib/focus";
+import { useAutoFocus } from "../lib/layer";
 import { touch } from "../lib/haptics";
 import { needs } from "../lib/needs";
 import { useOwn } from "../lib/own";
@@ -189,7 +190,7 @@ function Green({ char, at, met, left, across, height, font, mask, to }: { char: 
  * field: the phone offers the code it was sent, and pasting fills it all. A
  * press on a box goes back to it, and what's typed takes its place.
  */
-export function PinInput({ length = 6, value, defaultValue = "", onValueChange, onComplete, every, mask = false, letters = false, disabled: off, invalid: bad, style, ref, onFocus, onBlur, onPress, "aria-label": named, accessibilityHint, testID, ...props }: PinInputProps) {
+export function PinInput({ length = 6, value, defaultValue = "", onValueChange, onComplete, every, mask = false, letters = false, disabled: off, invalid: bad, style, ref, onFocus, onBlur, onPress, "aria-label": named, accessibilityHint, testID, autoFocus, ...props }: PinInputProps) {
   const [own, change] = useOwn(value, defaultValue, onValueChange);
   const code = own.slice(0, length);
   const field = useField({ "aria-label": named, accessibilityHint, disabled: off, invalid: bad });
@@ -198,6 +199,7 @@ export function PinInput({ length = 6, value, defaultValue = "", onValueChange, 
   const still = useStill();
   const scale = useTextScale();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const arrives = useAutoFocus(input, autoFocus);
   useImperativeHandle(ref, () => input.current!, []);
   useImperativeHandle(field.control, () => ({ focus: () => input.current?.focus() }), []);
 
@@ -225,7 +227,7 @@ export function PinInput({ length = 6, value, defaultValue = "", onValueChange, 
   const refuse = () => {
     touch("bad");
     // It's where it's going already, and Reanimated leaves out a move to where something is, unless it's one of a series.
-    if (!still) shake.value = withSequence(springTo(0, { velocity: 1100, response: 0.17, damping: 0.2, precision: 0.05 }));
+    if (!still) shake.value = springTo(0, { velocity: 1100, response: 0.17, damping: 0.2, precision: 0.05 });
   };
   // An error that comes from outside shakes it as well, the moment it comes.
   const knew = useRef(field.invalid);
@@ -363,6 +365,7 @@ export function PinInput({ length = 6, value, defaultValue = "", onValueChange, 
         spellCheck={false}
         keyboardAppearance={scheme}
         {...props}
+        autoFocus={arrives}
         {...field.named}
         {...presses}
         {...((field.invalid || state === "wrong") && ({ "aria-invalid": true } as object))}

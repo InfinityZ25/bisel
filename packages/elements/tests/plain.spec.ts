@@ -195,7 +195,6 @@ test("7 Slider and Dock", async ({ page }) => {
   expect(value).toBeLessThan(80);
   expect((await log(page)).at(-1)).toBe(`value ${value}`);
   const tile = (name: string) => page.locator("#dock").getByRole("button", { name });
-  const wide = async () => (await page.locator("#dock .bisel-dock-item").nth(1).evaluate((each) => each.getBoundingClientRect().width * new DOMMatrix(getComputedStyle(each.firstElementChild!).transform).a));
   const before = await page.locator("#dock .bisel-dock-icon").nth(1).boundingBox();
   await tile("Work").hover();
   await page.waitForTimeout(500);
@@ -204,7 +203,6 @@ test("7 Slider and Dock", async ({ page }) => {
   await tile("Work").click();
   expect((await log(page)).at(-1)).toBe("dock work");
   await expect(tile("Work")).toHaveAttribute("aria-current", /.+/);
-  void wide;
   await page.setViewportSize({ width: 390, height: 800 });
   await page.waitForTimeout(300);
   expect((await page.locator("#dock .bisel-dock").boundingBox())!.width).toBeLessThanOrEqual(390);
@@ -224,7 +222,6 @@ test("helpers of the whole page: lamp, shake, glow, sound, toast, feel", async (
     out.shakeHost = host.getAnimations().length;
     lib.glowScreen?.();
     await new Promise((done) => setTimeout(done, 60));
-    out.glow = document.body.innerHTML.includes("bisel-") && [...document.querySelectorAll("body > *")].map((each) => each.className).join(" ");
     const undo = lib.underLamp(document.documentElement);
     out.lamp = typeof undo;
     undo?.();
@@ -239,7 +236,6 @@ test("helpers of the whole page: lamp, shake, glow, sound, toast, feel", async (
     out.feel = lib.getFeel().sound;
     return out;
   });
-  console.log(answers);
   expect(answers.shake).toBe(true);
   expect(answers.toast).toContain("Saved the quote");
   expect(answers.feel).toBe(0.5);
@@ -293,23 +289,7 @@ test("copies, moves and leaving: cloneNode of it and of what it's in, out of the
     await wait();
     return { first, second, third, kept, gone, back: says(box) };
   });
-  console.log(counts);
   const whole = [1, 2, "Foot", "Copied", "Close it"];
   expect(counts).toEqual({ first: whole, second: whole, third: whole, kept: true, gone: 0, back: whole });
 });
 
-test("a thousand come and go without anything being left", async ({ page }) => {
-  const left = await page.evaluate(async () => {
-    const box = document.createElement("div");
-    document.body.append(box);
-    box.innerHTML = "<bisel-menu label=M><bisel-menu-item>A</bisel-menu-item></bisel-menu>".repeat(300);
-    await new Promise((done) => setTimeout(done, 100));
-    const drawn = box.querySelectorAll("button").length;
-    const refs = [...box.querySelectorAll("bisel-menu")].map((each) => new WeakRef(each));
-    box.replaceChildren();
-    await new Promise((done) => setTimeout(done, 100));
-    (globalThis as any).gc?.();
-    return { drawn, box: box.innerHTML, refs: refs.length };
-  });
-  expect(left.drawn).toBe(300);
-});

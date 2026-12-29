@@ -6,6 +6,7 @@
  *     node scripts/types.prove.mjs             # all of them
  *     node scripts/types.prove.mjs vue svelte
  *     node scripts/types.prove.mjs truth       # what the types promise is there, in a browser
+ *     node scripts/types.prove.mjs works       # so does what we give Vue and Angular, once those two were proved
  *
  * The checkers are installed once, each in a folder of its own outside the
  * repository: PROOFS says where. SAY=1 shows what each mistake was called, and
@@ -13,7 +14,6 @@
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -33,7 +33,7 @@ const PROOFS = {
   solid: { needs: [TS, "solid-js@2", "@solidjs/web@2"], run: tsc, options: { jsx: "preserve", jsxImportSource: "@solidjs/web" } },
   "solid-1": { needs: [TS, "solid-js@1"], run: tsc, options: { jsx: "preserve", jsxImportSource: "solid-js" } },
   vue: { needs: [TS, "vue@3", "vue-tsc@3"], run: ["vue-tsc", "-p", ".", "--pretty", "false"], options: {}, more: { vueCompilerOptions: { strictTemplates: true } } },
-  angular: { needs: [TS, ...["core", "common", "compiler", "compiler-cli", "forms", "platform-browser"].map((each) => `@angular/${each}@22`), "rxjs@7"], run: ["ngc", "-p", "tsconfig.json"], options: { experimentalDecorators: true, exactOptionalPropertyTypes: false }, more: { angularCompilerOptions: { strictTemplates: true } } },
+  angular: { needs: [TS, ...["core", "common", "compiler", "compiler-cli", "forms", "platform-browser", "platform-server"].map((each) => `@angular/${each}@22`), "rxjs@7"], run: ["ngc", "-p", "tsconfig.json"], options: { experimentalDecorators: true, exactOptionalPropertyTypes: false }, more: { angularCompilerOptions: { strictTemplates: true } } },
   astro: { needs: [TS, "astro@7", "@astrojs/check@0"], run: ["astro-check", "--root", ".", "--minimumFailingSeverity", "error"], options: { jsx: "preserve", skipLibCheck: true }, more: { extends: "astro/tsconfigs/strict" } },
   svelte: { needs: [TS, "svelte@5", "svelte-check@4"], run: ["svelte-check", "--tsconfig", "./tsconfig.json", "--output", "machine-verbose"], options: {} },
 };
@@ -98,57 +98,9 @@ function prove(name, itself) {
   return !missed.length && !extra.length;
 }
 
-/** Types that nothing holds to what's there would be believed all the same. Every property, function, event and attribute they speak of, asked of the elements themselves. */
-async function truth() {
-  const { chromium } = await import("@playwright/test");
-  const { readElements, readFunctions } = await import("./types/read.mjs");
-  const elements = readElements();
-  const functions = readFunctions(elements).map(({ name }) => name);
-  const server = createServer((request, response) => {
-    const file = `${here}/dist${request.url}`;
-    if (request.url === "/") return void response.setHeader("content-type", "text/html").end("<!doctype html><title>Bisel</title>");
-    if (!existsSync(file)) return void response.writeHead(404).end();
-    response.setHeader("content-type", "text/javascript").end(readFileSync(file));
-  });
-  await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    const asked = elements.map(({ tag, className, props, value, methods, events, reflects }) => ({ tag, className, reflects, props: [...props.map((each) => each.name), ...(value ? [value] : [])], inherited: props.filter((each) => each.inherited).map((each) => ({ name: each.name, type: each.inherited.method ? "function" : each.inherited.type })), attributes: [...props.filter((each) => each.kind !== "draw").map((each) => each.attr), ...(value ? [value] : [])], methods: methods.map((each) => each.name), events: events.map((each) => each.prop) }));
-    const wrong = await page.evaluate(async ({ asked, functions }) => {
-      const given = await import("/index.js");
-      const others = await import("/functions.js");
-      const said = functions.filter((name) => others[name] === undefined).map((name) => `functions.js has no ${name}`);
-      for (const name in others) if (!functions.includes(name)) said.push(`nothing's said of ${name}, in functions.js`);
-      for (const { tag, className, props, inherited, attributes, methods, events } of asked) {
-        const It = customElements.get(tag);
-        if (!It) { said.push(`${tag} isn't defined`); continue; }
-        if (given[className] !== It) said.push(`${className} isn't given out`);
-        const element = document.createElement(tag);
-        for (const name of props) if (!name.includes("-") && !Object.getOwnPropertyDescriptor(It.prototype, name)?.set) said.push(`${tag} has no ${name}`);
-        // What every element has, and one of ours has by the same name: whoever asks for that has to get it.
-        for (const { name, type } of inherited) if (type !== "string | null" && typeof element[name] !== type) said.push(`${tag}.${name} is ${element[name]}, and on every other element it's a ${type}`);
-        for (const name of attributes) if (!It.observedAttributes.includes(name)) said.push(`${tag} doesn't hear ${name}="…"`);
-        for (const name of [...methods, "click"]) if (typeof element[name] !== "function") said.push(`${tag} can't ${name}()`);
-        for (const name of ["control", "drawn"]) if (!(name in element)) said.push(`${tag} has no ${name}`);
-        for (const name of events) if (!It.meta.events.includes(name)) said.push(`${tag} never says ${name}`);
-        for (const name of It.meta.events) if (!events.includes(name)) said.push(`nothing's said of ${tag}'s ${name}`);
-      }
-      return said;
-    }, { asked, functions });
-    for (const each of wrong.slice(0, 40)) console.log(`  truth: ${each}`);
-    if (wrong.length > 40) console.log(`  truth: and ${wrong.length - 40} more`);
-    console.log(`${wrong.length ? "no " : "yes"} truth: ${elements.length} elements and ${functions.length} functions, ${wrong.length} promises that aren't kept`);
-    return !wrong.length;
-  } finally {
-    await browser.close();
-    server.close();
-  }
-}
-
 const itself = lay();
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ["truth", ...Object.keys(PROOFS)];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ["truth", ...Object.keys(PROOFS), "works"];
+const { truth, works } = names.some((name) => !PROOFS[name]) ? await import("./types/page.mjs") : {};
 let fine = true;
-for (const name of names) fine = (name === "truth" ? await truth() : prove(name, itself)) && fine;
+for (const name of names) fine = (name === "truth" ? await truth() : name === "works" ? await works(work) : prove(name, itself)) && fine;
 process.exitCode = fine ? 0 : 1;

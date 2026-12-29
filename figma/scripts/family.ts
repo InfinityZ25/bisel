@@ -4,6 +4,7 @@
  * without a word, and pictures of all of it.
  *
  *   npm run family -- button              everything
+ *   npm run family -- button --strict     the same, said aloud: it's strict unless it's quick
  *   npm run family -- button --quick      a paid plan, once, and pictures
  *   npm run family -- button --only set   pictures of what has that in its name
  *   npm run family -- colour              a foundation's page, or an example, by its key
@@ -24,9 +25,10 @@ import { chosen } from "./bundle.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { quick: { type: "boolean", default: false }, only: { type: "string" }, out: { type: "string" }, scale: { type: "string", default: "1.5" }, pictures: { type: "boolean", default: true } },
+  options: { quick: { type: "boolean", default: false }, strict: { type: "boolean", default: false }, only: { type: "string" }, out: { type: "string" }, scale: { type: "string", default: "1.5" }, pictures: { type: "boolean", default: true } },
   allowNegative: true,
 });
+if (values.strict) values.quick = false;
 const wanted = positionals.flatMap((one) => one.split(","));
 if (!wanted.length) {
   console.log("npm run family -- <slug…> [--quick] [--only words] [--scale 1.5] [--out folder] [--no-pictures]");

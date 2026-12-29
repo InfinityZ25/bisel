@@ -6,6 +6,8 @@
 import { Directive, ElementRef, forwardRef, inject, type Provider, type Type } from "@angular/core";
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from "@angular/forms";
 
+import { give } from "./base.js";
+
 const accessor = (of: () => Type<ControlValueAccessor>): Provider => ({ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(of), multi: true });
 
 @Directive()
@@ -17,7 +19,7 @@ abstract class BiselControl implements ControlValueAccessor {
 
   writeValue(value: unknown) {
     // A form that's reset says null.
-    this.element[this.prop as "title"] = (value ?? this.empty) as string;
+    give(this.element, this.prop, value ?? this.empty);
   }
   registerOnChange(tell: (value: unknown) => void) {
     this.element.addEventListener(this.says, (event) => {

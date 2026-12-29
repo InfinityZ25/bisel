@@ -60,7 +60,8 @@ export function setValue(host: Host, meta: Meta, value: unknown) {
  */
 export function idOfControl(host: Host) {
   if (!host.id || host.closest("bisel-field")) return undefined;
-  const label = host.ownerDocument.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(host.id)}"], label[for="${CSS.escape(host.id)}-control"]`);
+  // In a shadow of someone else's, ids and labels are that shadow's own.
+  const label = (host.getRootNode() as ParentNode).querySelector<HTMLLabelElement>(`label[for="${CSS.escape(host.id)}"], label[for="${CSS.escape(host.id)}-control"]`);
   if (label) host._labelled = label.htmlFor = `${host.id}-control`;
   return host._labelled;
 }

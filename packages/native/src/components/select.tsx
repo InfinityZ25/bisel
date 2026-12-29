@@ -7,6 +7,7 @@ import { ChevronDown, X } from "../icons";
 import { useTextScale, type IconType } from "../icons/icon";
 import { announce } from "../lib/announce";
 import { touch } from "../lib/haptics";
+import { finder } from "../lib/names";
 import { useSteady } from "../lib/own";
 import { Press } from "../lib/press";
 import * as say from "../lib/say";
@@ -15,7 +16,7 @@ import { makeStyles } from "../theme/styles";
 import { control } from "../theme/tokens";
 
 import { IconButton, type ButtonSize } from "./button";
-import { FieldContext, useField } from "./field";
+import { useField } from "./field";
 import { SearchInput } from "./input";
 import { SheetRow } from "./row";
 import { Sheet } from "./sheet";
@@ -46,16 +47,7 @@ export type SelectOption = {
   disabled?: boolean;
 };
 
-/** Finds "José" by "jose": what someone types rarely has the accents. */
-const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-/** Every word that was typed has to be somewhere in it, in any order. */
-function finder(typed: string) {
-  const words = fold(typed).split(/\s+/).filter(Boolean);
-  return ({ label, detail = "" }: SelectOption) => {
-    const plain = fold(`${label} ${detail}`);
-    return words.every((word) => plain.includes(word));
-  };
-}
+const textOf = ({ label, detail = "" }: SelectOption) => `${label} ${detail}`;
 
 type Search = (text: string, signal: AbortSignal) => Promise<SelectOption[]>;
 
@@ -98,7 +90,7 @@ function Choices({ label, options, search, typed, current, only, onChoose }: Cho
   // The letters are there at once, and the list when there's time.
   const asked = useDeferredValue(typed.trim());
   const { found, waiting } = useFound(search, asked);
-  const list = useMemo(() => (search ? (found?.options ?? NONE) : asked ? options.filter(finder(asked)) : options), [search, found, asked, options]);
+  const list = useMemo(() => (search ? (found?.options ?? NONE) : asked ? options.filter(finder(asked, textOf)) : options), [search, found, asked, options]);
   const some = useMemo(() => list.slice(0, SHOWN), [list]);
   const [first] = useState(() => some.slice(0, FIRST));
   const shown = useDeferredValue(some, first);
@@ -190,7 +182,7 @@ export type SelectProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const selectWords = { choose: say.choose, clear: say.clear, optional: say.optional };
+const selectWords = { choose: say.choose, clear: say.clear };
 
 /** One of several, chosen from a sheet that comes up under the thumb. A long one can be searched: every word counts, in any order, accents aside. For three or four in plain view, use a RadioGroup. */
 export function Select({ options = NONE, search, value, defaultValue = null, selected, onValueChange, placeholder, size = "md", searchable, clearable = false, disabled: off, invalid: wrong, title, trigger, testID, style, "aria-label": label, accessibilityHint }: SelectProps) {
@@ -228,8 +220,7 @@ export function Select({ options = NONE, search, value, defaultValue = null, sel
 
   const searches = searchable ?? (search !== undefined || options.length > LONG);
   const empty = placeholder ?? t.choose;
-  const named = field.named["aria-label"];
-  const says = title ?? named?.replace(`, ${t.optional}`, "") ?? empty.replace(/…$/, "");
+  const says = title ?? field.label ?? empty.replace(/…$/, "");
   const large = scale > 1.3;
   // With letters this large, a mark would leave no room for a word.
   const Icon = large ? undefined : current?.icon;
@@ -267,9 +258,7 @@ export function Select({ options = NONE, search, value, defaultValue = null, sel
         detents={searches ? WHOLE : undefined}
         actions={
           searches ? (
-            <FieldContext value={null}>
-              <SearchInput value={typed} onChangeText={setTyped} onSubmitEditing={() => only.current && choose(only.current)} testID={testID && `${testID}-search`} style={fixed.search} />
-            </FieldContext>
+            <SearchInput value={typed} onChangeText={setTyped} onSubmitEditing={() => only.current && choose(only.current)} testID={testID && `${testID}-search`} style={fixed.search} />
           ) : undefined
         }
       >

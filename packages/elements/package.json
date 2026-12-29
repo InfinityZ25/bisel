@@ -112,7 +112,8 @@
   "scripts": {
     "meta": "node scripts/meta.mjs",
     "build": "node scripts/build.mjs",
-    "check": "npm run typecheck && npm run unit",
+    "check": "npm run typecheck && npm run check:meta && npm run unit",
+    "check:meta": "node scripts/meta.mjs --check",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "unit": "vitest run",
     "test": "playwright test --project=chromium",

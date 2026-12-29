@@ -8,6 +8,7 @@ import { CheckboxDemo } from "./demos/checkbox";
 import { DepthDemo } from "./demos/depth";
 import { DialDemo } from "./demos/dial";
 import { DialogDemo } from "./demos/dialog";
+import { DisclosureDemo } from "./demos/disclosure";
 import { EmptyStateDemo } from "./demos/empty-state";
 import { FieldDemo } from "./demos/field";
 import { FormDemo } from "./demos/form";
@@ -25,6 +26,7 @@ import { PowerButtonDemo } from "./demos/power-button";
 import { ProgressDemo } from "./demos/progress";
 import { SegmentedDemo } from "./demos/segmented";
 import { RadioGroupDemo } from "./demos/radio-group";
+import { RevealDemo } from "./demos/reveal";
 import { RowDemo } from "./demos/row";
 import { SelectDemo } from "./demos/select";
 import { SheetDemo } from "./demos/sheet";
@@ -32,11 +34,14 @@ import { SlideToDemo } from "./demos/slide-to";
 import { SliderDemo } from "./demos/slider";
 import { StatDemo } from "./demos/stat";
 import { StepperDemo } from "./demos/stepper";
+import { SurfaceDemo } from "./demos/surface";
 import { SwipeRowDemo } from "./demos/swipe-row";
 import { SwitchDemo } from "./demos/switch";
 import { TextDemo } from "./demos/text";
 import { ThemeDemo } from "./demos/theme";
 import { TickerDemo } from "./demos/ticker";
+import { TiltDemo } from "./demos/tilt";
+import { ToastDemo } from "./demos/toast";
 import { VesselDemo } from "./demos/vessel";
 import { WheelPickerDemo } from "./demos/wheel-picker";
 
@@ -52,6 +57,10 @@ export const demos: Demo[] = [
   { slug: "depth", name: "Depth, Card, Well", component: DepthDemo },
   { slug: "text", name: "Text, icons", component: TextDemo },
   { slug: "motion", name: "Glide, Reveal, Swap, Ticker", component: MotionDemo },
+  { slug: "reveal", name: "Reveal, Swap, AutoSize", component: RevealDemo },
+  { slug: "surface", name: "Surface", component: SurfaceDemo },
+  { slug: "tilt", name: "Tilt, TiltLayer", component: TiltDemo },
+  { slug: "disclosure", name: "Disclosure, Accordion", component: DisclosureDemo },
   { slug: "button", name: "Button", component: ButtonDemo },
   { slug: "switch", name: "Switch", component: SwitchDemo },
   { slug: "segmented", name: "Segmented", component: SegmentedDemo },
@@ -74,6 +83,7 @@ export const demos: Demo[] = [
   { slug: "progress", name: "Progress, Skeleton, Spinner", component: ProgressDemo },
   { slug: "ticker", name: "Ticker", component: TickerDemo },
   { slug: "notice", name: "Notice", component: NoticeDemo },
+  { slug: "toast", name: "Toaster, toast()", component: ToastDemo },
   { slug: "empty-state", name: "EmptyState", component: EmptyStateDemo },
   { slug: "stepper", name: "NumberStepper", component: StepperDemo },
   { slug: "hold-button", name: "HoldButton", component: HoldButtonDemo },

@@ -10,6 +10,15 @@ import { tellNow } from "./children.js";
 import type { Host } from "./host.js";
 import { onFlush } from "./react.js";
 
+/** One that breaks says so, as an error of the page's, and doesn't keep the rest from their turn. */
+function alone(act: () => void) {
+  try {
+    act();
+  } catch (error) {
+    reportError(error);
+  }
+}
+
 const waiting = new Set<Host>();
 
 export function drawLater(host: Host) {
@@ -23,7 +32,7 @@ export function drawWaiting() {
   tellNow();
   for (const host of waiting) {
     waiting.delete(host);
-    if (host._root) host._draw();
+    if (host._root) alone(() => host._draw());
   }
 }
 onFlush(drawWaiting);
@@ -46,8 +55,10 @@ export function leaves(host: Host) {
   gone.add(host);
 }
 function tidy() {
-  for (const host of gone) if (!host.isConnected) host._stop();
-  gone.clear();
+  for (const host of gone) {
+    gone.delete(host);
+    if (!host.isConnected) alone(() => host._stop());
+  }
 }
 
 /* While the page is still arriving an element may be here before its children. */
@@ -63,7 +74,7 @@ function startEarly() {
   for (const host of early) {
     if (!done && !whole(host)) continue;
     early.delete(host);
-    if (host.isConnected) host.connectedCallback();
+    if (host.isConnected) alone(() => host.connectedCallback());
   }
   if (!early.size) arriving!.disconnect();
 }

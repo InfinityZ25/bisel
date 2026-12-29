@@ -6,6 +6,8 @@ import type { LampTone } from "./metal";
 import { needsOnWeb } from "./needs";
 import { between } from "./physics";
 
+export { numberFormat } from "./numbers";
+
 /*
  * What a gauge, a level and a vessel share: how they're moved, and how a value
  * finds its place on a scale. The web's own from src/lib/instruments.ts, and here
@@ -105,12 +107,3 @@ export function shareIn(places: readonly number[] | null, value: number, min: nu
 
 /** About how wide something is when it's written, in its own ems: near enough to find it a place. */
 export const widthOf = (text: string) => [...text].reduce((sum, char) => sum + (/[.,:;'’!\s]/.test(char) ? 0.23 : /[iljI]/.test(char) ? 0.3 : /[-ftr]/.test(char) ? 0.42 : /[mwMW%]/.test(char) ? 0.9 : /[A-Z]/.test(char) ? 0.68 : /[\d…]/.test(char) ? 0.63 : 0.58), 0);
-
-/** One is dear to make, so it's kept. */
-const made = new Map<string, Intl.NumberFormat>();
-export function numberFormat(locale: string, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
-  const key = `${locale} ${JSON.stringify(options)}`;
-  let format = made.get(key);
-  if (!format) made.set(key, (format = new Intl.NumberFormat(locale, options)));
-  return format;
-}

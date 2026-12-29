@@ -4,9 +4,12 @@
  * happen (events), functions and data; which come in pairs that go both ways;
  * what native element it passes the rest on to; and what its handle can do.
  * Writes src/meta.json, which the generic host is given.
+ *
+ *     node scripts/meta.mjs            # npm run meta
+ *     node scripts/meta.mjs --check    # says whether it still is what the types say, and what isn't
  */
 import ts from "typescript";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const repo = resolve(process.env.BISEL ?? resolve(import.meta.dirname, "../../.."));
@@ -141,7 +144,14 @@ for (const exported of checker.getExportsOfModule(index)) {
   if (asks.length) entry.asks = asks;
   found[exported.name] = entry;
 }
-writeFileSync(resolve(import.meta.dirname, "../src/meta.json"), JSON.stringify(found, null, 1));
+const file = resolve(import.meta.dirname, "../src/meta.json");
+if (process.argv.includes("--check")) {
+  const before = JSON.parse(readFileSync(file, "utf8"));
+  const behind = [...new Set([...Object.keys(before), ...Object.keys(found)])].filter((name) => JSON.stringify(before[name]) !== JSON.stringify(found[name]));
+  if (behind.length) console.error(`src/meta.json isn't what Bisel's types say any more: ${behind.join(", ")}. Run npm run meta, and look at what changed.`);
+  process.exit(behind.length ? 1 : 0);
+}
+writeFileSync(file, JSON.stringify(found, null, 1));
 const all = Object.values(found);
 const kinds = {};
 for (const each of all) for (const kind of Object.values(each.props)) kinds[kind] = (kinds[kind] ?? 0) + 1;

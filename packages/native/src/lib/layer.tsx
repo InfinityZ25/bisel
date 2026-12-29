@@ -1,10 +1,11 @@
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Modal, Platform, StyleSheet } from "react-native";
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { AppState, Modal, Platform, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useDirection } from "../theme/provider";
 
 import { browser } from "./browser";
+import { FieldContext } from "./field";
 import { Host } from "./host";
 
 /*
@@ -18,6 +19,8 @@ let shown: Entry[] = [];
 const waiting = new Set<() => void>();
 const changed = () => waiting.forEach((each) => each());
 const Over = createContext<readonly Entry[]>([]);
+/** Whether the window it's in could have the keyboard yet. */
+const Ready = createContext(true);
 /** The layer this is drawn in, to tell it from the others, or null in the app itself. */
 export const useInLayer = (): object | null => use(Over).at(-1) ?? null;
 
@@ -74,6 +77,23 @@ export function useLayer(open: boolean) {
   return { there, gone, entry };
 }
 
+/**
+ * For a field that has the focus as it arrives: what to hand it as `autoFocus`.
+ * An Android asks for the keyboard once, as the field is drawn, and by then a
+ * modal's window hasn't been given the focus. The field would have it, and no
+ * keyboard would come. So there it's asked for a moment later.
+ */
+export function useAutoFocus(field: RefObject<{ focus: () => void } | null>, wanted = false): boolean {
+  const ready = use(Ready);
+  const waits = useRef(wanted && !ready);
+  useEffect(() => {
+    if (!ready || !waits.current) return;
+    waits.current = false;
+    field.current?.focus();
+  }, [ready, field]);
+  return wanted && !waits.current;
+}
+
 export type LayerProps = {
   /** From useLayer. */
   layer: ReturnType<typeof useLayer>;
@@ -89,16 +109,37 @@ export type LayerProps = {
  * is in the tree, so whatever's inside finds every context it would have found.
  * Dialog and Sheet are made of it. It has nothing to look at of its own.
  */
-export function Layer({ layer, label, onBack, children }: LayerProps) {
+export const Layer = (props: LayerProps) => (props.layer.there ? <Shown {...props} /> : null);
+
+/** On an Android, whether a modal's window has been given the focus. Nobody says so, but the app says that it has lost it. Over another modal it had lost it already, and then it's a matter of time. */
+function useReady() {
+  const [ready, setReady] = useState(Platform.OS !== "android");
+  useEffect(() => {
+    if (ready) return;
+    const turn = () => setReady(true);
+    let soon: ReturnType<typeof setTimeout>;
+    const late = setTimeout(turn, 400);
+    const lost = AppState.addEventListener("blur", () => (soon = setTimeout(turn, 40)));
+    return () => {
+      clearTimeout(soon);
+      clearTimeout(late);
+      lost.remove();
+    };
+  }, [ready]);
+  return ready;
+}
+
+function Shown({ layer, label, onBack, children }: LayerProps) {
   const direction = useDirection();
-  if (!layer.there) return null;
+  const ready = useReady();
   return (
     <Over value={[...layer.entry.over, layer.entry]}>
       {/* It's drawn from edge to edge, and what's in it moves by itself: the system's own way of coming in would be a second one. */}
       <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent supportedOrientations={ORIENTATIONS} onRequestClose={onBack} {...(Platform.OS === "web" && label ? { "aria-label": label } : undefined)}>
         {/* A modal is a tree of its own: gestures need a root in each, and so does the way it reads. */}
         <GestureHandlerRootView style={[styles.root, { direction }]} {...(Platform.OS === "web" && ({ dir: direction } as object))}>
-          {children}
+          {/* It isn't in the Field it was opened from any more, and what's in it isn't called that. */}
+          <FieldContext value={null}><Ready value={ready}>{children}</Ready></FieldContext>
           {/* On its way out it takes nobody in: a toast that comes as a sheet goes would go with it. */}
           {!layer.entry.leaving && <Host />}
         </GestureHandlerRootView>

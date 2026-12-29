@@ -180,6 +180,47 @@ test("twice on a page it says so once, and what was there goes on working", asyn
   expect(said.length).toBe(1);
 });
 
+test("a module gives out its element's class, to ask after or to make another of", async ({ page }) => {
+  expect(await page.evaluate(async () => {
+    const { BiselButtonElement } = (window as any).bisel;
+    customElements.define("app-save", class extends BiselButtonElement {});
+    const [one, own] = [document.createElement("bisel-button"), document.createElement("app-save")];
+    own.textContent = "Save";
+    document.querySelector("#app")!.append(own);
+    return [one instanceof BiselButtonElement, one.constructor === BiselButtonElement, own.querySelector("button")!.textContent];
+  })).toEqual([true, true, "Save"]);
+  expect(said).toEqual([]);
+});
+
+test("one that breaks says so, and the others are drawn all the same", async ({ page }) => {
+  await put(page, `<bisel-badge>Oak</bisel-badge><bisel-button>Save</bisel-button>`);
+  await page.evaluate(() => {
+    const [badge, button] = ["bisel-badge", "bisel-button"].map((tag) => document.querySelector(tag)!);
+    // What a component does when it's given something it can't draw.
+    badge.setAttribute("dot", "true");
+    Object.defineProperty(badge.constructor, "Component", { value() { throw new Error("Not like this"); } });
+    button.setAttribute("variant", "danger");
+    (window as any).before = button.querySelector("button")!.className;
+  });
+  await expect.poll(() => said.length).toBe(1);
+  expect(said[0]).toContain("Not like this");
+  expect(await page.evaluate(() => document.querySelector("bisel-button button")!.className === (window as any).before)).toBe(false);
+  await page.evaluate(() => { document.querySelector("bisel-button")!.textContent = "Saved"; });
+  await expect(page.locator("bisel-button button")).toHaveText("Saved");
+});
+
+test("in a shadow of someone else's: drawn there, and a label finds its control", async ({ page }) => {
+  await page.evaluate(() => {
+    const box = document.createElement("div");
+    box.attachShadow({ mode: "open" }).innerHTML = `<label for="news">Send news</label><bisel-switch id="news"></bisel-switch><bisel-card><bisel-button>Save</bisel-button></bisel-card>`;
+    document.querySelector("#app")!.append(box);
+  });
+  await page.getByText("Send news").click();
+  await expect(page.getByRole("switch", { name: "Send news" })).toBeChecked();
+  await expect(page.locator("bisel-card").getByRole("button", { name: "Save" })).toBeVisible();
+  expect(said).toEqual([]);
+});
+
 test("one by one, and what they share is one: Escape shuts what was opened last", async ({ page }) => {
   await page.goto(`${server.url}/tests/pages/apart.html`);
   await page.waitForFunction(() => customElements.get("bisel-menu-item"));

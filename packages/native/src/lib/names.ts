@@ -19,6 +19,26 @@ export function tagColorFor(name: string): TagColor {
   return tagColors[1 + (hash % (tagColors.length - 1))]!;
 }
 
+/** Matches "jose" with "José": what someone types rarely carries the accents. */
+export function fold(text: string): string {
+  const lower = text.toLowerCase();
+  // Most words have none, and then there's nothing to take apart.
+  return /^[\0-\x7f]*$/.test(lower) ? lower : lower.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+const folded = new WeakMap<object, { text: string; plain: string }>();
+/** Says which things to list for what's typed: every word of it must appear somewhere, in any order, accents and case aside. */
+export function finder<Thing extends object>(typed: string, textOf: (thing: Thing) => string): (thing: Thing) => boolean {
+  const words = fold(typed).split(/\s+/).filter(Boolean);
+  return (thing) => {
+    const text = textOf(thing);
+    let known = folded.get(thing);
+    // The next letter goes through the same things.
+    if (known?.text !== text) folded.set(thing, (known = { text, plain: fold(text) }));
+    return words.every((word) => known!.plain.includes(word));
+  };
+}
+
 /** Whether there's anything to draw. `{late && <Badge>…</Badge>}` is false when there isn't, and mustn't leave a gap. */
 export const isThere = (node: ReactNode) => node !== undefined && node !== null && typeof node !== "boolean" && node !== "";
 

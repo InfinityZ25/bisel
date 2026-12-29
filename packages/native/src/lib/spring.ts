@@ -26,7 +26,8 @@ const STEP = 1 / 240;
  * web's createSpring, sum for sum. A new target starts from where it is, at the
  * speed it has, and that's why it isn't withSpring: that one forgets a speed
  * that points away from where it's going, and a card thrown outwards and called
- * back would stop dead before it turned.
+ * back would stop dead before it turned. With a `velocity` it sets off from where
+ * it already stands too, and comes back: that's a nudge.
  */
 export function springTo(to: number, { damping = 1, response = 0.32, velocity, precision = 0.5, still }: Spring = {}, done?: (arrived?: boolean) => void): number {
   "worklet";
@@ -36,7 +37,8 @@ export function springTo(to: number, { damping = 1, response = 0.32, velocity, p
     const friction = (4 * Math.PI * damping) / response;
     return {
       toValue: to,
-      current: to,
+      // Reanimated looks at this one before it starts, and what's there already isn't started at all.
+      current: velocity ? Number.NaN : to,
       velocity: 0,
       last: 0,
       callback: done,
@@ -71,10 +73,10 @@ const eases = { out: Easing.bezier(...curves.out), move: Easing.bezier(...curves
 
 /**
  * Sends a shared value somewhere in so many milliseconds: for what fades, and
- * for what leaves. It does so for everyone. Whoever asked for less motion still
+ * for what leaves, and for a colour that becomes another. It does so for everyone. Whoever asked for less motion still
  * sees a fade, so what mustn't move for them is the caller's to say.
  */
-export function easeTo(to: number, ms: number, curve: keyof typeof eases = "out", done?: (arrived?: boolean) => void): number {
+export function easeTo<To extends number | string>(to: To, ms: number, curve: keyof typeof eases = "out", done?: (arrived?: boolean) => void): To extends number ? number : string {
   "worklet";
-  return withTiming(to, { duration: ms, easing: eases[curve], reduceMotion: ReduceMotion.Never }, done);
+  return withTiming(to, { duration: ms, easing: eases[curve], reduceMotion: ReduceMotion.Never }, done) as unknown as To extends number ? number : string;
 }

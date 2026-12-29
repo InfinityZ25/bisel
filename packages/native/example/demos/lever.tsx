@@ -20,10 +20,12 @@ export function LeverDemo() {
       <Example style={styles.wide} says={t("Notches it falls into, and a gate before what’s behind it. To go into reverse, pull it down to idle and take it round to the left.", "Muescas en las que cae, y una barrera antes de lo que hay detrás. Para ir hacia atrás, bájala a ralentí y llévala alrededor, a la izquierda.")}>
         <Lever testID="engine" aria-label={t("Engine", "Motor")} min={-30} max={100} gate={0} detents={engine} value={power} onValueChange={setPower} format={(value) => `${value} %`} />
         <View style={styles.beside}>
-          <Text size="small" tone="ink3">{power < 0 ? t("Going astern", "Atrás") : power ? t("Going ahead", "Avante") : t("Out of gear", "Desembragado")}</Text>
-          <Ticker size="display" tone={power < 0 ? "bad" : "ink"}>{`${Math.abs(power)} %`}</Ticker>
-          <Text size="small" tone="ink2">{power ? t(`About ${Math.round(Math.abs(power) * 0.22)} knots, with this load`, `Unos ${Math.round(Math.abs(power) * 0.22)} nudos, con esta carga`) : t("Drifting with the tide", "A la deriva con la marea")}</Text>
-          <Button size="sm" testID="engine-idle" style={styles.start} onPress={() => setPower(0)}>{t("Back to idle", "A ralentí")}</Button>
+          <View style={styles.words}>
+            <Text size="small" tone="ink3">{power < 0 ? t("Going astern", "Atrás") : power ? t("Going ahead", "Avante") : t("Out of gear", "Desembragado")}</Text>
+            <Ticker size="display" tone={power < 0 ? "bad" : "ink"}>{`${Math.abs(power)} %`}</Ticker>
+            <Text size="small" tone="ink2">{power ? t(`About ${Math.round(Math.abs(power) * 0.22)} knots, with this load`, `Unos ${Math.round(Math.abs(power) * 0.22)} nudos, con esta carga`) : t("Drifting with the tide", "A la deriva con la marea")}</Text>
+          </View>
+          <Button size="sm" testID="engine-idle" onPress={() => setPower(0)}>{t("Back to idle", "A ralentí")}</Button>
         </View>
       </Example>
       <Example style={styles.middle} says={t("Round a dial, as on the bridge of a ship. Swing it, or press where it should go.", "Alrededor de una esfera, como en el puente de un barco. Gírala, o pulsa adonde debe ir.")}>
@@ -41,7 +43,8 @@ export function LeverDemo() {
 const styles = StyleSheet.create({
   wide: { gap: 24, justifyContent: "center" },
   middle: { justifyContent: "center" },
-  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: 6 },
-  start: { alignSelf: "flex-start", marginTop: 8 },
+  // Under it on a phone, and beside it on a tablet.
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 220, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16 },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 4 },
   answer: { textAlign: "center", width: "100%" },
 });

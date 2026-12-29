@@ -6,9 +6,9 @@ import Animated, { cancelAnimation, ReduceMotion, useAnimatedStyle, useDerivedVa
 import { scheduleOnUI } from "react-native-worklets";
 
 import { Check } from "../icons";
-import { numberFormat } from "../lib/instruments";
 import { wordsOf } from "../lib/names";
 import { needs, needsOnWeb } from "../lib/needs";
+import { numberFormat } from "../lib/numbers";
 import { between } from "../lib/physics";
 import * as say from "../lib/say";
 import { easeTo, springTo } from "../lib/spring";

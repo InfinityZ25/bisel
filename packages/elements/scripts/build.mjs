@@ -27,7 +27,7 @@ export const meta = JSON.parse(readFileSync(`${root}/src/meta.json`, "utf8"));
 export const alias = {
   react: `${root}/src/react.ts`,
   "react-dom": `${root}/src/react-dom.ts`,
-  bisel,
+  "@bisel/react": bisel,
   "react/jsx-runtime": resolve(root, "node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs"),
 };
 
@@ -71,6 +71,8 @@ export const options = (pages) => ({
     name: "entries",
     resolveId: { filter: { id: /^entry:/ }, handler: (id) => ({ id, moduleSideEffects: true }) },
     load: { filter: { id: /^entry:/ }, handler: (id) => pages[id.slice("entry:".length)] },
+    // It says which stylesheet is missing, by the name it's imported by. Here that's this package's.
+    transform: { filter: { id: /\/dist\/lib\/sheets\.js$/ }, handler: (code) => code.replaceAll("@bisel/react/", "@bisel/elements/") },
   }],
   onLog(level, log) {
     // "use client" is React's, and says nothing here.

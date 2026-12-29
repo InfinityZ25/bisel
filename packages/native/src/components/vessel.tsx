@@ -1,19 +1,21 @@
 "use client";
 
 import { Children, cloneElement, isValidElement, memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
-import { AppState, Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
+import { AppState, Platform, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
 import { GestureDetector, useLongPressGesture } from "react-native-gesture-handler";
-import Animated, { SensorType, useAnimatedProps, useAnimatedReaction, useAnimatedSensor, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { measure, SensorType, useAnimatedProps, useAnimatedReaction, useAnimatedRef, useAnimatedSensor, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Svg } from "react-native-svg";
 import { scheduleOnUI } from "react-native-worklets";
 
 import { mix, oklch, rgb, toHex, type Paint } from "../lib/color";
 import { along, outline, Shades, stops } from "../lib/glass";
-import { numberFormat, pull, useInstrument, type Moving } from "../lib/instruments";
+import { pull, useInstrument, type Moving } from "../lib/instruments";
 import { black, blend, layersOf, metalOf, sheet, soot, type LampTone } from "../lib/metal";
 import { needs, needsOnWeb } from "../lib/needs";
+import { numberFormat } from "../lib/numbers";
 import { between } from "../lib/physics";
 import { easeTo } from "../lib/spring";
+import { numbersOf } from "../theme/look";
 import { BiselProvider, useDirection, useForward, useLocale, useStill, useTheme } from "../theme/provider";
 import type { Theme } from "../theme/theme";
 
@@ -71,7 +73,7 @@ type Bubble = { x: number; y: number; size: number; speed: number; phase: number
 type Glass = { across: number; up: number; lying: boolean; round: boolean; share: number; still: boolean; /** Whether it's drawn on a strip of its own that goes up and down with it. */ strip: boolean };
 type State = { level: Moving; height: number[]; speed: number[]; bubbles: Bubble[]; due: number; lean: number };
 /** What's on screen of it. */
-type Drawn = { /** Where the strip is. */ top: number; /** The air over it, what's seen of its surface from above, and the light along its edge. */ air: string; over: string; shine: string; /** The surface where the words are: how high, and how far it leans. */ middle: number; lean: number; bubbles: readonly Bubble[] };
+type Drawn = { /** Where the strip is, and where the liquid begins. */ top: number; crest: number; /** Its far edge, its near one, and the light along that. On a strip they're closed above, or it's the liquid itself, down to the bottom. */ far: string; near: string; shine: string; /** The surface where the words are: how high, and how far it leans. */ middle: number; lean: number; bubbles: readonly Bubble[] };
 
 const tenth = (value: number) => {
   "worklet";
@@ -136,7 +138,7 @@ function trace(glass: Glass, { level: { at: level }, height, bubbles }: Pick<Sta
   const shine = line(front);
   // The air goes past the end of the strip, and what's under it stops short of that, or it would show through as a line.
   const [left, right] = [wave(0.35)[0] * calm * 0.45, wave(0.65)[0] * calm * 0.45];
-  return { top, air: `${line(back)}V-4H-3Z`, over: `${shine}V${strip ? 3 : -4}H-3Z`, shine, middle: up - deep - (left + right) / 2 - thick * 0.6, lean: Math.atan2(left - right, across * 0.3), bubbles: bubbles.map((each) => ({ ...each })) };
+  return { top, crest: Math.floor(top + Math.min(...back)) - 1, far: `${line(back)}V${strip ? -4 : up + 4}H-3Z`, near: `${shine}V${strip ? 3 : up + 4}H-3Z`, shine, middle: up - deep - (left + right) / 2 - thick * 0.6, lean: Math.atan2(left - right, across * 0.3), bubbles: bubbles.map((each) => ({ ...each })) };
 }
 
 /** Pushes the surface at one place. A bump is so much of each wave. */
@@ -157,7 +159,7 @@ function bubble(glass: Glass, { level, bubbles }: State, many: number) {
 }
 
 /** Everything that moves in it, on the thread that draws. It's worked out for as long as it's restless, and then not at all. */
-function useLiquid(glass: Glass) {
+function useLiquid(glass: Glass, isSeen: () => boolean) {
   const asked = useSharedValue(glass);
   const state = useSharedValue<State | null>(null);
   const [first] = useState(() => trace(glass, { level: { at: glass.share, speed: 0 }, height: Array.from({ length: WAVES }, () => 0), bubbles: [] }));
@@ -258,13 +260,14 @@ function useLiquid(glass: Glass) {
       const { still, lying } = asked.value;
       const liquid = it();
       const by = lean - liquid.lean;
-      if (still || Math.abs(by) < TURNED) return;
+      // Scrolled out of sight it needn't follow. It catches up as it comes back.
+      if (still || Math.abs(by) < TURNED || !isSeen()) return;
       liquid.lean = between(lean, -0.98, 0.98);
       // On its side it's more a measure than a liquid: it slops, and stands straight again.
       if (lying) liquid.speed[0]! -= between(by, -0.5, 0.5) * 200;
       go();
     },
-    [asked, it, go],
+    [asked, it, go, isSeen],
   );
   /** What it's in, or how much of it there is, has changed. */
   const settle = useCallback(
@@ -322,11 +325,18 @@ const relit = ([, a, b]: Paint, to: number, strength = 1, turn = 0) => {
   return oklch(to, Math.hypot(a, b) * strength, hue - turn * yellow);
 };
 const lamps = { accent: "lampAccent", highlight: "lampHighlight", third: "lampThird", good: "lampGood", warn: "lampWarn", bad: "lampBad" } as const;
+/** The light of a tone, all of it. In a theme's own hex what's stronger than a screen can show has been cut off, and darker, as it is in here, a screen can. */
+function strongest({ colors, scheme, from }: Theme, tone: string): Paint {
+  const { hue, chroma, highlightTurn, thirdTurn } = numbersOf(from);
+  const turn = { accent: 0, highlight: highlightTurn, third: thirdTurn }[tone];
+  if (turn === undefined) return rgb(colors[lamps[tone as LampTone]] ?? tone);
+  return oklch(0.7, scheme === "light" ? Math.min(0.2, 1.6 * chroma) : Math.min(0.19, 1.5 * chroma), hue + turn);
+}
 /** What it's lit with at the top and at the bottom, what its surface looks like from above, and the light along its edge. With no words over it, it can be as bright as it likes. */
 function paint(theme: Theme, tone: string, words: boolean) {
   const { colors, scheme } = theme;
   const day = scheme === "light";
-  const lit = rgb(colors[lamps[tone as LampTone]] ?? tone);
+  const lit = strongest(theme, tone);
   const [high, low] = words ? [relit(lit, 0.53, 1, 13), relit(lit, day ? 0.42 : 0.34, day ? 0.9 : 0.8, 25)] : [relit(lit, 0.68), relit(lit, 0.47, 1, 12)];
   return {
     day,
@@ -348,15 +358,16 @@ const useIds = () => {
 };
 
 /**
- * What's over the liquid, and not the liquid: the air, in the colour of the
- * empty glass, the surface as it's seen from above, and the light along it. So
- * what it's full of is drawn once, and only this narrow strip is drawn again.
+ * The surface as it's seen from above, and the light along it. On a strip that's
+ * drawn over the liquid it's what's not the liquid, up to the air in the colour
+ * of the empty glass: so what it's full of is drawn once, and only this again.
+ * Without a strip it's given the liquid's own paint, and draws that as well.
  */
-function Surface({ across, drawn, paints: { over, dim, shine, empty } }: { across: number; drawn: SharedValue<Drawn>; paints: Paints }) {
+function Surface({ across, drawn, body, paints: { over, dim, shine, empty } }: { across: number; drawn: SharedValue<Drawn>; body?: string; paints: Paints }) {
   const ids = useIds();
   const [surface, light] = [ids("surface"), ids("light")];
-  const air = useAnimatedProps(() => ({ d: drawn.value.air }), needs([drawn]));
-  const seen = useAnimatedProps(() => ({ d: drawn.value.over }), needs([drawn]));
+  const far = useAnimatedProps(() => ({ d: drawn.value.far }), needs([drawn]));
+  const near = useAnimatedProps(() => ({ d: drawn.value.near }), needs([drawn]));
   const edge = useAnimatedProps(() => ({ d: drawn.value.shine }), needs([drawn]));
   const line = { x1: 0, y1: 0, x2: across, y2: 0, gradientUnits: "userSpaceOnUse" } as const;
   return (
@@ -367,8 +378,9 @@ function Surface({ across, drawn, paints: { over, dim, shine, empty } }: { acros
           <LinearGradient id={light.id} {...line}>{stops([[0.02, "#ffffff", shine], [0.24, "#ffffff", shine * 0.3], [0.76, "#ffffff", shine * 0.3], [0.98, "#ffffff", shine]])}</LinearGradient>
         </Defs>
       )}
-      <Moved animatedProps={seen} fill={dim ? surface.url : over} />
-      <Moved animatedProps={air} fill={empty} />
+      {body && <Moved animatedProps={far} fill={dim ? surface.url : over} />}
+      <Moved animatedProps={near} fill={body ?? (dim ? surface.url : over)} />
+      {!body && <Moved animatedProps={far} fill={empty} />}
       <Moved animatedProps={edge} fill="none" stroke={dim ? light.url : "#ffffff"} strokeOpacity={dim ? 1 : shine} strokeWidth={1.25} />
     </>
   );
@@ -442,14 +454,14 @@ const Setting = memo(function Setting({ width, height, d }: Box & { d: string })
   const ink = day ? "#1b1a18" : "#000000";
   const [grown, room] = [1.065, 12];
   const about = (x: number, y: number) => `translate(${x + (width / 2) * (1 - grown)} ${y + (height / 2) * (1 - grown)}) scale(${grown})`;
-  const thrown = (fall: number, blur: number, strength: number) => layersOf(strength, 7).map(({ out, alpha }) => out > -0.6 && <Path key={`${fall}${out}`} d={d} transform={about(lean * fall, fall)} fill={ink} fillOpacity={alpha} stroke={ink} strokeOpacity={alpha} strokeWidth={Math.max(0, (2 * out * blur) / grown)} strokeLinejoin="round" />);
+  const thrown = (fall: number, blur: number, strength: number, layers: number) => layersOf(strength, layers).map(({ out, alpha }) => out > -1.2 && <Path key={`${fall}${out}`} d={d} transform={about(lean * fall, fall)} fill={ink} fillOpacity={alpha} stroke={ink} strokeOpacity={alpha} strokeWidth={Math.max(0, (2 * out * blur) / grown)} strokeLinejoin="round" />);
   return (
     <Svg width={width + 2 * room} height={height + 2 * room} viewBox={`${-room} ${-room} ${width + 2 * room} ${height + 2 * room}`} style={{ position: "absolute", left: -room, top: -room }}>
       <Defs>
         <LinearGradient id={metal.id} {...along(ray, 0, 0, width, height)}>{stops([[0, colors.metalHigh], [0.5, colors.metal], [1, colors.metalLow]])}</LinearGradient>
       </Defs>
-      {thrown(4, 2.6, day ? 0.2 : 0.5)}
-      {thrown(1, 0.8, day ? 0.3 : 0.6)}
+      {thrown(3.5, 2.4, day ? 0.15 : 0.42, 16)}
+      {thrown(1, 0.7, day ? 0.3 : 0.6, 7)}
       <Path d={d} transform={about(0, 0)} fill={metal.url} stroke={day ? soot(0.24) : black(0.7)} strokeWidth={0.8} strokeLinejoin="round" />
     </Svg>
   );
@@ -485,7 +497,14 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
   const lying = width > height * 1.6;
   const glass = useMemo<Glass>(() => ({ across: lying ? height : width, up: lying ? width : height, lying, round: shape === "round", share, still, strip: known }), [width, height, lying, shape, share, still, known]);
   const { across, up } = glass;
-  const { drawn, knock, drag, tilt } = useLiquid(glass);
+  const root = useAnimatedRef<View>();
+  const { height: tallest } = useWindowDimensions();
+  const isSeen = useCallback(() => {
+    "worklet";
+    const at = measure(root);
+    return !at || (at.pageY < tallest && at.pageY + at.height > 0);
+  }, [root, tallest]);
+  const { drawn, knock, drag, tilt } = useLiquid(glass, isSeen);
   const words = children !== undefined && children !== null;
   const paints = useMemo(() => paint(theme, tone, words), [theme, tone, words]);
   const { knob, day } = metalOf(theme);
@@ -535,7 +554,8 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
 
   const { over, tall } = roomOf(glass);
   const strip = useAnimatedStyle(() => ({ transform: [{ translateY: drawn.value.top }] }), needs([drawn]));
-  const cover = useAnimatedStyle(() => ({ transform: [{ translateY: drawn.value.top - up - 2 * over + 2 }] }), needs([drawn, up, over]));
+  const window = useAnimatedStyle(() => ({ transform: [{ translateY: drawn.value.crest }] }), needs([drawn]));
+  const inside = useAnimatedStyle(() => ({ transform: [{ translateY: -drawn.value.crest }] }), needs([drawn]));
   const fade = useAnimatedStyle(() => ({ opacity: seen.value }), needs([seen]));
   const ids = useIds();
   const [clip, body, sheen] = [ids("cut"), ids("body"), ids("sheen")];
@@ -550,6 +570,7 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
   return (
     <GestureDetector gesture={gesture}>
       <View
+        ref={root}
         testID={testID}
         {...props}
         accessible
@@ -581,8 +602,8 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
                   <RadialGradient id={sheen.id} cx={0} cy={0} fx={0} fy={0} r={1} gradientUnits="userSpaceOnUse" gradientTransform={`translate(${width * 0.346} ${height * 0.15}) scale(${width * 0.42} ${height * 0.26})`}>{stops([[0, "#ffffff", day ? 0.75 : 0.28], [1, "#ffffff", 0]])}</RadialGradient>
                 </Defs>
                 <G clipPath={clip.url}>
-                  <Rect width={width} height={height} fill={body.url} />
-                  <Surface across={across} drawn={drawn} paints={paints} />
+                  <Rect width={width} height={height} fill={paints.empty} />
+                  <Surface across={across} drawn={drawn} body={body.url} paints={paints} />
                   <Rect width={width} height={height} fill={sheen.url} />
                 </G>
               </Svg>
@@ -592,10 +613,14 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
         {ready && known && (
           <View aria-hidden style={[fixed.round, fixed.glass, { left: rim, top: rim, ...box, backgroundColor: paints.empty }]}>
             <Animated.View style={[fixed.fill, fade]}>
-              <View style={[fixed.fill, sheet(180, [[paints.high], [paints.low]])]} />
               <View style={upright}>
+                {/* The liquid stands still behind a window that begins where it does: all of it, with the air drawn over, would show through along the rim. */}
+                <Animated.View style={[fixed.window, { left: 0, top: 0, width: across, height: up + over }, window]}>
+                  <Animated.View style={[{ width: across, height: up }, inside]}>
+                    <View style={[{ position: "absolute", left: (across - width) / 2, top: (up - height) / 2, ...box, transform: [{ rotate: back }] }, sheet(180, [[paints.high], [paints.low]])]} />
+                  </Animated.View>
+                </Animated.View>
                 {across >= 24 && Array.from({ length: BUBBLES }, (_, index) => <Bubbling key={index} index={index} up={up} drawn={drawn} shine={paints.shine} />)}
-                <Animated.View style={[{ position: "absolute", left: -2, top: 0, width: across + 4, height: up + 2 * over, backgroundColor: paints.empty }, cover]} />
                 <Animated.View testID={testID && `${testID}-surface`} style={[{ position: "absolute", left: 0, top: 0, width: across, height: tall }, strip]}>
                   <Svg width={across} height={tall}>
                     <Surface across={across} drawn={drawn} paints={paints} />
@@ -626,6 +651,7 @@ const fixed = StyleSheet.create({
   alone: { alignSelf: "center" },
   round: { borderRadius: 999 },
   glass: { position: "absolute", overflow: "hidden", pointerEvents: "none" },
+  window: { position: "absolute", overflow: "hidden" },
   middle: { alignItems: "center", justifyContent: "center" },
   bubble: { position: "absolute", left: 0, top: 0, width: 10, height: 10, borderRadius: 5, borderWidth: 1.25, borderColor: "#ffffff" },
 });

@@ -13,6 +13,7 @@ import { feel } from "../lib/feel";
 import { noOutline, useFocusRing } from "../lib/focus";
 import { touch } from "../lib/haptics";
 import { needs } from "../lib/needs";
+import { numberFormat, parseAmount } from "../lib/numbers";
 import { useOwn, useSteady } from "../lib/own";
 import { between, rubberband, snap } from "../lib/physics";
 import { Press, reach } from "../lib/press";
@@ -49,36 +50,9 @@ export type NumberStepperProps = Omit<ViewProps, "children" | "style"> & {
 const PAD = 4;
 const web = Platform.OS === "web";
 
-/* Made once for each language: making one takes a hundred times as long as using it. */
-const made = new Map<string, Intl.NumberFormat>();
-function written(locale: string, decimals: number, grouped = true) {
-  const key = `${locale} ${decimals} ${grouped}`;
-  let format = made.get(key);
-  if (!format) made.set(key, (format = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, ...(!grouped && { maximumFractionDigits: Math.max(decimals, 6), useGrouping: false }) })));
-  return format;
-}
-
-/** A number the way someone types it, with either separator. Null when it isn't one. The web's parseAmount. */
-function readNumber(typed: string, locale: string): number | null {
-  const bare = typed.replace(/[\s\u00a0\u202f'’]/g, "").replace(/^[−–]/, "-");
-  if (!/^[-+]?[\d.,]*\d[\d.,]*$/.test(bare)) return null;
-  const decimal = written(locale, 1).format(0.5).replace(/\d/g, "");
-  const [comma, dot] = [bare.lastIndexOf(","), bare.lastIndexOf(".")];
-  let point = "";
-  if (comma >= 0 && dot >= 0) point = comma > dot ? "," : ".";
-  else if (comma >= 0 || dot >= 0) {
-    const used = comma >= 0 ? "," : ".";
-    const pieces = bare.split(used);
-    // By itself it's the language that says what it is, unless what follows can only be decimals.
-    if (pieces.length === 2 && (used === decimal || pieces[1]!.length !== 3)) point = used;
-    else if (pieces.slice(1).some((piece) => piece.length !== 3)) return null;
-  }
-  const at = point ? bare.lastIndexOf(point) : -1;
-  if (point && bare.indexOf(point) !== at) return null;
-  const whole = (at >= 0 ? bare.slice(0, at) : bare).replace(/[.,]/g, "");
-  const value = Number(at >= 0 ? `${whole}.${bare.slice(at + 1)}` : whole);
-  return Number.isFinite(value) ? value : null;
-}
+const written = (locale: string, decimals: number) => numberFormat(locale, { minimumFractionDigits: decimals });
+/** As it's typed: nothing between the thousands, and all of its decimals. */
+const bare = (locale: string, decimals: number) => numberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: Math.max(decimals, 6), useGrouping: false });
 
 const useStyles = makeStyles(({ colors, edges, halves, radius }) => ({
   box: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", alignSelf: "flex-start", maxWidth: "100%", padding: 3, borderRadius: radius.control },
@@ -137,13 +111,13 @@ function Stepper({ value, defaultValue, onValueChange, min = 0, max = Number.POS
   const type = useSteady(() => {
     if (disabled || typing !== null) return;
     typed.current = false;
-    setTyping(written(locale, decimals, false).format(newest.current));
+    setTyping(bare(locale, decimals).format(newest.current));
   });
   // A press on the label of its field comes here as well.
   useImperativeHandle(focusable, () => ({ focus: type }), [type]);
   /** What was typed, if it's a number, becomes the value. */
   const take = () => {
-    const said = typed.current && typing !== null ? readNumber(typing, locale) : null;
+    const said = typed.current && typing !== null ? parseAmount(typing, locale) : null;
     if (said !== null) set(snap(said, min, max, step));
     typed.current = false;
     setTyping(null);
@@ -162,11 +136,7 @@ function Stepper({ value, defaultValue, onValueChange, min = 0, max = Number.POS
     if (to !== from) set(to);
     // At the end already: the figure strains that way and comes back.
     else if (still) shown.value = withSequence(easeTo(0.35, 130), easeTo(1, 130));
-    else {
-      // Already where it's going, it wouldn't set off.
-      lean.value = way * 0.01;
-      lean.value = springTo(0, { velocity: way * 300, response: 0.3, damping: 0.55, precision: 0.05, still: false });
-    }
+    else lean.value = springTo(0, { velocity: way * 300, response: 0.3, damping: 0.55, precision: 0.05, still: false });
     return to !== from;
   };
 
@@ -356,7 +326,7 @@ function Stepper({ value, defaultValue, onValueChange, min = 0, max = Number.POS
               maxLength={24}
               onChangeText={(next) => {
                 setTyping(next);
-                const read = readNumber(next, locale);
+                const read = parseAmount(next, locale);
                 // Half-way through typing 15, the 1 may be too little to count.
                 typed.current = read === null || snap(read, min, max, step) !== read;
                 if (read !== null && !typed.current) set(read);

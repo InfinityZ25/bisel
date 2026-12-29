@@ -1,12 +1,13 @@
 import { useImperativeHandle, useLayoutEffect, useMemo, useRef, type ComponentRef, type Ref } from "react";
-import { Platform, type FocusEvent, type View, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, View, type FocusEvent, type StyleProp, type ViewStyle } from "react-native";
 import { Touchable, type TouchableProps } from "react-native-gesture-handler";
 
-import { useStill, useTheme } from "../theme/provider";
+import { useStill, useTheme, useWords } from "../theme/provider";
 
 import { useFocusRing } from "./focus";
 import { touch, type TouchName } from "./haptics";
-import { spoken } from "./spoken";
+import * as say from "./say";
+import { spoken, spokenOnIPhone } from "./spoken";
 
 /** What a finger is owed, in points, however small what it presses is. */
 export const FINGER = 44;
@@ -33,12 +34,29 @@ export type PressProps = Native & {
 };
 
 const web = Platform.OS === "web";
+const ios = Platform.OS === "ios";
 const pointer = { cursor: "pointer" } as const;
 const none = web ? ({ cursor: "not-allowed" } as unknown as ViewStyle) : undefined;
 
 declare const process: { env: { NODE_ENV?: string } };
 /** What React Native Testing Library presses. Gesture Handler's own buttons have it and its Touchable hasn't, so an app couldn't test a press of ours. */
 const forTests = (onPress: (() => void) | undefined) => (process.env.NODE_ENV === "test" ? { testOnly_onPress: onPress } : undefined);
+
+const pressWords = { isOpen: say.isOpen, isShut: say.isShut, loading: say.loading };
+/** What's said of it, in words this system hears. */
+const useSpoken: () => <Props extends object>(props: Props) => Props = ios
+  ? () => {
+      const t = useWords(pressWords);
+      return (props) => spokenOnIPhone(spoken(props), t);
+    }
+  : () => spoken;
+
+/** What says where something stands among others and how large it is, and not what it looks like. */
+const place = /^(margin\w*|flex(Grow|Shrink|Basis)?|alignSelf|position|top|left|right|bottom|start|end|inset\w*|(min|max)?(width|height)|zIndex|aspectRatio)$/i;
+const split = (style: StyleProp<ViewStyle>) => {
+  const all = Object.entries(StyleSheet.flatten(style) ?? {});
+  return [true, false].map((outside) => Object.fromEntries(all.filter(([name]) => place.test(name) === outside))) as [ViewStyle, ViewStyle];
+};
 
 /**
  * Everything that's pressed is one of these. It sinks under the finger in the
@@ -47,7 +65,7 @@ const forTests = (onPress: (() => void) | undefined) => (process.env.NODE_ENV ==
  * ring for the keyboard, says what it is to a screen reader, and holds still
  * for whoever asked for that: then its colour answers alone.
  */
-export function Press({ wide, sinks = true, tint, hover = 0.5, felt, ringInside, disabled, onPress, onFocus, onBlur, role = "button", style, ref, children, ...props }: PressProps) {
+export function Press({ wide, sinks = true, tint, hover = 0.5, felt, ringInside, disabled, onPress, onFocus, onBlur, role = "button", accessible = true, style, ref, children, ...props }: PressProps) {
   const { motion } = useTheme();
   const still = useStill();
   const ring = useFocusRing({ inside: ringInside });
@@ -64,15 +82,15 @@ export function Press({ wide, sinks = true, tint, hover = 0.5, felt, ringInside,
     if (felt) touch(felt);
     onPress?.(event);
   };
-  return (
+  const speak = useSpoken();
+  const said = speak({ ...props, role, accessible, "aria-disabled": disabled || undefined });
+  const pressed = forTests(disabled ? undefined : () => press({} as Parameters<typeof press>[0]));
+  const button = (own: Partial<TouchableProps>, looks: StyleProp<ViewStyle>) => (
     <Touchable
-      {...forTests(disabled ? undefined : () => press({} as Parameters<typeof press>[0]))}
+      {...pressed}
       // Off it's half as strong, and an Android would fade each thing in it by itself: what lies under would show through.
       needsOffscreenAlphaCompositing={Boolean(disabled)}
-      {...spoken({ ...props, "aria-disabled": disabled || undefined })}
-      ref={element as TouchableProps["ref"]}
-      accessible
-      role={web ? "button" : role}
+      {...own}
       disabled={disabled}
       activeScale={sunk}
       animationDuration={timing}
@@ -86,9 +104,22 @@ export function Press({ wide, sinks = true, tint, hover = 0.5, felt, ringInside,
         ring.onBlur();
         onBlur?.(event);
       }}
-      style={[disabled ? none : pointer, style, ring.style]}
+      style={[disabled ? none : pointer, looks, ring.style]}
     >
       {children}
     </Touchable>
   );
+  // An iPhone's button doesn't pass on what else can be done with it (Gesture Handler 3.3), so there a view round it says all of it.
+  if (ios && accessible && said.accessibilityActions) {
+    const { accessibilityActions, onAccessibilityAction, accessibilityLabel, accessibilityHint, accessibilityState, accessibilityValue, accessibilityLanguage, onLayout, ...rest } = said;
+    const [outside, inside] = split(style);
+    return (
+      <View {...pressed} {...{ accessibilityActions, onAccessibilityAction, accessibilityLabel, accessibilityHint, accessibilityState, accessibilityValue, accessibilityLanguage, onLayout, role }} ref={element} accessible onAccessibilityTap={disabled ? undefined : () => press({} as Parameters<typeof press>[0])} style={outside}>
+        {button({ ...rest, role: undefined, accessible: false }, [inside, fills])}
+      </View>
+    );
+  }
+  return button({ ...said, role: web ? "button" : role, ref: element as TouchableProps["ref"] }, style);
 }
+
+const fills = { flexGrow: 1 } as const;

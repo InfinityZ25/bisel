@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
+import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 
@@ -10,6 +10,7 @@ import { seeThrough } from "../lib/color";
 import { touch } from "../lib/haptics";
 import { useOwn, useSteady } from "../lib/own";
 import { Press } from "../lib/press";
+import { attend } from "../lib/reader";
 import { rove } from "../lib/rove";
 import { useForward, useTheme } from "../theme/provider";
 import { makeStyles } from "../theme/styles";
@@ -89,6 +90,9 @@ export function Segmented<T extends string>({ label, options, value, defaultValu
 
   const elements = useRef(new Map<string, ComponentRef<typeof View> | null>());
   const keep = useCallback((key: string, element: ComponentRef<typeof View> | null) => void elements.current.set(key, element), []);
+  const goal = useSteady(() => attend(elements.current.get(current?.value ?? usable[0]!)));
+  // A press on the label of its Field comes here.
+  useImperativeHandle(field.control, () => ({ focus: goal }), [goal]);
   const keys = web && {
     onKeyDown: (event: { nativeEvent: { key: string }; preventDefault: () => void }) => {
       const next = rove(event.nativeEvent.key, usable.indexOf(chosen as T), usable.length, forward);

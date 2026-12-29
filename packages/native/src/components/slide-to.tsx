@@ -228,8 +228,6 @@ function useSlide({ grip, inset, off, testID, onTake, onLand, onHome }: Slide) {
           "worklet";
           // Pressed and not slid, it shows what to do by setting off.
           if (still || phase.value !== "ready" || at.value !== 0) return;
-          // Sent to where it already is, Reanimated wouldn't begin, whatever the speed.
-          at.value = 0.01;
           at.value = springTo(0, { response: 0.42, damping: 0.5, velocity: 420, precision: 0.3, still: false });
         },
       },

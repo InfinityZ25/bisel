@@ -8,8 +8,23 @@ import { Directive, ElementRef, inject, type OnChanges, type OutputRef, type Out
 /** Attributes of the native element in one of ours, which it passes on. `form` among them is the name of one, and can only be read. */
 const NATIVE = new Set<string>(/* made by scripts/types.mjs */ []);
 const kebab = (name: string) => name.replace(/([a-z\d])([A-Z])/g, "$1-$2").toLowerCase();
-/** A server has the elements' names and nothing else of theirs, so all it can do is write down what can be written. */
 const onServer = typeof customElements === "undefined";
+
+/** What an attribute says of it, if it can. Of data all but what's drawn in it and what's a function. */
+function inWords(name: string, value: unknown) {
+  if (value === undefined || value === null || (value === false && NATIVE.has(name))) return undefined;
+  if (typeof value !== "object" && typeof value !== "function") return value === true ? "" : String(value);
+  return JSON.stringify(value, (_, each) => (each?.nodeType ? undefined : each)) as string | undefined;
+}
+
+/** Hands something to an element. A server has the elements' names and nothing else of theirs, so there it's all written down, for whoever draws the page. */
+export function give(element: HTMLElement, name: string, value: unknown) {
+  const written = onServer || (NATIVE.has(name) && (name === "form" || !(name in element)));
+  if (!written) return void ((element as unknown as Record<string, unknown>)[name] = value);
+  const words = inWords(name, value);
+  if (words === undefined) element.removeAttribute(kebab(name));
+  else element.setAttribute(kebab(name), words);
+}
 
 @Directive()
 export abstract class BiselDirective<It extends HTMLElement = HTMLElement> implements OnChanges {
@@ -17,13 +32,7 @@ export abstract class BiselDirective<It extends HTMLElement = HTMLElement> imple
   readonly element: It = inject<ElementRef<It>>(ElementRef).nativeElement;
 
   ngOnChanges(changes: SimpleChanges) {
-    for (const [name, { currentValue: value }] of Object.entries(changes)) {
-      const inWords = typeof value !== "object" && typeof value !== "function";
-      if (inWords && (onServer || (NATIVE.has(name) && (name === "form" || !(name in this.element))))) {
-        if (value === undefined || value === false || value === "false") this.element.removeAttribute(kebab(name));
-        else this.element.setAttribute(kebab(name), value === true ? "" : String(value));
-      } else if (!onServer) (this.element as unknown as Record<string, unknown>)[name] = value;
-    }
+    for (const [name, { currentValue }] of Object.entries(changes)) give(this.element, name, currentValue);
   }
 
   /** The other half of `[(checked)]`: told of the value when the element says it has another. */

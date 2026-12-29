@@ -6,9 +6,9 @@ import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanima
 
 import { ArrowRight } from "../icons";
 import { useTextScale } from "../icons/icon";
-import { numberFormat } from "../lib/instruments";
 import { isThere, wordsOf } from "../lib/names";
 import { needs } from "../lib/needs";
+import { numberFormat } from "../lib/numbers";
 import { useSteady } from "../lib/own";
 import { Press, type PressProps } from "../lib/press";
 import { easeTo, springTo } from "../lib/spring";

@@ -23,7 +23,7 @@ export function GuardDemo() {
         <View style={styles.beside}>
           <Text size="small" tone="ink3">{away ? (left ? t("In the water in", "En el agua en") : t("In the water", "En el agua")) : t("On its davits", "En los pescantes")}</Text>
           <Ticker size="display" tone={away ? "bad" : "ink"}>{`${left} s`}</Ticker>
-          <Text size="small" tone="ink2">{away ? t("Throw it back to hold the winch.", "Vuelve a accionarlo para frenar el cabrestante.") : t("Twelve places, and nobody in it.", "Doce plazas, y nadie dentro.")}</Text>
+          <Text size="small" tone="ink2">{away ? t("Throw it back to hold the winch.", "Vuelve a accionarlo para frenar el cabrestante.") : t("Twelve places, nobody aboard.", "Doce plazas, nadie a bordo.")}</Text>
         </View>
       </Example>
       <Example style={styles.wide} says={t("Glass shows how the switch stands. Painted metal hides it, so its lamp says so.", "El cristal deja ver cómo está el interruptor. El metal pintado lo esconde, y por eso lo dice su luz.")}>

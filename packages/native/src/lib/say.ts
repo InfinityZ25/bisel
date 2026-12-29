@@ -25,6 +25,8 @@ export const guardShut: Both = ["Under a cover. Press to lift it", "Bajo una tap
 export const holdHow: Both = ["Press and hold", "Mantén pulsado"];
 export const increase: Both = ["Increase", "Aumentar"];
 export const invalidEmail: Both = ["Enter an address like name@example.com", "Escribe una dirección como nombre@example.com"];
+export const isOpen: Both = ["Open", "Abierto"];
+export const isShut: Both = ["Closed", "Cerrado"];
 export const loadFailed: Both = ["Couldn’t load this", "No se pudo cargar"];
 export const loading: Both = ["Loading…", "Cargando…"];
 export const moreItems: Both<(count: number) => string> = [(count) => `${count} more`, (count) => `${count} más`];

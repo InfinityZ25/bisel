@@ -1,6 +1,6 @@
-import { Platform, type AccessibilityProps } from "react-native";
+import { Platform, type AccessibilityProps, type Role } from "react-native";
 
-type Said = AccessibilityProps & { id?: string; tabIndex?: 0 | -1 };
+type Said = AccessibilityProps & { id?: string; tabIndex?: 0 | -1; /** A browser's word for a button that stays down. A phone says that it's chosen. */ "aria-pressed"?: boolean };
 
 /** What's given, or nothing at all: a name with no value would still be sent. */
 const given = <Part extends object>(part: Part) => (Object.values(part).some((value) => value !== undefined && value !== null) ? part : undefined);
@@ -24,6 +24,7 @@ export function spoken<Props extends object>(props: Props): Props {
     "aria-checked": checked,
     "aria-disabled": disabled,
     "aria-expanded": expanded,
+    "aria-pressed": pressed,
     "aria-selected": selected,
     "aria-valuemin": min,
     "aria-valuemax": max,
@@ -35,7 +36,7 @@ export function spoken<Props extends object>(props: Props): Props {
   } = props as Said;
   const was = rest.accessibilityState;
   const held = rest.accessibilityValue;
-  const state = given({ busy: busy ?? was?.busy, checked: checked ?? was?.checked, disabled: disabled ?? was?.disabled, expanded: expanded ?? was?.expanded, selected: selected ?? was?.selected });
+  const state = given({ busy: busy ?? was?.busy, checked: checked ?? was?.checked, disabled: disabled ?? was?.disabled, expanded: expanded ?? was?.expanded, selected: selected ?? pressed ?? was?.selected });
   const value = given({ min: min ?? held?.min, max: max ?? held?.max, now: now ?? held?.now, text: text ?? held?.text });
   return {
     ...rest,
@@ -48,4 +49,19 @@ export function spoken<Props extends object>(props: Props): Props {
     ...(id !== undefined && { nativeID: id }),
     ...(tabIndex !== undefined && { focusable: !tabIndex }),
   } as Props;
+}
+
+/**
+ * The rest of it, for an iPhone. Gesture Handler's button there says that it's
+ * off or chosen, and keeps back whether it's on, open or at work (up to 3.3 at
+ * least). A switch says that with a figure the system knows, what's ticked is
+ * chosen, and the other two are said in words.
+ */
+export function spokenOnIPhone<Props extends object>(props: Props & AccessibilityProps & { role?: Role }, words: Record<"isOpen" | "isShut" | "loading", string>): Props {
+  const { accessibilityState: state, accessibilityValue: value } = props;
+  if (!state || value) return props;
+  const { checked, expanded, busy } = state;
+  if (checked !== undefined && props.role !== "switch") return checked === "mixed" ? props : { ...props, accessibilityState: { ...state, selected: state.selected ?? checked } };
+  const text = checked !== undefined ? (checked ? "1" : "0") : busy ? words.loading : expanded === undefined ? undefined : expanded ? words.isOpen : words.isShut;
+  return text === undefined ? props : { ...props, accessibilityValue: { text } };
 }
