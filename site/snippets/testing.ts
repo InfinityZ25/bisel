@@ -19,6 +19,14 @@ class Still {
 
 globalThis.ResizeObserver ??= Observer as never;
 globalThis.IntersectionObserver ??= Observer as never;
+globalThis.matchMedia ??= ((media: string) => ({
+  media,
+  matches: false,
+  onchange: null,
+  addEventListener() {},
+  removeEventListener() {},
+  dispatchEvent: () => true,
+})) as never;
 
 const element = Element.prototype;
 element.scrollTo ??= () => {};
