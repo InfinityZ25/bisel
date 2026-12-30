@@ -63,18 +63,6 @@ export async function entries() {
   };
 }
 
-// Keep the bundled components from retaining a detached host. These can go
-// once the same clean-ups are in the compiled React package.
-function componentCode(code, id) {
-  if (id.endsWith("/sheets.js")) return code.replaceAll("@bisel/react/", "@bisel/elements/");
-  // A shared observer made inside watch closes over the very first instrument.
-  if (id.endsWith("/instruments.js")) return code.replace(/(let observer = null;[\s\S]*?observer \?\?= new IntersectionObserver\()(.+?)(, \{ rootMargin:)/, "const visible = $2;\n$1visible$3");
-  // The abort reason keeps the stack of the last unmount.
-  if (id.endsWith("/lamp.js")) return code.replace("listening?.abort();", "listening?.abort(); listening = undefined;");
-  // The document timeline owns the moving shine even after its button has gone.
-  if (id.endsWith("/slide-to.js")) return code.replace("const passing = useRef([]);", "$&\n    useIsomorphicLayoutEffect(() => () => passing.current.forEach((each) => each.cancel()), []);");
-}
-
 export const options = (pages) => ({
   platform: "browser",
   resolve: { alias, conditionNames: ["import", "browser", "default"], extensionAlias: { ".js": [".js", ".ts"] } },
@@ -83,7 +71,7 @@ export const options = (pages) => ({
     name: "entries",
     resolveId: { filter: { id: /^entry:/ }, handler: (id) => ({ id, moduleSideEffects: true }) },
     load: { filter: { id: /^entry:/ }, handler: (id) => pages[id.slice("entry:".length)] },
-    transform: { filter: { id: /\/dist\/(?:lib\/(?:sheets|instruments|lamp)|components\/slide-to)\.js$/ }, handler: componentCode },
+    transform: { filter: { id: /\/dist\/lib\/sheets\.js$/ }, handler: (code) => code.replaceAll("@bisel/react/", "@bisel/elements/") },
   }],
   onLog(level, log) {
     // "use client" is React's, and says nothing here.

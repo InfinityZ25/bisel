@@ -66,3 +66,46 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: "playwright-report-${{ matrix.browser }}-${{ matrix.part }}", path: playwright-report }
+
+  elements:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: packages/elements/package-lock.json }
+      - run: npm ci && npm run build
+      - run: npm ci && npm run build && npm run check && npm run check:package && npm run check:size
+        working-directory: packages/elements
+      - run: npx playwright install --with-deps chromium && npm test
+        working-directory: packages/elements
+
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: packages/native/package-lock.json }
+      - run: npm ci
+      - run: npm ci && npm run tokens -- --check && npm run typecheck && npm test -- --runInBand && npm run check:pack
+        working-directory: packages/native
+
+  figma:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: figma/package-lock.json }
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm ci && npm run check && npm run smoke
+        working-directory: figma
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bisel-figma
+          path: |
+            figma/manifest.json
+            figma/dist/code.js
+            figma/dist/ui.html
+            figma/README.md

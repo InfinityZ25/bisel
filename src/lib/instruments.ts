@@ -47,6 +47,8 @@ export function spring(it: Moving, to: number, seconds: number, response: number
 }
 
 const told = new WeakMap<Element, (seen: boolean) => void>();
+// A callback made inside watch can keep the first instrument alive for the life of the page.
+const visible: IntersectionObserverCallback = (entries) => entries.forEach((each) => told.get(each.target)?.(each.isIntersecting));
 let observer: IntersectionObserver | null = null;
 
 /**
@@ -67,7 +69,7 @@ export function useInstrument(root: RefObject<Element | null>, step: Step, place
     return {
       go: () => (seen ? run(own) : latest.current.place()),
       watch(element: Element) {
-        observer ??= new IntersectionObserver((entries) => entries.forEach((each) => told.get(each.target)?.(each.isIntersecting)), { rootMargin: "64px" });
+        observer ??= new IntersectionObserver(visible, { rootMargin: "64px" });
         told.set(element, (into) => {
           seen = into;
           // What the styles move by themselves stops as well.
@@ -77,6 +79,8 @@ export function useInstrument(root: RefObject<Element | null>, step: Step, place
         observer.observe(element);
         return () => {
           observer!.unobserve(element);
+          told.delete(element);
+          seen = false;
           running.delete(own);
         };
       },

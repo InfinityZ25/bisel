@@ -38,6 +38,7 @@
     "charts"
   ],
   "type": "module",
+  "publishConfig": { "access": "public" },
   "sideEffects": [
     "**/*.css",
     "./dist/index.js",

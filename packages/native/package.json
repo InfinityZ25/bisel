@@ -1,6 +1,6 @@
 {
   "name": "@bisel/native",
-  "version": "0.1.0",
+  "version": "0.10.0",
   "description": "React Native components with a machined edge: Bisel's look and feel on iOS, Android and the web.",
   "license": "MIT",
   "author": "Juan Cedeno",
@@ -21,6 +21,7 @@
     "design-system"
   ],
   "type": "commonjs",
+  "publishConfig": { "access": "public" },
   "sideEffects": false,
   "files": [
     "dist",
