@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, memo, use, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
+import { cloneElement, memo, use, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { ChevronDown, X } from "../icons";
@@ -94,9 +94,12 @@ function Choices({ label, options, search, typed, current, only, onChoose }: Cho
   const [first] = useState(() => some.slice(0, FIRST));
   const shown = useDeferredValue(some, first);
 
-  useEffect(() => {
-    only.current = asked && list.length === 1 && !list[0]!.disabled ? list[0]! : null;
-  }, [only, asked, list]);
+  // The field, the request and the visible rows can each be a render apart.
+  useLayoutEffect(() => {
+    const current = asked && asked === typed.trim() && !waiting && shown === some;
+    only.current = current && list.length === 1 && !list[0]!.disabled ? list[0]! : null;
+    return () => { only.current = null; };
+  }, [only, typed, asked, waiting, shown, some, list]);
 
   /** The tick goes to what's pressed at once, though the sheet is leaving and is told nothing any more. */
   const [marked, setMarked] = useState(current?.value);

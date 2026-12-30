@@ -132,6 +132,28 @@ test("a choice can be taken back, without opening it", async () => {
   expect(screen.queryByRole("radio")).toBeNull();
 });
 
+test("Return waits for the sole result of the current search", async () => {
+  const change = jest.fn();
+  const find = (text: string) => new Promise<SelectOption[]>((done) => {
+    setTimeout(() => done([{ value: text, label: `Found “${text}”` }]), 400);
+  });
+  await draw(<Select aria-label="Who" search={find} onValueChange={change} />);
+  await open();
+  await fireEvent.changeText(search(), "a");
+  await settle();
+  expect(screen.getByText("Found “a”")).toBeTruthy();
+  await fireEvent.changeText(search(), "ad");
+  await fireEvent(search(), "submitEditing");
+  expect(change).not.toHaveBeenCalled();
+  await pass(300);
+  await fireEvent(search(), "submitEditing");
+  expect(change).not.toHaveBeenCalled();
+  expect(field()).toBeExpanded();
+  await settle();
+  await fireEvent(search(), "submitEditing");
+  expect(change.mock.calls).toEqual([["ad", { value: "ad", label: "Found “ad”" }]]);
+});
+
 test("asked of a server, an answer that comes too late is dropped, and one that fails says so", async () => {
   jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
   const waits: Record<string, number> = { "": 100, a: 3000, ad: 100 };
