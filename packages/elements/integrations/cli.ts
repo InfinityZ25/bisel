@@ -32,9 +32,11 @@ function main([command, ...rest]: string[]) {
   const tell = () => problems.forEach((pages, line) => console.error(`  left for the browser, in ${[...pages].slice(0, 3).join(", ")}${pages.size > 3 ? ` and ${pages.size - 3} more` : ""}. ${line}`));
 
   if (paths[0] === "-") {
-    process.stdout.write(drawIn(readFileSync(0, "utf8"), "the page"));
+    const html = readFileSync(0, "utf8");
+    const drawn = drawIn(html, "the page");
+    if (!isCheck) process.stdout.write(drawn);
     tell();
-    return 0;
+    return isCheck && drawn !== html ? 1 : 0;
   }
   let changed = 0;
   const pages = paths.flatMap(pagesIn);

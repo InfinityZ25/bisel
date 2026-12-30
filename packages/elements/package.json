@@ -45,7 +45,8 @@
     "./dist/elements/*.js"
   ],
   "files": [
-    "dist"
+    "dist",
+    "CONTRIBUTING.md"
   ],
   "exports": {
     ".": {
@@ -104,6 +105,46 @@
       "types": "./dist/types/svelte.d.ts",
       "default": "./dist/svelte.js"
     },
+    "./angular": {
+      "types": "./dist/angular/index.d.ts",
+      "default": "./dist/angular/index.js"
+    },
+    "./angular/forms": {
+      "types": "./dist/angular/forms.d.ts",
+      "default": "./dist/angular/forms.js"
+    },
+    "./astro": {
+      "types": "./dist/integrations/astro.d.ts",
+      "default": "./dist/integrations/astro.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./eleventy": {
+      "types": "./dist/integrations/eleventy.d.ts",
+      "default": "./dist/integrations/eleventy.js"
+    },
+    "./express": {
+      "types": "./dist/integrations/express.d.ts",
+      "default": "./dist/integrations/express.js"
+    },
+    "./nuxt": {
+      "types": "./dist/integrations/nuxt.d.ts",
+      "default": "./dist/integrations/nuxt.js"
+    },
+    "./sveltekit": {
+      "types": "./dist/integrations/sveltekit.d.ts",
+      "default": "./dist/integrations/sveltekit.js"
+    },
+    "./vite": {
+      "types": "./dist/integrations/vite.d.ts",
+      "default": "./dist/integrations/vite.js"
+    },
+    "./astro/middleware": {
+      "types": "./dist/integrations/astro-middleware.d.ts",
+      "default": "./dist/integrations/astro-middleware.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./dist/types/index.d.ts",
@@ -114,19 +155,27 @@
     "build": "node scripts/build.mjs",
     "check": "npm run typecheck && npm run check:meta && npm run unit",
     "check:meta": "node scripts/meta.mjs --check",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p integrations/tsconfig.json",
     "unit": "vitest run",
     "test": "playwright test --project=chromium",
     "check:size": "node scripts/check-size.mjs",
     "check:package": "publint --strict",
     "parity": "node scripts/parity.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "check:types": "node scripts/types.prove.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
+    "entities": "^7.0.1",
     "lightningcss": "^1.33.0",
     "lit": "^3.3.3",
     "preact": "^11.3.0",
@@ -135,10 +184,60 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rolldown": "^1.6.0",
+    "rxjs": "^7.8.2",
     "solid-js": "^1.9.21",
     "svelte": "^5.63.0",
     "typescript": "~6.0",
     "vitest": "^5.1.2",
     "vue": "~3.5"
+  },
+  "customElements": "./dist/custom-elements.json",
+  "web-types": "./dist/web-types.json",
+  "bin": {
+    "bisel-elements": "./dist/integrations/cli.js"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=20",
+    "@angular/forms": ">=20",
+    "@solidjs/web": ">=2",
+    "@types/react": ">=19",
+    "astro": ">=5",
+    "preact": ">=10.29",
+    "react": ">=19",
+    "solid-js": ">=1.8",
+    "svelte": ">=5",
+    "vue": ">=3.5"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "@angular/forms": {
+      "optional": true
+    },
+    "@solidjs/web": {
+      "optional": true
+    },
+    "@types/react": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    },
+    "preact": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
   }
 }

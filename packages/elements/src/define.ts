@@ -54,6 +54,8 @@ export function define(Component: typeof Host.Component, spec: Spec, { adapt, me
 
 function propertyOf(name: string, meta: Meta): PropertyDescriptor & ThisType<Host> {
   const kind = meta.props[name];
+  // id is already observed. Keep its reflection, including the spelling of numeric ids.
+  if (name === "id") return Object.getOwnPropertyDescriptor(Element.prototype, "id")!;
   if (name === meta.native) return {
     configurable: true,
     get() { return valueOf(this, meta); },
@@ -61,7 +63,13 @@ function propertyOf(name: string, meta: Meta): PropertyDescriptor & ThisType<Hos
   };
   return {
     configurable: true,
-    get() { return this._given[name] ?? this._own?.[name] ?? (kind === "boolean" ? false : undefined); },
+    get() {
+      // A prop can take a picture or a depth without hiding a DOM method from the page.
+      if (name === "before" || name === "after" || name === "focus" || name === "blur") return Host.prototype[name];
+      const value = this._given[name] ?? this._own?.[name];
+      if (name === "title" || name === "role") return value instanceof Node ? value.textContent ?? "" : value == null ? (name === "role" ? null : "") : String(value);
+      return value ?? (kind === "boolean" ? false : undefined);
+    },
     set(value) {
       value = as(kind, value);
       if (Object.is(this._given[name], value)) return;

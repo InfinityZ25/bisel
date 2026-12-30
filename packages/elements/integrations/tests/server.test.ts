@@ -1,9 +1,6 @@
 /* What a server draws, without a browser: what comes out, what's left alone, and what nobody can slip in. */
-import { existsSync } from "node:fs";
+import { draw, drawing, drawStream, drawResponse } from "@bisel/elements/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const file = new URL("../../dist/server.js", import.meta.url);
-const { draw, drawing, drawStream, drawResponse } = (existsSync(file) ? await import(file.href) : {}) as typeof import("../server.js");
 
 /** What's drawn, less the classes, which are other ones with each build. */
 const plain = (html: string) => html.replace(/ class="[^"]*"/g, "");
@@ -11,7 +8,7 @@ const problems: string[] = [];
 const quiet = { onProblem: ({ tag, message }: { tag: string; message: string }) => void problems.push(`${tag}: ${message}`) };
 beforeEach(() => void problems.splice(0));
 
-describe.skipIf(!existsSync(file))("draw", () => {
+describe("draw", () => {
   it("leaves what isn't an element as it was, to the letter", () => {
     const page = `<!DOCTYPE html>\n<HTML lang=en><head><title><bisel-button></title><script>const a = "<bisel-button>x</bisel-button>";</script><style>a>b{}</style></head>\n<body class='a "b"'><!-- <bisel-button>x</bisel-button> --><p>1 < 2 &amp; 3<br/><img src=a.png alt="a > b"></p><textarea><bisel-card></textarea><template><bisel-button>x</bisel-button></template></body></HTML>`;
     expect(draw(page)).toBe(page);
@@ -82,7 +79,7 @@ describe.skipIf(!existsSync(file))("draw", () => {
   });
 });
 
-describe.skipIf(!existsSync(file))("what HTML can't have", () => {
+describe("what HTML can't have", () => {
   it("leaves one in a paragraph that its markup would end", () => {
     const page = `<p>By <bisel-menu label="Date"></bisel-menu></p>`;
     expect(draw(page, quiet)).toBe(page);
@@ -104,7 +101,7 @@ describe.skipIf(!existsSync(file))("what HTML can't have", () => {
   });
 });
 
-describe.skipIf(!existsSync(file))("nobody slips anything in", () => {
+describe("nobody slips anything in", () => {
   /** The tags of a page and what they say, as a browser would have them. Text and quotes are past by then. */
   const tags = (html: string) => [...html.matchAll(/<(?:!--[^]*?-->|\/?([a-z][\w-]*)((?:\s+[^\s=>]+(?:="[^"]*"|='[^']*'|=[^\s>]*)?)*)\s*\/?>)/gi)].map(([, name, said]) => [name, said ?? ""]);
   const evil = [`"><script>alert(1)</script>`, `'><img src=x onerror=alert(1)>`, `</bisel-button><script>alert(1)</script>`, `<!--0--><!--1-->`, `$&$1$\``, `{"__html":"<script>alert(1)</script>"}`, `</template></bisel-slot><script>alert(1)</script>`, `\u0000<script>alert(1)</script>`, `" onmouseover="alert(1)`, `&quot;&gt;&lt;script&gt;`];
@@ -134,7 +131,7 @@ describe.skipIf(!existsSync(file))("nobody slips anything in", () => {
   });
 });
 
-describe.skipIf(!existsSync(file))("in pieces", () => {
+describe("in pieces", () => {
   const page = `<!doctype html><title>a</title><p title="a > b">Hi &amp; bye</p><!-- <bisel-button> --><bisel-card title="A"><bisel-field label="B"><bisel-input value="é"></bisel-input></bisel-field><bisel-part slot="footer"><bisel-button>Go</bisel-button></bisel-part></bisel-card><script>"<bisel-button>"</script><bisel-button>Last</bisel-button> end`;
   it("is the same wherever it's cut", () => {
     const whole = draw(page);

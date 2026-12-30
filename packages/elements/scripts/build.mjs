@@ -63,6 +63,18 @@ export async function entries() {
   };
 }
 
+// Keep the bundled components from retaining a detached host. These can go
+// once the same clean-ups are in the compiled React package.
+function componentCode(code, id) {
+  if (id.endsWith("/sheets.js")) return code.replaceAll("@bisel/react/", "@bisel/elements/");
+  // A shared observer made inside watch closes over the very first instrument.
+  if (id.endsWith("/instruments.js")) return code.replace(/(let observer = null;[\s\S]*?observer \?\?= new IntersectionObserver\()(.+?)(, \{ rootMargin:)/, "const visible = $2;\n$1visible$3");
+  // The abort reason keeps the stack of the last unmount.
+  if (id.endsWith("/lamp.js")) return code.replace("listening?.abort();", "listening?.abort(); listening = undefined;");
+  // The document timeline owns the moving shine even after its button has gone.
+  if (id.endsWith("/slide-to.js")) return code.replace("const passing = useRef([]);", "$&\n    useIsomorphicLayoutEffect(() => () => passing.current.forEach((each) => each.cancel()), []);");
+}
+
 export const options = (pages) => ({
   platform: "browser",
   resolve: { alias, conditionNames: ["import", "browser", "default"], extensionAlias: { ".js": [".js", ".ts"] } },
@@ -71,8 +83,7 @@ export const options = (pages) => ({
     name: "entries",
     resolveId: { filter: { id: /^entry:/ }, handler: (id) => ({ id, moduleSideEffects: true }) },
     load: { filter: { id: /^entry:/ }, handler: (id) => pages[id.slice("entry:".length)] },
-    // It says which stylesheet is missing, by the name it's imported by. Here that's this package's.
-    transform: { filter: { id: /\/dist\/lib\/sheets\.js$/ }, handler: (code) => code.replaceAll("@bisel/react/", "@bisel/elements/") },
+    transform: { filter: { id: /\/dist\/(?:lib\/(?:sheets|instruments|lamp)|components\/slide-to)\.js$/ }, handler: componentCode },
   }],
   onLog(level, log) {
     // "use client" is React's, and says nothing here.
@@ -112,8 +123,8 @@ async function build() {
   await one.write({ file: `${root}/dist/bisel-elements.js`, format: "esm", minify: true, codeSplitting: false, postBanner: `/*! @bisel/elements ${version}, MIT. With Preact in it, MIT. See THIRD-PARTY.md */` });
   writeFileSync(`${root}/dist/THIRD-PARTY.md`, thirdParty());
   buildStyles();
-  // The two that others look after: what a server draws with, and what editors and compilers are told.
-  for (const script of ["integrations/build.mjs", "scripts/types.mjs"]) if (existsSync(`${root}/${script}`)) execFileSync(process.execPath, [`${root}/${script}`], { cwd: root, stdio: "inherit" });
+  // Astro's integration includes the generated types for its templates.
+  for (const script of ["scripts/types.mjs", "integrations/build.mjs"]) execFileSync(process.execPath, [`${root}/${script}`], { cwd: root, stdio: "inherit" });
   console.error(`dist: ${readdirSync(`${root}/dist`, { recursive: true, withFileTypes: true }).filter((each) => each.isFile()).length} files`);
 }
 if (process.argv[1] === import.meta.filename) await build();
