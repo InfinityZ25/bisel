@@ -15,12 +15,11 @@
  * DIST is another dist/ to hold up than the one that's there.
  */
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
-import { exports as asked, fields, makes, peers } from "./types/exports.mjs";
 import { install } from "./types/install.mjs";
 
 const here = resolve(import.meta.dirname, "..");
@@ -55,18 +54,12 @@ const OLDEST = {
 /** What only a newer one than that can read. */
 const NEWER = { angular: ["page.ts", "server.ts"] };
 
-/** The package as it'll be, or what's to be asked of it. */
+/** Each checker sees the same entry points as an installed copy. */
 function lay() {
   const at = `${work}/bisel-elements`;
   rmSync(at, { recursive: true, force: true });
   mkdirSync(at, { recursive: true });
-  const itself = existsSync(`${here}/package.json`) ? JSON.parse(readFileSync(`${here}/package.json`, "utf8")) : { name: "@bisel/elements", type: "module" };
-  const missing = Object.keys(asked).filter((name) => JSON.stringify(itself.exports?.[name]) !== JSON.stringify(asked[name]));
-  for (const [name, value] of Object.entries(fields)) if (itself[name] !== value) missing.push(name);
-  for (const name in peers) if (!itself.peerDependencies?.[name] || !itself.peerDependenciesMeta?.[name]?.optional) missing.push(`${name}, as a peer that may be missing`);
-  for (const name in makes) if (!itself.devDependencies?.[name]) missing.push(`${name}, to build with`);
-  if (missing.length) console.log(`package.json doesn't have yet what's in scripts/types/exports.mjs: ${missing.join("; ")}`);
-  writeFileSync(`${at}/package.json`, JSON.stringify({ name: "@bisel/elements", version: itself.version ?? "0.0.0", type: "module", exports: { ...itself.exports, ...asked } }, null, 2));
+  copyFileSync(`${here}/package.json`, `${at}/package.json`);
   symlinkSync(process.env.DIST ? resolve(process.env.DIST) : `${here}/dist`, `${at}/dist`);
   return at;
 }

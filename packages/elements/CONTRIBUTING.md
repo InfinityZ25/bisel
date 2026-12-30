@@ -14,8 +14,16 @@ cd packages/elements
 npm ci
 npm run build                   # dist/
 npm run check                   # types, whether meta.json is what Bisel's types say, and unit tests
+npx playwright install chromium --only-shell
 npm test                        # the browser tests, in Chromium
+npm run check:types             # checks the public types with each framework and the browser
+npm run check:size
+npm run check:package
 ```
+
+The build reads the root's compiled files. Until the components release their own observers, abort reasons and animations on removal, `componentCode` in `scripts/build.mjs` does that for this bundle. The last test in `tests/lab.spec.ts` checks that nothing holds on to a detached element.
+
+`npm run check:types` installs the framework checkers in a temporary folder. For one framework, run for example `npm run check:types -- vue`.
 
 `node scripts/serve.mjs` serves the folder. Then `/tests/pages/plain.html` has a bit of everything, and `/tests/pages/lab.html` is empty, for trying things in the console.
 
@@ -107,6 +115,6 @@ The version in the image's name has to be the one in `package-lock.json`.
 ## What can't be helped
 
 - **An element has no box.** `space-y-4` and `divide-y` on what's round it do nothing, and an `IntersectionObserver` never sees it. Use `gap`, and observe `element.control`. Asked where it is, an element answers for what's drawn in it.
-- **Svelte finds a server's page changed** when the elements are defined before it takes the page over. It asks nodes for their children by the browser's own way and finds what's drawn, says `hydration_mismatch`, and draws it all again. An app with SvelteKit brings the elements in from `onMount`.
+- **Svelte bypasses the element's `firstChild` getter** when it walks a server's page. The Vite integration directs those reads back to the element. When Svelte changes, check `tests/hydrate.spec.ts` and the SvelteKit example in development and production. Without the plugin, register the elements after hydration on a page that hasn't been drawn by Bisel.
 - **An object written as an attribute is lost.** A framework that draws before the elements are defined doesn't know there's a property, and writes `[object Object]`. The element says so in the console.
 - **`slot="footer"` on an element of your own does nothing.** It's `<bisel-part slot="footer">` round it. `children.ts` says why.

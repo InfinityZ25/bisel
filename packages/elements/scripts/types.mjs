@@ -44,10 +44,9 @@ write("vue.js", readFileSync(`${here}/src/types/vue.js`, "utf8").replace("/* mad
 const { version } = JSON.parse(readFileSync(`${here}/package.json`, "utf8"));
 for (const [file, list] of [["custom-elements.json", manifest(elements)], ["html-data.json", htmlData(elements)], ["web-types.json", webTypes(elements, version)]]) write(file, `${JSON.stringify(list)}\n`);
 
-const angular = buildAngular(angularSources(elements, data), out);
+buildAngular(angularSources(elements, data), out);
 
 console.log(`types: ${elements.length} elements, ${functions.length} functions and ${data.size} types of data, into ${out}`);
-if (!angular) console.log("dist/angular isn't there: it takes @angular/compiler-cli, @angular/core and @angular/forms to make it");
 console.log(`left out, since only React can give them: ${left.join(", ")}`);
 
 function copyInto(file) {

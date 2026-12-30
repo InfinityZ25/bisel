@@ -10,7 +10,6 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
 import { partNames } from "./frameworks.mjs";
-import { here } from "./read.mjs";
 import { bring, comment, filled, gaps, given, key, says } from "./write.mjs";
 
 const short = (element) => element.className.replace(/Element$/, "");
@@ -74,12 +73,9 @@ export const bisel = [BiselPart, ${elements.map(short).join(", ")}] as const;`;
   };
 }
 
-/** Has Angular make them, if it's there: for whoever builds the package it's among what it's built with. */
+/** Publish the directives as a partially compiled Angular library. */
 export function buildAngular(sources, out) {
-  const from = [`${here}/package.json`, ...(process.env.ANGULAR ? [`${process.env.ANGULAR}/package.json`] : [])].map((each) => createRequire(each)).find((each) => {
-    try { return each.resolve("@angular/compiler-cli/package.json"); } catch { return false; }
-  });
-  if (!from) return false;
+  const from = createRequire(import.meta.url);
   const modules = resolve(dirname(from.resolve("@angular/compiler-cli/package.json")), "../..");
   const at = `${out}/.angular`;
   rmSync(at, { recursive: true, force: true });
@@ -97,5 +93,4 @@ export function buildAngular(sources, out) {
   // Editors read the comments in the types. In the script they'd only be carried about.
   const script = `${out}/angular/index.js`;
   writeFileSync(script, readFileSync(script, "utf8").replace(/^ *\/\*\*[\s\S]*?\*\/\n/gm, ""));
-  return true;
 }

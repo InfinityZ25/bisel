@@ -235,3 +235,42 @@ test("one by one, and what they share is one: Escape shuts what was opened last"
   await expect(page.getByRole("dialog")).toBeHidden();
   expect(said).toEqual([]);
 });
+
+test("component props leave DOM methods callable and ids reflected", async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const compare = document.createElement("bisel-compare");
+    compare.label = "Two finishes";
+    compare.before = "Oak";
+    compare.after = "Ash";
+    const card = document.createElement("bisel-card");
+    card.title = Object.assign(document.createElement("b"), { textContent: "Finishes" });
+    const swap = document.createElement("bisel-swap");
+    swap.id = 23;
+    card.append(compare);
+    document.querySelector("#app")!.append(card, swap);
+    await card.drawn;
+    compare.before("First");
+    compare.after("Last");
+    const surface = document.createElement("bisel-surface");
+    surface.blur = 1;
+    surface.blur();
+    return [card.title, card.querySelector("b")?.textContent, compare.previousSibling?.textContent, compare.nextSibling?.textContent, swap.id, document.getElementById("23") === swap];
+  });
+  expect(seen).toEqual(["Finishes", "Finishes", "First", "Last", "23", true]);
+  expect(said).toEqual([]);
+});
+
+test("a plain page can load the single module on its own", async ({ page }) => {
+  await page.route("**/standalone.html", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><link rel="stylesheet" href="/dist/styles.css"><script type="module" src="/dist/bisel-elements.js"></script>
+      <bisel-switch label="Only mine"></bisel-switch><output>All</output>`,
+  }));
+  await page.goto(`${server.url}/standalone.html`);
+  await page.evaluate(() => document.querySelector("bisel-switch")!.addEventListener("checked-change", (event) => {
+    document.querySelector("output")!.value = event.detail ? "Mine" : "All";
+  }));
+  await page.getByRole("switch", { name: "Only mine" }).press("Space");
+  await expect(page.locator("output")).toHaveText("Mine");
+  expect(said).toEqual([]);
+});

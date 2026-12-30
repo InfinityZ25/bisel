@@ -6,7 +6,7 @@ let server: { url: string; close: () => void };
 test.beforeAll(async () => { server = await serve(); });
 test.afterAll(() => server.close());
 
-for (const name of ["vue", "svelte"]) for (const first of ["elements", "app"]) test(`${name}, with the ${first} first`, async ({ page }) => {
+for (const name of ["vue", "svelte"]) for (const first of ["elements", "app", "drawn"]) test(`${name}, ${first === "drawn" ? "drawn on the server" : first + " first"}`, async ({ page }) => {
   const said: string[] = [];
   page.on("pageerror", (error) => said.push(String(error.stack)));
   page.on("console", (message) => ["warning", "error"].includes(message.type()) && said.push(message.text()));
@@ -22,6 +22,5 @@ for (const name of ["vue", "svelte"]) for (const first of ["elements", "app"]) t
   await expect.poll(order).toBe("Extra c x a c x a 2 Foot");
   await page.evaluate(() => { (window as any).state.name = "Birch"; });
   await expect(page.locator("#name input")).toHaveValue("Birch");
-  // Svelte asks a node for its children by the browser's own way, past what an element says, so it finds what's drawn and begins anew. An app in Svelte brings the elements in once it's running: see the README.
-  expect(said).toEqual(name === "svelte" && first === "elements" ? ["https://svelte.dev/e/hydration_mismatch"] : []);
+  expect(said).toEqual([]);
 });

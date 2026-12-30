@@ -6,6 +6,7 @@
  * Nitro draws every page it sends or writes, and the elements are there before
  * Vue takes the page over.
  */
+import { bisel as vue } from "@bisel/elements/vue";
 import { fileURLToPath } from "node:url";
 
 import { drawsData } from "./vue-data.js";
@@ -33,8 +34,8 @@ export default function nuxt(inline: ModuleOptions, { options, hook }: Nuxt) {
   const { isCustomElement } = compilerOptions;
   options.vue.compilerOptions = {
     ...compilerOptions,
-    isCustomElement: (tag) => tag.startsWith("bisel-") || Boolean(isCustomElement?.(tag)),
-    nodeTransforms: [...(compilerOptions.nodeTransforms ?? []), drawsData],
+    isCustomElement: (tag) => vue.isCustomElement(tag) || Boolean(isCustomElement?.(tag)),
+    nodeTransforms: [...(compilerOptions.nodeTransforms ?? []), ...vue.nodeTransforms, drawsData],
   };
   hook("nitro:config", (config) => void (config.plugins ??= []).push(here("nuxt-server.js")));
   hook("vite:extendConfig", (config) => void (config.plugins ??= []).push(bisel(rest)));

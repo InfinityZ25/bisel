@@ -61,7 +61,7 @@ export async function buildIntegrations(out = `${root}/dist`) {
   // Those a site imports by name. The others are for these.
   const { config } = ts.readConfigFile(`${import.meta.dirname}/tsconfig.json`, ts.sys.readFile);
   const { options } = ts.parseJsonConfigFileContent(config, ts.sys, import.meta.dirname);
-  const asked = ["astro", "eleventy", "express", "nuxt", "sveltekit", "vite"].map((name) => `${import.meta.dirname}/${name}.ts`);
+  const asked = ["astro", "astro-middleware", "eleventy", "express", "nuxt", "sveltekit", "vite"].map((name) => `${import.meta.dirname}/${name}.ts`);
   const said = ts.createProgram(asked, { ...options, noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: `${out}/integrations`, rootDir: import.meta.dirname });
   const { diagnostics } = said.emit();
   const wrong = [...ts.getPreEmitDiagnostics(said), ...diagnostics];
