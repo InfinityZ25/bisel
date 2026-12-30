@@ -113,7 +113,8 @@ test("the ball goes where the plate is pressed, and stops there", async ({ page,
   const box = (await bench(page).boundingBox())!;
   await page.mouse.click(box.x + (box.width - 340) / 2 + 60, box.y + box.height * 0.27);
   await expect(page.getByRole("radio", { name: "My hand" })).toBeChecked();
-  await expect(figure(page, 2)).toHaveText("0 cm", { timeout: 30_000 });
+  // The simulation advances at most 50 ms per frame, even with software rendering.
+  await expect(figure(page, 2)).toHaveText("0 cm", { timeout: 45_000 });
   await bench(page).focus();
   await page.keyboard.press("Home");
   await expect(page.locator(".detent").getByRole("status")).toHaveText("The ball goes to the middle");

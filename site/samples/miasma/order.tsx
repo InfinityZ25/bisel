@@ -1,7 +1,7 @@
 /* Who's suspected, what speaks for it, and the order that has to be signed. */
 import { Combobox, HoldButton, Button, cn, land, sound, type ComboboxOption } from "@bisel/react";
 import { Undo2 } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { count, percent, usePassing } from "./cases.js";
 import { fewer, placeSuspect, supplierSuspect, toCome, verdictOn, without, type Suspect, type Verdict } from "./model/ask.js";
@@ -78,6 +78,9 @@ function outcome(signed: Suspect): [much: string, more: string] {
 export function Paper({ className }: { className?: string }) {
   const suspect = useStore((state) => state.suspect);
   const signed = useStore((state) => state.signed);
+  // Opening a signed order, or coming back to it, shouldn't stamp it again.
+  const [written, setWritten] = useState<Suspect | null>(null);
+  const fresh = signed !== null && written === signed;
   /** What the map showed before a hand was laid on the button. */
   const before = useRef<boolean | null>(null);
   const on = suspect;
@@ -113,11 +116,11 @@ export function Paper({ className }: { className?: string }) {
         ) : <p className="text-small text-ink-3">It has no name on it yet.</p>}
       </div>
       <div className="mt-auto flex items-end gap-3 pt-1">
-        <div className="miasma-line relative h-11 min-w-0 flex-1">{signed && <Signature key={signed.id} />}</div>
+        <div data-fresh={fresh || undefined} className="miasma-line relative h-11 min-w-0 flex-1">{signed && <Signature key={signed.id} fresh={fresh} />}</div>
         {signed ? (
           <Button size="md" variant="secondary" icon={<Undo2 aria-hidden />} onClick={() => { follow(); set({ signed: null, ahead: true }); }}>Take it back</Button>
         ) : (
-          <HoldButton tone="primary" duration={900} done="Signed" disabled={!suspect} onPointerDown={(event) => event.button === 0 && lay()} onPointerUp={leave} onPointerCancel={leave} onKeyDown={(event) => (event.key === " " || event.key === "Enter") && !event.repeat && lay()} onKeyUp={leave} onBlur={leave} onHold={() => { follow(); set({ signed: suspect, ahead: true }); }}>Hold to sign</HoldButton>
+          <HoldButton tone="primary" duration={900} done="Signed" disabled={!suspect} onPointerDown={(event) => event.button === 0 && lay()} onPointerUp={leave} onPointerCancel={leave} onKeyDown={(event) => (event.key === " " || event.key === "Enter") && !event.repeat && lay()} onKeyUp={leave} onBlur={leave} onHold={() => { follow(); setWritten(suspect); set({ signed: suspect, ahead: true }); }}>Hold to sign</HoldButton>
         )}
       </div>
     </section>
@@ -125,13 +128,14 @@ export function Paper({ className }: { className?: string }) {
 }
 
 /** A name written down, and a stamp that comes down on it. */
-function Signature() {
+function Signature({ fresh }: { fresh: boolean }) {
   const stamp = useRef<HTMLSpanElement>(null);
   useEffect(() => {
+    if (!fresh) return;
     sound("slide", { from: stamp.current });
     const timer = setTimeout(() => land(stamp.current, 0.32), 640);
     return () => clearTimeout(timer);
-  }, []);
+  }, [fresh]);
   return (
     <>
       <svg aria-hidden viewBox="0 0 180 44" className="miasma-name absolute bottom-0.5 left-1 h-11 max-w-full text-ink" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

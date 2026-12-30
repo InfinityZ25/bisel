@@ -30,6 +30,7 @@ test("the eight questions lead to the ice house, and signing spares thousands", 
   await expect(order(page)).toContainText(/2,\d{3} won’t fall ill/);
   await page.mouse.up();
   await expect(order(page)).toContainText("Tern Hill stays lit");
+  await expect(order(page).locator(".miasma-stamp")).toHaveCSS("animation-name", "miasma-stamp");
   await button(page, "Take it back").click();
   await expect(sign).toBeVisible();
   expect(errors).toEqual([]);
@@ -78,9 +79,11 @@ test("whoever is suspected can be looked for by name", async ({ page }) => {
 for (const [width, height] of [[320, 640], [390, 780], [820, 1100], [780, 360], [1024, 640], [1440, 780], [2560, 1300]] as const)
   test(`nothing sticks out at ${width} by ${height}, whichever question is asked`, async ({ page }) => {
     await open(page, "#nine", { width, height });
-    for (const id of ["nine", "when", "share", "two", "signed"]) {
+    const clues = { nine: "places", when: "timing", share: "supply", two: "illness" };
+    for (const id of ["nine", "when", "share", "two", "signed"] as const) {
       await page.evaluate((to) => (location.hash = to), id);
-      await page.waitForTimeout(120);
+      if (id === "signed") await expect(order(page).locator(".miasma-stamp")).toHaveCSS("animation-name", "none");
+      else await expect(page.locator(`[data-clue="${clues[id]}"] .miasma-view:not(:empty)`)).toBeVisible();
       expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), id).toEqual([width, height]);
     }
   });
