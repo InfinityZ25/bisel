@@ -166,6 +166,8 @@ const html = draw('<bisel-button variant="primary">Save</bisel-button>')
 
 Pass trusted HTML, with user content escaped. Include the styles and element scripts on the page for appearance and interaction. `draw` leaves elements it can't draw for the browser. For streaming, use `drawing()`, `drawStream()` or `drawResponse(response)`. Express can use `app.use(bisel())` from `@bisel/elements/express` before its routes. Eleventy can use `config.addPlugin(bisel)` from `@bisel/elements/eleventy`.
 
+A streamed `<label for="who">` waits for the element with `id="who"` so it can point to the right control before JavaScript loads. If the target is missing, the rest of the page waits until the stream ends. Keep labels near their controls.
+
 For a static site, the installed command draws the HTML files **in place**. Run it on your build output.
 
 ```sh

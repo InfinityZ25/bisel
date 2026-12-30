@@ -172,9 +172,12 @@ type Open = { name: string; found?: Found; foreign: boolean; within: number };
 
 /** Reads a page as it comes. What's ready is in `ready`, in order, and an element is only that once all of it is there. */
 export class Reader {
-  ready: Piece[] = [];
-  /** What there are labels for, and the controls with an id that one could be for. */
-  readonly labelled = new Set<string>();
+  private ready: Piece[] = [];
+  // A label may be inside a component. Hold its outermost piece until we know
+  // whether the target is a Bisel control or an ordinary HTML element.
+  private sent = 0;
+  private waiting = new Map<string, number>();
+  private ids = new Set<string>();
   readonly controls = new Set<string>();
   private html = "";
   private at = 0;
@@ -188,6 +191,13 @@ export class Reader {
 
   constructor(private readonly known: Known) {}
 
+  take() {
+    const first = this.waiting.values().next().value;
+    const count = first === undefined ? this.ready.length : first - this.sent;
+    this.sent += count;
+    return this.ready.splice(0, count);
+  }
+
   add(html: string) {
     this.html += html;
     this.read(false);
@@ -196,6 +206,7 @@ export class Reader {
     this.read(true);
     this.pop(0, this.html.length);
     this.flush(this.html.length);
+    this.waiting.clear();
     this.html = "";
     this.at = this.done = 0;
   }
@@ -318,17 +329,22 @@ export class Reader {
     const alone = html.charCodeAt(end - 2) === 47 && !/=[^\s"']*\/$/.test(html.slice(after, end - 1));
 
     const quiet = this.quiet >= 0;
+    const attrs = !quiet && /[\s/]id\s*=/i.test(html.slice(after, end)) ? attributesOf(html, after, end) : undefined;
+    const id = attrs?.find((each) => each.name === "id")?.value;
+    if (id) {
+      this.ids.add(id);
+      this.waiting.delete(id);
+    }
     if (!quiet && !foreign && name.startsWith("bisel-") && name !== "bisel-slot") {
       const named = name === "bisel-part";
       const known = named ? {} : this.known(name);
-      const attributes = attributesOf(html, after, end);
+      const attributes = attrs ?? attributesOf(html, after, end);
       const isDrawn = attributes.some((each) => each.name === DRAWN);
       const isPart = Boolean(inside && !inside.isPart && (named || this.known(inside.tag)?.takes?.includes(name)));
       // A part that isn't right in one of ours is nobody's, and nothing in it is drawn.
       if (known && !isDrawn && (!named || isPart)) {
         const found: Found = { tag: name, attributes, pieces: [], text: "", markup: false, elements: false, count: 0, parts: [], isPart, source: "", tagged: html.slice(from, end), within, ends: 0, inField: open.some((each) => each.name === "bisel-field"), from, inside: end, at: end };
-        const id = known.control && !found.inField && attributes.find((each) => each.name === "id")?.value;
-        if (id) this.controls.add(id);
+        if (id && known.control && !found.inField) this.controls.add(id);
         this.flush(from);
         if (isPart) inside!.parts.push(found);
         else if (inside) inside.elements = true;
@@ -345,7 +361,7 @@ export class Reader {
       return end;
     }
     if (inside) inside.elements = true;
-    if (name === "label" && !quiet) this.label(after, end);
+    if (name === "label" && !quiet) this.label(from, after, end);
     const isDrawing = name === "svg" || name === "math";
     if (isText || VOID.has(name) || ((foreign || isDrawing) && alone)) return stop;
     const { is, holds } = tags.get(name) ?? { is: 0, holds: 0 };
@@ -416,12 +432,15 @@ export class Reader {
     this.put(found, end);
   }
 
-  private label(from: number, to: number) {
+  private label(start: number, from: number, to: number) {
     const labels = attributesOf(this.html, from, to).find((each) => each.name === "for");
     // An id with anything odd in it is written in more than one way, and isn't worth it.
     if (!labels || !/^[\w:.-]+$/.test(labels.value)) return;
     const at = this.html.indexOf(labels.source, from) + labels.source.lastIndexOf(labels.value);
-    this.labelled.add(labels.value);
+    if (!this.ids.has(labels.value) && !this.waiting.has(labels.value)) {
+      this.flush(start);
+      this.waiting.set(labels.value, this.sent + this.ready.length);
+    }
     this.flush(at);
     this.put({ labels: labels.value }, at + labels.value.length);
   }

@@ -30,8 +30,7 @@ type Stand = { _parts: Bag | null; childElementCount: number };
 /** What's the same for all of a page. */
 export type Page = {
   elements: Map<string, Element>;
-  /** Ids that have a label, and ids of ours that could be labelled. */
-  labelled: Set<string>;
+  /** Host ids whose labels belong on the control inside. */
   controls: Set<string>;
   problem: (tag: string, message: string) => void;
 };
@@ -142,7 +141,7 @@ export function draw(found: Found, page: Page, ctx: object = {}): Drawn | undefi
   /** One that isn't drawn by itself, but says how a piece of this one is. */
   const piece = (place: Place): VNode => {
     const { Component, meta } = page.elements.get(place.found.tag)!;
-    const props = propsOf(place.found, meta, page);
+    const props = propsOf(place.found, meta);
     const inside = content(place);
     if (inside !== undefined && meta.children) props.children = inside;
     return h(Component as never, { ...props, key: place.of } as never);
@@ -150,7 +149,7 @@ export function draw(found: Found, page: Page, ctx: object = {}): Drawn | undefi
 
   let own;
   try {
-    let props = propsOf(found, meta, page);
+    let props = propsOf(found, meta);
     let parts: Bag | null = null;
     for (const place of places) if (place.name) {
       const inside = content(place);
@@ -197,7 +196,7 @@ function attributesFor(attributes: Attribute[], words: string) {
 }
 
 /** What its attributes say, as the component takes it. The element works it out the same way in a browser. */
-function propsOf(found: Found, meta: Meta, { labelled }: Page) {
+function propsOf(found: Found, meta: Meta) {
   const props: Bag = {};
   const given: Bag = {};
   let heard: string[] = [];
@@ -207,7 +206,8 @@ function propsOf(found: Found, meta: Meta, { labelled }: Page) {
     else if (name === "class" && value) props.className = value;
     else if (name === "style") props.style = styleOf(value);
     else if (name === "listens") heard = value.split(" ");
-    else if (name === "id" && meta.control && !found.inField && labelled.has(value)) props.id = `${value}-control`;
+    // A later chunk can contain the label after this control has been sent.
+    else if (name === "id" && value && meta.control && !found.inField) props.id = `${value}-control`;
     else if (meta.rest && !STAYS.test(name)) {
       const [as, says] = native(name, value);
       props[as] = says;

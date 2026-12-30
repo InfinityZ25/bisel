@@ -142,6 +142,35 @@ describe("in pieces", () => {
     const letters = drawing();
     expect([...page].map((each) => letters.add(each)).join("") + letters.end()).toBe(whole);
   });
+  it("connects labels and controls whichever comes first, across every cut", () => {
+    const label = '<label for="who">Who</label>';
+    const input = '<bisel-input id="who"></bisel-input>';
+    for (const page of [label + input, input + label, `<bisel-card>${label}</bisel-card>${input}`]) {
+      const whole = draw(page);
+      expect(whole).toContain('for="who-control"');
+      expect(whole).toContain('<input id="who-control"');
+      for (let at = 1; at < page.length; at++) {
+        const pieces = drawing();
+        expect(pieces.add(page.slice(0, at)) + pieces.add(page.slice(at)) + pieces.end()).toBe(whole);
+      }
+    }
+  });
+  it("keeps the order of several labels when their controls arrive in reverse", () => {
+    const labels = '<label for="a">First</label><label for="b">Second</label>';
+    const inputs = '<bisel-input id="b"></bisel-input><bisel-input id="a"></bisel-input>';
+    const pieces = drawing();
+    const html = labels + inputs;
+    expect([...html].map((letter) => pieces.add(letter)).join("")).toBe(draw(html));
+    expect(pieces.end()).toBe("");
+  });
+  it("streams up to an unresolved label and releases native and missing targets unchanged", () => {
+    const pieces = drawing();
+    const label = '<label for="name">Name</label>';
+    expect(pieces.add("<main>" + label)).toBe("<main>");
+    expect(pieces.add('<input id="name">')).toBe(label + '<input id="name">');
+    const missing = '<label for="later">Later</label>';
+    expect(pieces.add(missing) + pieces.end("</main>")).toBe(missing + "</main>");
+  });
   it("sends on what's ready at once", () => {
     const pieces = drawing();
     expect(pieces.add("<main><h1>Quotes</h1><bisel-ca")).toBe("<main><h1>Quotes</h1>");

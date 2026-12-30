@@ -28,9 +28,8 @@ export function draw(html: string, options?: DrawOptions): string;
 export function drawing(options?: DrawOptions): { add(html: string): string; end(html?: string): string };
 
 /**
- * The same as a stream. What isn't an element goes straight on, and an element
- * once all of it has come: a page that's all in one <bisel-app-shell> goes at
- * the end.
+ * The same as a stream. Elements wait for their closing tags. A label with
+ * a forward reference holds the stream until the target arrives or the page ends.
  */
 export function drawStream(options?: DrawOptions): TransformStream<string | Uint8Array, Uint8Array>;
 

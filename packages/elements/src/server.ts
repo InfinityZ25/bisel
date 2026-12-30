@@ -39,13 +39,13 @@ export function drawer(components: Record<string, unknown>, entries: Record<stri
   /** Reads HTML as it comes, and answers with what's ready. */
   function drawing({ ids = "bisel-", onProblem = tell }: DrawOptions = {}) {
     const reader = new Reader(known);
-    const page: Page = { elements, labelled: reader.labelled, controls: reader.controls, problem: (tag, message) => onProblem({ tag, message }) };
+    const page: Page = { elements, controls: reader.controls, problem: (tag, message) => onProblem({ tag, message }) };
     let count = 0;
     const write = () => {
       // Other pages may be drawn between two pieces of this one.
       countIds(ids, count);
       let html = "";
-      for (const piece of reader.ready.splice(0)) html += typeof piece === "string" ? piece : "labels" in piece ? labelOf(piece.labels, page) : "stray" in piece ? piece.stray : (drawOne(piece, page)?.html ?? piece.source);
+      for (const piece of reader.take()) html += typeof piece === "string" ? piece : "labels" in piece ? labelOf(piece.labels, page) : "stray" in piece ? piece.stray : (drawOne(piece, page)?.html ?? piece.source);
       count = idsSoFar();
       return html;
     };
@@ -58,7 +58,7 @@ export function drawer(components: Record<string, unknown>, entries: Record<stri
   /** A page, or a piece of one, with its elements drawn. */
   const draw = (html: string, options?: DrawOptions) => (html.includes("<bisel-") ? drawing(options).end(html) : html);
 
-  /** The same for a page that's sent as it's made. What isn't an element of ours goes straight on, and an element once all of it has come. */
+  /** The same for a page that's sent as it's made. Labels wait for their targets and elements for their closing tags. */
   function drawStream(options?: DrawOptions) {
     const page = drawing(options);
     const decoder = new TextDecoder();
