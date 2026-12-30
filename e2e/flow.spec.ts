@@ -357,6 +357,7 @@ test("a place goes where it's dragged and its bands with it, until everything's 
 });
 
 test("a tile grows until it fills the frame, and there's a way back by the path and by Escape", async ({ page }) => {
+  await page.clock.install();
   await open(page, "treemap");
   const chart = await chartOf(page, "Disk");
   const path = demo(page, "Disk").getByRole("group", { name: "Breadcrumbs" });
@@ -367,10 +368,14 @@ test("a tile grows until it fills the frame, and there's a way back by the path 
   await expect(path.getByRole("button")).toHaveCount(2);
   await expect(path.locator('[aria-current="true"]')).toContainText(first.text.split(" ")[0]);
   await expect(demo(page, "Disk").locator("[role=status]").first()).toContainText("fills it");
+  // The breadcrumb has changed by the time Home arrives, but the canvas still shows the folder.
+  await settled(chart);
+  await page.clock.pauseAt(Date.now() + 60_000);
   await path.getByRole("button", { name: "Disk" }).click();
   await expect(path.getByRole("button")).toHaveCount(1);
   await press(page, chart, "Home", "Enter");
   await expect(path.getByRole("button")).toHaveCount(2);
+  await page.clock.resume();
   await press(page, chart, "Escape");
   await expect(path.getByRole("button")).toHaveCount(1);
 });
