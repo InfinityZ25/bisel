@@ -21,7 +21,7 @@ npm run check:size
 npm run check:package
 ```
 
-The build reads the root's compiled files. Until the components release their own observers, abort reasons and animations on removal, `componentCode` in `scripts/build.mjs` does that for this bundle. The last test in `tests/lab.spec.ts` checks that nothing holds on to a detached element.
+The build reads the root's compiled files. The shared components release their observers and cancel their animations on removal. The last test in `tests/lab.spec.ts` checks that nothing holds on to a detached element.
 
 `npm run check:types` installs the framework checkers in a temporary folder. For one framework, run for example `npm run check:types -- vue`.
 

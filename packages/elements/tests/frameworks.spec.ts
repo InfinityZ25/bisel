@@ -105,7 +105,9 @@ for (const kind of ["vue", "svelte", "vue-late", "svelte-late"]) {
 
     test("Dialog: children that change while it's shut and while it's open, and its footer", async () => {
       await change(page, "s.items = ['b', 'a'];");
-      await page.locator("#open button").click();
+      // A click alone doesn't give a button the focus in Safari.
+      const opener = page.locator("#open button");
+      await opener.press("Enter");
       const dialog = page.locator("#dialog dialog");
       await expect(dialog).toBeVisible();
       expect(await texts(page, "#dialog .dialog-item")).toEqual(["b", "a"]);
@@ -134,8 +136,8 @@ for (const kind of ["vue", "svelte", "vue-late", "svelte-late"]) {
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       expect(await page.evaluate(() => (window as any).state.open)).toBe(false);
-      await expect(page.locator("#open button")).toBeFocused();
-      await page.locator("#open button").click();
+      await expect(opener).toBeFocused();
+      await opener.click();
       await expect(dialog).toBeVisible();
       expect(await page.locator("#inside input").inputValue()).toBe("Oak");
       await change(page, "s.open = false;");

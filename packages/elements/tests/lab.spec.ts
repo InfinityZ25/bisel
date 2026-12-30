@@ -106,7 +106,12 @@ test("every element can be made, put on the page with nothing given, and taken o
     const out = new Set<string>();
     const refs: Record<string, WeakRef<Element>> = ((window as any).refs = {});
     let now = "";
-    addEventListener("error", (event) => { event.preventDefault(); event.stopImmediatePropagation(); out.add(`${now}: ${event.message}`); }, true);
+    addEventListener("error", (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // The browser may add its own words to the message.
+      out.add(`${now}: ${event.error ?? event.message}`);
+    }, true);
     for (const [name, { tag, required = [], props }] of Object.entries(meta)) {
       now = name;
       const it = document.createElement(tag) as any;
@@ -120,7 +125,7 @@ test("every element can be made, put on the page with nothing given, and taken o
     }
     return [...out];
   }, meta);
-  expect(broke).toEqual(["IslandActivity: Uncaught Error: An IslandActivity goes inside an Island."]);
+  expect(broke).toEqual(["IslandActivity: Error: An IslandActivity goes inside an Island."]);
   // And nothing goes on holding any of them.
   await page.waitForTimeout(300);
   await page.requestGC();

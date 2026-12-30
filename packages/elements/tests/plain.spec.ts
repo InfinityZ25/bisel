@@ -139,8 +139,10 @@ test("4 Menu", async ({ page }) => {
 });
 
 test("5 Dialog", async ({ page }) => {
-  await page.getByRole("button", { name: "Open", exact: true }).first().focus();
-  await page.locator("#open button").click();
+  // Open by keyboard so there's a focus to return to, even in Safari.
+  const opener = page.locator("#open button");
+  await expect(opener).toHaveAccessibleName("Open");
+  await opener.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Rename the quote" });
   await expect(dialog).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Name" })).toBeFocused();
@@ -148,7 +150,7 @@ test("5 Dialog", async ({ page }) => {
   await page.evaluate(() => document.querySelector("#cancel")!.addEventListener("click", () => (document.querySelector("#dialog") as any).close()));
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator("#open button")).toBeFocused();
+  await expect(opener).toBeFocused();
   expect((await log(page)).filter((each: string) => each === "close")).toEqual([]);
   // At once, and it can be shut again before it has been seen to come.
   expect(await page.evaluate(async () => { const it = document.querySelector("#dialog") as any; it.show(); await null; return it.control.open; })).toBe(true);
@@ -163,6 +165,10 @@ test("5 Dialog", async ({ page }) => {
   await page.waitForTimeout(200);
   await expect(dialog).toBeVisible();
   await page.evaluate(() => document.querySelector("#dialog")!.removeAttribute("open"));
+  await expect(dialog).toBeHidden();
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
 
