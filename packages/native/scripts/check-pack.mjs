@@ -50,6 +50,6 @@ for (const [module, moduleResolution] of [["esnext", "bundler"], ["nodenext", "n
 for (const file of ["tests", "babel.config.js"]) cpSync(resolve(library, file), join(app, file), { recursive: true, filter: (path) => !path.includes(".source.test.") });
 writeFileSync(join(app, "tests/packed.test.ts"), `test("this is the packed one, as CommonJS", () => expect(require.resolve("@bisel/native")).toBe(${JSON.stringify(join(home, "dist/commonjs/index.js"))}));\n`);
 writeFileSync(join(app, "jest.config.js"), `// The package's own names aren't led back to the source here.\nconst { moduleNameMapper, ...config } = require("../jest.config.js");\nmodule.exports = { ...config, moduleNameMapper: Object.fromEntries(Object.entries(moduleNameMapper).filter(([name]) => !name.includes("@bisel/native"))) };\n`);
-run(process.execPath, [resolve(library, "node_modules/jest/bin/jest.js")], { cwd: app });
+run(process.execPath, [resolve(library, "node_modules/jest/bin/jest.js"), "--runInBand"], { cwd: app });
 
 run(process.execPath, [resolve(dirname(import.meta.filename), "bundle.mjs"), "--built", home]);

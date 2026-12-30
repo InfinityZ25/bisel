@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { scheduleOnUI } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import type { LampTone } from "./metal";
 import { needsOnWeb } from "./needs";
@@ -24,7 +24,7 @@ export const isShared = (value: Reading | undefined): value is SharedValue<numbe
 export type Moving = { at: number; speed: number };
 
 /** Pulls something with mass towards a place, for so many seconds. The same spring as springTo, for what has more to it than one number. */
-export function pull(it: Moving, to: number, seconds: number, response: number, damping = 1) {
+export const pull = (it: Moving, to: number, seconds: number, response: number, damping = 1) => {
   "worklet";
   const stiffness = ((2 * Math.PI) / response) ** 2;
   const friction = (4 * Math.PI * damping) / response;
@@ -34,7 +34,7 @@ export function pull(it: Moving, to: number, seconds: number, response: number, 
     it.speed += (-stiffness * (it.at - to) - friction * it.speed) * step;
     it.at += it.speed * step;
   }
-}
+};
 
 /**
  * Something that moves by itself for as long as it has to. `step` moves it on by
@@ -76,6 +76,31 @@ export function useInstrument(step: (seconds: number) => boolean): () => void {
   return go;
 }
 
+/**
+ * An instrument can receive a new reading on every frame. Ask for the latest
+ * one once a second while it changes, even if it stopped between two readings.
+ * The timer runs on the app thread so the instrument can come to rest at once.
+ */
+export function useReading(now: SharedValue<number>, read: (value: number) => void) {
+  const pending = useSharedValue(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tell = useCallback(() => {
+    "worklet";
+    pending.value = false;
+    scheduleOnRN(read, now.value);
+  }, [pending, read, now]);
+  const later = useCallback(() => {
+    timer.current = setTimeout(() => scheduleOnUI(tell), 1000);
+  }, [tell]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return useCallback(() => {
+    "worklet";
+    if (pending.value) return;
+    pending.value = true;
+    scheduleOnRN(later);
+  }, [pending, later]);
+}
+
 /** Hears a shared value, on the thread it changes on. It draws nothing, and it's only there when there's one to hear. */
 export function Follow({ from, onMove }: { from: SharedValue<number>; onMove: (value: number) => void }) {
   useAnimatedReaction(() => from.value, (now) => onMove(now), needsOnWeb([from, onMove]));
@@ -83,27 +108,27 @@ export function Follow({ from, onMove }: { from: SharedValue<number>; onMove: (v
 }
 
 /** Which of the zones a value is in, or -1. Past the end of one with no end of its own, the next begins. */
-export function zoneAt(zones: readonly Zone[], value: number): number {
+export const zoneAt = (zones: readonly Zone[], value: number): number => {
   "worklet";
   for (let index = zones.length - 1; index >= 0; index--) {
     const { from, to } = zones[index]!;
     if (value >= from && (to === undefined || value <= to)) return index;
   }
   return -1;
-}
+};
 
 const STEPS = 128;
 /** A scale that isn't an even one, as places at so many values. The app's own function stays on its own thread. */
 export const placesOf = (place: (value: number) => number, min: number, max: number) => Array.from({ length: STEPS + 1 }, (_, index) => place(min + ((max - min) * index) / STEPS));
 /** Where a value stands, from 0 to 1 and past both. */
-export function shareIn(places: readonly number[] | null, value: number, min: number, max: number): number {
+export const shareIn = (places: readonly number[] | null, value: number, min: number, max: number): number => {
   "worklet";
   const even = (value - min) / (max - min || 1);
   if (!places) return even;
   const at = even * (places.length - 1);
   const low = Math.min(places.length - 2, Math.max(0, Math.floor(at)));
   return places[low]! + (places[low + 1]! - places[low]!) * (at - low);
-}
+};
 
 /** About how wide something is when it's written, in its own ems: near enough to find it a place. */
 export const widthOf = (text: string) => [...text].reduce((sum, char) => sum + (/[.,:;'’!\s]/.test(char) ? 0.23 : /[iljI]/.test(char) ? 0.3 : /[-ftr]/.test(char) ? 0.42 : /[mwMW%]/.test(char) ? 0.9 : /[A-Z]/.test(char) ? 0.68 : /[\d…]/.test(char) ? 0.63 : 0.58), 0);

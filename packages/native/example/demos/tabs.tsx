@@ -23,7 +23,7 @@ export function TabsDemo() {
           onValueChange={setPart}
           items={[
             { value: "crossing", label: t("Crossing", "Travesía"), content: <Facts items={[{ label: t("From", "Desde"), value: t("North pier", "Muelle norte") }, { label: t("To", "Hasta"), value: t("Cork Island", "Isla Corcho") }, { label: t("Leaves", "Sale"), value: "07:15" }, { label: t("Takes", "Tarda"), value: "50 min" }]} /> },
-            { value: "aboard", label: t("Aboard", "A bordo"), count: 3, content: <View style={styles.people}><Person name="Ines Marrow" detail={t("Seat 12, by the window", "Plaza 12, junto a la ventana")} /><Person name="Bruno Tallis" detail={t("Seat 13", "Plaza 13")} /><Person name="Odile Farrow" detail={t("Seat 14, with a bicycle", "Plaza 14, con bicicleta")} /></View> },
+            { value: "aboard", label: t("Aboard", "A bordo"), count: 3, content: <View style={styles.people}><Person name="Ines Marrow" details={t("Seat 12, by the window", "Plaza 12, junto a la ventana")} /><Person name="Bruno Tallis" details={t("Seat 13", "Plaza 13")} /><Person name="Odile Farrow" details={t("Seat 14, with a bicycle", "Plaza 14, con bicicleta")} /></View> },
             { value: "luggage", label: t("Luggage", "Equipaje"), count: 2, content: <Text tone="ink2">{t("Two bags in the hold, 14 kilos each. The bicycle goes on last and comes off first.", "Dos bolsas en la bodega, de 14 kilos cada una. La bicicleta sube la última y baja la primera.")}</Text> },
           ]}
         />

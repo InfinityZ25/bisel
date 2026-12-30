@@ -23,11 +23,11 @@ const degrees = (radians: number) => {
 };
 
 /** Which way is down as two angles in degrees: how far its right side is down, and how far its top is up. */
-export function anglesOf({ x, y, z }: { x: number; y: number; z: number }): { x: number; y: number } {
+export const anglesOf = ({ x, y, z }: { x: number; y: number; z: number }): { x: number; y: number } => {
   "worklet";
   const all = Math.hypot(x, y, z) || 1;
   return { x: degrees(Math.asin(between(x / all, -1, 1))), y: degrees(Math.atan2(-y, -z)) };
-}
+};
 
 type Held = { /** The usual way, in degrees. */ x: number; y: number; /** When it was last asked. */ at: number; /** What was last told. */ told: { x: number; y: number } };
 

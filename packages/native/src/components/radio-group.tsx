@@ -105,18 +105,32 @@ function CardOption({ glides, ...props }: OptionProps & { glides: boolean }) {
       {option.description !== undefined && <Text size="caption" tone="ink2" style={[fixed.still, fixed.more]}>{option.description}</Text>}
     </View>
   );
-  return (
+  const face = (
+    <>
+      <Animated.View style={[StyleSheet.absoluteFill, surface]}><View style={styles.face} /></Animated.View>
+      {on && !glides && <View style={styles.chosenFace} />}
+    </>
+  );
+  const control = (
     <Watched watch={press.watch}>
       {/* The chosen one has nothing left to do, so it doesn't sink. */}
       <Press ref={ref} {...said(props)} {...press.presses} wide sinks={!on} onPress={onPick} needsOffscreenAlphaCompositing={disabled} style={[styles.card, fixed.card, disabled && fixed.off]}>
-        <Animated.View style={[StyleSheet.absoluteFill, surface]}><View style={styles.face} /></Animated.View>
-        {on && !glides && <View style={styles.chosenFace} />}
+        {!disabled && face}
         {Icon && <View style={fixed.icon}><Icon size={18} color={on ? colors.accentInk : colors.ink3} /></View>}
         {tall ? <View style={fixed.words} /> : words}
         <Mark round on={on} down={press.down} invalid={invalid}><Dot on={on} /></Mark>
         {tall && words}
       </Press>
     </Watched>
+  );
+  // Android clips shadows outside a faded group. Keep the edge outside the
+  // composited press while the card is off and has no reason to sink.
+  if (!disabled) return control;
+  return (
+    <>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, fixed.off]}>{face}</View>
+      {control}
+    </>
   );
 }
 

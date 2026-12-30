@@ -4,11 +4,11 @@ import { memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useS
 import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Svg } from "react-native-svg";
-import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { scheduleOnUI } from "react-native-worklets";
 
 import { seeThrough } from "../lib/color";
 import { outline, stops } from "../lib/glass";
-import { Follow, isShared, useInstrument, zoneAt, type Reading, type Zone } from "../lib/instruments";
+import { Follow, isShared, useInstrument, useReading, zoneAt, type Reading, type Zone } from "../lib/instruments";
 import { black, blend, cast, metalOf, sheet, soot, white, type LampTone } from "../lib/metal";
 import { needs } from "../lib/needs";
 import { numberFormat } from "../lib/numbers";
@@ -60,7 +60,7 @@ const SPILL = 3;
 /* ---- What moves, on the thread that draws ---- */
 
 type How = { min: number; max: number; zones: readonly Zone[]; tones: readonly LampTone[]; tone: LampTone; lamps: number; /** Seconds the highest one stays, or 0 for none. */ peak: number; fall: number; still: boolean };
-type State = { at: number; top: number; left: number; speed: number; told: number; read: number };
+type State = { at: number; top: number; left: number; speed: number };
 
 /** A lamp is on or off, and comes on when the level is a good third of the way up it. A bar has as many as there are places. */
 const litTo = (share: number, lamps: number) => {
@@ -83,7 +83,7 @@ function useLamps(how: How, first: number, read: (value: number) => void) {
       const { min, max, zones, tones, tone, lamps, peak, fall, still } = asked.value;
       const span = max - min || 1;
       const goal = between((now.value - min) / span, 0, 1);
-      state.value ??= { at: goal, top: goal, left: 0, speed: 0, told: 0, read: now.value };
+      state.value ??= { at: began, top: began, left: peak, speed: 0 };
       const it = state.value;
       it.at = goal >= it.at || !fall || still ? goal : Math.max(goal, it.at - seconds / fall);
       if (it.at >= it.top || !peak) {
@@ -100,25 +100,20 @@ function useLamps(how: How, first: number, read: (value: number) => void) {
       high.value = litTo(it.top, lamps);
       const zone = zoneAt(zones, min + (share - 0.5 / (lamps || 16)) * span);
       tint.value = tones.indexOf(zone < 0 ? tone : zones[zone]!.tone);
-      const more = it.at > goal || it.top > it.at;
-      it.told += seconds;
-      if (it.read !== now.value && (!more || it.told > 1)) {
-        it.told = 0;
-        it.read = now.value;
-        scheduleOnRN(read, now.value);
-      }
-      return more;
+      return it.at > goal || it.top > it.at;
     },
-    [asked, now, state, lit, high, tint, read],
+    [asked, now, state, lit, high, tint, began],
   );
   const go = useInstrument(step);
+  const report = useReading(now, read);
   const put = useCallback(
     (next: number) => {
       "worklet";
+      if (now.value !== next) report();
       now.value = next;
       go();
     },
-    [now, go],
+    [now, go, report],
   );
   const settle = useCallback(
     (next: How) => {

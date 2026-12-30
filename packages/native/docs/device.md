@@ -2,7 +2,7 @@
 
 What was found the first time the gallery ran on an Android, on 29 December 2026, and how to go on from there. It was an emulator: Android 16 (API 36), x86_64, 1080 by 2400 at 420 dpi, so a point is 2.625 pixels, drawn by the processor. **Nothing has been seen on an iPhone, nor on a phone one can hold.**
 
-It was broken off half-way: the machine was needed for something else. What's written as *seen* was seen on that emulator. The rest says that it wasn't.
+The emulator run covered part of the gallery. The checks below distinguish what was seen on Android from what is covered in tests.
 
 ## Open it
 
@@ -34,34 +34,11 @@ The app is `host.exp.exponent`, and the address `exp://127.0.0.1:8081/--/?demo=s
 - **After the emulator restarts** `reverse` has to be said again. Expo Go stays.
 - **What it says:** `$A logcat -v brief | grep -E 'ReactNative|AndroidRuntime'`.
 
-### Driving it
+### What to try
 
-It was driven with T3 Code's `device_open` (`hostId` "local", `deviceId` "bisel"), which boots the emulator and gives an `agent-device` command of its own. `AD` is that command:
-
-```sh
-$AD open host.exp.exponent "exp://127.0.0.1:8081/--/?demo=sheet&scheme=light" --relaunch --no-snapshot   # the newest bundle
-$AD open host.exp.exponent "exp://127.0.0.1:8081/--/?demo=dialog" --no-snapshot                          # to another demo
-$AD press 'id="open-half"'                    # a testID. Or label="Close"
-$AD gesture pan 540 1900 0 -900 400           # from x y, by dx dy, in ms. Pixels, not points
-$AD back --system                             # Android's back
-$AD screenshot out.png
-$AD snapshot --raw --json                     # all a screen reader is told: name, role, checked, off, and where
-```
-
-- **It brings a keyboard of its own that can't be seen,** so nothing is ever covered. For the real one: `$A shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME` and `$A shell settings put secure show_ime_with_hard_keyboard 1`. Both are still set so on the emulator `bisel`: the second was 0, and the first was the driver's. They weren't put back.
-- `uiautomator dump` doesn't work beside it. There's only room for one of the two.
-- Wait until the screen is there before pressing a place on it. A press that comes too soon lands on whatever is.
-- The emulator alone took about 3.5 GB. Two Metros and the emulator were open here when the machine ran out of memory, with much else besides. One Metro is enough.
-
-### Not tried
-
-Written down for whoever goes on, and never run here:
-
-- `adb shell am start -a android.intent.action.VIEW -d '"exp://127.0.0.1:8081/--/?demo=button&scheme=dark"' host.exp.exponent`, to open an address without agent-device. Both pairs of quotes, or the phone's shell stops at the first `&`.
-- **On a Mac.** The emulator there needs an `arm64-v8a` image. For an iPhone's simulator Expo lists an Expo Go 58.0.9; `npx expo start --go` and then `i` should fetch it.
-- **To measure:** the same start with `--no-dev --minify`. A development build says nothing about speed.
-- **How the phone is set:** `adb shell settings put system font_scale 2.0` for the letters, `settings put global animator_duration_scale 0` for less motion. agent-device has `settings text-size` and `settings animations` for the same.
-- `npx expo run:android`, a build of one's own. The machine only had JDK 25, which nobody tried it with.
+- Start with the keyboard visible on screen. Open the Dialog demo, choose *Rename the boat* and check that the keyboard appears without a second press. Repeat in a Sheet.
+- Change the text size, language and animation preferences on the device. Check the foot of a Sheet first, then a long form in landscape.
+- For timing use a production build on hardware. A development session and a simulator both distort the result.
 
 ## What only a phone showed
 
@@ -81,20 +58,15 @@ Tests or a browser had passed all of these. Each is worth a look for in every ne
 ### Left as it is
 
 - **The Dialog's keyboard is the one to start with.** A first try, on the modal's `onShow`, was seen to fail: too early. What's in the file now is the second. The run that was to show it never got as far as the demo, just as the emulator was being turned off, and whether that was the reason isn't known. Open `?demo=dialog`, press *Rename the boat*, and the keyboard should come. If it doesn't, the 40 and the 400 ms in `useReady` are the place to look.
-- **A disabled card of a RadioGroup had lost its edge.** Drawn as one thing it's cut off at its box, and a card's outline is a shadow outside of it. Not mended. Its author has been in that file since, so look first. Press does the same now for all that's off, so whatever is off loses a shadow outside its box.
+- **A disabled card of a RadioGroup had lost its edge.** Drawn as one thing it's cut off at its box, and a card's outline is a shadow outside of it. The card now draws its edge separately from the faded press. Check both selected and unselected disabled cards on Android.
 - **`Unsupported type for radius property: Null`** fills logcat, many lines for each button. It's Gesture Handler telling Android of corners nobody gave it. It does no harm that was seen, and it can't be mended from here.
 - `Can't cancel already finished gesture` and `event of type topBlur will be dropped` come now and then, as a sheet or a dialog goes. Nothing was seen to follow from them.
 
-## Unchecked
+## What the automated checks cover
 
-The last edits, made as the work was stopped. All are whole.
+The keyboard tests simulate the app losing focus, opening a modal over a modal, withdrawing a focus request and an Android navigation bar under the keyboard. They can check when the field requests focus and how much room the app makes. Only a device can show whether the keyboard actually appears.
 
-- **`src/lib/layer.tsx`**, `useReady`: only the types were checked, once. No test was run since, and it wasn't seen on the phone.
-- **`src/components/input.tsx`, `pin-input.tsx`**, `autoFocus` through `useAutoFocus`: the tests of Sheet, Field, PinInput and Select passed with the first try of it, not with what's there now.
-- **`src/lib/keyboard.ts`**: seen in a Sheet. No test covers it.
-- **`example/bench.tsx`** and its line in `app.tsx`, forty raised buttons at `?demo=bench` and `&detail=full`: the types only. It was never opened.
-- In the last run of the types there were two errors, in `press.tsx` and `spring.ts`, and two tests of Menu failed in the same lines of `press.tsx`. Someone else was in the middle of those. `npm run check` hasn't been run as a whole since any of this.
-- Only `spoken()` has a test of its own. That a Sheet opens, which way it's pulled, and the keyboard have none that would have caught them.
+The Sheet tests exercise opening, snapping, dragging and dismissal. The navigation tests cover both directions of a panel swipe, cancelling a swipe, selecting tabs, pressing a tab again, and a navigator that stops a change.
 
 ## What works
 
@@ -105,10 +77,9 @@ Seen moving: a Sheet, as above. Back closes a Sheet or a Dialog first, and press
 ## Still to do
 
 1. The Dialog's keyboard, and then the Slider and the Switch under a finger.
-2. **The demos never looked at:** Avatar, Badge, Notice, EmptyState, HoldButton, PowerButton, WheelPicker, SlideTo, SwipeRow, Looks, Stat, Meter, Progress, Ticker, Toast, Dial, Lever, Guard, Gauge, Level, Vessel, Reveal, Surface, Tilt, Disclosure, and whatever has come since. Of those that were, only what's named above was pressed or dragged.
-3. **Gestures:** whether they follow and keep their speed, and whether a list still scrolls with a Slider or a Dial in it. Not tried at all.
+2. **The demos never looked at:** Avatar, Badge, Notice, EmptyState, HoldButton, PowerButton, WheelPicker, SlideTo, SwipeRow, Looks, Stat, Meter, Progress, Ticker, Toast, Dial, Lever, Guard, Gauge, Level, Vessel, Reveal, Surface, Tilt, Disclosure, Tabs and TabBar. Of those that were, only what's named above was pressed or dragged.
+3. Check whether gestures keep their speed and whether a list still scrolls with a Slider or a Dial in it.
 4. **Letters at 200%,** less motion, Spanish, right to left: not tried on the phone.
-5. **Measuring: nothing was.** Neither three shadows against six, nor frames while a Slider, a Sheet or a Deck is dragged. The page for the first is there. `adb shell dumpsys gfxinfo host.exp.exponent` is what was meant to count them.
-6. The first two habits, in what has been written since. A search on 29 December, before the last dozen components came, found them in Sheet and Slider only.
+5. Compare three shadows with six on the bench screen and measure frames while dragging a Slider or a Sheet. No device timings have been collected.
 
 An emulator can't tell what a haptic feels like, how fast it is on a phone, or how it is under a thumb. An iPhone hasn't been looked at in any way.

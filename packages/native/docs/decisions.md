@@ -1,7 +1,9 @@
-> **Decided by the lead, 29 December 2026. Read this first; it wins over what's below.**
->
-> 1. `react-native-safe-area-context` is a peer dependency. TabBar, Sheet and Toaster use its insets.
-> 2. There is a native-only `Row` (and `RowGroup`) for lists: icon or avatar, title, second line, value, chevron or control. Most screens of a phone are made of it.
-> 3. Everything pressed is Gesture Handler's `Touchable` (or a gesture on the UI thread), never `Pressable` with a shared value from the JavaScript thread.
-> 4. Compare three and six shadow layers for `raised`; ship the fewest that still read as Bisel's edge. An Android emulator is being installed at `~/Android/Sdk` (AVD `bisel`); when `~/Android/Sdk/READY` exists, use it.
-> 5. Expo stays out of the package: haptics, blur and fonts are handed in through `BiselProvider`. The example shows how.
+# Building for phones
+
+- Use the same source tokens as the web components. `npm run tokens -- --check` compares the generated colours with the stylesheet.
+- Keep Expo out of the published package. The app supplies fonts and haptics to `BiselProvider`, and can supply native blur to `Surface` through `pane`.
+- Read safe areas from `react-native-safe-area-context`. TabBar, Sheet and Toaster need the actual insets of the window they occupy.
+- For a list, use `Row` and `RowGroup`. A row can hold an icon, title, detail and a control. Use `SwipeRow` when each row also has actions.
+- Use `Press` for controls. Gesture Handler's Touchable gives immediate feedback while JavaScript is busy. Keep drag calculations on the UI thread.
+- Export a worklet as a `const` with a function expression. The CommonJS build hoists exports of function declarations, then the app's Worklets transform replaces the declarations with assignments. A consumer would receive `undefined`. The packed tests run the same transform on the installed package.
+- A phone gets `detail="few"` by default. Compare the cost of the two shadow settings with the gallery at `?demo=bench` and `?demo=bench&detail=full` in a release build on hardware. The [device notes](device.md) record what has been tried.

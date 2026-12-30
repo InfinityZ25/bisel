@@ -8,7 +8,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import { useTextScale } from "../icons/icon";
 import { along, outline, Shades, stops } from "../lib/glass";
-import { Follow, isShared, placesOf, pull, shareIn, useInstrument, widthOf, zoneAt, type Reading, type Zone } from "../lib/instruments";
+import { Follow, isShared, placesOf, pull, shareIn, useInstrument, useReading, widthOf, zoneAt, type Reading, type Zone } from "../lib/instruments";
 import { black, blend, layersOf, metalOf, sheet, soot, white, type LampTone } from "../lib/metal";
 import { needs } from "../lib/needs";
 import { numberFormat } from "../lib/numbers";
@@ -209,7 +209,7 @@ function draw({ size, lit, window, radius, start, sweep, thick, text }: Plan, { 
 
 /** What the needle has to know of how it was asked for. */
 type How = { min: number; max: number; places: readonly number[] | null; zones: readonly Zone[]; mass: number; tremble: number; peak: number; lit: boolean; figure: boolean; still: boolean };
-type State = { at: number; speed: number; /** The highest it has been, how fast that falls, and how long it still stays. */ top: number; fall: number; left: number; /** How long it's still waking. */ waking: number; clock: number; /** When it last said something, and what. */ shownAt: number; shown: number; readAt: number; read: number; zone: number; pegged: boolean; shake: number };
+type State = { at: number; speed: number; /** The highest it has been, how fast that falls, and how long it still stays. */ top: number; fall: number; left: number; /** How long it's still waking. */ waking: number; clock: number; /** When it last said something, and what. */ shownAt: number; shown: number; zone: number; pegged: boolean; shake: number };
 
 type Told = { show: (value: number) => void; read: (value: number) => void; cross: (zone: number) => void; peg: (end: "min" | "max") => void; shiver: (degrees: number) => void };
 
@@ -225,7 +225,7 @@ function useNeedle(how: How, first: number, wake: boolean, { show, read, cross, 
     (seconds: number) => {
       "worklet";
       const { min, max, places, zones, mass, tremble, peak, lit, figure, still } = asked.value;
-      state.value ??= { at: turned.value, speed: 0, top: turned.value, fall: 0, left: 0, waking: wake && !still ? 0.62 : -1, clock: 0, shownAt: -1, shown: now.value, readAt: 0, read: now.value, zone: -1, pegged: false, shake: 0 };
+      state.value ??= { at: turned.value, speed: 0, top: turned.value, fall: 0, left: 0, waking: wake && !still ? 0.62 : -1, clock: 0, shownAt: -1, shown: first, zone: -1, pegged: false, shake: 0 };
       const it = state.value;
       it.waking -= seconds;
       it.clock += seconds;
@@ -280,23 +280,20 @@ function useNeedle(how: How, first: number, wake: boolean, { show, read, cross, 
         it.shownAt = it.clock;
         scheduleOnRN(show, now.value);
       }
-      if (it.read !== now.value && (rested || it.clock - it.readAt > 1)) {
-        it.read = now.value;
-        it.readAt = it.clock;
-        scheduleOnRN(read, now.value);
-      }
       return !rested || (peak > 0 && Number.isFinite(peak) && it.top > inside);
     },
-    [asked, now, state, turned, high, wake, show, read, cross, peg, shiver],
+    [asked, now, state, turned, high, wake, show, first, cross, peg, shiver],
   );
   const go = useInstrument(step);
+  const report = useReading(now, read);
   const put = useCallback(
     (next: number) => {
       "worklet";
+      if (now.value !== next) report();
       now.value = next;
       go();
     },
-    [now, go],
+    [now, go, report],
   );
   const forget = useCallback(() => {
     "worklet";

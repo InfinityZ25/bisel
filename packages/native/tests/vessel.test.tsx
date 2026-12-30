@@ -1,12 +1,21 @@
 import { act, screen } from "@testing-library/react-native";
 import { createRef } from "react";
+import { Path } from "react-native-svg";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
 import { Text, Vessel, type VesselHandle, type VesselProps } from "@bisel/native";
 
 import { draw, pass, styleOf } from "./setup/screen";
 
-beforeEach(() => jest.useFakeTimers());
+// Jest has no viewport for Reanimated to measure. Keep this vessel on screen.
+jest.mock("react-native-reanimated", () => ({ __esModule: true, ...jest.requireActual("react-native-reanimated"), measure: () => ({ pageY: 0, height: 210 }) }));
+
+// SVG drops Reanimated's test metadata when passing a path to the host view.
+const paths = jest.spyOn(Path.prototype, "render");
+beforeEach(() => {
+  paths.mockClear();
+  jest.useFakeTimers();
+});
 afterEach(() => jest.useRealTimers());
 
 const hidden = { includeHiddenElements: true } as const;
@@ -14,7 +23,8 @@ const drop = "M72 2C84 30 122 58 122 94A50 50 0 0 1 22 94C22 58 60 30 72 2Z";
 const tank = (value: number, more: Partial<VesselProps> = {}) => <Vessel testID="tank" label="Diesel in the day tank" value={value} style={{ width: 210 }} {...more} />;
 /** The line along its surface, as heights from the left to the right. */
 function surface(id = "tank-edge") {
-  const { d } = (screen.getByTestId(id, hidden).props as { jestAnimatedProps: { value: { d: string } } }).jestAnimatedProps.value;
+  const path = paths.mock.contexts.findLast((item: Path) => item.props.testID === id);
+  const { d } = (path!.props as { jestAnimatedProps: { value: { d: string } } }).jestAnimatedProps.value;
   return [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)(?=[QL]|$)/g)].map(([, , y]) => Number(y));
 }
 /** How far one side stands from the other, and more than nothing when the left is the higher. */
@@ -60,8 +70,8 @@ test("pressed on one side it slops to the other, and comes to rest", async () =>
   const hand = createGestureController("tank");
   await act(async () => hand.begin({ x: 30, y: 120 }));
   await pass(120);
-  // Down where the finger is.
-  expect(slope()).toBeLessThan(-8);
+  // The first wave crests on the side that was hit, as on the web.
+  expect(slope()).toBeGreaterThan(8);
   await act(async () => hand.fail({ x: 30, y: 120 }));
   await pass(8000);
   expect(slope()).toBeCloseTo(0);

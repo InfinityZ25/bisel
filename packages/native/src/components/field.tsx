@@ -13,7 +13,7 @@ import { Reveal } from "./room";
 import { Swap } from "./swap";
 import { Text } from "./text";
 
-export { FieldContext, useField };
+export { useField };
 
 export type FieldProps = {
   label: string;
@@ -55,7 +55,8 @@ export function Note({ note, wrong, style }: { note?: string; wrong: boolean; st
 }
 
 /** A label, a control and what to know about it, tied together for the eye and for whoever can't see them. */
-export function Field({ label, hint, error, optional = false, aside, disabled = false, aloud = true, style, children }: FieldProps) {
+export function Field(props: FieldProps) {
+  const { label, hint, error, optional = false, aside, disabled = false, aloud = true, style, children } = props;
   const t = useWords(fieldWords);
   const control = useRef<Goal | null>(null);
   const note = error ?? hint;

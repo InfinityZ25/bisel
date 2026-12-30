@@ -12,7 +12,7 @@ import type { Theme } from "../theme/theme";
 export type Stretch = { from: number; to: number };
 
 /** Where each part starts and ends along `length`, given its share of it. */
-export function pack(shares: readonly number[], length: number, { gap = 2, least = 8, closed = false }: { gap?: number; least?: number; closed?: boolean } = {}): Stretch[] {
+export const pack = (shares: readonly number[], length: number, { gap = 2, least = 8, closed = false }: { gap?: number; least?: number; closed?: boolean } = {}): Stretch[] => {
   "worklet";
   const wide = shares.map((share) => Math.max(0, share) * length);
   const seen = wide.filter((each) => each > 0.05).length;
@@ -29,7 +29,7 @@ export function pack(shares: readonly number[], length: number, { gap = 2, least
     at += size + (size ? gap : 0);
     return { from, to: from + size };
   });
-}
+};
 
 /** A drawing that can't be seen. An empty path would leave the last one there. */
 const NOWHERE = "M0 0";
@@ -43,7 +43,7 @@ const point = (radius: number, angle: number) => {
  * A stretch of ring round 0,0, clockwise from the top, with its corners rounded
  * by `start` at one end and `end` at the other. Lengths are along the middle.
  */
-export function arcPath(from: number, to: number, middle: number, thick: number, start: number, end: number): string {
+export const arcPath = (from: number, to: number, middle: number, thick: number, start: number, end: number): string => {
   "worklet";
   const [inner, outer] = [middle - thick / 2, middle + thick / 2];
   const around = 2 * Math.PI * middle;
@@ -71,7 +71,7 @@ export function arcPath(from: number, to: number, middle: number, thick: number,
     `A${p} ${p} 0 0 1 ${point(reach(inner + p, p), a)}`,
     "Z",
   ].join("");
-}
+};
 export type ChartInks = { /** The main colour, light enough to be seen by night. */ one: string; /** A grey that's told apart from it without seeing its hue. */ two: string };
 
 /**

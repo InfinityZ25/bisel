@@ -45,7 +45,8 @@ test("the needle has mass: it goes past, comes back and rests exactly there", as
   await rerender(engine(1500));
   const places = await watch(1600);
   expect(places[2]).toBeLessThan(0.3);
-  expect(Math.max(...places)).toBeGreaterThan(0.52);
+  // With the same damping as the web the first swing goes about 3% past its target.
+  expect(Math.max(...places)).toBeCloseTo(0.515, 2);
   expect(places.at(-1)).toBeCloseTo(0.5, 5);
 });
 

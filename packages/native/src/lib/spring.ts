@@ -29,7 +29,7 @@ const STEP = 1 / 240;
  * back would stop dead before it turned. With a `velocity` it sets off from where
  * it already stands too, and comes back: that's a nudge.
  */
-export function springTo(to: number, { damping = 1, response = 0.32, velocity, precision = 0.5, still }: Spring = {}, done?: (arrived?: boolean) => void): number {
+export const springTo = (to: number, { damping = 1, response = 0.32, velocity, precision = 0.5, still }: Spring = {}, done?: (arrived?: boolean) => void): number => {
   "worklet";
   return defineAnimation<Springing>(to as unknown as Springing, () => {
     "worklet";
@@ -66,7 +66,7 @@ export function springTo(to: number, { damping = 1, response = 0.32, velocity, p
       },
     } as unknown as Springing;
   }) as unknown as number;
-}
+};
 
 /* Made once, out here: a curve made for each move would be sent to the other thread each time. */
 const eases = { out: Easing.bezier(...curves.out), move: Easing.bezier(...curves.move), drawer: Easing.bezier(...curves.drawer), linear: Easing.linear };
@@ -76,7 +76,7 @@ const eases = { out: Easing.bezier(...curves.out), move: Easing.bezier(...curves
  * for what leaves, and for a colour that becomes another. It does so for everyone. Whoever asked for less motion still
  * sees a fade, so what mustn't move for them is the caller's to say.
  */
-export function easeTo<To extends number | string>(to: To, ms: number, curve: keyof typeof eases = "out", done?: (arrived?: boolean) => void): To extends number ? number : string {
+export const easeTo = <To extends number | string>(to: To, ms: number, curve: keyof typeof eases = "out", done?: (arrived?: boolean) => void): To extends number ? number : string => {
   "worklet";
   return withTiming(to, { duration: ms, easing: eases[curve], reduceMotion: ReduceMotion.Never }, done) as unknown as To extends number ? number : string;
-}
+};

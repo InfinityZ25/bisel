@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { Path, Svg } from "react-native-svg";
@@ -20,7 +20,7 @@ import { needs } from "./needs";
 export type Box = { width: number; height: number };
 
 /** How large something is, asked before it's on the screen, and again whenever that changes. */
-export function useBox() {
+export function useBox(): { ref: RefObject<ComponentRef<typeof View> | null>; box: Box | null; onLayout: (event: LayoutChangeEvent) => void } {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [box, setBox] = useState<Box | null>(null);
   const know = useCallback((width: number, height: number) => setBox((now) => (width > 0 && height > 0 && (now?.width !== width || now.height !== height) ? { width, height } : now)), []);

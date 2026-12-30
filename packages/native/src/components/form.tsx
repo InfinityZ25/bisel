@@ -6,7 +6,7 @@ import { Keyboard, Platform, StyleSheet, View, type TextInputProps, type ViewPro
 import { useTextScale } from "../icons/icon";
 import { announce } from "../lib/announce";
 import { bring, ListContext, type Scroller } from "../lib/bring";
-import type { Goal } from "../lib/field";
+import { FieldContext, type Goal } from "../lib/field";
 import { touch } from "../lib/haptics";
 import { useSteady } from "../lib/own";
 import { attend } from "../lib/reader";
@@ -15,7 +15,7 @@ import { useStill, useTheme, useWords } from "../theme/provider";
 
 import { Button, type ButtonProps } from "./button";
 import { Checkbox } from "./checkbox";
-import { Field, FieldContext, Note, useField, type FieldProps } from "./field";
+import { Field, Note, useField, type FieldProps } from "./field";
 import { Input, SearchInput, Textarea } from "./input";
 import { Notice } from "./notice";
 import { PinInput } from "./pin-input";

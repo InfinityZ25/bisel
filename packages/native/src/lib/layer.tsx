@@ -89,8 +89,8 @@ export function useAutoFocus(field: RefObject<{ focus: () => void } | null>, wan
   useEffect(() => {
     if (!ready || !waits.current) return;
     waits.current = false;
-    field.current?.focus();
-  }, [ready, field]);
+    if (wanted) field.current?.focus();
+  }, [ready, field, wanted]);
   return wanted && !waits.current;
 }
 
@@ -119,7 +119,7 @@ function useReady() {
     const turn = () => setReady(true);
     let soon: ReturnType<typeof setTimeout>;
     const late = setTimeout(turn, 400);
-    const lost = AppState.addEventListener("blur", () => (soon = setTimeout(turn, 40)));
+    const lost = AppState.addEventListener("blur", () => (soon ??= setTimeout(turn, 40)));
     return () => {
       clearTimeout(soon);
       clearTimeout(late);
@@ -139,7 +139,7 @@ function Shown({ layer, label, onBack, children }: LayerProps) {
         {/* A modal is a tree of its own: gestures need a root in each, and so does the way it reads. */}
         <GestureHandlerRootView style={[styles.root, { direction }]} {...(Platform.OS === "web" && ({ dir: direction } as object))}>
           {/* It isn't in the Field it was opened from any more, and what's in it isn't called that. */}
-          <FieldContext value={null}><Ready value={ready}>{children}</Ready></FieldContext>
+          <FieldContext value={null}><Ready value={ready && !layer.entry.leaving}>{children}</Ready></FieldContext>
           {/* On its way out it takes nobody in: a toast that comes as a sheet goes would go with it. */}
           {!layer.entry.leaving && <Host />}
         </GestureHandlerRootView>

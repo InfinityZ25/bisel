@@ -481,7 +481,7 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
   const theme = useTheme();
   const still = useStill();
   const awake = useAwake();
-  const share = between(value / max || 0, 0, 1);
+  const share = max > 0 ? between(value / max || 0, 0, 1) : 0;
   const known = shape === "round" || shape === "bar";
   const bar = shape === "bar";
   const cut = known ? null : (/^\s*path\(\s*["'](.*)["']\s*\)\s*$/s.exec(shape)?.[1] ?? shape);

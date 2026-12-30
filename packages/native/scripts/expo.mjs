@@ -21,5 +21,5 @@ export function run(command, args, options = {}) {
 /** Exports the gallery as it would be published. With `built`, a package's folder, it's made of that instead of the source, and with `twin` of the web's own components. */
 export function exportGallery(platforms, out, { built, twin = false, maps = false } = {}) {
   const env = { ...process.env, CI: "1", EXPO_OFFLINE: "1", EXPO_NO_TELEMETRY: "1", NODE_ENV: "production", ...(built && { BISEL_BUILT: built }), ...(twin && { BISEL_TWIN: "1" }) };
-  run(process.execPath, [fromExample.resolve("expo/bin/cli"), "export", ...platforms.flatMap((platform) => ["--platform", platform]), "--output-dir", out, ...(maps ? ["--source-maps"] : [])], { cwd: example, env });
+  run(process.execPath, [fromExample.resolve("expo/bin/cli"), "export", "--max-workers", "2", ...platforms.flatMap((platform) => ["--platform", platform]), "--output-dir", out, ...(maps ? ["--source-maps"] : [])], { cwd: example, env });
 }
