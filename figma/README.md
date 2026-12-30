@@ -45,3 +45,22 @@ npm run build
 Import the manifest in this folder. For the simulator tests, install Chromium with `npx playwright install chromium` at the repository root, then run `npm run check` and `npm run smoke` in this folder. The smoke check runs the packaged plugin against a simulated Starter file. It checks every family and example, the page order and the plugin's report. The simulator has limits, especially around text layout and prototyping. Check the result in Figma before publishing it as a shared library.
 
 To build the offline preview, run `npm run reference`. To refresh the browser references, run `npm run measure` and then `python3 scripts/gallery.py` with Pillow 10 or later. The [measurement guide](measure/README.md) describes the source captures. A family in `src/families` takes precedence over its captured reference on the next build.
+
+## Turn a reference into an editable family
+
+Start with the [keyboard key](https://github.com/InfinityZ25/bisel/blob/HEAD/figma/src/families/kbd.ts) for a single component or the [checkbox](https://github.com/InfinityZ25/bisel/blob/HEAD/figma/src/families/checkbox.ts) for an interactive one. Run the commands below from `figma` after installing the dependencies above.
+
+1. Find the slug in `site/catalog.ts` at the repository root. Compare the light and dark captures in `gallery` with the web component. Check the dimensions, spacing and colours in `gallery/examples.json`. For details such as focus rings, follow the measurement guide.
+2. Create `src/families/<slug>.ts`. The file name and the slug passed to `export default family({ slug, components, docs })` must match. The build discovers the file and replaces the reference in the plugin. Keep the captures for the offline guide.
+3. Define each main component with `component({ name, says, draw })`. Check `src/promised.ts` for names and properties used by other families. Put the default value first in each variant list. For a text property such as `Label: words("Save", "The action.")`, pass `p.Label` to `text` in `draw` so the designer can change the label on an instance.
+4. Use `row` and `column` for auto layout. Use `use("Button", { Label: "Save" })` to place an instance. Choose named fills, type styles and depths from `npm run family -- --list` so the same drawing works in both schemes. Define `states` for hover and press, and `presses` for changes such as switching on.
+5. In `docs`, point each anatomy label at a named layer that appears in its drawing. Include measurements, a light and dark comparison, an example of a mistake and its correction, two scenes, keyboard behaviour, accessibility notes and code for each supported platform. Where a platform lacks a counterpart, explain what to use there.
+6. Replace `kbd` below with the new slug. The first command draws the family twice on each simulated plan and checks for duplicate components or changed layers. Inspect the pictures in `results/<slug>`, including the Starter pictures ending in `.free.png`. Check long labels, focus outlines and the space between variants.
+
+```sh
+npm run family -- kbd --strict
+npm run check
+npm run smoke
+```
+
+Finally, import the rebuilt plugin into an empty Design file. Pick **Only some**, select the family and build it. Copy an instance outside the generated section, change its text, then build again. The override should survive and the main component should still be linked.
