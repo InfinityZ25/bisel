@@ -1,5 +1,5 @@
-import { example } from "../examples.ts";
-import { type Box, type El, column, ellipse, icon, rect, row, spring, text, use } from "../kit/el.ts";
+import { pair } from "../examples.ts";
+import { type Box, type El, column, ellipse, free, icon, rect, row, spring, text, use } from "../kit/el.ts";
 import { mark } from "../foundations/pages.ts";
 
 /* A joiner's workshop on a Wednesday: what's on the benches, what's late and what goes out. */
@@ -27,7 +27,6 @@ const wide = 824;
 /** Hours on one bench, from eight to six: each piece of work where it is in the day, and the time that's gone. */
 const HOURS = 10;
 const bench = (name: string, who: [string, string], work: [from: number, to: number, what: string, kind: "now" | "done" | "next"][]) => {
-  
   return row(
     { name, w: "fill", h: 52, gap: 0, stroke: "line", strokeW: [1, 0, 0, 0] },
     row({ name: "Bench", w: 120, gap: 8 }, face(...who), text(name, { size: "small", weight: "control", color: "ink-2" })),
@@ -52,21 +51,24 @@ const day = () =>
       { name: "Rows", w: "fill" },
       bench("Bench one", ["IN", "green"], [[8, 10.5, "Two stools", "done"], [10.5, 14, "Alder table: glue the top", "now"], [15, 17.5, "Legs", "next"]]),
       bench("Bench two", ["MA", "orange"], [[8.5, 12, "Bookcase, back panel", "now"], [13, 16.5, "Rush chair, new seat", "next"]]),
-      bench("The saw", ["PS", "blue"], [[8, 9.5, "Ash boards", "done"], [14, 15.5, "Oak for the school", "next"]]),
-      rect({ name: "Now", w: 2, h: 156, at: [120 + (3.4 / HOURS) * wide, 0], fill: "highlight" }),
-      ellipse({ name: "Now, on the line", w: 8, h: 8, at: [117 + (3.4 / HOURS) * wide, -4], fill: "highlight" }),
+      bench("The saw", ["PS", "blue"], [[8, 9.5, "Ash boards", "done"], [14, 15.5, "School oak", "next"]]),
+      free(
+        { name: "Time marker", w: 8, h: 160, at: [116 + (3.4 / HOURS) * wide, -4] },
+        rect({ name: "Now", w: 2, h: 156, at: [3, 4], fill: "highlight" }),
+        ellipse({ name: "11:24", w: 8, h: 8, fill: "highlight" }),
+      ),
     ),
   );
 
 const facts = (list: [string, string][]) => list.map(([Name, Value], i) => use("Fact", { Name, Value, Place: i === 0 ? "First" : i === list.length - 1 ? "Last" : "Middle" }, { name: Name, w: "fill" }));
-const screen = (scheme: "light" | "dark") =>
+const screen = () =>
   row(
-    { name: scheme === "light" ? "By day" : "By night", scheme, w: 1280, h: 800, align: "start", fill: "canvas", radius: "well", clip: true, stroke: "line-strong" },
+    { h: 800, align: "start", fill: "canvas", radius: "well", clip: true, stroke: "line-strong" },
     side(),
     column(
       { name: "Today", w: "fill", h: "fill", pad: [28, 32], gap: 24 },
-      row({ name: "Head", w: "fill", gap: 8 }, column({ name: "Words", gap: 0 }, text("Wednesday", { size: "display" }), text("Three pieces on the benches, one of them late", { color: "ink-3" })), spring(), use("Search input", { Placeholder: "Search jobs" }, { w: 220 }), use("Icon button", { Variant: "Secondary", Icon: "bell" }), use("Button", { Label: "New job", Variant: "Primary", "Show icon": true, Icon: "plus" })),
-      row({ name: "Filters", w: "fill", gap: 8 }, use("Toggle button", { On: "Yes", Label: "Needs attention", "Show icon": true, "Show count": true, Count: "1", Size: "Small" }), use("Toggle button", { Label: "Mine", Size: "Small" }), use("Toggle button", { Label: "Waiting for timber", Size: "Small" })),
+      row({ name: "Head", w: "fill", gap: 8 }, column({ name: "Words", gap: 0 }, text("Wednesday", { size: "display" }), text("Two pieces on the benches, one of them late", { color: "ink-3" })), spring(), use("Search input", { Placeholder: "Search jobs" }, { w: 220 }), use("Icon button", { Variant: "Secondary", Icon: "bell" }), use("Button", { Label: "New job", Variant: "Primary", "Show icon": true, Icon: "plus" })),
+      row({ name: "Filters", w: "fill", gap: 8 }, use("Toggle button", { Label: "Needs attention", Icon: "clock", "Show icon": true, "Show count": true, Count: "1", Size: "Small" }), use("Toggle button", { Label: "Mine", Size: "Small" }), use("Toggle button", { Label: "Waiting for timber", Size: "Small" })),
       row(
         { name: "Work", w: "fill", gap: 20, align: "start" },
         column(
@@ -82,10 +84,12 @@ const screen = (scheme: "light" | "dark") =>
     ),
   );
 
-export default example({
+export default pair({
   key: "workshop",
   name: "A workshop's day",
   says: "A desk app for four people and three benches.",
   needs: ["button", "input", "switch", "card"],
-  draw: () => column({ w: 2720, pad: 60, gap: 40, fill: "canvas" }, column({ name: "Words", gap: 6 }, text("A workshop's day", { size: "docs/title" }), text("A desk app for four people and three benches. One main button, one thing that's late, and what's happening now in full colour.", { size: "docs/lead", color: "ink-2" })), row({ name: "Both", gap: 40, align: "start" }, screen("light"), screen("dark"))),
+  width: 1280,
+  lesson: "Move the time marker across all three benches. It sits above the rows so it can cross a job without changing its width.",
+  screen,
 });

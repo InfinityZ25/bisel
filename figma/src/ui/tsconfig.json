@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
-  "compilerOptions": { "target": "ES2022", "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["@figma/plugin-typings"] },
-  "include": ["window.ts", "messages.ts", "../globs.d.ts"],
+  "compilerOptions": { "target": "ES2022", "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [] },
+  "include": ["window.ts", "messages.ts"],
   "exclude": []
 }

@@ -11,9 +11,14 @@
   "scripts": {
     "sim": "node sim/cli.ts",
     "sim:schema": "node sim/schema/generate.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/sim/plugin",
-    "test": "node --test \"test/**/*.test.ts\"",
-    "check": "npm run typecheck && npm test"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/sim/plugin && tsc -p src && tsc -p src/ui && tsc -p measure",
+    "test": "node --test --test-concurrency=2 \"test/**/*.test.ts\"",
+    "check": "npm run typecheck && npm test",
+    "build": "node scripts/build.ts --no-parts",
+    "family": "node scripts/family.ts",
+    "measure": "node measure/reference.ts",
+    "smoke": "npm run build && node scripts/smoke.ts",
+    "reference": "node scripts/family.ts crossing recording seeds workshop --only page --scale 0.75 && node scripts/preview.ts"
   },
   "devDependencies": {
     "@figma/plugin-typings": "1.143.0",

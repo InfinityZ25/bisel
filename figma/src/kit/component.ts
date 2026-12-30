@@ -254,7 +254,8 @@ function layOut(set: ComponentSetNode, def: Def, variants: Map<string, Component
   const lines = (of: string[]) => [...new Map(variantsOf(def).map((variant) => [nameOf(pick(variant, of)), pick(variant, of)])).values()];
   const [columns, rows] = [lines(across), lines(down)];
   const at = (column: Record<string, string>, row: Record<string, string>) => variants.get(nameOf(Object.fromEntries(axes.map((axis) => [axis, column[axis] ?? row[axis]!]))));
-  const wide = columns.map((column) => Math.max(...rows.map((row) => at(column, row)?.width ?? 0)));
+  // Even a small mark needs room above it for its column heading.
+  const wide = columns.map((column) => Math.max(columns.length > 1 ? 64 : 0, ...rows.map((row) => at(column, row)?.width ?? 0)));
   const high = rows.map((row) => Math.max(...columns.map((column) => at(column, row)?.height ?? 0)));
   const grid: Grid = { down: [], across: [], w: AIR, h: 0 };
   let y = AIR;
@@ -263,7 +264,7 @@ function layOut(set: ComponentSetNode, def: Def, variants: Map<string, Component
     columns.forEach((column, c) => {
       const node = at(column, row);
       if (node) {
-        put(node, "x", round(x));
+        put(node, "x", round(x + (wide[c]! - node.width) / 2));
         put(node, "y", round(y + (high[r]! - node.height) / 2));
       }
       if (!r) grid.across.push({ variant: column, x, w: wide[c]! });

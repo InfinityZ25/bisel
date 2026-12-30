@@ -3,7 +3,6 @@ import { colours, numbers, times } from "../data/tokens.ts";
 import { moves, settled, springs } from "../data/motion.ts";
 import { type as sizes } from "../data/styles.ts";
 import { icons } from "../data/icons.ts";
-import type { Family } from "../kit/define.ts";
 import { type Box, type El, type TextSaid, column, ellipse, free, icon, line, path, rect, row, text, there, use, zoomed } from "../kit/el.ts";
 import { file, round } from "../kit/file.ts";
 import { depths, faces } from "../data/styles.ts";
@@ -296,7 +295,7 @@ export const start = (families: number, layout: Layout): Box => {
         { name: "What", w: "fill" },
         ...([
           ["Foundations", "Colour, type, corners and space, depth, motion and icons. Read Depth and edge first: the rest follows from it."],
-          ["Components", layout === "few" ? "All on one page, a line for each group. Every section is a component with its anatomy, its measures, what to do and what not to." : "A page for each, with its anatomy, its measures, what to do and what not to."],
+          ["Components", layout === "few" ? "One row per group. Look in Assets for editable components. The other sections show captured examples, measurements and linked colour swatches." : "One page per family. Look in Assets for editable components. The other pages show captured examples, measurements and linked colour swatches."],
           ["Examples", "Whole screens made only of what's here, from apps that don't exist."],
           ["Parts of these pages", "What these pages are made of. Nothing you need, and they stay out of the library."],
         ] as const).map(([name, says]) => lined(name, text(name, { weight: "control", w: 180 }), text(says, { color: "ink-2", w: "fill" }))),
@@ -307,7 +306,7 @@ export const start = (families: number, layout: Layout): Box => {
   );
 };
 
-export function foundationPages(families: Family[], layout: Layout): { key: string; name: string; draw: () => Box }[] {
+export function foundationPages(families: { slug: string }[], layout: Layout): { key: string; name: string; draw: () => Box }[] {
   return [
     { key: "cover", name: "Cover", draw: cover },
     { key: "start", name: "Start here", draw: () => start(families.length, layout) },
@@ -320,4 +319,3 @@ export function foundationPages(families: Family[], layout: Layout): { key: stri
   ];
 }
 export const partsPage = (): Box => page(header("Parts of these pages", "What the pages here are made of. Change one and it changes on all of them.", "component.jcedeno.us", "Parts"), ...parts.map((def) => column({ name: def.name, w: "fill", gap: 12 }, small(def.says), there(def.name))));
-

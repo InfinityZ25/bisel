@@ -99,7 +99,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: figma/package-lock.json }
       - run: npm ci && npx playwright install --with-deps chromium
-      - run: npm ci && npm run check && npm run smoke
+      - run: npm ci && npm run check && npm run smoke && npm run reference
         working-directory: figma
       - uses: actions/upload-artifact@v7
         with:
@@ -108,4 +108,6 @@ jobs:
             figma/manifest.json
             figma/dist/code.js
             figma/dist/ui.html
+            figma/dist/Bisel.html
             figma/README.md
+            figma/LICENSE

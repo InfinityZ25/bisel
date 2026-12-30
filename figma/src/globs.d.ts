@@ -7,3 +7,7 @@ declare module "examples:all" {
   const examples: import("./examples.ts").Example[];
   export default examples;
 }
+declare module "guides:all" {
+  const guides: import("./docs/gallery.ts").Guide[];
+  export default guides;
+}

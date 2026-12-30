@@ -196,12 +196,13 @@ export function pageFor({ components, docs }: Family, entry: CatalogEntry): Box 
 
 /** "↓ or ↑", "Home, End" and "Alt ← →" as keys, with the words between them as words. */
 function keysIn(said: string): El[] {
+  const keyNames: Record<string, string> = { "←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "⌘": "Command" };
   let n = 0;
   return said.split(/(\s*,\s*|\s+or\s+|\s+and\s+)/).flatMap((bit): El[] => {
     const word = bit.trim();
     if (word === "," || !word) return [];
     if (word === "or" || word === "and") return [text(word, { name: `${word} ${++n}`, size: "small", color: "ink-3" })];
     const arrows = /^[←→↑↓\s]+$/.test(word) ? word.split(/\s+/) : [word];
-    return arrows.map((one) => use(".Key", { Key: one }, { name: `Key ${++n}` }));
+    return arrows.map((one) => use(".Key", { Key: keyNames[one] ?? one }, { name: `Key ${++n}` }));
   });
 }

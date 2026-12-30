@@ -54,7 +54,7 @@ function list() {
     if (!fit.length) continue;
     const count = fit.filter(({ key }) => picked.has(key)).length;
     add(tick(name, count === fit.length, count > 0 && count < fit.length, (on) => (fit.forEach(({ key }) => (on ? picked.add(key) : picked.delete(key))), again()), count ? `${count} of ${fit.length}` : ""), true);
-    for (const item of fit) add(tick(item.name, picked.has(item.key), false, (on) => (on ? picked.add(item.key) : picked.delete(item.key), again())));
+    for (const item of fit) add(tick(item.name, picked.has(item.key), false, (on) => (on ? picked.add(item.key) : picked.delete(item.key), again()), item.reference ? "Reference" : name === "Examples" ? "Screen" : "Editable"));
   }
   if (!into.children.length) into.append(Object.assign(document.createElement("p"), { className: "hint", textContent: `Nothing’s called “${wanted}”.`, style: "padding:24px" }));
   into.scrollTop = at;

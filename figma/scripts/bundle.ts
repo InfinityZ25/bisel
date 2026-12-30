@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Plugin, transform } from "esbuild";
+import { type Plugin } from "esbuild";
 
 export const here = fileURLToPath(new URL("..", import.meta.url));
 export const source = join(here, "src");
@@ -46,24 +46,29 @@ export async function chosen(only: string[] | null) {
     for (const one of screens) for (const name of asks(one.text)) if (maker.has(name)) take(maker.get(name)!);
     own = families.filter((one) => wanted.has(one));
   }
-  // One that somebody's in the middle of writing doesn't stop the others.
-  const sound: Found[] = [];
-  for (const one of own) {
-    try {
-      await transform(one.text, { loader: "ts" });
-      sound.push(one);
-    } catch (error) {
-      if (only?.includes(one.slug)) throw error;
-      console.warn(`${one.slug} is left out: ${(error as Error).message.split("\n")[1] ?? "it can't be read"}`);
-    }
-  }
-  return { families: sound, examples: screens };
+  return { families: own, examples: screens, gallery: !only };
 }
 
 /** "families:all" is every one of them, in one array. */
-export const globs = (all: { families: Found[]; examples: Found[] }): Plugin => ({
+export const globs = (all: { families: Found[]; examples: Found[]; gallery?: boolean }): Plugin => ({
   name: "globs",
   setup(build) {
+    build.onResolve({ filter: /^guides:all$/ }, ({ path }) => ({ path, namespace: "guides" }));
+    build.onLoad({ filter: /.*/, namespace: "guides" }, () => {
+      if (!all.gallery) return { contents: "[]", loader: "json" };
+      const folder = join(here, "gallery");
+      const demos = JSON.parse(readFileSync(join(folder, "examples.json"), "utf8"), (key, value) => {
+        if (key !== "views" || !value) return value;
+        for (const view of Object.values(value) as { file?: string; bytes: string }[]) {
+          view.bytes = readFileSync(join(folder, view.file!)).toString("base64");
+          delete view.file;
+        }
+        return value;
+      });
+      const editable = new Set(all.families.map(({ slug }) => slug));
+      const guides = Object.keys(demos).filter((slug) => !editable.has(slug)).map((slug) => ({ slug, demos: demos[slug] }));
+      return { contents: JSON.stringify(guides), loader: "json" };
+    });
     build.onResolve({ filter: /^(families|examples):all$/ }, ({ path }) => ({ path, namespace: "globs" }));
     build.onLoad({ filter: /.*/, namespace: "globs" }, ({ path }) => {
       const list = all[path.split(":")[0] as "families" | "examples"];
@@ -80,4 +85,3 @@ export function checked(code: string, name: string) {
   if (found) throw new Error(`Figma won't load ${name}: it takes “${code.slice(Math.max(0, found.index - 40), found.index + 20)}” for an import`);
   return code;
 }
-

@@ -63,6 +63,7 @@ export function paints(said: Paint | Paint[], ctx: Ctx): SceneNodePaint[] {
   return (Array.isArray(said) ? said : [said]).flatMap((one): SceneNodePaint[] => {
     if (typeof one === "string") return [solid(one, ctx)];
     if ("face" in one) return shown(faceStyle(one.face, ctx).paints as Paint_[], ctx);
+    if ("image" in one) return [{ type: "IMAGE", imageHash: figma.createImage(figma.base64Decode(one.image)).hash, scaleMode: "FIT" }];
     if ("hex" in one) {
       const { a, ...color } = rgba(one.hex);
       return [{ type: "SOLID", color, opacity: round(a) }];

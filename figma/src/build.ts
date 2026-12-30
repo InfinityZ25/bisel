@@ -5,6 +5,7 @@
 import { catalog } from "./data/catalog.ts";
 import { icons } from "./data/icons.ts";
 import { DOCS, parts } from "./docs/parts.ts";
+import { gallery, type Guide } from "./docs/gallery.ts";
 import { pageFor } from "./docs/page.ts";
 import type { Example } from "./examples.ts";
 import { foundationPages, partsPage } from "./foundations/pages.ts";
@@ -21,11 +22,11 @@ import { breathe, file, missing, settleKeys } from "./kit/file.ts";
 import { FOUNDATIONS, PARTS, START, placesOf } from "./pages.ts";
 import type { Choice, Progress, Result } from "./said.ts";
 
-export async function build(families: Family[], examples: Example[], choice: Choice, tell: (now: Progress) => void = () => {}): Promise<Result> {
+export async function build(families: Family[], examples: Example[], choice: Choice, tell: (now: Progress) => void = () => {}, guides: Guide[] = []): Promise<Result> {
   let step = "Getting ready";
   let share = 0;
   const say = (detail = "") => tell({ share, step, detail });
-  const places = placesOf(catalog, families, examples);
+  const places = placesOf(catalog, [...families, ...guides], examples);
   const sheet = await begin([DOCS, ...families], places, choice.layout, say);
   const { layout } = sheet;
 
@@ -46,7 +47,7 @@ export async function build(families: Family[], examples: Example[], choice: Cho
         await drawIn(await sheet.frame(PARTS.key, PARTS.name), partsPage());
       }],
     );
-    if (choice.foundations !== "ground") for (const { key, name, draw } of foundationPages(families, layout)) steps.push([
+    if (choice.foundations !== "ground") for (const { key, name, draw } of foundationPages([...families, ...guides], layout)) steps.push([
         name,
         2,
         async () => {
@@ -73,6 +74,12 @@ export async function build(families: Family[], examples: Example[], choice: Cho
         await drawIn(await sheet.frame(entry.slug, entry.name), pageFor(family, entry));
       },
     ]);
+  }
+  for (const { slug, demos } of guides) {
+    if (!wanted(slug)) continue;
+    const entry = catalog.find((one) => one.slug === slug);
+    if (!entry) throw new Error(`Unknown gallery entry ${slug}`);
+    steps.push([entry.name, 1, async () => drawIn(await sheet.frame(slug, entry.name), gallery(entry, demos))]);
   }
   for (const { key, name, draw } of screens) steps.push([name, 3, async () => drawIn(await sheet.frame(key, name), draw())]);
   steps.push(["Setting it out", 1, () => setOut(sheet)]);

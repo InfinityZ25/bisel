@@ -1,4 +1,5 @@
 /* The plugin as Figma starts it: a window, and what's done when it asks. */
+import guides from "guides:all";
 import { catalog } from "./data/catalog.ts";
 import { build } from "./build.ts";
 import { Stopped, stop } from "./kit/file.ts";
@@ -11,8 +12,9 @@ const tell = (message: ToWindow) => figma.ui.postMessage(message);
 figma.showUI(__html__, { width: 400, height: 640, themeColors: true, title: "Bisel" });
 
 function hello() {
-  const drawn = new Set(families.map(({ slug }) => slug));
-  const groups = [...new Set(catalog.map(({ group }) => group))].map((group) => ({ name: group, items: catalog.filter((one) => one.group === group && drawn.has(one.slug)).map(({ slug, name }) => ({ key: slug, name })) })).filter(({ items }) => items.length);
+  const drawn = new Set([...families, ...guides].map(({ slug }) => slug));
+  const references = new Set(guides.map(({ slug }) => slug));
+  const groups: Extract<ToWindow, { type: "hello" }>["groups"] = [...new Set(catalog.map(({ group }) => group))].map((group) => ({ name: group, items: catalog.filter((one) => one.group === group && drawn.has(one.slug)).map(({ slug, name }) => ({ key: slug, name, reference: references.has(slug) })) })).filter(({ items }) => items.length);
   if (examples.length) groups.push({ name: "Examples", items: examples.map(({ key, name }) => ({ key, name })) });
   let before: { at: string } | null = null;
   try {
@@ -54,7 +56,7 @@ async function run(choice: Choice) {
       if (Date.now() - last < 60 && progress.share < 1) return;
       last = Date.now();
       tell({ type: "progress", ...progress });
-    });
+    }, guides);
     figma.root.setPluginData("bisel:last", JSON.stringify({ at: new Date().toISOString() }));
     tell({ type: "done", ...result, took: Date.now() - started });
     if (choice.what === "all" && result.drawn[0]) await go(result.drawn[0].id);

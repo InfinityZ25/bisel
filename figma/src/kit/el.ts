@@ -26,7 +26,8 @@ export type Paint =
   /** A colour at a share of itself. It doesn't follow its variable, so only for light in a picture. */
   | { colour: Token; share: number }
   /** A colour that's worked out, for a picture of colours. Never in a component. */
-  | { hex: string };
+  | { hex: string }
+  | { image: string };
 
 export interface Shadow {
   inset?: boolean;
