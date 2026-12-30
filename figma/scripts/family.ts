@@ -199,6 +199,8 @@ if (values.pictures) {
   // --- Beside the real one ---
 
   const paid = builds.at(-1)!;
+  const requestedComparison = values.only?.startsWith("like-");
+  let matched = false;
   for (const slug of own) {
     const path = join(here, `src/families/${slug}.like.ts`);
     if (!existsSync(path)) continue;
@@ -208,10 +210,16 @@ if (values.pictures) {
     for (const [name, draw] of Object.entries(like)) {
       const from = name.includes("/") ? name : `${slug}/${name}`;
       if (values.only && !`like-${from}`.includes(values.only)) continue;
+      matched = true;
       const scores: string[] = [];
       for (const scheme of ["light", "dark"] as const) {
         const reference = join(here, "reference", `${from}-${scheme}`);
-        if (!existsSync(`${reference}.png`)) continue;
+        if (!existsSync(`${reference}.png`) || !existsSync(`${reference}.json`)) {
+          const message = `${from} in ${scheme} has no reference. Run npm run measure -- ${from.split("/")[0]}`;
+          if (requestedComparison) fail(message);
+          else console.log(`· Skipped comparison: ${message}`);
+          continue;
+        }
         const { picture: size } = JSON.parse(readFileSync(`${reference}.json`, "utf8")) as { picture: { width: number; height: number; scale: number } };
         const frame = paid.figma.createFrame();
         page.appendChild(frame);
@@ -224,11 +232,13 @@ if (values.pictures) {
         if (score < 95) console.log(`  ${to}: ${different}% of its pixels look different`);
         frame.remove();
       }
+      if (!scores.length) continue;
       const least = Math.min(...scores.map((one) => Number(one.split(" ")[1])));
       if (least < 90) fail(`${from} isn't like the real one: ${scores.join(", ")} of 100`);
-      else console.log(`✓ ${from} beside the real one: ${scores.join(", ")} of 100`);
+      else if (scores.length === 2) console.log(`✓ ${from} beside the real one: ${scores.join(", ")} of 100`);
     }
   }
+  if (requestedComparison && !matched) fail(`No comparison matched ${values.only}`);
 }
 for (const said of new Set(askedOf.flatMap(([name, props]) => Object.entries(props).map(([prop, value]) => {
   const has = promised[name];

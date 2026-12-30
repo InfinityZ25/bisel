@@ -101,6 +101,8 @@ jobs:
       - run: npm ci && npx playwright install --with-deps chromium
       - run: npm ci && npm run check && npm run smoke && npm run reference
         working-directory: figma
+      - run: npm run measure -- button && npm run family -- button --only like-button/variants --strict
+        working-directory: figma
       - uses: actions/upload-artifact@v7
         with:
           name: bisel-figma

@@ -20,6 +20,7 @@ export const root = resolve(import.meta.dirname, "../../..");
 export const work = process.env.BISEL_MEASURE ?? join(tmpdir(), "bisel-work/measure");
 const src = resolve(root, "src");
 const demos = resolve(root, "site/demos");
+const dist = resolve(root, "dist");
 
 const files = (folder: string) => (readdirSync(folder, { recursive: true, withFileTypes: true })).filter((each) => each.isFile() && !each.parentPath.includes("/.bisel")).map((each) => join(each.parentPath, each.name)).sort();
 function key(file?: string) {
@@ -72,6 +73,8 @@ function subject(to: string, file?: string): Plugin {
     },
     transform(text, id) {
       const at = id.split("?")[0];
+      // Even one demo using the prebuilt package gets different class names from the measurement stylesheet.
+      if (at.startsWith(`${dist}/`)) this.error("The measurement page must import @bisel/react from src/index.ts. Check the Vite alias before replacing the references.");
       if (!/\.tsx?$/.test(at) || !at.startsWith(`${src}/`)) return;
       return { code: says(text).map((part) => `import ${JSON.stringify(join(sheets, `${part}.css`))};\n`).join("") + rename(text, at.slice(src.length + 1)), map: null };
     },
@@ -95,7 +98,7 @@ export async function bench(file?: string): Promise<string> {
     root: import.meta.dirname,
     logLevel: "error",
     plugins: [subject(making, file), tailwindcss()],
-    resolve: { alias: { bisel: resolve(src, "index.ts") }, dedupe: ["react", "react-dom"] },
+    resolve: { alias: { "@bisel/react": resolve(src, "index.ts") }, dedupe: ["react", "react-dom"] },
     build: { outDir: join(making, "page"), emptyOutDir: true, target: "esnext", minify: false, cssMinify: false, modulePreload: false, chunkSizeWarningLimit: 1e6 },
   });
   if (existsSync(to)) rmSync(making, { recursive: true });
