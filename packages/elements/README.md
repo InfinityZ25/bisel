@@ -48,6 +48,8 @@ To register the whole set, use `import "@bisel/elements"` in place of the indivi
 
 ## Attributes, properties and events
 
+Three React props rely on React values and are omitted from the custom elements. They are `wrap` on `bisel-tab-bar`, `link` on `bisel-provider` and `form` on `bisel-panel`.
+
 Write a name like `maxHeight` as `max-height` in HTML. A flag such as `loading` is on when present, and `loading="false"` turns it off. Use closing tags in HTML.
 
 ```html
@@ -173,4 +175,4 @@ npx bisel-elements draw dist --check
 
 `--check` writes nothing and exits with status 1 if a page would change. Use `-` for standard input.
 
-[How to build and test the package](CONTRIBUTING.md) · MIT
+[How to build and test the package](https://github.com/InfinityZ25/bisel/blob/HEAD/packages/elements/CONTRIBUTING.md) · MIT

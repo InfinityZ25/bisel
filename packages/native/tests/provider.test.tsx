@@ -112,4 +112,3 @@ test("says something aloud", async () => {
   announce("");
   expect(said.mock.calls).toEqual([["It arrived"]]);
 });
-

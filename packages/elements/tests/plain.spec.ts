@@ -298,4 +298,3 @@ test("copies, moves and leaving: cloneNode of it and of what it's in, out of the
   const whole = [1, 2, "Foot", "Copied", "Close it"];
   expect(counts).toEqual({ first: whole, second: whole, third: whole, kept: true, gone: 0, back: whole });
 });
-

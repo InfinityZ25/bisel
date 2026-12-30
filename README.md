@@ -27,10 +27,10 @@ React is the source of the web components. Use the React package directly in Rea
 | Where you work | What to use |
 | --- | --- |
 | React 19 | `@bisel/react`, described below |
-| HTML, Vue, Svelte and other web frameworks | [Custom elements](packages/elements/README.md), built from the same components |
-| React Native and Expo | [Native preview](packages/native/README.md), with a gallery for iOS and Android |
-| Figma | [Design kit](figma/README.md), including a three-page layout for Starter |
-| Other design tools | [Design tokens](tokens/tokens.resolver.json) for light and dark themes |
+| HTML, Vue, Svelte and other web frameworks | [Custom elements](https://github.com/InfinityZ25/bisel/blob/HEAD/packages/elements/README.md), built from the same components |
+| React Native and Expo | [Native preview](https://github.com/InfinityZ25/bisel/blob/HEAD/packages/native/README.md), with a gallery for iOS and Android |
+| Figma | [Design kit](https://github.com/InfinityZ25/bisel/blob/HEAD/figma/README.md), including a three-page layout for Starter |
+| Other design tools | [Design tokens](https://github.com/InfinityZ25/bisel/blob/HEAD/tokens/tokens.resolver.json) for light and dark themes |
 
 ## Install
 
