@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, createContext, isValidElement, use, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, use, useCallback, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type RefObject } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View, type AccessibilityActionEvent, type AccessibilityActionInfo, type Role, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay } from "react-native-reanimated";
@@ -8,6 +8,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "../icons";
 import type { IconType } from "../icons/icon";
+import { bring, ListContext } from "../lib/bring";
 import { touch } from "../lib/haptics";
 import { wordsOf } from "../lib/names";
 import { needs } from "../lib/needs";
@@ -54,7 +55,7 @@ const Level = createContext<Level>({ close: () => {}, sub: null, enter: () => {}
  * the end and lies over the first. One number says where they are, so a finger
  * can take it back, or catch it on its way.
  */
-function Pages({ label, close, testID, children }: { label: string; close: () => void; testID?: string; children: ReactNode }) {
+function Pages({ label, close, deep, testID, children }: { label: string; close: () => void; /** The way back, while the second is in view. */ deep: RefObject<(() => void) | null>; testID?: string; children: ReactNode }) {
   const t = useWords(menuWords);
   const { motion } = useTheme();
   const styles = useStyles();
@@ -64,6 +65,7 @@ function Pages({ label, close, testID, children }: { label: string; close: () =>
   const [sub, setSub] = useState<string | null>(null);
   const [page, setPage] = useState<Page | null>(null);
   const inside = sub !== null;
+  const list = use(ListContext);
 
   /** 0 is the first page and 1 the second. */
   const at = useSharedValue(0);
@@ -87,12 +89,15 @@ function Pages({ label, close, testID, children }: { label: string; close: () =>
       if (there && !inside) scheduleOnRN(gone);
     };
     at.value = still ? easeTo(inside ? 1 : 0, motion.enter, "out", after) : springTo(inside ? 1 : 0, { ...motion.springs.glide, precision: 0.001, still }, after);
+    // A long first page may have been scrolled, and the second begins at its top.
+    bring(inside ? back.current : entry.current, list?.current, { still });
     // A phone has to have drawn it first, and a browser would go and meet what's still on its way in.
     const timer = setTimeout(() => attend(inside ? back.current : entry.current, { quiet: true }), web ? 0 : 60);
     return () => clearTimeout(timer);
   }, [inside]);
 
   const leave = useSteady(() => setSub(null));
+  useImperativeHandle(deep, () => (inside ? leave : null)!, [inside, leave]);
   /** Caught on its way out and let go again near its place, it's the one in view after all. */
   const stay = useSteady(() => page && setSub(page.id));
   const there = page !== null;
@@ -179,9 +184,10 @@ const menuWords = { back: say.back };
 
 /** The sheet of a menu, whatever has opened it. */
 function MenuSheet({ label, open, close, testID, children }: { label: string; open: boolean; close: () => void; testID?: string; children: ReactNode }) {
+  const deep = useRef<(() => void) | null>(null);
   return (
-    <Sheet open={open} onClose={close} title={label} flush>
-      <Pages label={label} close={close} testID={testID && `${testID}-pages`}>{children}</Pages>
+    <Sheet open={open} onClose={close} onBack={() => (deep.current ?? close)()} title={label} flush>
+      <Pages label={label} close={close} deep={deep} testID={testID && `${testID}-pages`}>{children}</Pages>
     </Sheet>
   );
 }

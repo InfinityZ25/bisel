@@ -7,6 +7,7 @@
 import type { PropRef } from "./define.ts";
 
 import { nice } from "../said.ts";
+import { simple } from "./path.ts";
 
 /** A colour by its token: "ink-2". */
 export type Token = string;
@@ -20,6 +21,8 @@ export type Paint =
   | { linear: number; stops: Stop[] }
   /** Round, from its middle out. `at` is where the middle is, from 0 to 1, and `reach` how far it goes, both in shares of the box. */
   | { radial: { at: [number, number]; reach: [number, number] }; stops: Stop[] }
+  /** Round its middle, with the clock, from so many degrees: 0 begins at the top, as CSS counts it. */
+  | { angular: number; stops: Stop[] }
   /** A colour at a share of itself. It doesn't follow its variable, so only for light in a picture. */
   | { colour: Token; share: number }
   /** A colour that's worked out, for a picture of colours. Never in a component. */
@@ -62,6 +65,8 @@ export interface Placed {
   /** Degrees, as CSS turns: with the clock. */
   turn?: number;
   blend?: BlendMode;
+  /** What comes after it in the same box is only seen inside its shape: liquid in a glass, a picture in a star. It isn't seen itself. Put it first, in a box of its own that's `free`. */
+  mask?: boolean;
   /** This many times its own size, with everything in it. Only its colours are still bound, so it's for looking at. */
   zoom?: number;
 }
@@ -125,8 +130,14 @@ export interface Run {
 export interface TextSaid extends Placed {
   /** One of the seven sizes, or a style of its own as "docs/title". */
   size?: string;
+  /** Pixels and the line's height, and how far apart the letters are in per cent: only for what the library itself draws in a size of its own, like a clock's figures. `size` still says whose letters. */
+  px?: [size: number, line: number, spacing?: number];
   weight?: Weight;
-  color?: Token;
+  /** A token, or any paint: words can be lit from one side. */
+  color?: Paint;
+  /** Light behind the letters, or under them. */
+  shadows?: Shadow[];
+  blur?: number;
   align?: "start" | "center" | "end";
   /** It ends in three dots after this many. */
   lines?: number;
@@ -150,7 +161,7 @@ export interface ShapeSaid extends Placed, Dressed {
 export interface Shape extends ShapeSaid {
   kind: "shape";
   shape: "rect" | "ellipse" | "path";
-  /** An outline: M, L, C, Q and Z, all from the corner of what holds it. */
+  /** An outline, all of it from the corner of what holds it. */
   d?: string;
 }
 
@@ -210,8 +221,10 @@ export const icon = (name: Icon["icon"], how: IconSaid = {}): Icon => ({ kind: "
 export const use = (of: Use["of"], props: Use["props"] = {}, how: UseSaid = {}): Use => ({ kind: "use", of, props: Object.fromEntries(Object.entries(props).map(([key, value]) => [key, typeof value === "string" && !/[<{=]/.test(value) && /\s/.test(value) ? nice(value) : value])), ...how });
 export const rect = (said: ShapeSaid): Shape => ({ kind: "shape", shape: "rect", ...said });
 export const ellipse = (said: ShapeSaid): Shape => ({ kind: "shape", shape: "ellipse", ...said });
-/** An outline of your own, from data: work out where it goes, never draw it by eye. */
-export const path = (d: string, said: ShapeSaid): Shape => ({ kind: "shape", shape: "path", d, ...said });
+/** Whatever comes after this one in the same box is only seen inside it. */
+export const masked = (shape: Shape): Shape => ({ ...shape, mask: true, ...(shape.fill === undefined ? { fill: "ink" } : {}) });
+/** An outline of your own, from data: work out where it goes, never draw it by eye. Whatever an SVG has in its `d` will do. */
+export const path = (d: string, said: ShapeSaid): Shape => ({ kind: "shape", shape: "path", d: simple(d), ...said });
 /** A straight line. */
 export const line = (from: [number, number], to: [number, number], said: ShapeSaid): Shape => path(`M ${from.join(" ")} L ${to.join(" ")}`, said);
 /** A component's own set, to be shown on its page. There's one, so say it once. */

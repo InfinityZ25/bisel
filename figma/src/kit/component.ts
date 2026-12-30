@@ -19,7 +19,12 @@ export interface Built {
 }
 
 const built = new Map<string, Promise<Built>>();
-onOpen.push(() => built.clear());
+/** Those that are being made now, each for the one before it. */
+const making: string[] = [];
+onOpen.push(() => {
+  built.clear();
+  making.length = 0;
+});
 
 // --- Variants ---
 
@@ -61,7 +66,11 @@ export function keyIn(one: Built, prop: string) {
 /** The component, made if it isn't there and put right if it is. Once in a run. */
 export function ensure(def: Def): Promise<Built> {
   let promise = built.get(def.name);
-  if (!promise) built.set(def.name, (promise = make(def)));
+  if (!promise) {
+    making.push(def.name);
+    promise = make(def).finally(() => void making.pop());
+    built.set(def.name, promise);
+  } else if (making.includes(def.name)) throw new Error(`${[...making.slice(making.indexOf(def.name)), def.name].join(" needs ")}, so neither can be made first. One of them has to take the other in a slot, or draw its own`);
   return promise;
 }
 
@@ -182,7 +191,7 @@ async function properties(node: ComponentNode | ComponentSetNode, def: Def, tied
       if (now[key]!.defaultValue !== initial) node.editComponentProperty(key, { defaultValue: initial });
     } else {
       if (key) node.deleteComponentProperty(key);
-      const liked = type === "INSTANCE_SWAP" ? { preferredValues: await Promise.all((from ?? LIKED).map(async (name) => ({ type: "COMPONENT" as const, key: ((await figma.getNodeByIdAsync(await componentId(name))) as ComponentNode).key }))) } : undefined;
+      const liked = type === "INSTANCE_SWAP" ? { preferredValues: await likedOf(from ?? LIKED) } : undefined;
       keys.set(prop, node.addComponentProperty(prop, type, initial, liked));
     }
   }
@@ -210,6 +219,14 @@ async function properties(node: ComponentNode | ComponentSetNode, def: Def, tied
     }
   }
   return keys;
+}
+async function likedOf(names: string[]) {
+  const out: { type: "COMPONENT"; key: string }[] = [];
+  for (const name of names) {
+    const { key } = (await figma.getNodeByIdAsync(await componentId(name))) as ComponentNode;
+    if (!out.some((one) => one.key === key)) out.push({ type: "COMPONENT", key });
+  }
+  return out;
 }
 /** What's offered first when an icon's changed. The rest are a search away. */
 const LIKED = ["plus", "check", "x", "search", "chevron-down", "chevron-right", "chevron-left", "arrow-right", "download", "upload", "send", "trash", "pencil", "copy", "settings", "bell", "star", "clock", "mail", "user", "calendar-days", "ellipsis", "info"];

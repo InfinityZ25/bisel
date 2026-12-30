@@ -108,11 +108,12 @@ test("a long one is searched by any of its words, accents aside, and says when t
   expect(change.mock.calls).toEqual([["Mar", harbours[11]]]);
 });
 
-test("what's chosen far down is at the top as well, until someone searches", async () => {
-  await draw(<Select aria-label="Harbour" options={harbours} defaultValue="Ves" />);
+test("what's chosen past the last that's drawn is at the top as well, until someone searches", async () => {
+  const many = Array.from({ length: 90 }, (_, index) => ({ value: `${index}`, label: `Berth ${index + 1}` }));
+  await draw(<Select aria-label="Harbour" options={[...many, ...harbours]} defaultValue="Ves" />);
   await open();
   const all = screen.getAllByRole("radio");
-  expect(all).toHaveLength(16);
+  expect(all).toHaveLength(81);
   expect(all[0]).toHaveTextContent("Vessary");
   expect(all[0]).toBeChecked();
   await fireEvent.changeText(search(), "ves");

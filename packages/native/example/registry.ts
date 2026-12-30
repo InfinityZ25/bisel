@@ -37,6 +37,8 @@ import { StepperDemo } from "./demos/stepper";
 import { SurfaceDemo } from "./demos/surface";
 import { SwipeRowDemo } from "./demos/swipe-row";
 import { SwitchDemo } from "./demos/switch";
+import { TabBarDemo } from "./demos/tab-bar";
+import { TabsDemo } from "./demos/tabs";
 import { TextDemo } from "./demos/text";
 import { ThemeDemo } from "./demos/theme";
 import { TickerDemo } from "./demos/ticker";
@@ -70,6 +72,8 @@ export const demos: Demo[] = [
   { slug: "pin-input", name: "PinInput", component: PinInputDemo },
   { slug: "checkbox", name: "Checkbox", component: CheckboxDemo },
   { slug: "radio-group", name: "RadioGroup", component: RadioGroupDemo },
+  { slug: "tab-bar", name: "TabBar", component: TabBarDemo },
+  { slug: "tabs", name: "Tabs", component: TabsDemo },
   { slug: "row", name: "Row, RowGroup", component: RowDemo },
   { slug: "menu", name: "Menu, ContextMenu", component: MenuDemo },
   { slug: "select", name: "Select", component: SelectDemo },

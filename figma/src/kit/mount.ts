@@ -180,6 +180,7 @@ function shownAs(node: SceneNode, el: Placed, where: Where) {
   const it = node as FrameNode;
   if (typeof el.opacity === "string") measure(node, "opacity", el.opacity, { ...where, zoom: 1 });
   else put(it, "opacity", (el.opacity ?? 100) / 100);
+  if (el.mask || it.isMask) put(it, "isMask", !!el.mask);
   if (el.blend || (it.blendMode !== "PASS_THROUGH" && it.blendMode !== "NORMAL")) put(it, "blendMode", el.blend ?? "PASS_THROUGH");
 }
 
@@ -295,17 +296,20 @@ export const plain = (said: Text["text"]) => (Array.isArray(said) ? said.map((ru
 async function words(node: TextNode, el: Text, where: Where) {
   const style = typeOf(el, where);
   const characters = Array.isArray(el.text) ? plain(el.text) : said(el.text, where);
-  if (where.zoom === 1) {
+  if (where.zoom === 1 && !el.px) {
     if (node.textStyleId !== style.id) await node.setTextStyleIdAsync(style.id);
   } else {
+    if (el.px && typeof node.textStyleId === "string" && node.textStyleId) await node.setTextStyleIdAsync("");
+    const [tall, line, spacing] = el.px ?? [style.fontSize, style.lineHeight.unit === "PIXELS" ? style.lineHeight.value : null];
     put(node, "fontName", style.fontName);
-    put(node, "fontSize", round(style.fontSize * where.zoom));
-    put(node, "lineHeight", style.lineHeight.unit === "PIXELS" ? { unit: "PIXELS", value: round(style.lineHeight.value * where.zoom) } : style.lineHeight);
-    put(node, "letterSpacing", style.letterSpacing);
+    put(node, "fontSize", round(tall * where.zoom));
+    put(node, "lineHeight", line === null ? style.lineHeight : { unit: "PIXELS", value: round(line * where.zoom) });
+    put(node, "letterSpacing", spacing === undefined ? style.letterSpacing : { unit: "PERCENT", value: spacing });
   }
   if (node.characters !== characters) node.characters = characters;
   if (isRef(el.text) && where.tied) where.tied.push({ node, field: "characters", prop: el.text.prop });
   put(node, "fills", paints(el.color ?? "ink", where));
+  if (el.shadows || el.blur || node.effects.length) put(node, "effects", [...effects(el.shadows ?? [], where), ...(el.blur ? [{ type: "LAYER_BLUR", blurType: "NORMAL", radius: el.blur * where.zoom, visible: true } as Effect] : [])]);
   put(node, "textDecoration", el.underline ? "UNDERLINE" : "NONE");
   if (typeof el.underline === "string") {
     // As the library draws a link's: a pixel, a fifth of the letters below, in a colour of its own.
@@ -438,9 +442,13 @@ async function icon(node: InstanceNode | FrameNode, el: Icon, where: Where) {
   shownAs(node, el, where);
 }
 
+/** What was said to those that aren't there, for whoever checks it. */
+export const askedOf: [name: string, props: Record<string, string | boolean>][] = [];
+const unborn = (name: string) => missing(`“${name}” is asked for, and nobody has drawn it yet`);
 /** A component that nobody has drawn yet: its name in its place, so the rest can be seen. */
 function stand(name: string, el: Use): Box {
-  missing(`“${name}” is asked for, and nobody has drawn it yet`);
+  unborn(name);
+  askedOf.push([name, el.props]);
   return { kind: "box", flow: "row", name, w: el.w, h: el.h, at: el.at, show: el.show, pad: [6, 10], align: "center", stroke: "line-strong", dash: [4, 4], radius: "item", kids: [{ kind: "text", text: name, size: "small", color: "ink-3" }] };
 }
 
@@ -519,7 +527,13 @@ async function instance(node: InstanceNode, def: Def, el: Use, where: Where): Pr
 }
 export async function componentId(name: string): Promise<string> {
   const def = file.defs.get(name);
-  return def ? mainOf(await ensure(def), valuesFor(def, {}).variant).id : iconNamed(name).component.id;
+  if (def) return mainOf(await ensure(def), valuesFor(def, {}).variant).id;
+  // A capital is a component's, and it may not be there yet. An icon stands in for it.
+  if (/^[A-Z.]/.test(name)) {
+    unborn(name);
+    return iconNamed("info").component.id;
+  }
+  return iconNamed(name).component.id;
 }
 
 // --- All of it ---

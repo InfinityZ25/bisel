@@ -21,7 +21,7 @@ export type TickerProps = Pick<TextProps, "weight" | "tone" | "testID" | "aria-h
   style?: StyleProp<ViewStyle>;
 };
 
-type Look = Pick<TextProps, "weight" | "tone"> & { size?: TextSize; line: number; own?: TextStyle };
+type Look = Pick<TextProps, "weight" | "tone"> & { size?: TextSize; line: number; /** How far a letter reaches past its own place, where they stand closer than they were cut. */ past: number; own?: TextStyle };
 
 /** Large figures stand closer together, and a line of them is hardly taller than they are. */
 const large = (size: number, scale = 1): TextStyle => ({ fontSize: size * scale, lineHeight: Math.round(size * 1.16) * scale, letterSpacing: size * -0.035 * scale });
@@ -45,7 +45,9 @@ export function Ticker({ children, size = "body", weight = "semibold", tone, sty
     const timer = setTimeout(() => setState((now) => restTicker(now.text, now.at)), motion.roll + 80);
     return () => clearTimeout(timer);
   }, [state, motion]);
-  const look: Look = { weight, tone, line, ...(typeof size === "number" ? { size: "display", own: large(size, scale) } : { size }) };
+  const own = typeof size === "number" ? large(size, scale) : undefined;
+  const past = Math.ceil(-(own?.letterSpacing ?? text[size as TextSize].letterSpacing) * (own ? 1 : (scale ?? 1)));
+  const look: Look = { weight, tone, line, past, own, size: own ? "display" : (size as TextSize) };
   return (
     <View {...props} {...(hidden ? { "aria-hidden": true } : { accessible: true, accessibilityRole: "text", "aria-label": label ?? words })} style={[styles.row, style]}>
       {state.parts ? state.parts.map((part) => (part.roll === null ? <Mark key={part.key} part={part} {...look} /> : <Digit key={part.key} part={part} {...look} />)) : <Letters {...look}>{words}</Letters>}
@@ -53,7 +55,7 @@ export function Ticker({ children, size = "body", weight = "semibold", tone, sty
   );
 }
 
-const Letters = ({ line: _, own, style, children, ...look }: Look & { style?: StyleProp<TextStyle>; children: string }) => (
+const Letters = ({ line: _, past: __, own, style, children, ...look }: Look & { style?: StyleProp<TextStyle>; children: string }) => (
   <Text {...look} tabular aria-hidden style={[styles.letters, own, style]}>
     {children}
   </Text>
@@ -65,7 +67,7 @@ const Letters = ({ line: _, own, style, children, ...look }: Look & { style?: St
  * wide it is can only be known once it has been laid out, and that's asked
  * before anything is drawn.
  */
-function Cell({ part: { entering, leaving }, line, children }: { part: TickerPart; line: number; children: ReactNode }) {
+function Cell({ part: { entering, leaving }, line, past, children }: { part: TickerPart; line: number; past: number; children: ReactNode }) {
   const { motion } = useTheme();
   const inside = useRef<ComponentRef<typeof View>>(null);
   /** Only for those that come or go. The rest are as wide as they are. */
@@ -81,9 +83,10 @@ function Cell({ part: { entering, leaving }, line, children }: { part: TickerPar
     shown.value = easeTo(leaving ? 0 : 1, motion.base);
     share.value = springTo(leaving ? 0 : 1, { ...motion.springs.glide, precision: 0.002, still: false });
   }, [leaving, motion, shown, share]);
-  const room = useAnimatedStyle(() => (wide === null ? { opacity: shown.value } : { opacity: shown.value, width: wide * share.value }), needs([wide, shown, share]));
+  // Its clip is that little further out, and its neighbour stands where it would have.
+  const room = useAnimatedStyle(() => (wide === null ? { opacity: shown.value } : { opacity: shown.value, width: (wide + past) * share.value, marginEnd: -past * share.value }), needs([wide, past, shown, share]));
   return (
-    <Animated.View style={[styles.cell, { height: line }, wide !== null && { width: opens ? 0 : wide }, room]}>
+    <Animated.View style={[styles.cell, { height: line, paddingEnd: past, marginEnd: -past }, wide !== null && (opens ? { width: 0, marginEnd: 0 } : { width: wide + past }), room]}>
       <View ref={inside} style={wide !== null && styles.aside}>{children}</View>
     </Animated.View>
   );
@@ -92,7 +95,7 @@ function Cell({ part: { entering, leaving }, line, children }: { part: TickerPar
 /** What isn't a digit. A phone leaves a space at the end of some words out of their width, so here it's one that counts. */
 const Mark = memo(function Mark({ part, ...look }: Look & { part: TickerPart }) {
   return (
-    <Cell part={part} line={look.line}>
+    <Cell part={part} line={look.line} past={look.past}>
       <Letters {...look}>{part.char.replaceAll(" ", "\u00a0")}</Letters>
     </Cell>
   );
@@ -101,7 +104,7 @@ const Mark = memo(function Mark({ part, ...look }: Look & { part: TickerPart }) 
 /** One place of the number: a strip of digits behind a gap one digit tall. */
 const Digit = memo(function Digit({ part, ...look }: Look & { part: TickerPart }) {
   const { motion } = useTheme();
-  const { line } = look;
+  const { line, past } = look;
   const { roll, was, low, high } = part as TickerPart & { roll: number; low: number; high: number };
   // Where they're counted from stays the same. A change of mind adds some before them, and otherwise the strip would be drawn somewhere else for a frame.
   const [base] = useState(low);
@@ -111,10 +114,10 @@ const Digit = memo(function Digit({ part, ...look }: Look & { part: TickerPart }
   }, [roll, motion, at]);
   const strip = useAnimatedStyle(() => ({ transform: [{ translateY: (base - at.value) * line }] }), needs([base, line, at]));
   return (
-    <Cell part={part} line={line}>
+    <Cell part={part} line={line} past={past}>
       {/* One that can't be seen gives the place its width. */}
       <Letters {...look} style={styles.room}>0</Letters>
-      <Animated.View style={[styles.strip, strip]}>
+      <Animated.View style={[styles.strip, { end: past }, strip]}>
         {Array.from({ length: high - low + 1 }, (_, index) => <Letters key={low + index} {...look} style={[styles.digit, { top: (low + index - base) * line }]}>{String(digitAt(low + index))}</Letters>)}
       </Animated.View>
     </Cell>
@@ -128,7 +131,7 @@ const styles = StyleSheet.create({
   // As wide as it wants to be, whatever room there is yet.
   aside: { position: "absolute", top: 0, start: 0, ...(Platform.OS === "web" && ({ width: "max-content" } as unknown as ViewStyle)) },
   room: { opacity: 0 },
-  strip: StyleSheet.absoluteFill,
+  strip: { position: "absolute", top: 0, bottom: 0, start: 0 },
   digit: { position: "absolute", start: 0, end: 0 },
   letters: { textAlign: "center" },
 });

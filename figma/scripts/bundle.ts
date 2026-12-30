@@ -10,15 +10,15 @@ export const source = join(here, "src");
 export const READABLE = 50_000;
 
 /** What a file asks for by name, `use("Badge")`, and what it makes, `name: "Badge"`. Enough to know which files go together. */
-const asks = (text: string) => [...text.matchAll(/\b(?:use|there)\(\s*"([^"]+)"/g)].map(([, name]) => name!);
-const makes = (text: string) => [...text.matchAll(/component\(\{\s*name:\s*"([^"]+)"/g)].map(([, name]) => name!);
+export const asks = (text: string) => [...text.matchAll(/\b(?:use|there)\(\s*"([^"]+)"/g)].map(([, name]) => name!);
+export const makes = (text: string) => [...text.matchAll(/component\(\{\s*name:\s*"([^"]+)"/g)].map(([, name]) => name!);
 
 export interface Found {
   slug: string;
   file: string;
   text: string;
 }
-const listed = (folder: string): Found[] =>
+export const listed = (folder: string): Found[] =>
   readdirSync(join(source, folder), { withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.ts$/.test(entry.name))
     .map((entry) => ({ slug: basename(entry.name, ".ts"), file: join(source, folder, entry.name), text: readFileSync(join(source, folder, entry.name), "utf8") }))

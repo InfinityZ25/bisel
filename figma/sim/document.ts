@@ -660,9 +660,9 @@ export function kept(node: N, key: string): Kept {
   if (own) return own;
   if (!node.source && node.type !== "INSTANCE") return STARTS[node.type][key] ?? NOTHING;
   // Through every instance on the way, and asked for again and again while something's laid out.
-  if (node.lookedAt !== clock) {
+  if (node.lookedAt !== stamp) {
     node.looked.clear();
-    node.lookedAt = clock;
+    node.lookedAt = stamp;
   }
   let said = node.looked.get(key);
   if (!said) node.looked.set(key, (said = lookedUp(node, key)));

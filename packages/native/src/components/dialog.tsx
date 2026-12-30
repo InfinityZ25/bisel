@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { X } from "../icons";
 import { announce } from "../lib/announce";
+import { ListContext, useInSight } from "../lib/bring";
 import { useEdges, useKeyboard } from "../lib/keyboard";
 import { Layer, useLayer } from "../lib/layer";
 import { needs } from "../lib/needs";
@@ -89,6 +90,8 @@ function Asked({ open, gone, ...asked }: DialogProps & { gone: () => void }) {
   const edge = useEdges();
   const keyboard = useKeyboard();
   const { height } = useWindowDimensions();
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typing = useInSight(list);
   /** How much of it is there, for the eye, and how far on its way it is. */
   const shown = useSharedValue(0);
   const at = useSharedValue(0);
@@ -118,10 +121,10 @@ function Asked({ open, gone, ...asked }: DialogProps & { gone: () => void }) {
       <View style={[fixed.middle, { paddingTop: edge.top + 16, paddingLeft: edge.left + 16, paddingRight: edge.right + 16 }]}>
         <View style={fixed.rest}>
           {/* What fades is the view round it: one with shadows would have them drawn again for each step. */}
-          <Animated.View {...(Platform.OS !== "web" && { role: "dialog", "aria-label": title, "aria-modal": true })} onAccessibilityEscape={() => !busy && onClose()} style={[fixed.whole, { maxWidth: widths[size], maxHeight: height - edge.top - 32 }, moved]}>
+          <Animated.View {...typing} {...(Platform.OS !== "web" && { role: "dialog", "aria-label": title, "aria-modal": true })} onAccessibilityEscape={() => !busy && onClose()} style={[fixed.whole, { maxWidth: widths[size], maxHeight: height - edge.top - 32 }, moved]}>
             <View style={[styles.panel, style]}>
               <View style={styles.clip}>
-                <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} style={fixed.scroll}>
+                <ScrollView ref={list} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} style={fixed.scroll}>
                   <View style={styles.head}>
                     <View style={styles.titles}>
                       <Text size="title" role="heading">{title}</Text>
@@ -129,7 +132,7 @@ function Asked({ open, gone, ...asked }: DialogProps & { gone: () => void }) {
                     </View>
                     {!hideClose && <IconButton size="sm" icon={X} label={t.close} disabled={busy} onPress={onClose} style={styles.close} />}
                   </View>
-                  {children !== undefined && children !== null && <View style={styles.body}>{children}</View>}
+                  {children !== undefined && children !== null && <View style={styles.body}><ListContext value={list}>{children}</ListContext></View>}
                   {actions !== undefined && <View style={styles.foot}>{actions}</View>}
                 </ScrollView>
               </View>

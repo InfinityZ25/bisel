@@ -3,8 +3,8 @@
 export interface Choice {
   /** Slugs of families and keys of examples, or all there is. */
   what: "all" | string[];
-  /** The variables, the styles, the icons and their pages. Without them they have to be there already. */
-  foundations: boolean;
+  /** The variables, the styles, the icons and their pages. Without them they have to be there already. "ground" is all of it but the pages. */
+  foundations: boolean | "ground";
   /** "few" is the free plan's three pages, whatever the plan is. */
   layout: "auto" | "few";
 }

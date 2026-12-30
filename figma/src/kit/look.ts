@@ -32,6 +32,15 @@ function along(angle: number): Transform {
     [round(-y / long, 1e6), round(x / long, 1e6), round(0.5 - (x - y) / (2 * long), 1e6)],
   ];
 }
+/** Round the middle, from where it's told. Figma begins at the right, and CSS at the top. */
+function turnedTo(angle: number): Transform {
+  const a = ((angle - 90) * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  return [
+    [round(c, 1e6), round(s, 1e6), round(0.5 - (c + s) / 2, 1e6)],
+    [round(-s, 1e6), round(c, 1e6), round(0.5 - (c - s) / 2, 1e6)],
+  ];
+}
 const around = ({ at: [x, y], reach: [w, h] }: { at: [number, number]; reach: [number, number] }): Transform => [
   [round(0.5 / w, 1e6), 0, round(0.5 - (0.5 * x) / w, 1e6)],
   [0, round(0.5 / h, 1e6), round(0.5 - (0.5 * y) / h, 1e6)],
@@ -66,6 +75,7 @@ export function paints(said: Paint | Paint[], ctx: Ctx): SceneNodePaint[] {
       const color = valueOf(token, ctx);
       return share === undefined ? { position, color, boundVariables: { color: alias(colour(token)[ctx.scheme]) } } : { position, color: { ...color, a: round(color.a * share) } };
     });
+    if ("angular" in one) return [{ type: "GRADIENT_ANGULAR", gradientTransform: turnedTo(one.angular), gradientStops }];
     return ["linear" in one ? { type: "GRADIENT_LINEAR", gradientTransform: along(one.linear), gradientStops } : { type: "GRADIENT_RADIAL", gradientTransform: around(one.radial), gradientStops }];
   });
 }

@@ -99,6 +99,8 @@ test("a screen reader goes from notch to notch, stops at the gate, and hears the
   await act("increment");
   await act("more");
   expect(commit.mock.calls).toEqual([[40], [0], [-30], [0], [1]]);
+  // Pressed twice, a phone would otherwise touch the middle of it, and it would go there.
+  expect(lever.props.onAccessibilityTap).toEqual(expect.any(Function));
 });
 
 test("from anywhere above it the gate holds, whatever asks", async () => {

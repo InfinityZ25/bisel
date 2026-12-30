@@ -8,6 +8,7 @@
  *   npm run family -- button --quick      a paid plan, once, and pictures
  *   npm run family -- button --only set   pictures of what has that in its name
  *   npm run family -- colour              a foundation's page, or an example, by its key
+ *   npm run family -- --list              every name there is: colours, depths, sizes, icons, components
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -21,15 +22,22 @@ import { type Sim, close, createFigma, dump, picture } from "../sim/index.ts";
 import type { Example } from "../src/examples.ts";
 import type { Family } from "../src/kit/define.ts";
 import type { El } from "../src/kit/el.ts";
-import { chosen } from "./bundle.ts";
+import { chosen, listed, makes } from "./bundle.ts";
+import { calledHere, promised } from "../src/promised.ts";
+import { catalog } from "../src/data/catalog.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { quick: { type: "boolean", default: false }, strict: { type: "boolean", default: false }, only: { type: "string" }, out: { type: "string" }, scale: { type: "string", default: "1.5" }, pictures: { type: "boolean", default: true } },
+  options: { quick: { type: "boolean", default: false }, strict: { type: "boolean", default: false }, list: { type: "boolean", default: false }, only: { type: "string" }, out: { type: "string" }, scale: { type: "string", default: "1.5" }, pictures: { type: "boolean", default: true } },
   allowNegative: true,
 });
 if (values.strict) values.quick = false;
 const wanted = positionals.flatMap((one) => one.split(","));
+if (values.list) {
+  const { list } = await import("./names.ts");
+  list();
+  process.exit(0);
+}
 if (!wanted.length) {
   console.log("npm run family -- <slug…> [--quick] [--only words] [--scale 1.5] [--out folder] [--no-pictures]");
   process.exit(1);
@@ -42,6 +50,8 @@ const own = wanted.filter(known);
 // --- Types: only what's wrong in these files. Others may be in the middle of theirs ---
 
 let bad = 0;
+/** What others will draw. It isn't wrong to ask for it. */
+const coming = new Set<string>();
 const fail = (what: string) => {
   bad++;
   console.error(`✗ ${what}`);
@@ -64,16 +74,18 @@ const all = await chosen(own.length ? own : []);
 const load = async <T>(list: { file: string }[]) => Promise.all(list.map(async ({ file }) => ((await import(pathToFileURL(file).href)) as { default: T }).default));
 const [families, examples] = [await load<Family>(all.families), await load<Example>(all.examples)];
 const { build } = await import("../src/build.ts");
-const { fill, daylight } = await import("../src/kit/mount.ts");
+const { fill, daylight, askedOf } = await import("../src/kit/mount.ts");
 
 interface Built {
   figma: PluginAPI;
   sim: Sim;
   plan: string;
 }
+/** The pages of the foundations take longer than a family does, so they're only drawn for whoever asks for one. */
+const pages = wanted.some((key) => !known(key));
 async function once(figma: PluginAPI) {
   (globalThis as unknown as { figma: PluginAPI }).figma = figma;
-  return build(families, examples, { what: "all", foundations: true, layout: "auto" });
+  return build(families, examples, { what: "all", foundations: pages || "ground", layout: "auto" });
 }
 const whole = (figma: PluginAPI) => figma.root.children.map((page) => dump(page));
 type Tree = { name: string; children?: Tree[] } & Record<string, unknown>;
@@ -86,15 +98,46 @@ function apart(a: Tree, b: Tree, at: string, found: string[]) {
   x.forEach((one, i) => y[i] && apart(one, y[i], `${at} / ${y[i].name}`, found));
 }
 
+// --- What's said of others, and to them ---
+
+const everyone = listed("families");
+const maker = new Map<string, string>();
+for (const one of everyone) for (const name of makes(one.text)) {
+  const other = maker.get(name);
+  if (other && other !== one.slug && (own.includes(one.slug) || own.includes(other))) fail(`Both ${other} and ${one.slug} make a “${name}”. There's one of each`);
+  maker.set(name, one.slug);
+}
+/** By the catalogue, so a name that's only misspelt is told from one that hasn't been drawn. */
+const planned = new Map(catalog.flatMap(({ slug, exports }) => exports.map((name) => [calledHere(name), slug] as const)));
+for (const slug of own) {
+  const family = families.find((one) => one.slug === slug);
+  for (const [name, { variants = {}, properties = {} }] of Object.entries(promised)) {
+    if (promised[name]!.family !== slug || !family) continue;
+    const def = family.components.find((one) => one.name === name);
+    if (!def) {
+      fail(`Others count on a “${name}” from ${slug}: it's in src/promised.ts, with what it has to have`);
+      continue;
+    }
+    for (const [prop, all] of Object.entries(variants)) for (const value of all) if (!def.variants[prop]?.includes(value)) fail(`Others count on ${name} having “${prop}=${value}”: it's in src/promised.ts`);
+    for (const [prop, kind] of Object.entries(properties)) if (kind !== "slot" && def.properties[prop]?.type !== ({ words: "TEXT", yes: "BOOLEAN", component: "INSTANCE_SWAP" } as const)[kind]) fail(`Others count on ${name} having “${prop}”, ${{ words: "words", yes: "a yes or no", component: "a component to swap" }[kind]}: it's in src/promised.ts`);
+  }
+}
+
 const builds: Built[] = [];
-for (const plan of values.quick ? (["professional"] as const) : (["professional", "starter"] as const)) {
+/** The paid one last: the kit works on one file at a time, and the pictures are of that one. */
+for (const plan of values.quick ? (["professional"] as const) : (["starter", "professional"] as const)) {
   const { figma, sim } = createFigma({ plan, documentAccess: "dynamic-page" });
   const started = Date.now();
   const { report } = await once(figma);
   const took = Date.now() - started;
   const { layers = 0, ...made } = report.made;
   console.log(`✓ Built on ${plan} in ${took} ms: ${Object.entries(made).map(([what, n]) => `${n} ${what}`).join(", ")}, ${layers} layers`);
-  for (const one of report.missing) fail(one);
+  for (const one of report.missing) {
+    const [, name] = /^“(.+)” is asked for/.exec(one) ?? [];
+    const from = name && (promised[name]?.family ?? planned.get(name));
+    if (from) coming.add(`“${name}”, from ${from}`);
+    else fail(name ? `“${name}” is asked for, and there's no such component. They're called as in the catalogue: “Icon button”` : one);
+  }
   const notes = sim.notes();
   if (notes.length) {
     const kinds = Map.groupBy(notes, ({ kind }) => kind);
@@ -127,11 +170,9 @@ if (values.pictures) {
     writeFileSync(join(out, `${name}.png`), image);
     console.log(`  ${join(out, `${name}.png`)}`);
   };
-  const { catalog } = await import("../src/data/catalog.ts");
   const { FOUNDATIONS, PARTS, START } = await import("../src/pages.ts");
   const names = wanted.map((key) => ({ key, name: catalog.find(({ slug }) => slug === key)?.name ?? examples.find((one) => one.key === key)?.name ?? [...START, ...FOUNDATIONS, PARTS].find((one) => one.key === key)?.name ?? key }));
   for (const { figma, plan } of builds) {
-    (globalThis as unknown as { figma: PluginAPI }).figma = figma;
     for (const { key, name } of names) {
       const section = figma.root.children.flatMap((page) => page.children).find((one): one is SectionNode => one.type === "SECTION" && one.name === name);
       const frame = section?.children.find((one): one is FrameNode => one.type === "FRAME");
@@ -157,9 +198,7 @@ if (values.pictures) {
 
   // --- Beside the real one ---
 
-  const paid = builds[0]!;
-  (globalThis as unknown as { figma: PluginAPI }).figma = paid.figma;
-  await once(paid.figma);
+  const paid = builds.at(-1)!;
   for (const slug of own) {
     const path = join(here, `src/families/${slug}.like.ts`);
     if (!existsSync(path)) continue;
@@ -191,6 +230,13 @@ if (values.pictures) {
     }
   }
 }
+for (const said of new Set(askedOf.flatMap(([name, props]) => Object.entries(props).map(([prop, value]) => {
+  const has = promised[name];
+  if (!has) return "";
+  if (has.variants?.[prop]) return has.variants[prop].includes(value as string) ? "" : `${name} is to have no ${prop} “${value}”. There are: ${has.variants[prop].join(", ")}`;
+  return has.properties?.[prop] ? "" : `Nobody has promised that ${name} has a “${prop}”. What it's to have is in src/promised.ts`;
+})))) if (said) fail(said);
 await close();
+if (coming.size) console.log(`· Not drawn yet, so there's a dashed box in its place: ${[...coming].join("; ")}`);
 if (bad) console.error(`\n${bad} to look at`);
 process.exit(bad ? 1 : 0);

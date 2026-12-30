@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { GestureDetector, useNativeGesture, usePanGesture, type PanGestureActiveEvent } from "react-native-gesture-handler";
 import Animated, { scrollTo, useAnimatedRef, useAnimatedStyle, useDerivedValue, useSharedValue, type AnimatedRef, type SharedValue } from "react-native-reanimated";
@@ -8,6 +8,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { X } from "../icons";
 import { useStanding } from "../lib/bottom";
+import { ListContext, useInSight, type Scroller } from "../lib/bring";
 import { useEdges, useKeyboard } from "../lib/keyboard";
 import { Layer, useLayer } from "../lib/layer";
 import { needs, needsOnWeb } from "../lib/needs";
@@ -23,6 +24,7 @@ import { IconButton } from "./button";
 import { Shade, useKept } from "./dialog";
 import { Text } from "./text";
 
+const web = Platform.OS === "web";
 /** How much it gives when it's pulled past its height, and pushed down when it can't be sent away. */
 const [OVER, UNDER] = [48, 160];
 /** What it leaves of the app above it, so that it's plain that it lies on something. */
@@ -33,6 +35,8 @@ const SKIRT = 320;
 export type SheetProps = {
   open: boolean;
   onClose: () => void;
+  /** Android's back, a browser's Escape and a screen reader's own way out, for one with more than one page in it. Left out, they close it. */
+  onBack?: () => void;
   title: string;
   description?: string;
   /** Without a title to be seen: it's still what a screen reader calls it. */
@@ -74,7 +78,7 @@ const sheetWords = { changeHeight: say.changeHeight, close: say.close };
 export function Sheet(props: SheetProps) {
   const layer = useLayer(props.open);
   return (
-    <Layer layer={layer} label={props.title} onBack={() => !props.busy && props.onClose()}>
+    <Layer layer={layer} label={props.title} onBack={() => !props.busy && (props.onBack ?? props.onClose)()}>
       <Risen {...props} gone={layer.gone} />
     </Layer>
   );
@@ -173,7 +177,7 @@ function useDrag({ shown, stops, list, scrolled, body, held, testID, dismissible
 }
 
 function Risen({ open, gone, ...asked }: SheetProps & { gone: () => void }) {
-  const { title, description, hideTitle = false, detents, dismissible = true, busy = false, hideClose = false, flush = false, actions, onClose, testID, style, children } = useKept(open, asked);
+  const { title, description, hideTitle = false, detents, dismissible = true, busy = false, hideClose = false, flush = false, actions, onClose, onBack = onClose, testID, style, children } = useKept(open, asked);
   const t = useWords(sheetWords);
   const styles = useStyles();
   const { motion } = useTheme();
@@ -195,6 +199,14 @@ function Risen({ open, gone, ...asked }: SheetProps & { gone: () => void }) {
   /** The same two, to be read out here. What's written to a shared value isn't there to be read in the next line: on a phone it's still on its way to the other thread. */
   const heights = useRef<{ tall: number; stops: number[] }>({ tall: 0, stops: [] });
   const list = useAnimatedRef<Animated.ScrollView>();
+  const typing = useInSight(list as unknown as RefObject<Scroller | null>);
+  /** In a browser a finger on what can be scrolled is the list's, whether or not there's more of it. So with no more, it isn't one. */
+  const [more, setMore] = useState(!web);
+  const sizes = useRef({ list: 0, inside: 0 });
+  const measured = (part: Partial<typeof sizes.current>) => {
+    Object.assign(sizes.current, part);
+    if (web) setMore(sizes.current.inside > sizes.current.list + 1);
+  };
   const scrolled = useSharedValue(0);
   const body = useSharedValue(0);
   const held = useSharedValue(false);
@@ -274,7 +286,7 @@ function Risen({ open, gone, ...asked }: SheetProps & { gone: () => void }) {
       <View style={[fixed.ground, { paddingTop: edge.top + ABOVE, paddingLeft: edge.left, paddingRight: edge.right }]}>
         <Animated.View style={[fixed.whole, detents && { height: most }, fade]}>
           <GestureDetector gesture={pan}>
-            <Animated.View {...(Platform.OS !== "web" && { role: "dialog", "aria-label": title, "aria-modal": true })} onAccessibilityEscape={() => !busy && onClose()} testID={testID} onLayout={onLayout} style={[styles.sheet, detents && fixed.fills, style, moved]}>
+            <Animated.View {...typing} {...(!web && { role: "dialog", "aria-label": title, "aria-modal": true })} onAccessibilityEscape={() => !busy && onBack()} testID={testID} onLayout={onLayout} style={[styles.sheet, detents && fixed.fills, style, moved]}>
               <View style={styles.skirt} />
               <View onLayout={(event) => (body.value = event.nativeEvent.layout.height)}>
                 <Press
@@ -291,7 +303,7 @@ function Risen({ open, gone, ...asked }: SheetProps & { gone: () => void }) {
                   <View style={styles.grabber} />
                 </Press>
                 {!(hideTitle && hideClose) && (
-                  <View style={fixed.head}>
+                  <View style={[fixed.head, flush && fixed.over]}>
                     <View style={fixed.titles}>
                       {!hideTitle && <Text size="title" role="heading">{title}</Text>}
                       {!hideTitle && description !== undefined && <Text tone="ink2">{description}</Text>}
@@ -308,7 +320,9 @@ function Risen({ open, gone, ...asked }: SheetProps & { gone: () => void }) {
                   onScroll={(event) => (scrolled.value = event.nativeEvent.contentOffset.y)}
                   scrollEventThrottle={32}
                   // Below its full height a finger on it moves the sheet.
-                  scrollEnabled={at === last}
+                  scrollEnabled={at === last && more}
+                  onLayout={(event) => measured({ list: event.nativeEvent.layout.height })}
+                  onContentSizeChange={(_, inside) => measured({ inside })}
                   bounces={false}
                   overScrollMode="never"
                   keyboardShouldPersistTaps="handled"
@@ -316,7 +330,7 @@ function Risen({ open, gone, ...asked }: SheetProps & { gone: () => void }) {
                   contentContainerStyle={[flush ? fixed.flush : fixed.body, hideTitle && hideClose && fixed.first]}
                   style={detents ? fixed.fills : fixed.scroll}
                 >
-                  {children}
+                  <ListContext value={list as unknown as RefObject<Scroller | null>}>{children}</ListContext>
                 </Animated.ScrollView>
               </GestureDetector>
               {actions !== undefined ? <Animated.View onLayout={(event) => setStands(event.nativeEvent.layout.height)} style={[styles.foot, low, foot]}>{actions}</Animated.View> : <Animated.View style={low} />}
@@ -337,6 +351,8 @@ const fixed = StyleSheet.create({
   fills: { flexGrow: 1, flexShrink: 1 },
   handle: { alignSelf: "center", alignItems: "center", justifyContent: "flex-end", width: 96, height: 20 },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 },
+  // What it holds has room of its own over it.
+  over: { paddingBottom: 8 },
   titles: { flex: 1, minWidth: 0, gap: 4 },
   close: { marginTop: -10, marginEnd: -12 },
   scroll: { flexGrow: 0, flexShrink: 1 },

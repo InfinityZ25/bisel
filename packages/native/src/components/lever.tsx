@@ -418,7 +418,9 @@ export function Lever({ look = "throttle", value, defaultValue, min = 0, max = 1
       aria-valuemax={max}
       aria-valuenow={now}
       aria-valuetext={spoken}
-      accessibilityActions={[{ name: "increment" }, { name: "decrement" }, ...(free ? [{ name: "more", label: t.increase }, { name: "less", label: t.decrease }] : [])]}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }, ...(free ? [{ name: "more", label: t.increase }, { name: "less", label: t.decrease }] : []), ...(Platform.OS === "android" ? [{ name: "activate" }] : [])]}
+      // Pressed twice with a screen reader, a phone would touch the middle of it, and send it there. An Android has an action for that, and nothing's done with it.
+      onAccessibilityTap={stay}
       onAccessibilityAction={({ nativeEvent: { actionName } }: AccessibilityActionEvent) => {
         if (disabled) return;
         if (actionName === "increment" || actionName === "decrement") go(onwards(actionName === "increment" ? 1 : -1), false);
@@ -475,6 +477,7 @@ export function Lever({ look = "throttle", value, defaultValue, min = 0, max = 1
 }
 
 const none: readonly LeverDetent[] = [];
+const stay = () => {};
 
 /** Fine lines about as far apart as each other, that come out even between one notch and the next. */
 const fine = (notches: number[]) =>

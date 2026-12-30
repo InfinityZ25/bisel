@@ -5,6 +5,7 @@ import { Keyboard, Platform, StyleSheet, View, type TextInputProps, type ViewPro
 
 import { useTextScale } from "../icons/icon";
 import { announce } from "../lib/announce";
+import { bring, ListContext, type Scroller } from "../lib/bring";
 import type { Goal } from "../lib/field";
 import { touch } from "../lib/haptics";
 import { useSteady } from "../lib/own";
@@ -65,9 +66,7 @@ const PendingContext = createContext(false);
 
 const web = Platform.OS === "web";
 
-/** As much of a ScrollView as this asks for: React Native's own, Gesture Handler's or an animated one. */
-type Scroller = { scrollTo: (to: { y: number; animated: boolean }) => void; getInnerViewRef: () => unknown };
-type Node = { compareDocumentPosition?: (other: unknown) => number; getBoundingClientRect?: () => { top: number; bottom: number; height: number }; scrollIntoView?: (options: object) => void; previousSibling?: unknown };
+type Node = { compareDocumentPosition?: (other: unknown) => number; previousSibling?: unknown };
 const FOLLOWS = 4;
 /** As they stand on the page, and not as they came: one that was put in later may be the first. A phone knows this too. In a test, where nothing's laid out, they stay as they came. */
 const inOrder = (entries: Iterable<Entry>) =>
@@ -75,18 +74,6 @@ const inOrder = (entries: Iterable<Entry>) =>
     const [one, other] = [a.view() as Node | null, b.view()];
     return one?.compareDocumentPosition && other ? (one.compareDocumentPosition(other) & FOLLOWS ? -1 : 1) : 0;
   });
-
-/** How far under the top of the list something lands that it's been scrolled to. */
-const UNDER = 72;
-/** Brings a field into view, in the upper half: the keyboard is about to cover the other. */
-function bring(view: Node | null, scroller: Scroller | null | undefined, still: boolean) {
-  if (web) return view?.scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" });
-  const [field, list, page] = [view, scroller, scroller?.getInnerViewRef()].map((each) => (each as Node | null | undefined)?.getBoundingClientRect?.());
-  if (!field || !list || !page || !scroller) return;
-  const above = field.top - list.top;
-  if (above >= 0 && above + field.height <= list.height / 2) return;
-  scroller.scrollTo({ y: Math.max(0, field.top - page.top - UNDER), animated: !still });
-}
 
 export type FormProps<Values = FormValues> = Omit<ViewProps, "children"> & {
   /**
@@ -98,7 +85,7 @@ export type FormProps<Values = FormValues> = Omit<ViewProps, "children"> & {
   onSubmit: (values: Values, form: FormHandle<Values>) => void | FormErrors | undefined | Promise<void | FormErrors | undefined>;
   /** Shown at the end of the form when onSubmit throws. Left out, it's the error's own message. */
   failure?: string;
-  /** The ScrollView it's in, so that a field that's wrong and out of sight is brought into view. */
+  /** The ScrollView it's in, so that a field that's wrong and out of sight is brought into view. In a Sheet or a Dialog it knows. */
   scroller?: RefObject<Scroller | null>;
   children?: ReactNode;
   ref?: Ref<FormHandle<Values>>;
@@ -116,6 +103,7 @@ const formWords = { fieldErrors: say.fieldErrors, loadFailed: say.loadFailed };
 export function Form<Values = FormValues>({ onSubmit, failure, scroller, style, children, ref, ...props }: FormProps<Values>) {
   const t = useWords(formWords);
   const still = useStill();
+  const list = use(ListContext);
   const [entries] = useState(() => new Set<Entry>());
   const [round, again] = useReducer((count: number) => count + 1, 0);
   const [pending, setPending] = useState(false);
@@ -130,7 +118,7 @@ export function Form<Values = FormValues>({ onSubmit, failure, scroller, style, 
   const values = () => Object.fromEntries(inOrder(entries).map((entry) => [entry.name(), entry.value()]));
   const go = useSteady((entry: Entry | undefined) => {
     if (!entry) return;
-    bring(entry.view() as Node | null, scroller?.current, still);
+    bring(entry.view(), (scroller ?? list)?.current, { still, lands: "upper" });
     entry.focus();
   });
   const refuse = (found: FormErrors, ours: boolean) => {

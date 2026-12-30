@@ -38,6 +38,8 @@ export { Surface, type SurfacePane, type SurfaceProps } from "./surface";
 export { Swap, type SwapProps } from "./swap";
 export { SwipeRow, type SwipeAction, type SwipeRowProps } from "./swipe-row";
 export { Switch, type SwitchProps } from "./switch";
+export { TabBar, useBottomSpace, type Place, type TabBarProps, type TabNavigator } from "./tab-bar";
+export { Tabs, type TabItem, type TabsProps } from "./tabs";
 export { Text, type TextProps, type TextSize, type TextTone, type TextWeight } from "./text";
 export { Ticker, type TickerProps } from "./ticker";
 export { Tilt, TiltLayer, type TiltLayerProps, type TiltProps } from "./tilt";

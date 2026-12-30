@@ -1,11 +1,12 @@
 "use client";
 
-import { cloneElement, memo, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
+import { cloneElement, memo, use, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { ChevronDown, X } from "../icons";
 import { useTextScale, type IconType } from "../icons/icon";
 import { announce } from "../lib/announce";
+import { bring, ListContext } from "../lib/bring";
 import { touch } from "../lib/haptics";
 import { finder } from "../lib/names";
 import { useSteady } from "../lib/own";
@@ -30,8 +31,6 @@ const LONG = 12;
 const SHOWN = 80;
 /** Those that fit on the largest phone. The rest are drawn once the sheet is on its way, so it isn't kept waiting. */
 const FIRST = 14;
-/** Further down than this, what's chosen would be out of sight. */
-const SEEN = 7;
 /** With a search it's as tall as it can be, or it would jump with each letter. */
 const WHOLE = [1] as const;
 const NONE: readonly SelectOption[] = [];
@@ -75,9 +74,9 @@ function useFound(search: Search | undefined, asked: string) {
 }
 
 /** Drawn again when it's the one that changes, and not with each letter that's typed. */
-const Choice = memo(function Choice({ option, on, onChoose }: { option: SelectOption; on: boolean; onChoose: (option: SelectOption) => void }) {
+const Choice = memo(function Choice({ option, on, onChoose, ref }: { option: SelectOption; on: boolean; onChoose: (option: SelectOption) => void; ref?: Ref<ComponentRef<typeof View>> }) {
   const { label, detail, icon, leading, disabled } = option;
-  return <SheetRow role="radio" aria-checked={on} selected={on} icon={icon} leading={leading} title={label} description={detail} disabled={disabled} onPress={() => onChoose(option)} />;
+  return <SheetRow ref={ref} role="radio" aria-checked={on} selected={on} icon={icon} leading={leading} title={label} description={detail} disabled={disabled} onPress={() => onChoose(option)} />;
 });
 
 type ChoicesProps = { label: string; options: readonly SelectOption[]; search?: Search; typed: string; current: SelectOption | null; /** The last one left, for the keyboard's own key. */ only: RefObject<SelectOption | null>; onChoose: (option: SelectOption) => void };
@@ -106,8 +105,17 @@ function Choices({ label, options, search, typed, current, only, onChoose }: Cho
     setMarked(option.value);
     onChoose(option);
   });
-  // Opened, what's chosen is in sight: far down, it's at the top as well.
-  const [far] = useState(() => (!search && current && some.findIndex(({ value }) => value === current.value) >= SEEN ? current : !search && current && options.length > SHOWN && !some.includes(current) ? current : null));
+  // Opened, what's chosen is in sight. It may be past the last that's drawn, and then it's at the top as well.
+  const [far] = useState(() => (!search && current && options.length > SHOWN && !some.includes(current) ? current : null));
+  const sheet = use(ListContext);
+  const place = useRef<ComponentRef<typeof View>>(null);
+  const [opening] = useState(() => ({ done: search !== undefined || current === null || far !== null }));
+  useEffect(() => {
+    // Those further down come a moment later. Whoever has begun to search is looking elsewhere.
+    if (opening.done || (!place.current && !asked)) return;
+    opening.done = true;
+    if (!asked) bring(place.current, sheet?.current, { still: true, lands: "middle" });
+  });
 
   const note = !found && waiting ? "waiting" : found?.failed && !waiting ? "failed" : !list.length && !waiting ? "none" : list.length > SHOWN ? "more" : "";
   const words = { waiting: t.loading, failed: t.loadFailed, none: t.noResults, more: t.moreItems(list.length - SHOWN), "": "" }[note];
@@ -122,7 +130,7 @@ function Choices({ label, options, search, typed, current, only, onChoose }: Cho
           <View style={styles.separator} />
         </>
       )}
-      {shown.map((option) => <Choice key={option.value} option={option} on={option.value === marked} onChoose={choose} />)}
+      {shown.map((option) => <Choice key={option.value} ref={option.value === marked ? place : undefined} option={option} on={option.value === marked} onChoose={choose} />)}
       {note !== "" && (
         <View style={fixed.note}>
           {note === "waiting" && <Spinner />}

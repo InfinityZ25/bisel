@@ -46,7 +46,7 @@ export async function build(families: Family[], examples: Example[], choice: Cho
         await drawIn(await sheet.frame(PARTS.key, PARTS.name), partsPage());
       }],
     );
-    for (const { key, name, draw } of foundationPages(families, layout)) steps.push([
+    if (choice.foundations !== "ground") for (const { key, name, draw } of foundationPages(families, layout)) steps.push([
         name,
         2,
         async () => {

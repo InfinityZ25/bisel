@@ -363,7 +363,7 @@ const useIds = () => {
  * of the empty glass: so what it's full of is drawn once, and only this again.
  * Without a strip it's given the liquid's own paint, and draws that as well.
  */
-function Surface({ across, drawn, body, paints: { over, dim, shine, empty } }: { across: number; drawn: SharedValue<Drawn>; body?: string; paints: Paints }) {
+function Surface({ across, drawn, body, paints: { over, dim, shine, empty }, testID }: { across: number; drawn: SharedValue<Drawn>; body?: string; paints: Paints; testID?: string }) {
   const ids = useIds();
   const [surface, light] = [ids("surface"), ids("light")];
   const far = useAnimatedProps(() => ({ d: drawn.value.far }), needs([drawn]));
@@ -381,7 +381,7 @@ function Surface({ across, drawn, body, paints: { over, dim, shine, empty } }: {
       {body && <Moved animatedProps={far} fill={dim ? surface.url : over} />}
       <Moved animatedProps={near} fill={body ?? (dim ? surface.url : over)} />
       {!body && <Moved animatedProps={far} fill={empty} />}
-      <Moved animatedProps={edge} fill="none" stroke={dim ? light.url : "#ffffff"} strokeOpacity={dim ? 1 : shine} strokeWidth={1.25} />
+      <Moved testID={testID && `${testID}-edge`} animatedProps={edge} fill="none" stroke={dim ? light.url : "#ffffff"} strokeOpacity={dim ? 1 : shine} strokeWidth={1.25} />
     </>
   );
 }
@@ -603,7 +603,7 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
                 </Defs>
                 <G clipPath={clip.url}>
                   <Rect width={width} height={height} fill={paints.empty} />
-                  <Surface across={across} drawn={drawn} body={body.url} paints={paints} />
+                  <Surface across={across} drawn={drawn} body={body.url} paints={paints} testID={testID} />
                   <Rect width={width} height={height} fill={sheen.url} />
                 </G>
               </Svg>
@@ -623,7 +623,7 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
                 {across >= 24 && Array.from({ length: BUBBLES }, (_, index) => <Bubbling key={index} index={index} up={up} drawn={drawn} shine={paints.shine} />)}
                 <Animated.View testID={testID && `${testID}-surface`} style={[{ position: "absolute", left: 0, top: 0, width: across, height: tall }, strip]}>
                   <Svg width={across} height={tall}>
-                    <Surface across={across} drawn={drawn} paints={paints} />
+                    <Surface across={across} drawn={drawn} paints={paints} testID={testID} />
                   </Svg>
                 </Animated.View>
               </View>
@@ -634,7 +634,7 @@ export function Vessel({ label, value, max = 100, shape = "round", tone = "accen
           </View>
         )}
         {cut !== null && ready && words && (
-          <View style={[fixed.fill, fixed.seen]}>
+          <View aria-hidden style={[fixed.fill, fixed.seen]}>
             {written(children)}
             <Sunk glass={glass} box={box} turned={back} drawn={drawn}>{light}</Sunk>
           </View>
