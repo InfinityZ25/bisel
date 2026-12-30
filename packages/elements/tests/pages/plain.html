@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Plain</title>
+<link rel="stylesheet" href="../../dist/styles.css"><link rel="stylesheet" href="../../dist/loud.css"><link rel="stylesheet" href="../../dist/charts.css">
+<script type="module" src="../../dist/index.js"></script>
+<style>body{padding:2rem;display:grid;gap:1.5rem;max-width:60rem}</style>
+</head>
+<body>
+<main style="display:contents">
+<h1>Quotes</h1>
+<div style="display:flex;gap:.5rem;align-items:center">
+  <bisel-button id="plain">Save</bisel-button>
+  <bisel-button id="primary" variant="primary" size="lg"><bisel-part slot="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"/></svg></bisel-part>New quote</bisel-button>
+  <bisel-button id="busy" loading>Saving</bisel-button>
+  <bisel-button id="off" disabled>Closed</bisel-button>
+  <bisel-button id="svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg> Inline</bisel-button>
+  <bisel-button-group label="Zoom"><bisel-group-button>Out</bisel-group-button><bisel-group-button>Same</bisel-group-button><bisel-group-button>In</bisel-group-button></bisel-button-group>
+</div>
+<bisel-card id="card" title="A card" description="With a form in it">
+  <form id="form">
+    <div style="display:grid;gap:1rem">
+    <bisel-field label="Email" name="email" hint="Where the quote goes"><bisel-input id="email" type="email" required value="ana@example.test"></bisel-input></bisel-field>
+    <bisel-field label="Phone" name="phone" error="That number is too short"><bisel-input id="phone" value="12"></bisel-input></bisel-field>
+    <bisel-switch id="news" name="news" label="Send news" checked></bisel-switch>
+    <bisel-slider id="slider" name="amount" value="40" aria-label="Amount" bubble></bisel-slider>
+    </div>
+  </form>
+  <bisel-part slot="footer"><bisel-button id="reset" type="reset" form="form">Reset</bisel-button><bisel-button id="send" type="submit" form="form" variant="primary">Send</bisel-button></bisel-part>
+</bisel-card>
+<div>
+<bisel-menu id="menu" label="Actions" align="start">
+  <bisel-menu-item id="rename" shortcut="R">Rename</bisel-menu-item>
+  <bisel-menu-item id="copy">Duplicate</bisel-menu-item>
+  <bisel-submenu id="move" label="Move to"><bisel-menu-item id="oak">Oak</bisel-menu-item><bisel-menu-item id="ash">Ash</bisel-menu-item></bisel-submenu>
+  <bisel-menu-separator></bisel-menu-separator>
+  <bisel-menu-item id="delete" tone="bad">Delete</bisel-menu-item>
+</bisel-menu>
+<bisel-menu id="menu2" label="More"><bisel-part slot="trigger"><bisel-button id="trigger2" variant="primary">Mine</bisel-button></bisel-part><bisel-menu-item>One</bisel-menu-item></bisel-menu>
+<bisel-button id="open">Open</bisel-button>
+</div>
+<bisel-dialog id="dialog" title="Rename the quote" description="Anyone with the link sees the new name.">
+  <bisel-field label="Name"><bisel-input id="name" value="Alder table"></bisel-input></bisel-field>
+  <bisel-part slot="actions"><bisel-button id="cancel" variant="ghost">Cancel</bisel-button><bisel-button id="ok" variant="primary">Rename</bisel-button></bisel-part>
+</bisel-dialog>
+<bisel-line-chart id="chart" label="Orders by month" height="160"></bisel-line-chart>
+<bisel-table id="table" label="Quotes"></bisel-table>
+<bisel-dock id="dock" label="Places" value="home" contained></bisel-dock>
+</main>
+<script type="module" src="plain.js"></script>
+</body></html>

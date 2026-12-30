@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bisel · Design reference</title>
+<!-- FONT_LICENCE -->
+<style>
+@font-face{font-family:Geist;src:url(data:font/woff2;base64,FONT_DATA) format("woff2");font-weight:100 900}
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--canvas:light-dark(#f6f5f2,#111213);--surface:light-dark(#fff,#252627);--ink:light-dark(#1b1a18,#ecebe8);--soft:light-dark(#56534d,#b8b5af);--line:light-dark(#d3cfc7,#49494a);--accent:light-dark(#1b70a2,#85c4ed)}
+body{font:16px/1.5 Geist,system-ui,sans-serif;color:var(--foreground,var(--ink));margin:0 auto;max-width:1220px}
+@media (display-mode:browser){html{background:var(--canvas)}body{padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}}
+header,nav,.brand{display:flex;align-items:center;gap:12px}header{justify-content:space-between;flex-wrap:wrap;padding:8px 0 20px;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:630;letter-spacing:-.04em}.brand span{font-size:14px;letter-spacing:0;color:var(--soft);font-weight:450}
+.brand:before{content:"";width:32px;height:21px;transform:skewX(-25deg);background:linear-gradient(#308bc1,#14608d);box-shadow:inset 0 2px 1px #fff8,inset 0 -2px 1px #0002,0 2px 4px #0002;border-radius:10px}
+nav{gap:8px;min-width:0}select,button{height:44px;font:inherit;font-weight:520;color:inherit;border:0;border-radius:30px;background:linear-gradient(#ffffff08,#00000008),var(--surface);box-shadow:inset 0 2px 1px #ffffff45,inset 0 -2px 1px #0001,0 1px 3px #0003;cursor:pointer}
+select{padding:0 14px;min-width:0;flex:1}button{width:44px;flex-shrink:0;display:grid;place-items:center}button.zoom{width:auto;padding:0 18px;margin:0 0 14px}figure{margin:0;overflow:auto;border-radius:14px}figure.large img{max-width:none}button:active{transform:translateY(1px)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}svg{width:20px;height:20px}
+main{padding-top:22px}h1,h2,p{margin:0;max-width:68ch}h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.045em}h2{font-size:20px;letter-spacing:-.02em;margin:26px 0 6px}p{color:var(--soft)}a{color:var(--accent);display:inline-block;padding:12px 0}
+img{display:block;max-width:100%;height:auto;margin:auto}.screen{border-radius:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}.mode{min-width:0;display:grid;place-items:center;padding:14px;min-height:160px;border-radius:18px;box-shadow:inset 0 0 0 1px #8883;background:#f6f5f2}.mode+.mode{background:#111213}
+dl{margin:14px 0}dl>div{display:grid;grid-template-columns:minmax(100px,1fr) 3fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}dt{font-weight:560}dd{margin:0;color:var(--soft);font-variant-numeric:tabular-nums}
+@media(max-width:720px){nav{width:100%}.pair{grid-template-columns:1fr}.screen{border-radius:10px}}
+@media(forced-colors:active){button,select,.mode{border:1px solid}}
+</style>
+<header><div class="brand">Bisel <span>Design reference</span></div>
+<nav aria-label="Browse designs">
+<select aria-label="Example or component"></select>
+<button aria-label="Previous design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+<button aria-label="Next design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+</nav></header>
+<main aria-live="polite"></main>
+<script>
+const designs=CATALOGUE_DATA;
+const picker=document.querySelector("select"),main=document.querySelector("main");
+const make=(tag,content,props={})=>Object.assign(document.createElement(tag),{textContent:content},props);
+let group;
+for(const design of designs){
+ const label=design.group||"Figma examples";
+ if(group?.label!==label){group=make("optgroup","",{label});picker.append(group)}
+ group.append(new Option(design.name));
+}
+function list(rows){
+ const dl=make("dl","");
+ for(const [key,value] of rows){
+  const row=make("div","");row.append(make("dt",key),make("dd",value));dl.append(row)
+ }
+ main.append(dl);
+}
+function show(){
+ const d=designs[picker.selectedIndex];
+ document.title=d.name+" · Bisel";
+ main.replaceChildren();
+ if(d.src){
+  const img=make("img","",{src:d.src,alt:d.name+" in light and dark",className:"screen"});
+  const figure=make("figure","",{tabIndex:0});
+  figure.append(img);
+  const zoom=make("button","Actual size",{className:"zoom"});
+  zoom.onclick=()=>{
+   const large=figure.classList.toggle("large");
+   zoom.textContent=large?"Fit to width":"Actual size";
+   figure.scrollLeft=0;
+  };
+  main.append(zoom,figure);
+  return;
+ }
+ main.append(make("h1",d.name),make("p",d.about));
+ const pair=make("div","",{className:"pair"});
+ d.views.forEach(({w,src},i)=>{
+  const mode=make("div","",{className:"mode"});
+  mode.append(make("img","",{src,width:w,alt:d.name+(i?" in dark mode":" in light mode")}));
+  pair.append(mode);
+ });
+ main.append(pair,make("a","Try "+d.name+" on the site",{href:"https://component.jcedeno.us/components/"+d.slug+"/"}));
+ main.append(make("p","Measurements are in CSS pixels, at the original size."));
+ for(const demo of d.demos){
+  main.append(make("h2",demo.title));
+  if(demo.caption)main.append(make("p",demo.caption));
+  list(Object.entries(demo.parts).map(([name,values])=>[name,values.join("   ·   ")]));
+ }
+ if(d.keys?.length){main.append(make("h2","Keyboard"));list(d.keys)}
+}
+picker.onchange=show;
+document.querySelectorAll("button").forEach((button,i)=>button.onclick=()=>{
+ picker.selectedIndex=(picker.selectedIndex+(i?1:-1)+designs.length)%designs.length;
+ show();
+});
+show();
+</script>
+</html>

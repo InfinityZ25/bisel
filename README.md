@@ -20,7 +20,30 @@ Bisel is Spanish for bevel, the small cut along an edge that catches the light. 
 - **A theme is one colour and some angles.** Pick a colour and turn the wheel for the rest: change the colour and everything stays in proportion. Paper, edges, corners and letters have settings too, words stay readable whatever you choose, and the whole theme fits in a code of fifteen characters. [Make one →](https://component.jcedeno.us/themes/)
 - **English and Spanish**, with dates and amounts written and read as each reader expects.
 
+## Choose a platform
+
+React is the source of the web components. Use the React package directly in React apps.
+
+| Where you work | What to use |
+| --- | --- |
+| React 19 | `@bisel/react`, described below |
+| HTML, Vue, Svelte and other web frameworks | [Custom elements](https://github.com/InfinityZ25/bisel/blob/HEAD/packages/elements/README.md), built from the same components |
+| React Native and Expo | [Native preview](https://github.com/InfinityZ25/bisel/blob/HEAD/packages/native/README.md), with a gallery for iOS and Android |
+| Figma | [Design kit](https://github.com/InfinityZ25/bisel/blob/HEAD/figma/README.md), including a three-page layout for Starter |
+| Other design tools | [Design tokens](https://github.com/InfinityZ25/bisel/blob/HEAD/tokens/tokens.resolver.json) for light and dark themes |
+
 ## Install
+
+Registry publication is pending. To try the packages from a checkout, use Node 24 and run the following at the repository root.
+
+```sh
+npm ci
+npm --prefix packages/elements ci
+npm --prefix packages/native ci
+node scripts/release.mjs pack
+```
+
+In your app, install the tarball you need with `npm install /path/to/release/bisel-react-0.10.0.tgz`. Once published, the same package can be installed by name.
 
 ```sh
 npm install @bisel/react

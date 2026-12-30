@@ -306,7 +306,8 @@ test.describe("scatter", () => {
     await expect(demo(page, "Homes")).toContainText("A straight line explains", { timeout: 15_000 });
     return chartOf(page, "Homes");
   };
-  const said = (page: Page) => demo(page, "Homes").getByText(/^[\d,]+ of 200,000$/).first();
+  // The pointer card can still hold the same count after it has faded. The table keeps the selection.
+  const said = (page: Page) => demo(page, "Homes").getByRole("columnheader", { name: /^[\d,]+ of 200,000$/ });
 
   test("the nearest of two hundred thousand has a name", async ({ page }) => {
     const { card, at } = await homes(page);

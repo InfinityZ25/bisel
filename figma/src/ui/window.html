@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bisel</title>
+    <style>/* styles */</style>
+  </head>
+  <body>
+    <header>
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 28 18" fill="none"><path d="M10 2.2h9a7 7 0 0 1 6 4.3" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round" /></svg></span>
+      <div>
+        <h1>Bisel</h1>
+        <p id="before">Builds the whole design system in this file.</p>
+      </div>
+    </header>
+
+    <main id="choose">
+      <fieldset class="segmented" aria-label="How much">
+        <label><input type="radio" name="much" value="all" checked /><span>All of it</span></label>
+        <label><input type="radio" name="much" value="some" /><span>Only some</span></label>
+      </fieldset>
+      <div id="everything" class="card">
+        <ul class="plain">
+          <li><b>Variables and styles</b><span>Colours by day and by night, corners, sizes, type and motion</span></li>
+          <li><b id="how-many">Components</b><span>Editable components and measured web examples in light and dark</span></li>
+          <li><b>Examples</b><span>Whole screens with editable layers</span></li>
+        </ul>
+      </div>
+      <div id="some" hidden>
+        <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0" /></svg><input id="find" type="search" placeholder="Find a component" aria-label="Find a component" /></div>
+        <div id="list" class="card" tabindex="-1"></div>
+      </div>
+      <label class="row"><span><b>On three pages</b><small>As the free plan has it. Without this it’s a page each, where your plan allows it.</small></span><input id="few" type="checkbox" checked role="switch" class="switch" /></label>
+    </main>
+
+    <main id="going" hidden>
+      <div class="stage">
+        <p id="step" aria-live="polite">Getting ready</p>
+        <p id="detail"></p>
+        <div class="groove" role="progressbar" aria-label="How far along" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+      </div>
+      <p class="hint">Keep this file in front while it works. Behind another tab, Figma only lets it do a little every second.</p>
+    </main>
+
+    <main id="done" hidden>
+      <div class="notice" id="how">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+        <div><b id="title">It’s done</b><span id="made"></span></div>
+      </div>
+      <div id="notes"></div>
+      <h2>Go and see</h2>
+      <div id="drawn" class="card rows"></div>
+    </main>
+
+    <footer>
+      <button id="stop" class="ghost" hidden>Stop</button>
+      <button id="close" class="quiet" hidden>Close</button>
+      <button id="again" class="quiet" hidden>Build something else</button>
+      <button id="build" class="main">Build it</button>
+    </footer>
+    <script>/* script */</script>
+  </body>
+</html>

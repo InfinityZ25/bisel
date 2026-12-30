@@ -1,0 +1,8 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "name": "Bisel",
+  "version": "2025.10",
+  "sets": {"bisel":{"sources":[{"$ref":"tokens.dtcg.json"}]}},
+  "modifiers": {"appearance":{"contexts":{"light":[],"dark":[{"$ref":"tokens.dark.dtcg.json"}]},"default":"light"}},
+  "resolutionOrder": [{"$ref":"#/sets/bisel"},{"$ref":"#/modifiers/appearance"}]
+}

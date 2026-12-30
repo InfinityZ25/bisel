@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Early</title>
+<link rel="stylesheet" href="../../dist/styles.css"><link rel="stylesheet" href="../../dist/loud.css"><link rel="stylesheet" href="../../dist/charts.css">
+<script>window.shifts = []; try { new PerformanceObserver((list) => { for (const each of list.getEntries()) shifts.push(each.value); }).observe({ type: "layout-shift", buffered: true }); } catch {}</script>
+<script type="module" src="../../dist/index.js?wait=900"></script><style>body{padding:2rem;width:44rem}.row{display:flow-root;margin-bottom:.5rem}</style></head><body>
+<div class="row"><bisel-button>Save</bisel-button></div>
+<div class="row"><bisel-button variant="primary" size="lg"><bisel-part slot="icon"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></bisel-part>New quote</bisel-button></div>
+<div class="row"><bisel-button size="sm">Small one</bisel-button></div>
+<div class="row"><bisel-icon-button label="More"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></bisel-icon-button></div>
+<div class="row"><bisel-button-link href="#">Go</bisel-button-link></div>
+<div class="row"><bisel-input value="a"></bisel-input></div>
+<div class="row"><bisel-input size="sm" value="a"></bisel-input></div>
+<div class="row"><bisel-select value="a"><option value="a">A</option></bisel-select></div>
+<div class="row"><bisel-textarea></bisel-textarea></div>
+<div class="row"><bisel-search-input label="Find"></bisel-search-input></div>
+<div class="row"><bisel-password-input></bisel-password-input></div>
+<div class="row"><bisel-number-stepper label="n"></bisel-number-stepper></div>
+<div class="row"><bisel-date-input label="d"></bisel-date-input></div>
+<div class="row"><bisel-date-range-input label="d"></bisel-date-range-input></div>
+<div class="row"><bisel-segmented label="d"></bisel-segmented></div>
+<div class="row"><bisel-combobox label="d"></bisel-combobox></div>
+<div class="row"><bisel-field label="Email" hint="Where it goes"><bisel-input></bisel-input></bisel-field></div>
+<div class="row"><bisel-field label="Email" error="Too short"><bisel-input></bisel-input></bisel-field></div>
+<div class="row"><bisel-field label="Email"><bisel-input></bisel-input></bisel-field></div>
+<div class="row"><bisel-switch label="Send news"></bisel-switch></div>
+<div class="row"><bisel-switch label="Send news" description="Once a month"></bisel-switch></div>
+<div class="row"><bisel-checkbox label="Send news"></bisel-checkbox></div>
+<div class="row"><bisel-checkbox label="Send news" description="Once a month"></bisel-checkbox></div>
+<div class="row"><bisel-slider aria-label="s" value="4"></bisel-slider></div>
+<div class="row"><bisel-progress label="s" value="40"></bisel-progress></div>
+<div class="row"><bisel-card title="Client" description="Who it is for"><p>Body</p><bisel-part slot="footer"><bisel-button size="sm">Save</bisel-button></bisel-part></bisel-card></div>
+<div class="row"><bisel-card title="Client"><p>Body</p></bisel-card></div>
+<div class="row"><bisel-card><p>Body</p></bisel-card></div>
+<div class="row"><bisel-card flush><p>Body</p></bisel-card></div>
+<div class="row"><bisel-well><bisel-card><p>Body</p></bisel-card></bisel-well></div>
+<div class="row"><bisel-tag>Oak</bisel-tag></div>
+<div class="row"><bisel-badge>Open</bisel-badge></div>
+<div class="row"><bisel-notice title="Heads up">Something happened</bisel-notice></div>
+<div class="row"><bisel-page-header title="Quotes" description="All of them"></bisel-page-header></div>
+<div class="row"><bisel-disclosure title="More">Hidden</bisel-disclosure></div>
+<div class="row"><bisel-stat label="Revenue" value="$48"></bisel-stat></div>
+<div class="row"><bisel-menu label="Actions"><bisel-menu-item>One</bisel-menu-item></bisel-menu></div>
+<div class="row"><bisel-menu label="Actions"><bisel-part slot="trigger"><bisel-button>Mine</bisel-button></bisel-part><bisel-menu-item>One</bisel-menu-item></bisel-menu></div>
+<div class="row"><bisel-popover label="Actions"><bisel-part slot="trigger"><bisel-button>Mine</bisel-button></bisel-part><p>One</p></bisel-popover></div>
+<div class="row"><bisel-tooltip content="Tip"><bisel-button>Mine</bisel-button></bisel-tooltip></div>
+<div class="row"><bisel-dialog title="Hi"><p>One</p></bisel-dialog></div>
+<div class="row"><bisel-toaster></bisel-toaster></div>
+<div class="row"><bisel-button-group label="z"><bisel-group-button>Out</bisel-group-button><bisel-group-button>In</bisel-group-button></bisel-button-group></div>
+<div class="row"><bisel-avatar name="Ana Alder"></bisel-avatar></div>
+<div class="row"><bisel-stat-grid><bisel-stat label="Revenue" value="$48"></bisel-stat><bisel-stat label="Revenue" value="$48" note="a"></bisel-stat></bisel-stat-grid></div>
+<div class="row"><bisel-form><bisel-field label="Email"><bisel-input></bisel-input></bisel-field></bisel-form></div>
+<div class="row" id="last"><bisel-button>Last</bisel-button></div>
+</body></html>

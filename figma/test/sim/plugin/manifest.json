@@ -1,0 +1,9 @@
+{
+  "name": "Harbour",
+  "id": "000000000000000000",
+  "api": "1.0.0",
+  "main": "code.ts",
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma"],
+  "networkAccess": { "allowedDomains": ["none"] }
+}

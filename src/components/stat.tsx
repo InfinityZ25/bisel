@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
+import { Children, useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
 
 import { cn } from "../lib/cn.js";
 import { useQuiet } from "../lib/comings.js";
@@ -62,6 +62,8 @@ export type StatProps = Omit<HTMLAttributes<HTMLElement>, "children" | "onSelect
   active?: boolean;
   onSelect?: () => void;
   className?: string;
+  /** The whole figure: a link, a button or neither. */
+  ref?: Ref<HTMLElement>;
 };
 
 /* The surface and what it says sink together, with room for the grid's selection to pass between them. */
@@ -69,7 +71,7 @@ const press = "transition-[scale,background-color] duration-(--bisel-duration-pr
 const sinks = "motion-safe:group-active/stat:scale-(--bisel-press-wide)";
 
 /** One figure and its name. */
-export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, onClick, className, ...props }: StatProps) {
+export function Stat({ label, value, ticker = true, note, aside, tone = "neutral", href, active, onSelect, onClick, className, ref, ...props }: StatProps) {
   const { Link } = useSettings();
   const pressed = Boolean(href || onSelect);
   const face = (
@@ -87,9 +89,9 @@ export function Stat({ label, value, ticker = true, note, aside, tone = "neutral
     </>
   );
   const shape = cn("group/stat relative flex min-w-0 rounded-card text-start", pressed && "focus-ring cursor-pointer select-none", className);
-  if (href) return <Link href={href} aria-current={active ? "true" : undefined} data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</Link>;
-  if (onSelect) return <button type="button" aria-pressed={active ?? false} data-selected={active || undefined} onClick={both(onClick, () => onSelect())} className={shape} {...props}>{face}</button>;
-  return <div data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</div>;
+  if (href) return <Link ref={ref as Ref<HTMLAnchorElement>} href={href} aria-current={active ? "true" : undefined} data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</Link>;
+  if (onSelect) return <button ref={ref as Ref<HTMLButtonElement>} type="button" aria-pressed={active ?? false} data-selected={active || undefined} onClick={both(onClick, () => onSelect())} className={shape} {...props}>{face}</button>;
+  return <div ref={ref as Ref<HTMLDivElement>} data-selected={active || undefined} onClick={onClick} className={shape} {...props}>{face}</div>;
 }
 
 /* Four that don't fit side by side go two and two, as two do on a phone: three with one under them looks like a mistake. */

@@ -1,6 +1,6 @@
 {
   "name": "@bisel/react",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Tactile React components with a machined edge: controls, dialogs, charts, instruments and light. With or without Tailwind CSS, in light and dark, and no dependencies.",
   "license": "MIT",
   "author": {

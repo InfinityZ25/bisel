@@ -1,0 +1,30 @@
+{
+  "name": "bisel-figma",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Builds the whole of Bisel inside a Figma file. The simulator in sim/ runs that build without Figma.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "sim": "node sim/cli.ts",
+    "sim:schema": "node sim/schema/generate.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/sim/plugin && tsc -p src && tsc -p src/ui && tsc -p measure",
+    "test": "node --test --test-concurrency=2 \"test/**/*.test.ts\"",
+    "check": "npm run typecheck && npm test",
+    "build": "node scripts/build.ts --no-parts",
+    "family": "node scripts/family.ts",
+    "measure": "node measure/reference.ts",
+    "smoke": "npm run build && node scripts/smoke.ts",
+    "reference": "node scripts/family.ts crossing recording seeds workshop --only page --scale 0.75 && node scripts/preview.ts"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "1.143.0",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "fontkit": "^3.1.1",
+    "typescript": "~6.0"
+  }
+}

@@ -1,0 +1,469 @@
+/* The window, in Bisel's own look. The colours are the library's, put in by scripts/window.ts. */
+@font-face {
+  font-family: "Geist";
+  src: url(font) format("woff2");
+  font-weight: 100 900;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 13px/20px "Geist", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+}
+h2 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+b {
+  font-weight: 500;
+}
+small {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 14px;
+}
+header p {
+  color: var(--ink-3);
+}
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.card {
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 0 1px 0 var(--bevel-inner), 0 0 0 1px var(--card-line), 0 1px 2px var(--card-drop), 0 3px 6px -3px var(--card-fall);
+}
+
+/* What's pressed has the edge, and nothing else does. */
+.mark,
+button.main {
+  background: linear-gradient(rgb(255 255 255 / 0.1), transparent) var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-edge), inset 0 2px 0 rgb(255 255 255 / 0.26), inset 0 -4px 8px rgb(0 0 0 / 0.08), inset 0 0 0 2px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.14), 0 2px 6px -2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.mark {
+  width: 42px;
+  height: 27px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+button {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  font: 500 14px/22px "Geist", ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  transition: scale 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+button:active {
+  scale: 0.96;
+}
+button.main {
+  flex: 1;
+  color: #fff;
+}
+button.main:active {
+  scale: 0.985;
+}
+button.main:hover {
+  background-color: var(--accent-hover);
+}
+button.quiet {
+  flex: 1;
+  color: var(--ink);
+  background: linear-gradient(transparent, var(--bevel-shade)) var(--control);
+  box-shadow: inset 0 0 0 1px var(--bevel-ring), inset 0 2px 0 var(--bevel-light), inset 0 -2px 0 var(--bevel-shade), inset 0 0 0 2px var(--bevel-inner), 0 1px 2px var(--raised-drop), 0 2px 3px -1px var(--raised-fall);
+}
+button.quiet:hover {
+  background-color: var(--control-hover);
+}
+button.ghost {
+  flex: 1;
+  color: var(--ink-2);
+  background: transparent;
+}
+button.ghost:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* One of two. */
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--surface-3);
+  box-shadow: inset 0 1px 2px var(--well-shade), inset 0 0 0 1px var(--well-edge);
+}
+.segmented label {
+  display: grid;
+  cursor: pointer;
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+}
+.segmented span {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border-radius: 99px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.segmented :checked + span {
+  color: var(--ink);
+  background: linear-gradient(transparent, var(--bevel-shade)) var(--control);
+  box-shadow: inset 0 0 0 1px var(--bevel-ring), inset 0 2px 0 var(--bevel-light), inset 0 0 0 2px var(--bevel-inner), 0 1px 2px var(--raised-drop);
+}
+.segmented :focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.plain {
+  list-style: none;
+  padding: 4px 16px;
+}
+.plain li {
+  padding: 11px 0;
+}
+.plain li + li {
+  border-top: 1px solid var(--line);
+}
+.plain span,
+.notice span {
+  display: block;
+  color: var(--ink-3);
+}
+
+#some {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+#list {
+  flex: 1;
+  min-height: 200px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-field);
+  border-radius: 99px;
+  background: var(--surface);
+}
+.search:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid var(--focus-halo);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+.search input::placeholder {
+  color: var(--ink-3);
+}
+svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.search svg {
+  color: var(--ink-3);
+}
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tick:hover {
+  background: var(--surface-2);
+}
+.tick.group {
+  font-weight: 500;
+}
+.tick.group:not(:first-child) {
+  margin-top: 8px;
+}
+.tick:not(.group) {
+  padding-left: 38px;
+  color: var(--ink-2);
+}
+.tick span + span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+input[type="checkbox"]:not(.switch) {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-field);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: pointer;
+}
+input[type="checkbox"]:not(.switch):is(:checked, :indeterminate) {
+  border-color: var(--accent-edge);
+  background: linear-gradient(rgb(255 255 255 / 0.12), transparent) var(--accent);
+}
+input[type="checkbox"]:not(.switch):checked::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+  translate: 0 -1px;
+}
+input[type="checkbox"]:not(.switch):indeterminate::before {
+  content: "";
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+}
+.switch {
+  appearance: none;
+  position: relative;
+  width: 36px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 99px;
+  background: var(--groove);
+  box-shadow: inset 0 1px 2px var(--groove-shade), inset 0 0 0 1px var(--line-field);
+  cursor: pointer;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto auto 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  background: linear-gradient(#fff, var(--grip-low));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.26);
+  transition: translate 300ms linear(0, 0.079 5%, 0.362 13.8%, 0.558 20.3%, 0.706 26.8%, 0.818 33.8%, 0.899 42%, 0.95 52%, 0.98 66%, 1);
+}
+.switch:checked {
+  background: var(--accent);
+  box-shadow: inset 0 1px 2px var(--groove-shade), inset 0 0 0 1px var(--accent-edge);
+}
+.switch:checked::before {
+  translate: 14px 0;
+}
+
+/* While it works: a groove that fills. */
+.stage {
+  margin: auto 0;
+  text-align: center;
+}
+#step {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.014em;
+}
+#detail {
+  height: 20px;
+  overflow: hidden;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.groove {
+  position: relative;
+  height: 14px;
+  margin-top: 22px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--groove);
+  box-shadow: inset 0 1px 2px var(--groove-shade), inset 0 0 0 1px var(--groove-rim);
+}
+#bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: linear-gradient(rgb(255 255 255 / 0.18), transparent) var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-edge), inset 0 2px 0 rgb(255 255 255 / 0.26);
+  translate: -100% 0;
+  transition: translate 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.hint {
+  color: var(--ink-3);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--good-soft);
+}
+.notice svg {
+  margin-top: 2px;
+  color: var(--good);
+}
+.notice.warn {
+  background: var(--warn-soft);
+}
+.notice.warn svg {
+  color: var(--warn);
+}
+.notice.bad {
+  background: var(--bad-soft);
+}
+.notice.bad svg {
+  color: var(--bad);
+}
+.notice span {
+  color: var(--ink-2);
+}
+#notes {
+  display: grid;
+  gap: 8px;
+}
+#notes:empty {
+  display: none;
+}
+#notes details {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#notes summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+#notes li {
+  margin: 6px 0 0 0;
+  color: var(--ink-2);
+}
+#notes ul {
+  padding: 0;
+  list-style: none;
+}
+.rows {
+  flex-shrink: 0;
+  padding: 4px;
+}
+.rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+.rows button:hover {
+  background: var(--surface-3);
+}
+.rows button:active {
+  scale: 0.985;
+}
+.rows svg {
+  color: var(--ink-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

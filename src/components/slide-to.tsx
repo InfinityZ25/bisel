@@ -92,6 +92,7 @@ export function SlideTo({ children, onSlide, done, icon, tone = "accent", size =
     }
     if (phase.current === "landing" && value >= room - 0.5) land();
   };
+  const passing = useRef<Animation[]>([]);
   const latest = useRef(draw);
   useIsomorphicLayoutEffect(() => {
     latest.current = draw;
@@ -106,6 +107,7 @@ export function SlideTo({ children, onSlide, done, icon, tone = "accent", size =
     return () => {
       stop();
       at.current!.stop();
+      passing.current.forEach((each) => each.cancel());
       clearTimeout(timer.current);
     };
   }, []);
@@ -224,7 +226,6 @@ export function SlideTo({ children, onSlide, done, icon, tone = "accent", size =
   };
 
   /** The light that goes over the words, the way they're to be slid. A few times as it comes into view, and then it rests. */
-  const passing = useRef<Animation[]>([]);
   const shine = () => {
     if (!button.current || still() || phase.current !== "ready" || isOff(button.current) || passing.current.some((each) => each.playState === "running")) return;
     const pane = part("shine");

@@ -263,16 +263,20 @@ export function createTreemap(parts: Parts, latest: () => TreemapOf): Treemap {
     return (table = { of, colors: list, words: Array.from({ length: RAMP }, (_, index) => on(light(list.subarray(index * 3, index * 3 + 3)))) });
   };
 
-  const base = (layer: Layer, elapsed: number) => {
-    const ask = latest();
-    const { context, ratio, ink } = layer;
-    size = { width: layer.width - RIM * 2, height: layer.height - RIM * 2 };
+  const prepare = (ask: TreemapOf, ink: Ink) => {
     const plan = `${size.width}|${size.height}|${ask.root}|${ask.shade?.split}|${letters()}`;
     if (ask.tree !== tree || plan !== planned || ask.shade !== shading) {
       if (planned.split("|", 2).join() !== plan.split("|", 2).join()) quick = true;
       [planned, shading] = [plan, ask.shade];
       arrange(ask, ink.family);
     }
+  };
+
+  const base = (layer: Layer, elapsed: number) => {
+    const ask = latest();
+    const { context, ratio, ink } = layer;
+    size = { width: layer.width - RIM * 2, height: layer.height - RIM * 2 };
+    prepare(ask, ink);
     root.toggleAttribute("data-awake", true);
     if (quick || still()) {
       now.set(goal);
@@ -465,14 +469,6 @@ export function createTreemap(parts: Parts, latest: () => TreemapOf): Treemap {
     const { kids, value } = tree;
     step(tree.ids[target], tree.ids[kids[target].reduce((best, kid) => (value[kid] > value[best] ? kid : best), kids[target][0])]);
   };
-  const outward = () => {
-    if (!tree) return false;
-    // From where it's been asked to be: a quick hand is ahead of the picture.
-    const from = tree.at.get(latest().root) ?? top;
-    if (from <= 0) return false;
-    step(tree.ids[tree.parent[from]], tree.ids[from]);
-    return true;
-  };
 
   const stage = createStage(parts.picture, [base, over], {
     sharp: 2,
@@ -520,7 +516,10 @@ export function createTreemap(parts: Parts, latest: () => TreemapOf): Treemap {
       stage.redraw(1);
     },
     key(event) {
-      if (!tree || !tiles || event.ctrlKey || event.metaKey || event.altKey) return false;
+      if (!size.width || event.ctrlKey || event.metaKey || event.altKey) return false;
+      // A key can follow a change of path before the next frame is drawn.
+      prepare(latest(), stage.ink);
+      if (!tree || !tiles) return false;
       const { kids, value, ids } = tree;
       const mine = kids[top].filter((kid) => tiles!.state[kid] !== HIDDEN).sort((one, other) => value[other] - value[one]);
       const took = () => {
@@ -530,7 +529,8 @@ export function createTreemap(parts: Parts, latest: () => TreemapOf): Treemap {
       };
       const current = pointed === null ? -1 : branch(tree.at.get(pointed) ?? -1);
       if (event.key === "Escape" || event.key === "-" || event.key === "Backspace") {
-        if (outward()) {
+        if (top > 0) {
+          step(ids[tree.parent[top]], ids[top]);
           keyed = true;
           return took();
         }

@@ -2,9 +2,17 @@
 
 What's different in each version. Every package made here shares one number. Before 0.9.0 there was only one, called `bisel`, and it wasn't on npm.
 
+## 0.10.0 (unreleased)
+
+- **Custom elements.** Use the React library from HTML, Vue, Svelte and other web frameworks with `@bisel/elements`. Import just the elements a page needs.
+- **React Native preview.** `@bisel/native` draws its controls with native views and uses the same colours, corners, edges and springs as the web.
+- **Figma.** Build a design reference on the free plan, with light and dark examples, editable components and four complete screens.
+- **Design tokens.** The repository includes the light and dark themes in Design Tokens Community Group format.
+- **React.** Passing a ref to a navigation bar, radial menu or statistic keeps the component's own ref working too.
+
 ## 0.9.0 (2026-12-29)
 
-Bisel is on npm, as `@bisel/react`.
+The React package is called `@bisel/react`.
 
 ```sh
 npm install @bisel/react

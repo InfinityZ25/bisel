@@ -259,10 +259,11 @@ export function underLamp(element: HTMLElement, read: (light: LampLight) => void
     views!.unobserve(element);
     sizes!.unobserve(element);
     if (places.size) return;
-    listening?.abort();
+    listening!.abort();
+    listening = undefined;
     sizes!.disconnect();
     cancelAnimationFrame(frame);
-    Object.assign(hand, { on: false });
+    hand.on = false;
     focused = null;
     light.strength = frame = last = 0;
     over = null;

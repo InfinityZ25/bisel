@@ -207,6 +207,8 @@ test("what goes from page to page by itself doesn't both stay and scroll", async
 
   // And the list still stays where it was left, with the page that was chosen marked in it.
   const list = page.locator("[data-docs-nav]");
+  // A late font swap can move the scroll anchor between the two readings in Firefox.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const top = await list.evaluate((element) => element.scrollTop);
   expect(top).toBeGreaterThan(300);
   await list.getByRole("link", { name: "File upload" }).click();

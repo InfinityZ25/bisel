@@ -1,0 +1,1267 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "What's another in the dark. Read it after tokens.dtcg.json.",
+  "color": {
+    "cast-colour": {"$type":"color","$value":{"colorSpace":"oklch","components":[0,0,0],"alpha":0.55,"hex":"#000000"},"$description":"What colour a cast is."},
+    "edge-tone": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5415,0.0115,266],"alpha":1,"hex":"#6c6f76"},
+      "$description": "The ink of an edge: ink on paper in light, a grey one in the dark, where white would shout."
+    },
+    "canvas": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.1815,0.0026,266],"alpha":1,"hex":"#111213"},"$description":"The page itself."},
+    "well": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.1999,0.0043,266],"alpha":1,"hex":"#151618"},
+      "$description": "A recess that holds cards."
+    },
+    "surface": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2219,0.0042,266],"alpha":1,"hex":"#1a1b1d"},
+      "$description": "Cards, fields and floating things."
+    },
+    "surface-2": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2395,0.0059,266],"alpha":1,"hex":"#1e1f22"},
+      "$description": "A part of a card set apart: its footer, a row under the pointer."
+    },
+    "surface-3": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"},
+      "$description": "The background of what's quiet and pointed at, or of what's off."
+    },
+    "line": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.3008,0.0077,266],"alpha":1,"hex":"#2c2e32"},"$description":"Dividers."},
+    "line-strong": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3781,0.0094,266],"alpha":1,"hex":"#3f4247"},
+      "$description": "A line that has to be seen more, and the edge of a field that's off."
+    },
+    "line-field": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5415,0.0115,266],"alpha":1,"hex":"#6c6f76"},
+      "$description": "The edge of a field: 3:1 against the page."
+    },
+    "groove": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3337,0.0095,266],"alpha":1,"hex":"#34363b"},
+      "$description": "What a slider or a switch runs in."
+    },
+    "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"},"$description":"Words that matter."},
+    "ink-2": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.7738,0.0091,88],"alpha":1,"hex":"#b8b5af"},"$description":"Running text."},
+    "ink-3": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.6706,0.0094,88],"alpha":1,"hex":"#98958f"},
+      "$description": "What can wait. The quietest there is, and still 4.5:1 on every surface."
+    },
+    "accent": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.533,0.11,241],"alpha":1,"hex":"#2173a6"},
+      "$description": "The main colour: selected, current, or do this. Never decoration."
+    },
+    "accent-hover": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.49,0.11,241],"alpha":1,"hex":"#0c6798"},
+      "$description": "The main colour under the pointer."
+    },
+    "accent-edge": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.34,0.088,241],"alpha":1,"hex":"#003c61"},
+      "$description": "The edge of something raised in the main colour."
+    },
+    "accent-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.79,0.088,241],"alpha":1,"hex":"#86c2ee"},
+      "$description": "Words in the main colour."
+    },
+    "accent-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.285,0.0418,241],"alpha":1,"hex":"#162d3d"},
+      "$description": "The background of what's selected, quietly."
+    },
+    "accent-muted": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.42,0.0605,241],"alpha":1,"hex":"#2d516b"},
+      "$description": "Behind words that are selected, the line under a link, a border in the main colour."
+    },
+    "focus": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},
+      "$description": "The ring round what has the keyboard, 3:1 on any page."
+    },
+    "highlight": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.79,0.11,301],"alpha":1,"hex":"#c6aaf6"},
+      "$description": "Look here: what a search matched, something new. Never something to press, never a state."
+    },
+    "highlight-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.82,0.0935,301],"alpha":1,"hex":"#ceb6f8"},
+      "$description": "Words in the highlight."
+    },
+    "highlight-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.293,0.0462,301],"alpha":1,"hex":"#302640"},
+      "$description": "A quiet background in the highlight."
+    },
+    "highlight-muted": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.42,0.0682,301],"alpha":1,"hex":"#53446c"},
+      "$description": "Behind the words a search found."
+    },
+    "third": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.555,0.11,61],"alpha":1,"hex":"#a16225"},
+      "$description": "Charts and small marks, when two colours aren't enough."
+    },
+    "third-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.29,0.044,61],"alpha":1,"hex":"#3b2613"},
+      "$description": "A quiet background in the third."
+    },
+    "lamp-accent": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.76,0.165,241],"alpha":1,"hex":"#2dbcff"},
+      "$description": "The main colour as light: a glow, a spark, a lamp. Never under words."
+    },
+    "lamp-highlight": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.8,0.165,301],"alpha":1,"hex":"#d0a2ff"},"$description":"The highlight as light."},
+    "lamp-third": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.74,0.165,61],"alpha":1,"hex":"#f48e1c"},"$description":"The third as light."},
+    "lamp-good": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.8,0.17,158],"alpha":1,"hex":"#3bde93"},"$description":"Good, as light."},
+    "lamp-warn": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.83,0.15,78],"alpha":1,"hex":"#fcba43"},"$description":"A warning, as light."},
+    "lamp-bad": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.7,0.19,25],"alpha":1,"hex":"#ff645f"},"$description":"Bad, as light."},
+    "good": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.7392,0.1221,159.47],"alpha":1,"hex":"#5cc28f"},
+      "$description": "It went well. Always beside a word or an icon."
+    },
+    "good-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2593,0.0344,159.84],"alpha":1,"hex":"#14291e"},
+      "$description": "The background of what went well."
+    },
+    "warn": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.7654,0.1381,80.36],"alpha":1,"hex":"#e0a83a"},
+      "$description": "Take care. Always beside a word or an icon."
+    },
+    "warn-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2656,0.0329,83.68],"alpha":1,"hex":"#2d2412"},
+      "$description": "The background of what asks for care."
+    },
+    "bad": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.7127,0.1467,25.41],"alpha":1,"hex":"#f07a72"},
+      "$description": "It's wrong, or it destroys something. Always beside a word or an icon."
+    },
+    "bad-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2432,0.0438,23.03],"alpha":1,"hex":"#321716"},
+      "$description": "The background of what's wrong."
+    },
+    "bad-fill": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5333,0.1647,27.69],"alpha":1,"hex":"#b93a32"},
+      "$description": "The solid button that confirms something destructive, in a dialog and nowhere else."
+    },
+    "inverse": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.9611,0.0041,88],"alpha":1,"hex":"#f3f2ef"},
+      "$description": "Tooltips and toasts: the page's own opposite."
+    },
+    "inverse-ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.2181,0.0041,88],"alpha":1,"hex":"#1b1a18"},"$description":"Words on those."},
+    "inverse-ink-2": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.4441,0.011,88],"alpha":1,"hex":"#56534d"},
+      "$description": "Quieter words on those."
+    },
+    "inverse-line": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2181,0.0041,84.46],"alpha":0.14,"hex":"#1b1a18"},
+      "$description": "A line on those."
+    },
+    "inverse-good": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.5152,0.1099,157.56],"alpha":1,"hex":"#1d7a4e"},"$description":"Good, on those."},
+    "inverse-warn": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5078,0.108,73.29],"alpha":1,"hex":"#8a5a00"},
+      "$description": "A warning, on those."
+    },
+    "inverse-bad": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.5013,0.1783,28.71],"alpha":1,"hex":"#b3261e"},"$description":"Bad, on those."},
+    "control": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"},
+      "$description": "The face of a raised button."
+    },
+    "control-hover": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3092,0.0094,266],"alpha":1,"hex":"#2e3035"},
+      "$description": "The same under the pointer."
+    },
+    "bevel-ring": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.62,"hex":"#000000"},
+      "$description": "The hairline cut round what's raised."
+    },
+    "bevel-light": {"$type":"color","$value":{"colorSpace":"oklch","components":[1,0,0],"alpha":0.13,"hex":"#ffffff"},"$description":"The light along its top edge."},
+    "bevel-inner": {"$type":"color","$value":{"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},"$description":"The rim inside the cut."},
+    "bevel-shade": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},
+      "$description": "The shade along its bottom edge."
+    },
+    "horizon-low": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0,0,0],"alpha":0,"hex":"#000000"},
+      "$description": "The dark half, from the horizon down."
+    },
+    "edge-plate": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5415,0.0115,266],"alpha":1,"hex":"#6c6f76"},
+      "$description": "The ink of the hard step."
+    },
+    "metal-high": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.4781,0.0118,266],"alpha":1,"hex":"#5a5d64"},
+      "$description": "A knob turned on a lathe: the top of its rim."
+    },
+    "metal": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3171,0.0093,266],"alpha":1,"hex":"#303237"},
+      "$description": "The middle of its rim."
+    },
+    "metal-low": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2175,0.0042,266],"alpha":1,"hex":"#191a1c"},
+      "$description": "The bottom of its rim."
+    },
+    "metal-face": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.341,0.0098,266],"alpha":1,"hex":"#36383d"},"$description":"Its face."},
+    "metal-ring": {"$type":"color","$value":{"colorSpace":"oklch","components":[0,0,0],"alpha":0.7,"hex":"#000000"},"$description":"The hairline round it."},
+    "groove-shade": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.4,"hex":"#000000"},
+      "$description": "The shade a groove's upper lip throws into it."
+    },
+    "groove-rim": {"$type":"color","$value":{"colorSpace":"oklch","components":[1,0,0],"alpha":0.04,"hex":"#ffffff"},"$description":"The rim of a groove."},
+    "cast-shade": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.55,"hex":"#000000"},
+      "$description": "A cast of plain shade: long, deep and Bisel's own."
+    },
+    "cast-sky": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.05,0.03,262],"alpha":0.85,"hex":"#000004"},
+      "$description": "A cast at noon, when only the sky gets into a shadow: deeper, and blue."
+    },
+    "cast-tint": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.13,0.055,241],"alpha":0.75,"hex":"#00081b"},
+      "$description": "A cast in the main colour."
+    },
+    "cast-ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.4,0.0825,241],"alpha":1,"hex":"#134c70"},"$description":"A printed cast."},
+    "cast-light": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.76,0.165,241],"alpha":0.52,"hex":"#2dbcff"},
+      "$description": "Light where the shadow was."
+    },
+    "card": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.2219,0.0042,266],"alpha":1,"hex":"#1a1b1d"},"$description":"The face of a card."},
+    "hollow": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.1999,0.0043,266],"alpha":1,"hex":"#151618"},"$description":"The floor of a well."},
+    "pane": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.2219,0.0042,266],"alpha":1,"hex":"#1a1b1d"},
+      "$description": "The face of a menu, a popover or a dialog."
+    },
+    "bar": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.1815,0.0026,266],"alpha":0.74,"hex":"#111213"},
+      "$description": "A bar that content scrolls under: see-through in every theme."
+    },
+    "well-edge": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.065,"hex":"#ffffff"},
+      "$description": "The edge of a well. A border, because whatever it holds would cover a shadow."
+    },
+    "scrim": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.55,"hex":"#000000"},
+      "$description": "The shade over the page behind a dialog."
+    },
+    "chart-1": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},
+      "$description": "The first line of a chart."
+    },
+    "chart-2": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5494,0.0099,88],"alpha":1,"hex":"#74716b"},
+      "$description": "What it's compared with, in grey, and whatever comes after the eighth kind."
+    },
+    "chart-3": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.285,0.0418,241],"alpha":1,"hex":"#162d3d"},
+      "$description": "The same line, quietly: an area, a part that's only an estimate."
+    },
+    "tag-gray": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3485,0,0],"alpha":1,"hex":"#3a3a3a"},
+      "$description": "A tag in gray. It means what the people who use the app decide."
+    },
+    "tag-gray-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.9221,0.0029,83.78],"alpha":1,"hex":"#e6e5e3"},
+      "$description": "Words on a tag in gray."
+    },
+    "tag-brown": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3446,0.0384,46.54],"alpha":1,"hex":"#4a3328"},
+      "$description": "A tag in brown. It means what the people who use the app decide."
+    },
+    "tag-brown-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.8963,0.0233,52.61],"alpha":1,"hex":"#ead9cf"},
+      "$description": "Words on a tag in brown."
+    },
+    "tag-orange": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3852,0.0594,55.93],"alpha":1,"hex":"#5c3b23"},
+      "$description": "A tag in orange. It means what the people who use the app decide."
+    },
+    "tag-orange-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.8958,0.0473,59.85],"alpha":1,"hex":"#f5d6be"},
+      "$description": "Words on a tag in orange."
+    },
+    "tag-yellow": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3962,0.0486,75.32],"alpha":1,"hex":"#564328"},
+      "$description": "A tag in yellow. It means what the people who use the app decide."
+    },
+    "tag-yellow-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.9172,0.0519,86.2],"alpha":1,"hex":"#f3e2bd"},
+      "$description": "Words on a tag in yellow."
+    },
+    "tag-green": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.366,0.0477,151.66],"alpha":1,"hex":"#2b4632"},
+      "$description": "A tag in green. It means what the people who use the app decide."
+    },
+    "tag-green-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.9027,0.0353,150.46],"alpha":1,"hex":"#cfe6d3"},
+      "$description": "Words on a tag in green."
+    },
+    "tag-blue": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3873,0.0755,256.26],"alpha":1,"hex":"#28456c"},
+      "$description": "A tag in blue. It means what the people who use the app decide."
+    },
+    "tag-blue-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.8995,0.0307,249.76],"alpha":1,"hex":"#cfe0f2"},
+      "$description": "Words on a tag in blue."
+    },
+    "tag-purple": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3639,0.0904,304.51],"alpha":1,"hex":"#493064"},
+      "$description": "A tag in purple. It means what the people who use the app decide."
+    },
+    "tag-purple-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.8905,0.0411,309.49],"alpha":1,"hex":"#e3d4f0"},
+      "$description": "Words on a tag in purple."
+    },
+    "tag-pink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3538,0.0602,346.19],"alpha":1,"hex":"#522e42"},
+      "$description": "A tag in pink. It means what the people who use the app decide."
+    },
+    "tag-pink-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.901,0.037,347.15],"alpha":1,"hex":"#f2d5e3"},
+      "$description": "Words on a tag in pink."
+    },
+    "tag-red": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.4043,0.0807,27.52],"alpha":1,"hex":"#6e3630"},
+      "$description": "A tag in red. It means what the people who use the app decide."
+    },
+    "tag-red-ink": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.9056,0.0425,28.78],"alpha":1,"hex":"#fbd6d0"},
+      "$description": "Words on a tag in red."
+    },
+    "kind-1": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},
+      "$description": "The first of eight kinds that tell one thing from another in a big chart, always in this order."
+    },
+    "kind-2": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.535,0.13,301],"alpha":1,"hex":"#7b59ac"},"$description":"The second kind."},
+    "kind-3": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.67,0.13,1],"alpha":1,"hex":"#d57190"},"$description":"The third kind."},
+    "kind-4": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.532,0.13,66],"alpha":1,"hex":"#9e5900"},"$description":"The fourth kind."},
+    "kind-5": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.67,0.13,116],"alpha":1,"hex":"#929f34"},"$description":"The fifth kind."},
+    "kind-6": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.528,0.13,171],"alpha":1,"hex":"#008261"},"$description":"The sixth kind."},
+    "kind-7": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.67,0.13,271],"alpha":1,"hex":"#788fe5"},"$description":"The seventh kind."},
+    "kind-8": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.54,0.13,331],"alpha":1,"hex":"#984f91"},
+      "$description": "The eighth kind. A ninth is grey."
+    },
+    "ramp-1": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.285,0.0308,241],"alpha":1,"hex":"#1c2c38"},
+      "$description": "How much, from next to nothing: near the surface in both."
+    },
+    "ramp-2": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.355,0.0605,241],"alpha":1,"hex":"#1b4058"},
+      "$description": "How much: the second of seven."
+    },
+    "ramp-3": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.435,0.088,241],"alpha":1,"hex":"#19567d"},
+      "$description": "How much: the third of seven."
+    },
+    "ramp-4": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.525,0.11,241],"alpha":1,"hex":"#1e71a3"},
+      "$description": "How much: the middle of seven."
+    },
+    "ramp-5": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.625,0.1155,241],"alpha":1,"hex":"#3c90c7"},
+      "$description": "How much: the fifth of seven."
+    },
+    "ramp-6": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.735,0.1045,241],"alpha":1,"hex":"#69b2e5"},
+      "$description": "How much: the sixth of seven."
+    },
+    "ramp-7": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.86,0.077,241],"alpha":1,"hex":"#a4d8ff"},"$description":"How much: the most."},
+    "split-1": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.74,0.13,46],"alpha":1,"hex":"#ed8f61"},"$description":"One thing, all the way."},
+    "split-2": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.56,0.117,46],"alpha":1,"hex":"#ab5c34"},
+      "$description": "One thing, most of the way."
+    },
+    "split-3": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.41,0.0585,46],"alpha":1,"hex":"#65402f"},"$description":"One thing, a little."},
+    "split-4": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.305,0.006,241],"alpha":1,"hex":"#2c2f32"},
+      "$description": "Neither one thing nor its opposite."
+    },
+    "split-5": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.41,0.0585,241],"alpha":1,"hex":"#2b4e67"},
+      "$description": "Its opposite, a little."
+    },
+    "split-6": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.56,0.117,241],"alpha":1,"hex":"#227cb2"},
+      "$description": "Its opposite, most of the way."
+    },
+    "split-7": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.74,0.13,241],"alpha":1,"hex":"#54b4f5"},
+      "$description": "Its opposite, all the way."
+    },
+    "up": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.765,0.125,165],"alpha":1,"hex":"#57cc9f"},
+      "$description": "A price that went up: lighter, and an edge with a little inside it."
+    },
+    "down": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.62,0.17,22],"alpha":1,"hex":"#d95256"},
+      "$description": "A price that went down: darker, and solid."
+    },
+    "up-fill": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.5,0.095,165],"alpha":1,"hex":"#1c7456"},
+      "$description": "Up, with white words on it."
+    },
+    "down-fill": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.51,0.16,22],"alpha":1,"hex":"#af333a"},
+      "$description": "Down, with white words on it."
+    },
+    "up-ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.8,0.11,165],"alpha":1,"hex":"#73d4ac"},"$description":"Up, as words."},
+    "down-ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.75,0.13,22],"alpha":1,"hex":"#f58b88"},"$description":"Down, as words."},
+    "up-body": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3414,0.0271,171.82],"alpha":1,"hex":"#2a3d37"},
+      "$description": "What's inside a candle that went up."
+    },
+    "up-faint": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.45,0.0521,167.63],"alpha":1,"hex":"#375f4f"},
+      "$description": "One that went up and is as wide as its wick."
+    },
+    "down-faint": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3891,0.0704,20.22],"alpha":1,"hex":"#653435"},
+      "$description": "One that went down and is as wide as its wick."
+    },
+    "up-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3631,0.0321,170.46],"alpha":1,"hex":"#2d443b"},
+      "$description": "What changed hands while it went up, behind the candles."
+    },
+    "down-soft": {
+      "$type": "color",
+      "$value": {"colorSpace":"oklch","components":[0.3732,0.0635,19.89],"alpha":1,"hex":"#5e3232"},
+      "$description": "What changed hands while it went down, behind the candles."
+    }
+  },
+  "shadow": {
+    "bevel-drop": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.35,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":1,"unit":"px"},
+          "blur": {"value":2,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": false
+        }
+      ],
+      "$description": "The soft drop under what's raised."
+    },
+    "metal-drop": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.6,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":2,"unit":"px"},
+          "blur": {"value":5,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": false
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.6,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":6,"unit":"px"},
+          "blur": {"value":10,"unit":"px"},
+          "spread": {"value":-4,"unit":"px"},
+          "inset": false
+        }
+      ],
+      "$description": "The shadow under it."
+    },
+    "card": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":1,"unit":"px"},
+          "blur": {"value":0,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": true
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":0,"unit":"px"},
+          "blur": {"value":0,"unit":"px"},
+          "spread": {"value":1,"unit":"px"},
+          "inset": false
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.3,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":1,"unit":"px"},
+          "blur": {"value":2,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": false
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.4,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":3,"unit":"px"},
+          "blur": {"value":6,"unit":"px"},
+          "spread": {"value":-3,"unit":"px"},
+          "inset": false
+        }
+      ],
+      "$description": "One subject lying on the page: a card."
+    },
+    "well": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.3,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":1,"unit":"px"},
+          "blur": {"value":2,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": true
+        }
+      ],
+      "$description": "The shade the near lip of a well throws into it."
+    },
+    "float": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.07,"hex":"#ffffff"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":1,"unit":"px"},
+          "blur": {"value":0,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": true
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.08,"hex":"#ffffff"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":0,"unit":"px"},
+          "blur": {"value":0,"unit":"px"},
+          "spread": {"value":1,"unit":"px"},
+          "inset": false
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.65,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":12,"unit":"px"},
+          "blur": {"value":32,"unit":"px"},
+          "spread": {"value":-8,"unit":"px"},
+          "inset": false
+        },
+        {
+          "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.3,"hex":"#000000"},
+          "offsetX": {"value":0,"unit":"px"},
+          "offsetY": {"value":2,"unit":"px"},
+          "blur": {"value":6,"unit":"px"},
+          "spread": {"value":0,"unit":"px"},
+          "inset": false
+        }
+      ],
+      "$description": "Menus, popovers and dialogs, above everything."
+    }
+  },
+  "gradient": {
+    "grip": {
+      "$type": "gradient",
+      "$value": [
+        {"color":{"colorSpace":"oklch","components":[1,0,0],"alpha":1,"hex":"#ffffff"},"position":0},
+        {"color":{"colorSpace":"oklch","components":[0.8796,0.0059,88],"alpha":1,"hex":"#d9d7d3"},"position":1}
+      ],
+      "$description": "The grip of a slider or a switch: always light, whatever the page."
+    }
+  },
+  "depth": {
+    "well": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.1999,0.0043,266],"alpha":1,"hex":"#151618"},
+          "$description": "A recess that holds cards: a board's column, a group of panels."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}},
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.3,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            }
+          ]
+        },
+        "border": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[1,0,0],"alpha":0.065,"hex":"#ffffff"},"width":{"value":1,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "field": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.2219,0.0042,266],"alpha":1,"hex":"#1a1b1d"},
+          "$description": "You type here. Flat, with a 3:1 outline. Never raised."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}},
+        "border": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.5415,0.0115,266],"alpha":1,"hex":"#6c6f76"},"width":{"value":1,"unit":"px"},"style":"solid"}
+        }
+      },
+      "hover": {
+        "border": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.6706,0.0094,88],"alpha":1,"hex":"#98958f"},"width":{"value":1,"unit":"px"},"style":"solid"}
+        }
+      },
+      "focus": {
+        "border": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":1,"unit":"px"},"style":"solid"}
+        },
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":0.24,"hex":"#509dd2"},"width":{"value":3,"unit":"px"},"style":"solid"}
+        }
+      },
+      "invalid": {
+        "border": {
+          "$type": "border",
+          "$value": {
+            "color": {"colorSpace":"oklch","components":[0.7127,0.1467,25.41],"alpha":1,"hex":"#f07a72"},
+            "width": {"value":1,"unit":"px"},
+            "style": "solid"
+          }
+        }
+      },
+      "invalid-focus": {
+        "border": {
+          "$type": "border",
+          "$value": {
+            "color": {"colorSpace":"oklch","components":[0.7127,0.1467,25.41],"alpha":1,"hex":"#f07a72"},
+            "width": {"value":1,"unit":"px"},
+            "style": "solid"
+          }
+        },
+        "ring": {
+          "$type": "border",
+          "$value": {
+            "color": {"colorSpace":"oklch","components":[0.7127,0.1467,25.41],"alpha":0.24,"hex":"#f07a72"},
+            "width": {"value":3,"unit":"px"},
+            "style": "solid"
+          }
+        }
+      },
+      "disabled": {
+        "background": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"}},
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.6706,0.0094,88],"alpha":1,"hex":"#98958f"}},
+        "border": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.3781,0.0094,266],"alpha":1,"hex":"#3f4247"},"width":{"value":1,"unit":"px"},"style":"solid"}
+        }
+      },
+      "readonly": {
+        "background": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.2395,0.0059,266],"alpha":1,"hex":"#1e1f22"}},
+        "border": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.3008,0.0077,266],"alpha":1,"hex":"#2c2e32"},"width":{"value":1,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "card": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.2219,0.0042,266],"alpha":1,"hex":"#1a1b1d"},
+          "$description": "One subject lying on the page. Not pressable by itself."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}},
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": false
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.3,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.4,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":3,"unit":"px"},
+              "blur": {"value":6,"unit":"px"},
+              "spread": {"value":-3,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      }
+    },
+    "raised": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"},
+          "$description": "You press this, or it is the selected one of several."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}},
+        "sheen": {
+          "$type": "gradient",
+          "$value": [
+            {"color":{"colorSpace":"oklch","components":[0,0,0],"alpha":0,"hex":"#000000"},"position":0},
+            {"color":{"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},"position":1}
+          ]
+        },
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.62,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.13,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":-2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":2,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.35,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      },
+      "hover": {"background":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.3092,0.0094,266],"alpha":1,"hex":"#2e3035"}}},
+      "pressed": {"background":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"}}},
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "raised-fill": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.533,0.11,241],"alpha":1,"hex":"#2173a6"},
+          "$description": "You press this, or it is the selected one of several."
+        },
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0.34,0.088,241],"alpha":1,"hex":"#003c61"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.26,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.08,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":-4,"unit":"px"},
+              "blur": {"value":8,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.1,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":2,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.14,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0.533,0.11,241],"alpha":0.45,"hex":"#2173a6"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":6,"unit":"px"},
+              "spread": {"value":-2,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      },
+      "hover": {"background":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.49,0.11,241],"alpha":1,"hex":"#0c6798"}}},
+      "pressed": {"background":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.49,0.11,241],"alpha":1,"hex":"#0c6798"}}},
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "floating": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.2219,0.0042,266],"alpha":1,"hex":"#1a1b1d"},
+          "$description": "Temporary: menus, popovers, dialogs. Always in the top layer."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}},
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.07,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.08,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": false
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.65,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":12,"unit":"px"},
+              "blur": {"value":32,"unit":"px"},
+              "spread": {"value":-8,"unit":"px"},
+              "inset": false
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.3,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":6,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      }
+    },
+    "bar": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.1815,0.0026,266],"alpha":0.74,"hex":"#111213"},
+          "$description": "A bar that content scrolls under: see-through in every theme."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}}
+      }
+    }
+  },
+  "button": {
+    "ghost": {
+      "rest": {"ink":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.7738,0.0091,88],"alpha":1,"hex":"#b8b5af"}}},
+      "hover": {
+        "background": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"}},
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}}
+      },
+      "pressed": {
+        "background": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.3008,0.0077,266],"alpha":1,"hex":"#2c2e32"}},
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}}
+      },
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "danger": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"},
+          "$description": "Starts something destructive. It asks before it does it."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.7127,0.1467,25.41],"alpha":1,"hex":"#f07a72"}},
+        "sheen": {
+          "$type": "gradient",
+          "$value": [
+            {"color":{"colorSpace":"oklch","components":[0,0,0],"alpha":0,"hex":"#000000"},"position":0},
+            {"color":{"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},"position":1}
+          ]
+        },
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.62,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.13,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":-2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":2,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.35,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      },
+      "hover": {"background":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.2432,0.0438,23.03],"alpha":1,"hex":"#321716"}}},
+      "pressed": {"background":{"$type":"color","$value":{"colorSpace":"oklch","components":[0.2432,0.0438,23.03],"alpha":1,"hex":"#321716"}}},
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "quiet": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"},
+          "$description": "Secondary, saying less: an icon alone, or a toggle that isn't on."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.7738,0.0091,88],"alpha":1,"hex":"#b8b5af"}},
+        "sheen": {
+          "$type": "gradient",
+          "$value": [
+            {"color":{"colorSpace":"oklch","components":[0,0,0],"alpha":0,"hex":"#000000"},"position":0},
+            {"color":{"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},"position":1}
+          ]
+        },
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.62,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.13,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.1,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":-2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.055,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":2,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.35,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      },
+      "hover": {
+        "background": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.3092,0.0094,266],"alpha":1,"hex":"#2e3035"}},
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}}
+      },
+      "pressed": {
+        "background": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.2733,0.0075,266],"alpha":1,"hex":"#25272b"}},
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.94,0.0042,88],"alpha":1,"hex":"#ecebe8"}}
+      },
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "on": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.285,0.0418,241],"alpha":1,"hex":"#162d3d"},
+          "$description": "A toggle that's on. It stays down while it is."
+        },
+        "ink": {"$type":"color","$value":{"colorSpace":"oklch","components":[0.79,0.088,241],"alpha":1,"hex":"#86c2ee"}},
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0.533,0.11,241],"alpha":1,"hex":"#2173a6"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.07,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            }
+          ]
+        }
+      },
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    },
+    "grave": {
+      "rest": {
+        "background": {
+          "$type": "color",
+          "$value": {"colorSpace":"oklch","components":[0.5333,0.1647,27.69],"alpha":1,"hex":"#b93a32"},
+          "$description": "Confirms something destructive, inside a dialog and nowhere else."
+        },
+        "shadow": {
+          "$type": "shadow",
+          "$value": [
+            {
+              "color": {"colorSpace":"oklch","components":[0.384,0.1186,27.69],"alpha":1,"hex":"#76221c"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":1,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.26,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.08,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":-4,"unit":"px"},
+              "blur": {"value":8,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[1,0,0],"alpha":0.1,"hex":"#ffffff"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":0,"unit":"px"},
+              "blur": {"value":0,"unit":"px"},
+              "spread": {"value":2,"unit":"px"},
+              "inset": true
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0,0,0],"alpha":0.14,"hex":"#000000"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":1,"unit":"px"},
+              "blur": {"value":2,"unit":"px"},
+              "spread": {"value":0,"unit":"px"},
+              "inset": false
+            },
+            {
+              "color": {"colorSpace":"oklch","components":[0.5333,0.1647,27.69],"alpha":0.45,"hex":"#b93a32"},
+              "offsetX": {"value":0,"unit":"px"},
+              "offsetY": {"value":2,"unit":"px"},
+              "blur": {"value":6,"unit":"px"},
+              "spread": {"value":-2,"unit":"px"},
+              "inset": false
+            }
+          ]
+        }
+      },
+      "focus": {
+        "ring": {
+          "$type": "border",
+          "$value": {"color":{"colorSpace":"oklch","components":[0.67,0.11,241],"alpha":1,"hex":"#509dd2"},"width":{"value":2,"unit":"px"},"style":"solid"}
+        }
+      }
+    }
+  }
+}
